@@ -1,1 +1,11 @@
-Render API চালু করতে server/README.md পড়ুন। Frontend API ঠিকানা api-config.js-এ window.API_BASE হিসেবে দিন। Database secret কখনো chat বা GitHub-এ দেবেন না; Render Environment Variables-এ দিন। /admin.html আলাদা Admin console।
+Render API চালু করতে repository root-ই ব্যবহার করুন:
+- Root Directory: ফাঁকা (repository root)
+- Build Command: npm install
+- Start Command: npm start
+- Database schema: repository root-এর schema.sql
+- Admin password hash helper: make-admin-hash.js
+- Environment variables: DATABASE_URL, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD_HASH, APP_ORIGIN, DATABASE_SSL
+- Frontend API ঠিকানা: api-config.js-এ window.API_BASE
+- Admin Console: /admin.html
+
+Database URL, secret, admin password বা token কখনো chat/GitHub-এ দেবেন না। Personal salary history public repository-তে আপলোড করবেন না।

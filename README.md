@@ -1,40 +1,69 @@
-# Smart Salary — আলাদা API সার্ভার
+# Smart Salary — Frontend + Backend (R5.2)
 
-এই সার্ভারটি Netlify-তে থাকা PWA থেকে আলাদা করে Render/Railway/Fly.io-তে চালানোর জন্য প্রস্তুত Node.js + PostgreSQL API starter। এটি নিজে থেকে প্রকাশিত/চালু নয়; আপনার hosting account, PostgreSQL database এবং environment variables সেট করতে হবে।
+এই repository-তে Netlify PWA frontend এবং Render-এ চালানোর Node.js + PostgreSQL API একই root directory-তে আছে।
 
-## কী দেয়
-- আলাদা user registration/login; password bcrypt দিয়ে hash হয়
-- JWT protected profile, backup sync এবং restore API
-- আলাদা Admin login (username/password server environment-এ; frontend-এ নয়)
-- Admin stats: মোট account, চলতি মাসের account, সর্বশেষ ৫০ account
-- Admin backup reset endpoint
-- Rate limiting, Helmet security headers, strict CORS
+## বর্তমান অবস্থা
+- Frontend: `index.html`, `admin.html`, `api-config.js`, `sw.js`
+- Backend: `server.js`, `package.json`
+- Database schema/migration: `schema.sql`
+- Admin password hash helper: `make-admin-hash.js`
+- `api-config.js`-এ `window.API_BASE = ''` রাখা আছে। তাই Backend deploy ও URL বসানো না পর্যন্ত অনলাইন অ্যাকাউন্ট, cross-device sync এবং Admin API সক্রিয় নয়।
+- Personal salary-history imports এই public repository-তে নেই এবং এখানে যোগ করা যাবে না।
 
-## Deploy
-1. একটি PostgreSQL database তৈরি করুন এবং `schema.sql` একবার চালান।
-2. এই `server` ফোল্ডারটি GitHub repository-তে দিন; Render-এ নতুন **Web Service** তৈরি করে Root Directory `server`, Build Command `npm install`, Start Command `npm start` দিন।
-3. Render Environment-এ `.env.example`-এর সব মান দিন। `APP_ORIGIN`-এ আপনার Netlify app-এর সঠিক HTTPS origin দিন।
-4. Admin password hash তৈরি: `npm install` চালিয়ে `node make-admin-hash.js "আপনার-দীর্ঘ-অনন্য-পাসওয়ার্ড"`; আউটপুট `ADMIN_PASSWORD_HASH`-এ দিন। Plain password কোথাও commit করবেন না।
-5. Deploy শেষে `https://আপনার-api-domain/api/health` খুলে `ok:true` দেখুন।
+## Netlify frontend
+এই repository-র root directory-ই Netlify publish directory। `netlify.toml` অনুযায়ী publish directory `.`।
+
+## Render backend deploy
+এই repository-র root-এ `package.json` এবং `server.js` আছে। তাই Render Web Service তৈরির সময়:
+- Repository: `ronykhan0914/smart-salary-app`
+- Root Directory: ফাঁকা রাখুন (repository root)
+- Runtime: Node
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Node: 20 বা তার বেশি
+
+Render Environment Variables:
+- `DATABASE_URL`: Render PostgreSQL-এর Internal Database URL
+- `JWT_SECRET`: কমপক্ষে 32 অক্ষরের random secret
+- `ADMIN_USERNAME`: আপনার পছন্দের admin username
+- `ADMIN_PASSWORD_HASH`: `make-admin-hash.js` দিয়ে তৈরি bcrypt hash
+- `APP_ORIGIN`: `https://khanronysalaryapp.netlify.app` (ঠিক origin; শেষে slash নয়)
+- `DATABASE_SSL`: Render PostgreSQL-এর জন্য সাধারণত `true`/unset
+
+কোনো secret, database URL, admin password বা token GitHub-এ commit করবেন না এবং ChatGPT-তে পাঠাবেন না।
+
+## Database প্রস্তুত করা
+Render PostgreSQL-এর SQL Editor বা অনুমোদিত database client দিয়ে repository root-এর `schema.sql` একবার চালান। এটি `app_users` ও `user_data` তৈরি করে এবং পুরোনো schema-তে `is_active` ও `email` migration চালায়।
+
+## Admin password hash
+নিজের কম্পিউটারে Node.js 20+ এবং dependencies ইনস্টল করে:
+`node make-admin-hash.js "আপনার-নিজের-দীর্ঘ-অনন্য-পাসওয়ার্ড"`
+টার্মিনালে পাওয়া bcrypt hash-টি Render-এর `ADMIN_PASSWORD_HASH` variable-এ দিন। আসল password কাউকে পাঠাবেন না।
+
+## Backend deploy হওয়ার পরে
+1. `https://YOUR-API.onrender.com/api/health` খুলে `{"ok":true,...}` দেখুন।
+2. `api-config.js`-এ `window.API_BASE = 'https://YOUR-API.onrender.com';` বসান।
+3. Netlify-তে frontend redeploy করুন।
+4. `/admin.html` খুলে API Base URL, admin username এবং password দিয়ে লগইন পরীক্ষা করুন।
+5. আগে শুধু test account ও dummy data দিয়ে registration, login, profile update, sync, restore, admin disable/enable, reset ও delete পরীক্ষা করুন।
 
 ## API endpoints
 - `POST /api/auth/register`
 - `POST /api/auth/login`
-- `GET /api/me` (Bearer user token)
-- `PUT /api/sync` (Bearer user token)
-- `GET /api/restore` (Bearer user token)
+- `GET /api/me`
+- `PATCH /api/profile`
+- `PUT /api/sync`
+- `GET /api/restore`
 - `POST /api/admin/login`
-- `GET /api/admin/stats` (Bearer admin token)
-- `POST /api/admin/users/:id/reset` with `{ "confirm": "RESET_USER_DATA" }`
+- `GET /api/admin/stats`
+- `PATCH /api/admin/users/:id/status`
+- `POST /api/admin/users/:id/reset`
+- `POST /api/admin/users/:id/delete`
 
-## গুরুত্বপূর্ণ সীমা
-এই API starter-এর endpoint-গুলো প্রস্তুত, কিন্তু বর্তমান PWA-র login/register form-এ API domain বসিয়ে পূর্ণ server sync চালু করা এই প্যাকেজের পরবর্তী integration ধাপ। API চালু করলেই বর্তমান localStorage account স্বয়ংক্রিয়ভাবে server-এ চলে যাবে না। Admin reset শুধু server backup মুছে; ফোনে থাকা localStorage data মুছে না। অ্যাপের নতুন সংস্করণ Netlify-তে publish করলে PWA update পাবে; স্বয়ংক্রিয় update notification-এর জন্য পরের ধাপে frontend update banner যুক্ত করতে হবে।
-
-Production ব্যবহারের আগে HTTPS, database backup, privacy policy, account deletion flow এবং security review সম্পন্ন করুন।
-
-
-## R5 changes
-- `schema.sql` now adds `email` and `is_active` columns and a unique email index. Run the complete schema file on the existing database before deploying this version. Existing accounts with no email must add one in their Profile page.
-- New registrations require a unique email. The profile endpoint updates email and employee code.
-- Admin stats include active/disabled accounts and email; Admin can disable or re-enable accounts. Disabled accounts are rejected at login and each authenticated API request.
-- The user must still deploy this API and set the front-end `API_BASE`; the included source is not a live backend deployment.
+## গুরুত্বপূর্ণ সীমা ও নিরাপত্তা
+- Backend source থাকা মানেই Backend live হওয়া নয়। API deploy, schema migration, CORS এবং end-to-end পরীক্ষা শেষ না হওয়া পর্যন্ত বাস্তব ব্যবহারকারীর তথ্য দেবেন না।
+- Admin disable server login/API access বন্ধ করে; অন্যের ফোনে আগে থেকে থাকা localStorage তথ্য দূর থেকে মুছতে পারে না।
+- Server backup reset কেবল server-এ থাকা backup মুছে; ফোনের local data নয়।
+- Google Drive integration-এর জন্য আলাদা Google OAuth Web Client ID, Drive API এবং consent configuration প্রয়োজন। `GCID` placeholder থাকলে Drive backup চালু নয়।
+- Render Free PostgreSQL test database 13 December 2026-এ মেয়াদোত্তীর্ণ হবে। তার আগে প্রয়োজন হলে ডেটা export/migrate করতে হবে; এটিকে স্থায়ী production storage ধরে নেবেন না।
+- কোনো hosting plan upgrade বা paid resource তৈরি করবেন না, যদি না আগে খরচ স্পষ্টভাবে অনুমোদন করা হয়।

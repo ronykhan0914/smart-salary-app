@@ -17,7 +17,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: process.env.APP_ORIGIN.split(',').map(x => x.trim()), methods: ['GET','POST','PUT'], allowedHeaders: ['Content-Type','Authorization'] }));
+app.use(cors({ origin: process.env.APP_ORIGIN.split(',').map(x => x.trim()), methods: ['GET','POST','PUT','PATCH'], allowedHeaders: ['Content-Type','Authorization'] }));
 app.use(express.json({ limit: '2mb' }));
 const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 const sign = (claims, expiresIn='12h') => jwt.sign(claims, process.env.JWT_SECRET, { expiresIn });

@@ -1,21 +1,23 @@
-SMART SALARY — R5 RELEASE NOTES
+SMART SALARY — R5.2 RELEASE NOTES
 
-WHAT CHANGED
-1) Home screen: the employee name + ID card is the single profile entry point. Tapping it opens the profile editor. The header no longer repeats the employee's name.
-2) Navigation: the menu hides while scrolling down and reappears while scrolling up. Selecting a page restores it.
-3) Email / Google Drive: registration collects a unique email. Existing accounts can add their email in Profile. Drive backup/restore requires Google OAuth configuration and checks that the selected, verified Google account matches that profile email. The backup is stored in the account's private Drive appDataFolder.
-4) Restore protection: a confirmation is required; an available profile email mismatch blocks the import. Drive restore also checks the backup's Google email.
-5) Admin: user list/search, active/disabled counts, temporary disable/enable, server-backup reset, and permanent account deletion. Disabled users are blocked on login and authenticated API requests.
-6) Backend schema: email and is_active columns plus a unique email index. Run server/schema.sql before deploying this backend version.
+R5.2 FIXES
+1) Service Worker cache version bumped to r5.2 so installed clients can receive this release.
+2) Removed two non-existent icon-192.png/icon-512.png entries from the precache list. The actual launcher PNG files remain referenced by the manifest.
+3) Backend CORS now permits PATCH, required by the profile update and Admin enable/disable endpoints.
+4) Corrected deployment instructions to match the actual repository layout: server.js, package.json, schema.sql and make-admin-hash.js are in the repository root, not a server/ subfolder.
+5) Confirmed office ID-card file inputs do not force camera capture; Android can offer the available image picker.
 
-IMPORTANT DEPLOYMENT STATUS
-- This ZIP contains the updated front end and backend source. It is NOT a live backend deployment.
-- api-config.js intentionally remains window.API_BASE = ''. Until a backend is deployed and this value is set, registration and app data remain local to each device/browser; online admin and cross-device sync do not operate.
-- Google Drive is not active until a valid Google OAuth Web Client ID is entered in index.html (GCID), the Drive API is enabled, and the deployed HTTPS origin is added to the OAuth client's authorized JavaScript origins.
-- Google OAuth app verification/consent requirements may apply to the requested scopes. The user must complete Google Cloud configuration and consent.
-- Existing accounts should add a unique personal email in Profile before using Google Drive. Existing Render DBs must run the updated schema.sql before the new server code is deployed.
-- Before public launch, configure Render environment variables: DATABASE_URL, JWT_SECRET (32+ random characters), ADMIN_USERNAME, ADMIN_PASSWORD_HASH, APP_ORIGIN (exact Netlify origin), and DATABASE_SSL as appropriate. Never put secrets in the front end or share them in chat.
-- Deploy the API from a Git repository. No Git repository was supplied or connected in this task, so Render deployment and live integration remain pending.
+DEPLOYMENT STATUS
+- This is a source-code package, not a live backend deployment.
+- api-config.js remains window.API_BASE = '' until the API is deployed.
+- Google Drive remains inactive until Google OAuth is configured and GCID is replaced with the authorized Web Client ID.
+- Existing Render Free PostgreSQL test database expires 13 December 2026.
+- Do not upload private salary-history imports, passwords, JWT secrets, database URLs or tokens to public GitHub.
 
-SAFETY / SHARING
-This build improves account separation and controls, but is not certified or guaranteed secure. Do not invite real users until the backend is deployed, schema migrated, OAuth configured, HTTPS/CORS checked, and multi-account tests completed. Do not share admin credentials, secrets, database URLs, or private salary-history import files. Use test accounts and test data first.
+TESTING REQUIRED BEFORE REAL USE
+- Deploy API and run schema.sql.
+- Verify /api/health.
+- Set API_BASE and redeploy Netlify.
+- Test registration, login, profile PATCH, sync/restore, Admin login, account disable/enable, server backup reset and permanent delete using dummy accounts.
+- Confirm CORS from the Netlify origin and verify Android gallery upload.
+- This release is not certified or guaranteed secure; do not invite real users before end-to-end testing.
