@@ -1,0 +1,1 @@
+Render API চালু করতে server/README.md পড়ুন। Frontend API ঠিকানা api-config.js-এ window.API_BASE হিসেবে দিন। Database secret কখনো chat বা GitHub-এ দেবেন না; Render Environment Variables-এ দিন। /admin.html আলাদা Admin console।
