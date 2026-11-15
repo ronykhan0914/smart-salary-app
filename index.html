@@ -138,21 +138,25 @@ nav button.on{background:linear-gradient(100deg,var(--gold),var(--mint))!importa
   #slipBox.t-minimal{border:1px solid #d9d9d9}
 }
 .iline{position:absolute;left:0;right:0;text-align:center;padding:0 20px;opacity:0;transform:translateY(60px);filter:blur(8px);transition:all 1.6s cubic-bezier(.2,.8,.2,1);line-height:1.8}
-.iline.show{opacity:1;transform:none;filter:none}
-.sal{top:14vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.15rem,4.6vw,1.7rem)}
-.bis{top:42vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.05rem,4vw,1.45rem)}
-.nm{bottom:18vh;font-weight:800;font-size:clamp(1.6rem,6.5vw,2.7rem)}
+.iline.show{animation:lineRiseIn 1.45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lineRiseIn{0%{opacity:0;transform:translateY(60px);filter:blur(8px)}70%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translateY(0);filter:blur(0)}}
+.sal{top:25vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.15rem,4.6vw,1.7rem)}
+.bis{top:43vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.05rem,4vw,1.45rem)}
+.nm{bottom:22vh;font-weight:800;font-size:clamp(1.6rem,6.5vw,2.7rem)}
+.splash-portrait{position:absolute;left:50%;top:6vh;transform:translateX(-50%);width:clamp(92px,25vw,124px);height:clamp(92px,25vw,124px);object-fit:cover;object-position:center 28%;border-radius:50%;border:3px solid rgba(247,201,72,.9);box-shadow:0 0 0 6px rgba(247,201,72,.12),0 8px 28px rgba(0,0,0,.42);opacity:0;filter:blur(5px);transition:opacity .55s ease,filter .55s ease}
+.splash-portrait.show{opacity:1;filter:blur(0)}
+
 .grad{background:linear-gradient(90deg,#f7c948,#6ef3c4,#ff5d8f,#7aa7ff,#f7c948);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gshift 6s linear infinite}
 @keyframes gshift{to{background-position:300% center}}
 .starthint{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:999px;border:1px solid rgba(246,201,72,.4);color:#f7c948;animation:pulse2 2s ease-in-out infinite;white-space:nowrap}
 @keyframes pulse2{50%{box-shadow:0 0 24px rgba(246,201,72,.35)}}
 /* সম্পাদকীয় স্বাক্ষর: অন্য সব পরিচিতিমূলক লেখার পরেই দেখানো হয় */
-.owner-credit{position:absolute;left:10px;right:10px;bottom:10.5vh;text-align:center;opacity:0;visibility:hidden;transform:translateY(18px);filter:blur(7px);transition:opacity 1.15s ease,transform 1.15s ease,filter 1.15s ease;pointer-events:none}
-.owner-credit.show{opacity:1;visibility:visible;transform:none;filter:blur(0)}
+.owner-credit{position:absolute;left:10px;right:10px;bottom:9vh;z-index:4;text-align:center;opacity:0;visibility:hidden;transform:translateY(18px);filter:blur(7px);transition:opacity 1.15s ease,transform 1.15s ease,filter 1.15s ease;pointer-events:none}
+.owner-credit.show{opacity:1!important;visibility:visible!important;transform:translateY(0)!important;filter:blur(0)!important;display:block!important}
 .owner-role{display:block;margin-bottom:1px;font-family:'Noto Sans Bengali',sans-serif;font-size:clamp(.72rem,2.8vw,.9rem);font-weight:600;letter-spacing:.16em;color:#c9f5ff;text-shadow:0 0 12px rgba(125,211,252,.5)}
 .owner-signature{display:block;font-family:'Noto Serif Bengali','Noto Sans Bengali',serif;font-size:clamp(1.18rem,5.2vw,1.8rem);font-weight:800;letter-spacing:.015em;line-height:1.55;background:linear-gradient(100deg,#ff7777 0%,#ffb4a2 18%,#eaffff 38%,#b8ffe0 58%,#39e58a 78%,#eaffff 100%);background-size:240% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 8px rgba(181,255,232,.35)) drop-shadow(0 0 16px rgba(255,105,105,.2));animation:none}
 @keyframes signatureGradient{to{background-position:240% center}}
-@media(max-height:620px){.owner-credit{bottom:10vh}.owner-signature{font-size:clamp(1rem,4.4vw,1.35rem)}.nm{bottom:25vh}.starthint,.enterbtn{bottom:1.5vh}}
+@media(max-height:620px){.splash-portrait{top:4vh;width:76px;height:76px}.sal{top:21vh}.bis{top:42vh}.owner-credit{bottom:8vh}.owner-signature{font-size:clamp(1rem,4.4vw,1.35rem)}.nm{bottom:25vh}.starthint,.enterbtn{bottom:1.5vh}}
 .enterbtn{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);width:auto;padding:14px 36px}
 nav{position:sticky!important;top:10px;left:auto!important;right:auto!important;bottom:auto!important;display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;background:none!important;backdrop-filter:none!important;border:0!important;padding:0!important;margin:0 0 16px;z-index:20}
 nav button{padding:14px 6px!important;border-radius:20px!important;color:#111!important;font-weight:800;font-size:.92rem;opacity:.78;box-shadow:0 8px 20px rgba(0,0,0,.35)}
@@ -195,12 +199,13 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
 </head>
 <body>
 
-<audio id="bgm" src="./allahu-akbar.mp3" preload="none" playsinline></audio>
+<audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
 <div id="splash" onclick="startIntro()">
+  <img class="splash-portrait" id="splashPortrait" src="./Ronykhan_Salaryapp_launcher_1.png" alt="আব্দুর রহিম খান (রনি)">
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
-  <div class="owner-credit" id="ownerCredit" aria-label="সম্পাদক: আব্দুর রহিম খান (রনি)"><span class="owner-role">সম্পাদক</span><span class="owner-signature">আব্দুর রহিম খান (রনি)</span></div>
+  <div class="owner-credit" id="ownerCredit" onclick="event.stopPropagation()" aria-label="সম্পাদক: আব্দুর রহিম খান (রনি)"><span class="owner-role">সম্পাদক</span><span class="owner-signature">আব্দুর রহিম খান (রনি)</span></div>
   <div id="startHint" class="starthint">🔊 শুরু করতে স্পর্শ করুন</div>
 </div>
 
@@ -281,9 +286,9 @@ function otRate(k,r){return r.otRate||getU(k).e.basic/208*2}
 function audioNote(m,canRetry=false){
   let d=document.getElementById('audioNote');
   if(!d){d=document.createElement('div');d.id='audioNote';
-    d.style.cssText='position:absolute;left:12px;right:12px;bottom:2.5vh;text-align:center;font-size:.78rem;color:#ff8fb0;line-height:1.5;z-index:5';
+    d.style.cssText='position:absolute;left:12px;right:12px;bottom:2.5vh;text-align:center;font-size:.78rem;color:#ffb4c2;line-height:1.5;z-index:8';
     document.getElementById('splash').appendChild(d)}
-  d.textContent=m;
+  d.replaceChildren(document.createTextNode(m));
   if(canRetry){
     const b=document.createElement('button');b.type='button';b.textContent='অডিও আবার চালান';
     b.style.cssText='display:block;margin:8px auto 0;padding:9px 16px;border-radius:20px;border:1px solid #f7c948;background:#171321;color:#f7c948;font:inherit';
@@ -292,27 +297,47 @@ function audioNote(m,canRetry=false){
 }
 function playChant(){
   const a=document.getElementById('bgm');
-  if(!a){audioNote('অডিও ফাইলটি অ্যাপের ফোল্ডারে পাওয়া যায়নি।',true);return;}
+  if(!a){audioNote('অডিও ফাইলটি পাওয়া যায়নি। allahu-akbar.mp3 ফাইলটি সাইটে আপলোড আছে কি না দেখুন।',true);return;}
   const old=document.getElementById('audioNote');if(old)old.remove();
   a.volume=.9;
   try{a.pause();a.currentTime=0;}catch(e){}
-  a.onerror=()=>audioNote('allahu-akbar.mp3 ফাইলটি লোড হয়নি। ZIP থেকে পুরো salary-app ফোল্ডারটি প্রকাশ করুন।',true);
+  a.onerror=()=>audioNote('অডিও ফাইলটি লোড হয়নি। allahu-akbar.mp3 ফাইলটি index.html-এর পাশের একই ফোল্ডারে থাকতে হবে।',true);
   const p=a.play();
-  if(p&&typeof p.catch==='function')p.catch(()=>audioNote('ফোন/ব্রাউজার অডিও চালু করতে দেয়নি। আবার স্পর্শ করে অডিও চালান।',true));
+  if(p&&typeof p.catch==='function')p.catch(()=>audioNote('ব্রাউজার অডিও চালু করতে পারেনি। নিচের বোতামে আবার চাপ দিন বা ফোনের মিডিয়া ভলিউম বাড়ান।',true));
 }
 let introStarted=false;
 function startIntro(){
-  if(introStarted)return;introStarted=true;
+  if(introStarted)return;
+  introStarted=true;
   $('#startHint').classList.add('hidden');
+  // Start audio directly from the user's tap for mobile browser autoplay rules.
   playChant();
-  // দ্রুত পরিচিতি: স্বাক্ষর/ছবি-পরিচিতি সর্বোচ্চ ১ সেকেন্ড, মোট ইন্ট্রো প্রায় ৫ সেকেন্ড।
-  const t1=60,t2=1050,t3=2050,t4=4800;
-  setTimeout(()=>$('#ln1').classList.add('show'),t1);
-  setTimeout(()=>$('#ln2').classList.add('show'),t2);
-  setTimeout(()=>$('#ln3').classList.add('show'),t3);
-  setTimeout(()=>$('#ownerCredit').classList.add('show'),t3+650);
-  setTimeout(()=>$('#ownerCredit').classList.remove('show'),t3+1650);
-  setTimeout(()=>{let b=document.querySelector('#splash .enterbtn');if(!b){b=document.createElement('button');b.className='loginbtn enterbtn';b.textContent='প্রবেশ করুন';b.onclick=()=>startApp();$('#splash').appendChild(b)}},t4);
+
+  // Original order: greeting -> Bismillah -> app description -> editor credit.
+  // Each complete line enters only after the previous line has finished,
+  // and remains visible while the next line appears.
+  const lineDuration=1450;
+  const pauseBetweenLines=350;
+  const first=120;
+  const second=first+lineDuration+pauseBetweenLines;
+  const third=second+lineDuration+pauseBetweenLines;
+  const credit=third+lineDuration+pauseBetweenLines;
+  const enter=credit+1150;
+
+  setTimeout(()=>{$('#splashPortrait').classList.add('show');$('#ln1').classList.add('show')},first);
+  setTimeout(()=>$('#ln2').classList.add('show'),second);
+  setTimeout(()=>$('#ln3').classList.add('show'),third);
+  setTimeout(()=>{const creditEl=$('#ownerCredit');creditEl.classList.add('show');creditEl.dataset.persistent='true';},credit);
+  setTimeout(()=>{
+    let b=document.querySelector('#splash .enterbtn');
+    if(!b){
+      b=document.createElement('button');
+      b.className='loginbtn enterbtn';
+      b.textContent='প্রবেশ করুন';
+      b.onclick=()=>startApp();
+      $('#splash').appendChild(b);
+    }
+  },enter);
 }
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');const r=await fetch(base+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('API error '+r.status));return j}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
