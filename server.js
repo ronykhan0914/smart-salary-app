@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { readFile } from 'node:fs/promises';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -16,7 +17,12 @@ for (const key of required) {
 }
 if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
 
-const allowedOrigins = process.env.APP_ORIGIN.split(',').map(v => v.trim()).filter(Boolean);
+// Keep the production Netlify origin explicitly allowed as well as any configured origins.
+// This prevents browser 'Failed to fetch' errors when APP_ORIGIN was entered with a stale URL.
+const allowedOrigins = new Set([
+  ...process.env.APP_ORIGIN.split(',').map(v => v.trim()).filter(Boolean),
+  'https://khanronysalaryapp.netlify.app'
+]);
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
@@ -32,7 +38,7 @@ app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
     return callback(new Error('Origin not allowed by CORS'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
@@ -40,7 +46,48 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '2mb' }));
 
-const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
+// Return a readable API error for rejected origins and malformed requests.
+app.use((err, _req, res, next) => {
+  if (err && /Origin not allowed by CORS/.test(err.message || '')) {
+    return res.status(403).json({ error: 'এই সাইট থেকে API ব্যবহারের অনুমতি নেই (CORS)।' });
+  }
+  return next(err);
+});
+
+// Safe, idempotent schema bootstrap: schema.sql only creates missing tables,
+// adds missing columns/indexes and backfills email; it never drops user data.
+let schemaReady = false;
+let schemaInitPromise = null;
+async function ensureSchema() {
+  if (schemaReady) return true;
+  if (!schemaInitPromise) {
+    schemaInitPromise = (async () => {
+      try {
+        const sql = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
+        await pool.query(sql);
+        schemaReady = true;
+        console.log('DATABASE_SCHEMA_READY');
+        return true;
+      } catch (err) {
+        logDbError('SCHEMA_BOOTSTRAP_ERROR', err);
+        return false;
+      } finally {
+        schemaInitPromise = null;
+      }
+    })();
+  }
+  return schemaInitPromise;
+}
+// All API operations except health wait until the safe migration has completed.
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health') return next();
+  if (!(await ensureSchema())) return res.status(503).json({ error: 'ডাটাবেস প্রস্তুত করা যাচ্ছে না; কিছুক্ষণ পর আবার চেষ্টা করুন' });
+  return next();
+});
+
+const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true });
+// Allow normal workplace groups to register without a tiny shared-IP signup ceiling.
+const registerLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true });
 const sign = (claims, expiresIn = '12h') => jwt.sign(claims, process.env.JWT_SECRET, { expiresIn });
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -88,6 +135,7 @@ function dbErrorResponse(res, err, fallback) {
 
 app.get('/api/health', asyncRoute(async (_req, res) => {
   try {
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
     await pool.query('SELECT id, username, employee_code, password_hash, profile, email, is_active, created_at, updated_at FROM app_users LIMIT 0');
     await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
     return res.json({ ok: true, service: 'smart-salary-api', database: 'ready' });
@@ -98,7 +146,7 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
 }));
 
 // Registration is atomic: either both account and empty backup row are saved, or neither is.
-app.post('/api/auth/register', authLimit, asyncRoute(async (req, res) => {
+app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
   const body = asObject(req.body);
   const username = String(body.username || '').trim().toLowerCase();
   const employeeCode = String(body.employeeCode || '').trim();
@@ -106,9 +154,9 @@ app.post('/api/auth/register', authLimit, asyncRoute(async (req, res) => {
   const profile = asObject(body.profile);
   const email = String(body.email || profile.email || '').trim().toLowerCase();
 
-  if (!isEmail(email) || email.length > 254 || !/^[a-z0-9._-]{3,80}$/.test(username) ||
+  if ((email && (!isEmail(email) || email.length > 254)) || !/^[a-z0-9._-]{3,80}$/.test(username) ||
       !employeeCode || employeeCode.length > 80 || password.length < 8 || password.length > 200) {
-    return res.status(400).json({ error: 'সঠিক ইমেইল, ৩–৮০ অক্ষরের ইউজারনেম, কর্মী কোড ও ৮–২০০ অক্ষরের পাসওয়ার্ড দিন' });
+    return res.status(400).json({ error: 'সঠিক ইমেইল (ঐচ্ছিক), ৩–৮০ অক্ষরের ইউজারনেম, সর্বোচ্চ ৮০ অক্ষরের কর্মী কোড ও ৮–২০০ অক্ষরের পাসওয়ার্ড দিন' });
   }
 
   let client;
@@ -120,7 +168,7 @@ app.post('/api/auth/register', authLimit, asyncRoute(async (req, res) => {
       `INSERT INTO app_users (username, employee_code, password_hash, profile, email)
        VALUES ($1, $2, $3, $4::jsonb, $5)
        RETURNING id, username, employee_code, profile`,
-      [username, employeeCode, passwordHash, JSON.stringify({ ...profile, email }), email]
+      [username, employeeCode, passwordHash, JSON.stringify({ ...profile, email: email || null }), email || null]
     );
     const user = inserted.rows[0];
     await client.query('INSERT INTO user_data (user_id, payload) VALUES ($1, $2::jsonb)', [user.id, '{}']);
