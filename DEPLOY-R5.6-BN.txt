@@ -1,22 +1,2 @@
-SMART SALARY APP R5.6 — DEPLOY নির্দেশনা
-
-এই প্যাকেজে প্রথম স্ক্রিনে শুধু “চালু করতে চাপুন” বোতাম দেখাবে। বোতাম চাপলে অডিও শুরু হবে; এরপর portrait গোলাকার ফ্রেমে এবং মূল পরিচিতির লাইনগুলো ধারাবাহিকভাবে আসবে।
-
-১) Netlify Frontend
-- ZIP extract করুন। smart-salary-app-main ফোল্ডারের ভেতরের সব ফাইল GitHub repository root-এ upload/replace করে commit করুন।
-- Netlify-তে deploy সম্পন্ন হতে দিন।
-- ফোনে পুরোনো PWA থাকলে অ্যাপ খুলে “নতুন আপডেট এসেছে — আপডেট করুন” চাপুন; না এলে site data/cache refresh করুন।
-
-২) Render Backend
-- একই repository-তে server.js, package.json, schema.sql আপডেট করুন। Render-এ Build Command: npm install, Start Command: npm start।
-- বিদ্যমান Render environment variables অক্ষত রাখুন: DATABASE_URL, JWT_SECRET (কমপক্ষে ৩২ অক্ষর), ADMIN_USERNAME, ADMIN_PASSWORD_HASH, APP_ORIGIN, DATABASE_SSL। কোনো secret ZIP বা GitHub-এ যোগ করবেন না।
-- Render PostgreSQL SQL Editor-এ এই প্যাকেজের schema.sql একবার চালান। এটি পুনরায় চালানো নিরাপদ; বিদ্যমান account/data drop করে না।
-- Deploy শেষে https://smart-salary-app.onrender.com/api/health খুলে {"ok":true,"database":"ready"} নিশ্চিত করুন।
-
-৩) পরীক্ষা
-- প্রথমে dummy account দিয়ে registration/login, logout/login, daily input, month save, Google Drive Backup/Restore পরীক্ষা করুন।
-- Google OAuth-এর Authorized JavaScript origin-এ https://khanronysalaryapp.netlify.app থাকতে হবে; Drive API enabled এবং OAuth consent/test-user সেটিংস ঠিক থাকতে হবে।
-- Admin login-এর জন্য Render-এ ADMIN_USERNAME ও ADMIN_PASSWORD_HASH সঠিক থাকতে হবে।
-- দুইটি আলাদা test account দিয়ে sync/restore cross-account data leakage পরীক্ষা না করে isolation-কে production-ready বলবেন না।
-
-এই প্যাকেজে স্থানীয় syntax, splash order ও বেতন সূত্রের নির্দিষ্ট unit checks করা হয়েছে। Live Netlify/Render/Postgres/Google OAuth end-to-end deployment এই পরিবেশ থেকে করা হয়নি। বাস্তব কর্মীর salary data দেওয়ার আগে উপরোক্ত live checks আবশ্যক।
+এই R5.6 নির্দেশনা পুরোনো। সর্বশেষ ও কার্যকর নির্দেশনার জন্য RENDER-NEXT-STEPS-BN.txt এবং README.md দেখুন।
+R5.11-এ Backend নিজেই schema.sql নিরাপদভাবে প্রয়োগ করে; SQL Editor/pgAdmin deploy প্রয়োজন নেই।

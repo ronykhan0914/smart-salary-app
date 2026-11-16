@@ -1,11 +1,19 @@
-Render API চালু করতে repository root-ই ব্যবহার করুন:
-- Root Directory: ফাঁকা (repository root)
+SMART SALARY API — CURRENT SERVER SETTINGS (R5.11)
+
+Render Web Service:
+- Root Directory: blank (repository root)
+- Runtime: Node.js 20+
 - Build Command: npm install
 - Start Command: npm start
-- Database schema: repository root-এর schema.sql
-- Admin password hash helper: make-admin-hash.js
-- Environment variables: DATABASE_URL, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD_HASH, APP_ORIGIN, DATABASE_SSL
-- Frontend API ঠিকানা: api-config.js-এ window.API_BASE
-- Admin Console: /admin.html
 
-Database URL, secret, admin password বা token কখনো chat/GitHub-এ দেবেন না। Personal salary history public repository-তে আপলোড করবেন না।
+Required environment variable names:
+DATABASE_URL
+JWT_SECRET (at least 32 characters)
+ADMIN_USERNAME
+ADMIN_PASSWORD_HASH
+APP_ORIGIN=https://khanronysalaryapp.netlify.app
+DATABASE_SSL=true (optional; TLS is enabled by default)
+
+Do not put actual secret values in source control or share them in chat.
+Backend automatically applies safe, repeatable schema.sql. Do not drop/reset the existing database.
+For full deploy and test steps, see RENDER-NEXT-STEPS-BN.txt and README.md.

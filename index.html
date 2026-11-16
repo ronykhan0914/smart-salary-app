@@ -396,7 +396,13 @@ async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k)
 async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{};if(Array.isArray(b.rec))put('rec_'+k,b.rec);if(Array.isArray(b.day))put('day_'+k,b.day);if(b.fund)put('fund_hist_'+k,b.fund);if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}return true}
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
-  if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});cloudRestore(k).then(()=>{if(cur===k)show('dash')}).catch(()=>{});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k);return}catch(e){const local=allKeys().find(x=>creds(x).user===u&&creds(x).pw===p);if(!local){$('#err').textContent=e.message||'অনলাইন লগইন ব্যর্থ';return}}}
+  if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});cloudRestore(k).then(()=>{if(cur===k)show('dash')}).catch(()=>{});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k);return}catch(e){
+      // Only permit local/offline login when the API cannot be reached.
+      // Never bypass a server-side 401/403 (wrong password or disabled account).
+      if(!e.network){$('#err').textContent=e.message||'অনলাইন লগইন ব্যর্থ';return}
+      const local=allKeys().find(x=>creds(x).user===u&&creds(x).pw===p);
+      if(!local){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; আবার চেষ্টা করুন';return}
+    }}
   const k=allKeys().find(x=>creds(x).user===u);
   if(!k||creds(k).pw!==p){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
   cur=k;$('#err').textContent='';if($('#remember')&&$('#remember').checked)sessSave(k);$('#login').classList.add('vanish');
