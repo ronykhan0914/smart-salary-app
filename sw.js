@@ -1,5 +1,5 @@
-const CACHE = 'smart-salary-r5-12-startup-refresh-20261116';
-const ASSETS = ['./','./index.html','./manifest.webmanifest','./api-config.js','./Ronykhan_Salaryapp_launcher_2.png','./Ronykhan_Salaryapp_launcher_1.png?v=5.12','./allahu-akbar.mp3'];
+const CACHE = 'smart-salary-v9-14-portrait-bismillah-repair-20261116';
+const ASSETS = ['./','./index.html','./manifest.webmanifest','./api-config.js','./Ronykhan_Salaryapp_launcher_2.png','./Ronykhan_Salaryapp_launcher_1.png?v=9.14','./allahu-akbar.mp3'];
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

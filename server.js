@@ -44,7 +44,18 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json({ limit: '2mb' }));
+app.use((req, res, next) => {
+  // API responses can contain salary and identity data: never let shared caches retain them.
+  if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store, private');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
+app.use(express.json({ limit: '2mb', strict: true, type: 'application/json' }));
+
+// A global ceiling protects database-backed endpoints; authentication endpoints
+// additionally have their own stricter failure-focused limiter below.
+const apiLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false });
+app.use('/api', apiLimit);
 
 // Return a readable API error for rejected origins and malformed requests.
 app.use((err, _req, res, next) => {
@@ -98,7 +109,7 @@ async function bearer(req, res, next) {
     const header = req.headers.authorization || '';
     const match = header.match(/^Bearer\s+(.+)$/i);
     if (!match) return res.status(401).json({ error: 'অনুমোদন প্রয়োজন' });
-    req.claims = jwt.verify(match[1], process.env.JWT_SECRET);
+    req.claims = jwt.verify(match[1], process.env.JWT_SECRET, { algorithms: ['HS256'] });
     if (req.claims.role === 'user') {
       const q = await pool.query('SELECT is_active FROM app_users WHERE id = $1', [req.claims.sub]);
       if (!q.rowCount || !q.rows[0].is_active) {
@@ -155,8 +166,8 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
   const email = String(body.email || profile.email || '').trim().toLowerCase();
 
   if ((email && (!isEmail(email) || email.length > 254)) || !/^[a-z0-9._-]{3,80}$/.test(username) ||
-      !employeeCode || employeeCode.length > 80 || password.length < 8 || password.length > 200) {
-    return res.status(400).json({ error: 'সঠিক ইমেইল (ঐচ্ছিক), ৩–৮০ অক্ষরের ইউজারনেম, সর্বোচ্চ ৮০ অক্ষরের কর্মী কোড ও ৮–২০০ অক্ষরের পাসওয়ার্ড দিন' });
+      !employeeCode || employeeCode.length > 80 || password.length < 8 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72) {
+    return res.status(400).json({ error: 'সঠিক ইমেইল (ঐচ্ছিক), ৩–৮০ অক্ষরের ইউজারনেম, সর্বোচ্চ ৮০ অক্ষরের কর্মী কোড ও ৮–৭২ বাইটের পাসওয়ার্ড দিন' });
   }
 
   let client;
@@ -179,6 +190,29 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
     });
   } catch (err) {
     if (client) { try { await client.query('ROLLBACK'); } catch (_) {} }
+    // Idempotent retry protection: if the first request committed but its response
+    // was lost (mobile network/app closed), a retry with the same username,
+    // employee code and password returns the already-created account instead
+    // of making the user believe registration failed or creating duplicates.
+    if (err.code === '23505') {
+      try {
+        const existing = await pool.query(
+          'SELECT id, username, employee_code, password_hash, profile, is_active FROM app_users WHERE username = $1',
+          [username]
+        );
+        if (existing.rowCount && existing.rows[0].employee_code === employeeCode &&
+            existing.rows[0].is_active && await bcrypt.compare(password, existing.rows[0].password_hash)) {
+          const user = existing.rows[0];
+          return res.status(200).json({
+            recovered: true,
+            token: sign({ sub: user.id, role: 'user' }),
+            user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile }
+          });
+        }
+      } catch (recoveryError) {
+        logDbError('REGISTER_RETRY_RECOVERY_ERROR', recoveryError);
+      }
+    }
     logDbError('REGISTER_ERROR', err);
     return dbErrorResponse(res, err, 'সার্ভারে হিসাব তৈরি করা যায়নি');
   } finally {
@@ -190,7 +224,7 @@ app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
   const body = asObject(req.body);
   const username = String(body.username || '').trim().toLowerCase();
   const password = String(body.password || '');
-  if (!username || !password) return res.status(400).json({ error: 'ইউজারনেম ও পাসওয়ার্ড দিন' });
+  if (!username || username.length > 80 || !password || password.length > 200) return res.status(400).json({ error: 'সঠিক ইউজারনেম ও পাসওয়ার্ড দিন' });
   const q = await pool.query('SELECT id, username, employee_code, password_hash, profile, is_active FROM app_users WHERE username = $1', [username]);
   if (!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(password, q.rows[0].password_hash))) {
     return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়' });
@@ -208,7 +242,13 @@ app.get('/api/me', bearer, asyncRoute(async (req, res) => {
 
 app.patch('/api/profile', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
-  const profile = asObject(req.body?.profile);
+  const incoming = asObject(req.body?.profile);
+  const allowedProfileKeys = new Set(['email', 'name', 'ename', 'desig', 'employeeCode']);
+  const profile = Object.fromEntries(Object.entries(incoming).filter(([key]) => allowedProfileKeys.has(key)));
+  if (Object.keys(profile).length !== Object.keys(incoming).length) return res.status(400).json({ error: 'প্রোফাইলের কিছু তথ্য পরিবর্তনের অনুমতি নেই' });
+  for (const [key, value] of Object.entries(profile)) {
+    if (typeof value !== 'string' || value.length > (key === 'email' ? 254 : 160)) return res.status(400).json({ error: 'প্রোফাইলের তথ্য সঠিক নয়' });
+  }
   const email = String(profile.email || '').trim().toLowerCase();
   const employeeCode = String(profile.employeeCode || '').trim();
   if (!isEmail(email) || email.length > 254) return res.status(400).json({ error: 'সঠিক ইমেইল প্রয়োজন' });
@@ -232,13 +272,15 @@ app.patch('/api/profile', bearer, asyncRoute(async (req, res) => {
 app.put('/api/sync', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
   const payload = req.body?.payload;
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || JSON.stringify(payload).length > 1500000) {
+  let serialized;
+  try { serialized = JSON.stringify(payload); } catch { serialized = ''; }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !serialized || Buffer.byteLength(serialized, 'utf8') > 1500000) {
     return res.status(400).json({ error: 'ব্যাকআপ ডেটা সঠিক নয় বা খুব বড়' });
   }
   await pool.query(
     `INSERT INTO user_data (user_id, payload, updated_at) VALUES ($1, $2::jsonb, NOW())
      ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()`,
-    [req.claims.sub, JSON.stringify(payload)]
+    [req.claims.sub, serialized]
   );
   return res.json({ ok: true, updatedAt: new Date().toISOString() });
 }));
@@ -253,6 +295,7 @@ app.post('/api/admin/login', authLimit, asyncRoute(async (req, res) => {
   const body = asObject(req.body);
   const username = String(body.username || '');
   const password = String(body.password || '');
+  if (username.length > 120 || password.length > 200) return res.status(400).json({ error: 'Admin পরিচয় সঠিক নয়' });
   const ok = username === process.env.ADMIN_USERNAME && password && await bcrypt.compare(password, process.env.ADMIN_PASSWORD_HASH);
   if (!ok) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
   return res.json({ token: sign({ role: 'admin' }, '30m'), expiresIn: 1800 });
