@@ -35,3 +35,14 @@ SMART SALARY APP R5.3 — চূড়ান্ত সংশোধনী নোট
 
 ৭) App update notification
 - Service worker cache version পরিবর্তন করা হয়েছে এবং অ্যাপে নতুন update prompt আছে। নতুন সংস্করণ Netlify-তে publish হলে ব্যবহারকারীর অ্যাপ update খুঁজে পেলে 'নতুন আপডেট এসেছে — আপডেট করুন' বার্তা দেখাবে। এটি SMS/push notification নয়; ব্যবহারকারীকে অ্যাপ খুলতে হবে।
+
+
+SMART SALARY APP R5.6 — START SCREEN ও BACKEND HARDENING (১৬ নভেম্বর ২০২৬)
+
+- প্রথম স্ক্রিনে ব্যক্তিগত portrait দৃশ্যমান নয়; শুধু “চালু করতে চাপুন” বোতাম।
+- বোতামে চাপার পর অডিও শুরু হয়; portrait গোলাকার ফ্রেমে দেখা যায় এবং মূল পরিচিতির লাইনগুলো আগের ক্রমে আসে।
+- সম্পাদক ক্রেডিট “আব্দুর রহিম খান (রনি)” আগের মতো স্থায়ীভাবে দৃশ্যমান থাকে।
+- Service worker cache version bump করা হয়েছে, যাতে পুরোনো splash screen আটকে না থাকে।
+- Backend-এ schema-aware /api/health, atomic registration, strict CORS, request validation, error handling এবং graceful shutdown অন্তর্ভুক্ত।
+- schema.sql পুনরায় চালানো নিরাপদ; পুরোনো account/data মুছে ফেলে না।
+- Live deploy, live database migration, Admin credentials, Google OAuth এবং দুই-ব্যবহারকারী isolation এই ZIP তৈরির পরিবেশে end-to-end পরীক্ষা করা হয়নি।

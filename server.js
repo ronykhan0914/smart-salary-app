@@ -6,82 +6,262 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
-import fs from 'node:fs';
-import path from 'node:path';
 
 const { Pool } = pg;
+
+// Required Render environment variables. Never put real secrets in this file.
 const required = ['DATABASE_URL', 'JWT_SECRET', 'ADMIN_USERNAME', 'ADMIN_PASSWORD_HASH', 'APP_ORIGIN'];
-for (const key of required) if (!process.env[key]) throw new Error(`Missing environment variable: ${key}`);
+for (const key of required) {
+  if (!process.env[key]?.trim()) throw new Error(`Missing environment variable: ${key}`);
+}
 if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false } });
+
+const allowedOrigins = process.env.APP_ORIGIN.split(',').map(v => v.trim()).filter(Boolean);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+  max: Number(process.env.DB_POOL_MAX || 10),
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
+pool.on('error', err => console.error('POSTGRES_POOL_ERROR:', { code: err.code || 'UNKNOWN', message: err.message }));
+
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: process.env.APP_ORIGIN.split(',').map(x => x.trim()), methods: ['GET','POST','PUT','PATCH'], allowedHeaders: ['Content-Type','Authorization'] }));
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json({ limit: '2mb' }));
+
 const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
-const sign = (claims, expiresIn='12h') => jwt.sign(claims, process.env.JWT_SECRET, { expiresIn });
-async function bearer(req,res,next){
+const sign = (claims, expiresIn = '12h') => jwt.sign(claims, process.env.JWT_SECRET, { expiresIn });
+const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const asObject = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+
+async function bearer(req, res, next) {
   try {
-    const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,''); if(!token) throw 0;
-    req.claims=jwt.verify(token,process.env.JWT_SECRET);
-    if(req.claims.role==='user'){
-      const q=await pool.query('SELECT is_active FROM app_users WHERE id=$1',[req.claims.sub]);
-      if(!q.rowCount||!q.rows[0].is_active)return res.status(403).json({error:'এই অ্যাকাউন্টটি নিষ্ক্রিয়। Admin-এর সঙ্গে যোগাযোগ করুন।'});
+    const header = req.headers.authorization || '';
+    const match = header.match(/^Bearer\s+(.+)$/i);
+    if (!match) return res.status(401).json({ error: 'অনুমোদন প্রয়োজন' });
+    req.claims = jwt.verify(match[1], process.env.JWT_SECRET);
+    if (req.claims.role === 'user') {
+      const q = await pool.query('SELECT is_active FROM app_users WHERE id = $1', [req.claims.sub]);
+      if (!q.rowCount || !q.rows[0].is_active) {
+        return res.status(403).json({ error: 'এই অ্যাকাউন্টটি নিষ্ক্রিয়। Admin-এর সঙ্গে যোগাযোগ করুন।' });
+      }
     }
-    next();
-  } catch(e) { if(e===0 || e.name==='JsonWebTokenError' || e.name==='TokenExpiredError')return res.status(401).json({error:'অনুমোদন প্রয়োজন'}); res.status(503).json({error:'অনুমোদন যাচাই করা যাচ্ছে না'}); }
+    return next();
+  } catch (err) {
+    if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'অনুমোদন প্রয়োজন' });
+    }
+    console.error('AUTH_CHECK_ERROR:', { code: err.code || 'UNKNOWN', message: err.message });
+    return res.status(503).json({ error: 'অনুমোদন যাচাই করা যাচ্ছে না' });
+  }
 }
-function adminOnly(req,res,next){ if(req.claims?.role!=='admin') return res.status(403).json({error:'অনুমতি নেই'}); next(); }
-app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({ok:true,service:'smart-salary-api'}); } catch { res.status(503).json({ok:false}); } });
-app.post('/api/auth/register', authLimit, async (req,res) => {
-  const {username, employeeCode, password, profile={}, email}=req.body||{};
-  const mail=String(email||profile?.email||'').trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) || !/^[a-z0-9._-]{3,80}$/i.test(username||'') || !employeeCode || String(employeeCode).length>80 || !password || password.length<8) return res.status(400).json({error:'ইউজারনেম, কর্মী কোড ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন'});
+function adminOnly(req, res, next) {
+  if (req.claims?.role !== 'admin') return res.status(403).json({ error: 'অনুমতি নেই' });
+  return next();
+}
+function logDbError(label, err) {
+  // Do not log passwords, tokens, SQL parameters, or DATABASE_URL.
+  console.error(`${label}:`, {
+    code: err.code || 'UNKNOWN', constraint: err.constraint || null,
+    table: err.table || null, column: err.column || null,
+    message: err.message || 'Unknown database error'
+  });
+}
+function dbErrorResponse(res, err, fallback) {
+  if (err.code === '23505') return res.status(409).json({ error: 'ইউজারনেম, কর্মী কোড বা ইমেইল আগে থেকেই ব্যবহৃত হচ্ছে' });
+  if (err.code === '23503') return res.status(400).json({ error: 'সংশ্লিষ্ট অ্যাকাউন্ট পাওয়া যায়নি' });
+  if (err.code === '42P01' || err.code === '42703') return res.status(503).json({ error: 'ডাটাবেসের Schema প্রস্তুত নেই। schema.sql প্রয়োগ করতে হবে।' });
+  return res.status(500).json({ error: fallback });
+}
+
+app.get('/api/health', asyncRoute(async (_req, res) => {
   try {
-    const hash=await bcrypt.hash(password,12);
-    const q=await pool.query('INSERT INTO app_users(username,employee_code,password_hash,profile,email) VALUES($1,$2,$3,$4,$5) RETURNING id,username,employee_code,profile,email,created_at',[username.toLowerCase(),String(employeeCode),hash,JSON.stringify({...profile,email:mail}),mail]);
-    const u=q.rows[0]; await pool.query('INSERT INTO user_data(user_id,payload) VALUES($1,$2)',[u.id,JSON.stringify({})]);
-    res.status(201).json({token:sign({sub:u.id,role:'user'}),user:{id:u.id,username:u.username,employeeCode:u.employee_code,profile:u.profile}});
-  } catch(e) { if(e.code==='23505') return res.status(409).json({error:'ইউজারনেম, কর্মী কোড বা ইমেইল আগে থেকেই ব্যবহৃত হচ্ছে'}); res.status(500).json({error:'সার্ভারে হিসাব তৈরি করা যায়নি'}); }
-});
-app.post('/api/auth/login', authLimit, async (req,res) => {
-  const {username,password}=req.body||{}; const q=await pool.query('SELECT * FROM app_users WHERE username=$1',[String(username||'').toLowerCase()]);
-  if(!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(String(password||''),q.rows[0].password_hash))) return res.status(401).json({error:'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়'});
-  const u=q.rows[0]; res.json({token:sign({sub:u.id,role:'user'}),user:{id:u.id,username:u.username,employeeCode:u.employee_code,profile:u.profile}});
-});
-app.get('/api/me', bearer, async (req,res) => { if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'}); const q=await pool.query('SELECT id,username,employee_code,profile,created_at FROM app_users WHERE id=$1',[req.claims.sub]); if(!q.rowCount)return res.status(404).json({error:'হিসাব পাওয়া যায়নি'}); res.json(q.rows[0]); });
-app.patch('/api/profile', bearer, async (req,res) => { if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'}); const p=req.body?.profile||{}; const email=String(p.email||'').trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'সঠিক ইমেইল প্রয়োজন'}); try { const q=await pool.query("UPDATE app_users SET email=$2,employee_code=COALESCE(NULLIF($3,''),employee_code),profile=profile || $1::jsonb,updated_at=NOW() WHERE id=$4 RETURNING id",[JSON.stringify({email,name:String(p.name||''),ename:String(p.ename||''),desig:String(p.desig||'') }),email,String(p.employeeCode||''),req.claims.sub]); if(!q.rowCount)return res.status(404).json({error:'হিসাব পাওয়া যায়নি'}); res.json({ok:true}); } catch(e) { if(e.code==='23505')return res.status(409).json({error:'এই ইমেইল অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে'}); res.status(500).json({error:'প্রোফাইল আপডেট করা যায়নি'}); } });
-app.put('/api/sync', bearer, async (req,res) => {
-  if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
-  const payload=req.body?.payload; if(!payload || typeof payload!=='object' || JSON.stringify(payload).length>1500000) return res.status(400).json({error:'ব্যাকআপ ডেটা সঠিক নয় বা খুব বড়'});
-  await pool.query('INSERT INTO user_data(user_id,payload,updated_at) VALUES($1,$2,NOW()) ON CONFLICT(user_id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[req.claims.sub,JSON.stringify(payload)]);
-  res.json({ok:true,updatedAt:new Date().toISOString()});
-});
-app.get('/api/restore', bearer, async (req,res) => { if(req.claims.role!=='user')return res.status(403).json({error:'অনুমতি নেই'}); const q=await pool.query('SELECT payload,updated_at FROM user_data WHERE user_id=$1',[req.claims.sub]); res.json(q.rows[0]||{payload:{}}); });
-app.post('/api/admin/login', authLimit, async (req,res) => {
-  const {username,password}=req.body||{};
-  const ok=String(username||'')===process.env.ADMIN_USERNAME && await bcrypt.compare(String(password||''),process.env.ADMIN_PASSWORD_HASH);
-  if(!ok)return res.status(401).json({error:'Admin পরিচয় সঠিক নয়'});
-  res.json({token:sign({role:'admin'},'30m'),expiresIn:1800});
-});
-app.get('/api/admin/stats', bearer, adminOnly, async (_req,res) => {
-  const q=await pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE is_active)::int AS active, COUNT(*) FILTER (WHERE NOT is_active)::int AS disabled, COUNT(*) FILTER (WHERE created_at >= date_trunc('month',NOW()))::int AS this_month FROM app_users");
-  const recent=await pool.query("SELECT id,username,employee_code,email,is_active,created_at FROM app_users ORDER BY created_at DESC LIMIT 100");
-  res.json({counts:q.rows[0],recentUsers:recent.rows});
-});
-app.patch('/api/admin/users/:id/status', bearer, adminOnly, async (req,res) => { const active=req.body?.active; if(typeof active!=='boolean')return res.status(400).json({error:'active true/false দিতে হবে'}); const q=await pool.query('UPDATE app_users SET is_active=$1,updated_at=NOW() WHERE id=$2 RETURNING id,is_active',[active,req.params.id]); if(!q.rowCount)return res.status(404).json({error:'ব্যবহারকারী পাওয়া যায়নি'}); res.json({ok:true,user:q.rows[0]}); });
-app.post('/api/admin/users/:id/reset', bearer, adminOnly, async (req,res) => {
-  if(req.body?.confirm!=='RESET_USER_DATA')return res.status(400).json({error:'নিশ্চিতকরণ টোকেন মেলেনি'});
-  await pool.query('DELETE FROM user_data WHERE user_id=$1',[req.params.id]); res.json({ok:true,message:'ব্যবহারকারীর সার্ভার ব্যাকআপ মুছে দেওয়া হয়েছে; অ্যাকাউন্ট রাখা হয়েছে'});
+    await pool.query('SELECT id, username, employee_code, password_hash, profile, email, is_active, created_at, updated_at FROM app_users LIMIT 0');
+    await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
+    return res.json({ ok: true, service: 'smart-salary-api', database: 'ready' });
+  } catch (err) {
+    logDbError('HEALTH_CHECK_ERROR', err);
+    return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
+  }
+}));
+
+// Registration is atomic: either both account and empty backup row are saved, or neither is.
+app.post('/api/auth/register', authLimit, asyncRoute(async (req, res) => {
+  const body = asObject(req.body);
+  const username = String(body.username || '').trim().toLowerCase();
+  const employeeCode = String(body.employeeCode || '').trim();
+  const password = String(body.password || '');
+  const profile = asObject(body.profile);
+  const email = String(body.email || profile.email || '').trim().toLowerCase();
+
+  if (!isEmail(email) || email.length > 254 || !/^[a-z0-9._-]{3,80}$/.test(username) ||
+      !employeeCode || employeeCode.length > 80 || password.length < 8 || password.length > 200) {
+    return res.status(400).json({ error: 'সঠিক ইমেইল, ৩–৮০ অক্ষরের ইউজারনেম, কর্মী কোড ও ৮–২০০ অক্ষরের পাসওয়ার্ড দিন' });
+  }
+
+  let client;
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const inserted = await client.query(
+      `INSERT INTO app_users (username, employee_code, password_hash, profile, email)
+       VALUES ($1, $2, $3, $4::jsonb, $5)
+       RETURNING id, username, employee_code, profile`,
+      [username, employeeCode, passwordHash, JSON.stringify({ ...profile, email }), email]
+    );
+    const user = inserted.rows[0];
+    await client.query('INSERT INTO user_data (user_id, payload) VALUES ($1, $2::jsonb)', [user.id, '{}']);
+    await client.query('COMMIT');
+    return res.status(201).json({
+      token: sign({ sub: user.id, role: 'user' }),
+      user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile }
+    });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (_) {} }
+    logDbError('REGISTER_ERROR', err);
+    return dbErrorResponse(res, err, 'সার্ভারে হিসাব তৈরি করা যায়নি');
+  } finally {
+    if (client) client.release();
+  }
+}));
+
+app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
+  const body = asObject(req.body);
+  const username = String(body.username || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  if (!username || !password) return res.status(400).json({ error: 'ইউজারনেম ও পাসওয়ার্ড দিন' });
+  const q = await pool.query('SELECT id, username, employee_code, password_hash, profile, is_active FROM app_users WHERE username = $1', [username]);
+  if (!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(password, q.rows[0].password_hash))) {
+    return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়' });
+  }
+  const user = q.rows[0];
+  return res.json({ token: sign({ sub: user.id, role: 'user' }), user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile } });
+}));
+
+app.get('/api/me', bearer, asyncRoute(async (req, res) => {
+  if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
+  const q = await pool.query('SELECT id, username, employee_code, profile, email, created_at FROM app_users WHERE id = $1', [req.claims.sub]);
+  if (!q.rowCount) return res.status(404).json({ error: 'হিসাব পাওয়া যায়নি' });
+  return res.json(q.rows[0]);
+}));
+
+app.patch('/api/profile', bearer, asyncRoute(async (req, res) => {
+  if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
+  const profile = asObject(req.body?.profile);
+  const email = String(profile.email || '').trim().toLowerCase();
+  const employeeCode = String(profile.employeeCode || '').trim();
+  if (!isEmail(email) || email.length > 254) return res.status(400).json({ error: 'সঠিক ইমেইল প্রয়োজন' });
+  if (employeeCode.length > 80) return res.status(400).json({ error: 'কর্মী কোড সর্বোচ্চ ৮০ অক্ষরের হতে পারে' });
+  try {
+    const q = await pool.query(
+      `UPDATE app_users SET email = $1,
+       employee_code = COALESCE(NULLIF($2, ''), employee_code),
+       profile = profile || $3::jsonb, updated_at = NOW()
+       WHERE id = $4 RETURNING id`,
+      [email, employeeCode, JSON.stringify({ ...profile, email }), req.claims.sub]
+    );
+    if (!q.rowCount) return res.status(404).json({ error: 'হিসাব পাওয়া যায়নি' });
+    return res.json({ ok: true });
+  } catch (err) {
+    logDbError('PROFILE_UPDATE_ERROR', err);
+    return dbErrorResponse(res, err, 'প্রোফাইল আপডেট করা যায়নি');
+  }
+}));
+
+app.put('/api/sync', bearer, asyncRoute(async (req, res) => {
+  if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
+  const payload = req.body?.payload;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || JSON.stringify(payload).length > 1500000) {
+    return res.status(400).json({ error: 'ব্যাকআপ ডেটা সঠিক নয় বা খুব বড়' });
+  }
+  await pool.query(
+    `INSERT INTO user_data (user_id, payload, updated_at) VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()`,
+    [req.claims.sub, JSON.stringify(payload)]
+  );
+  return res.json({ ok: true, updatedAt: new Date().toISOString() });
+}));
+
+app.get('/api/restore', bearer, asyncRoute(async (req, res) => {
+  if (req.claims.role !== 'user') return res.status(403).json({ error: 'অনুমতি নেই' });
+  const q = await pool.query('SELECT payload, updated_at FROM user_data WHERE user_id = $1', [req.claims.sub]);
+  return res.json(q.rows[0] || { payload: {} });
+}));
+
+app.post('/api/admin/login', authLimit, asyncRoute(async (req, res) => {
+  const body = asObject(req.body);
+  const username = String(body.username || '');
+  const password = String(body.password || '');
+  const ok = username === process.env.ADMIN_USERNAME && password && await bcrypt.compare(password, process.env.ADMIN_PASSWORD_HASH);
+  if (!ok) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
+  return res.json({ token: sign({ role: 'admin' }, '30m'), expiresIn: 1800 });
+}));
+
+app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {
+  const counts = await pool.query(
+    `SELECT COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE is_active)::int AS active,
+      COUNT(*) FILTER (WHERE NOT is_active)::int AS disabled,
+      COUNT(*) FILTER (WHERE created_at >= date_trunc('month', NOW()))::int AS this_month
+     FROM app_users`
+  );
+  const recent = await pool.query('SELECT id, username, employee_code, email, is_active, created_at FROM app_users ORDER BY created_at DESC LIMIT 100');
+  return res.json({ counts: counts.rows[0], recentUsers: recent.rows });
+}));
+
+app.patch('/api/admin/users/:id/status', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: 'সঠিক user ID প্রয়োজন' });
+  if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active true/false দিতে হবে' });
+  const q = await pool.query('UPDATE app_users SET is_active = $1, updated_at = NOW() WHERE id = $2 RETURNING id, is_active', [req.body.active, req.params.id]);
+  if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  return res.json({ ok: true, user: q.rows[0] });
+}));
+
+app.post('/api/admin/users/:id/reset', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: 'সঠিক user ID প্রয়োজন' });
+  if (req.body?.confirm !== 'RESET_USER_DATA') return res.status(400).json({ error: 'নিশ্চিতকরণ টোকেন মেলেনি' });
+  await pool.query('DELETE FROM user_data WHERE user_id = $1', [req.params.id]);
+  return res.json({ ok: true, message: 'ব্যবহারকারীর সার্ভার ব্যাকআপ মুছে দেওয়া হয়েছে; অ্যাকাউন্ট রাখা হয়েছে' });
+}));
+
+app.post('/api/admin/users/:id/delete', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: 'সঠিক user ID প্রয়োজন' });
+  if (req.body?.confirm !== 'DELETE_USER_ACCOUNT') return res.status(400).json({ error: 'নিশ্চিতকরণ টোকেন মেলেনি' });
+  const q = await pool.query('DELETE FROM app_users WHERE id = $1 RETURNING id', [req.params.id]);
+  if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  return res.json({ ok: true, message: 'সার্ভার অ্যাকাউন্ট ও তার ডেটা মুছে দেওয়া হয়েছে' });
+}));
+
+app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON তথ্য সঠিক নয়' });
+  if (err.message === 'Origin not allowed by CORS') return res.status(403).json({ error: 'এই ওয়েবসাইট থেকে অনুরোধ অনুমোদিত নয়' });
+  console.error('UNHANDLED_API_ERROR:', { message: err.message || 'Unknown error', code: err.code || null });
+  return res.status(500).json({ error: 'সার্ভারে সমস্যা হয়েছে' });
 });
 
-app.post('/api/admin/users/:id/delete', bearer, adminOnly, async (req,res) => {
-  if(req.body?.confirm!=='DELETE_USER_ACCOUNT')return res.status(400).json({error:'নিশ্চিতকরণ টোকেন মেলেনি'});
-  const q=await pool.query('DELETE FROM app_users WHERE id=$1 RETURNING id',[req.params.id]);
-  if(!q.rowCount)return res.status(404).json({error:'ব্যবহারকারী পাওয়া যায়নি'});
-  res.json({ok:true,message:'সার্ভার অ্যাকাউন্ট ও তার ডেটা মুছে দেওয়া হয়েছে'});
-});
-app.use((_req,res)=>res.status(404).json({error:'Not found'}));
-const port=Number(process.env.PORT||8080);
-app.listen(port,()=>console.log(`Smart Salary API listening on ${port}`));
+const port = Number(process.env.PORT || 8080);
+const server = app.listen(port, () => console.log(`Smart Salary API listening on ${port}`));
+async function shutdown(signal) {
+  console.log(`${signal} received; closing server`);
+  server.close(async () => {
+    try { await pool.end(); } catch (err) { console.error('POOL_CLOSE_ERROR:', err.message); }
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

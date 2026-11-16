@@ -143,13 +143,33 @@ nav button.on{background:linear-gradient(100deg,var(--gold),var(--mint))!importa
 .sal{top:25vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.15rem,4.6vw,1.7rem)}
 .bis{top:43vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.05rem,4vw,1.45rem)}
 .nm{bottom:22vh;font-weight:800;font-size:clamp(1.6rem,6.5vw,2.7rem)}
-.splash-portrait{position:absolute;left:50%;top:6vh;transform:translateX(-50%);width:clamp(92px,25vw,124px);height:clamp(92px,25vw,124px);object-fit:cover;object-position:center 28%;border-radius:50%;border:3px solid rgba(247,201,72,.9);box-shadow:0 0 0 6px rgba(247,201,72,.12),0 8px 28px rgba(0,0,0,.42);opacity:0;filter:blur(5px);transition:opacity .55s ease,filter .55s ease}
-.splash-portrait.show{opacity:1;filter:blur(0)}
+.splash-portrait{position:absolute;left:50%;top:6vh;transform:translateX(-50%);width:clamp(92px,25vw,124px);height:clamp(92px,25vw,124px);object-fit:cover;object-position:center 28%;border-radius:50%;border:3px solid rgba(247,201,72,.9);box-shadow:0 0 0 6px rgba(247,201,72,.12),0 8px 28px rgba(0,0,0,.42);opacity:0;visibility:hidden;filter:blur(5px);transition:opacity .55s ease,visibility .55s ease,filter .55s ease}
+.splash-portrait.show{opacity:1;visibility:visible;filter:blur(0)}
 
 .grad{background:linear-gradient(90deg,#f7c948,#6ef3c4,#ff5d8f,#7aa7ff,#f7c948);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gshift 6s linear infinite}
 @keyframes gshift{to{background-position:300% center}}
-.starthint{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:999px;border:1px solid rgba(246,201,72,.4);color:#f7c948;animation:pulse2 2s ease-in-out infinite;white-space:nowrap}
+.starthint{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);padding:13px 26px;border-radius:999px;border:1px solid rgba(246,201,72,.55);background:linear-gradient(110deg,rgba(246,201,72,.13),rgba(98,230,194,.12));color:#f7c948;font:inherit;font-weight:800;cursor:pointer;animation:pulse2 2s ease-in-out infinite;white-space:nowrap}
 @keyframes pulse2{50%{box-shadow:0 0 24px rgba(246,201,72,.35)}}
+/* ===== R5.7 premium dynamic startup screen ===== */
+#splash{overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 42%,#182a43 0%,#101326 38%,#070912 76%,#04050a 100%)}
+#splash::before,#splash::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(2px)}
+#splash::before{width:min(82vw,390px);aspect-ratio:1;left:50%;top:43%;transform:translate(-50%,-50%);border:1px solid rgba(110,243,196,.16);box-shadow:0 0 55px rgba(98,230,194,.09),inset 0 0 55px rgba(98,230,194,.06);animation:splashOrbit 13s linear infinite}
+#splash::after{width:min(108vw,510px);aspect-ratio:1;left:50%;top:43%;transform:translate(-50%,-50%);border:1px dashed rgba(247,201,72,.17);animation:splashOrbit 28s linear infinite reverse}
+@keyframes splashOrbit{to{rotate:360deg}}
+.splash-brand{position:absolute;left:18px;right:18px;top:23%;text-align:center;animation:brandFloat 4.5s ease-in-out infinite}
+.splash-mark{width:76px;height:76px;margin:0 auto 18px;border-radius:25px;display:grid;place-items:center;font-family:system-ui,sans-serif;font-size:1.65rem;font-weight:900;letter-spacing:-.08em;color:#101321;background:linear-gradient(145deg,#fff0b6,#f7c948 48%,#62e6c2);box-shadow:0 12px 42px rgba(246,201,72,.24),inset 0 2px 3px rgba(255,255,255,.8);transform:rotate(-7deg)}
+.splash-title{font-size:clamp(1.65rem,7vw,2.35rem);font-weight:800;letter-spacing:.035em;background:linear-gradient(100deg,#fff4cf,#f7c948 48%,#8af3d5);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 28px rgba(246,201,72,.13)}
+.splash-subtitle{margin-top:8px;color:#aebbd0;font-size:.88rem;letter-spacing:.12em}
+@keyframes brandFloat{50%{transform:translateY(-8px)}}
+.starthint{position:absolute;bottom:13vh;left:50%;transform:translateX(-50%);width:clamp(220px,70vw,280px);min-height:76px;padding:10px 22px;border-radius:24px;border:1px solid rgba(246,201,72,.58);background:linear-gradient(125deg,rgba(246,201,72,.16),rgba(98,230,194,.12));color:#fff4cf;font:inherit;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:14px;white-space:nowrap;box-shadow:0 14px 42px rgba(0,0,0,.3),0 0 30px rgba(246,201,72,.12);backdrop-filter:blur(14px);animation:buttonBreath 2.6s ease-in-out infinite;transition:transform .2s,box-shadow .2s}
+.starthint:active{transform:translateX(-50%) scale(.96)}
+.play-disc{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;padding-left:3px;color:#101321;font:900 1.25rem/1 system-ui,sans-serif;background:linear-gradient(145deg,#fff2c4,#f7c948 58%,#62e6c2);box-shadow:0 0 0 6px rgba(247,201,72,.12),0 0 26px rgba(247,201,72,.38);animation:playPulse 1.8s ease-out infinite}
+.start-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:1rem;line-height:1.45}
+.start-copy small{font-family:system-ui,sans-serif;font-size:.64rem;letter-spacing:.2em;color:#b9f5e5;font-weight:700}
+@keyframes buttonBreath{50%{box-shadow:0 16px 48px rgba(0,0,0,.38),0 0 42px rgba(98,230,194,.2);border-color:rgba(98,230,194,.72)}}
+@keyframes playPulse{0%{box-shadow:0 0 0 0 rgba(247,201,72,.42),0 0 24px rgba(247,201,72,.32)}70%{box-shadow:0 0 0 13px rgba(247,201,72,0),0 0 30px rgba(247,201,72,.3)}100%{box-shadow:0 0 0 0 rgba(247,201,72,0),0 0 24px rgba(247,201,72,.32)}}
+@media(max-height:620px){.splash-brand{top:13%}.splash-mark{width:58px;height:58px;margin-bottom:9px}.starthint{bottom:7vh;min-height:66px}.splash-subtitle{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){#splash::before,#splash::after,.splash-brand,.starthint,.play-disc{animation:none!important}}
 /* সম্পাদকীয় স্বাক্ষর: অন্য সব পরিচিতিমূলক লেখার পরেই দেখানো হয় */
 .owner-credit{position:absolute;left:10px;right:10px;bottom:9vh;z-index:4;text-align:center;opacity:0;visibility:hidden;transform:translateY(18px);filter:blur(7px);transition:opacity 1.15s ease,transform 1.15s ease,filter 1.15s ease;pointer-events:none}
 .owner-credit.show{opacity:1!important;visibility:visible!important;transform:translateY(0)!important;filter:blur(0)!important;display:block!important}
@@ -200,13 +220,21 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
-<div id="splash" onclick="startIntro()">
+<div id="splash">
+  <div class="splash-brand" aria-label="স্মার্ট স্যালারি অ্যাপ">
+    <div class="splash-mark" aria-hidden="true">SS</div>
+    <div class="splash-title">SMART SALARY</div>
+    <div class="splash-subtitle">স্মার্ট স্যালারি অ্যাপ</div>
+  </div>
   <img class="splash-portrait" id="splashPortrait" src="./Ronykhan_Salaryapp_launcher_1.png" alt="আব্দুর রহিম খান (রনি)">
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
   <div class="owner-credit" id="ownerCredit" onclick="event.stopPropagation()" aria-label="সম্পাদক: আব্দুর রহিম খান (রনি)"><span class="owner-role">সম্পাদক</span><span class="owner-signature">আব্দুর রহিম খান (রনি)</span></div>
-  <div id="startHint" class="starthint">🔊 শুরু করতে স্পর্শ করুন</div>
+  <button id="startHint" class="starthint" type="button" onclick="event.stopPropagation();startIntro()" aria-label="Play — অ্যাপ চালু করতে চাপুন">
+    <span class="play-disc" aria-hidden="true">▶</span>
+    <span class="start-copy"><small>LET'S START</small><span>চালু করতে চাপুন</span></span>
+  </button>
 </div>
 
 <section id="login" class="hidden">
