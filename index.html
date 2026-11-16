@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>স্মার্ট স্যালারি</title>
+<title>স্মার্ট স্যালারি — R5.12</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -143,8 +143,10 @@ nav button.on{background:linear-gradient(100deg,var(--gold),var(--mint))!importa
 .sal{top:25vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.15rem,4.6vw,1.7rem)}
 .bis{top:43vh;font-family:'Noto Serif Bengali',serif;font-weight:700;font-size:clamp(1.05rem,4vw,1.45rem)}
 .nm{bottom:22vh;font-weight:800;font-size:clamp(1.6rem,6.5vw,2.7rem)}
-.splash-portrait{position:absolute;left:50%;top:6vh;transform:translateX(-50%);width:clamp(92px,25vw,124px);height:clamp(92px,25vw,124px);object-fit:cover;object-position:center 28%;border-radius:50%;border:3px solid rgba(247,201,72,.9);box-shadow:0 0 0 6px rgba(247,201,72,.12),0 8px 28px rgba(0,0,0,.42);opacity:0;visibility:hidden;filter:blur(5px);transition:opacity .55s ease,visibility .55s ease,filter .55s ease}
-.splash-portrait.show{opacity:1;visibility:visible;filter:blur(0)}
+.splash-portrait{position:absolute;left:50%;top:5.5vh;transform:translateX(-50%) scale(.82);width:clamp(104px,29vw,142px);height:clamp(104px,29vw,142px);object-fit:cover;object-position:center 28%;border-radius:50%;border:3px solid rgba(247,201,72,.96);box-shadow:0 0 0 7px rgba(247,201,72,.13),0 0 34px rgba(98,230,194,.2),0 10px 32px rgba(0,0,0,.48);opacity:0;visibility:hidden;filter:blur(8px);transition:opacity .7s ease,visibility .7s ease,filter .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.splash-portrait.show{opacity:1;visibility:visible;filter:blur(0);transform:translateX(-50%) scale(1)}
+.portrait-caption{position:absolute;top:calc(5.5vh + clamp(104px,29vw,142px) + 12px);left:12px;right:12px;text-align:center;font-family:'Noto Serif Bengali',serif;font-size:clamp(.95rem,4vw,1.2rem);font-weight:800;letter-spacing:.02em;color:#fff1c2;text-shadow:0 2px 14px rgba(247,201,72,.35);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .65s ease,transform .65s ease,visibility .65s ease}
+.portrait-caption.show{opacity:1;visibility:visible;transform:translateY(0)}
 
 .grad{background:linear-gradient(90deg,#f7c948,#6ef3c4,#ff5d8f,#7aa7ff,#f7c948);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gshift 6s linear infinite}
 @keyframes gshift{to{background-position:300% center}}
@@ -180,7 +182,7 @@ nav button.on{background:linear-gradient(100deg,var(--gold),var(--mint))!importa
 .owner-role{display:block;margin-bottom:1px;font-family:'Noto Sans Bengali',sans-serif;font-size:clamp(.72rem,2.8vw,.9rem);font-weight:600;letter-spacing:.16em;color:#c9f5ff;text-shadow:0 0 12px rgba(125,211,252,.5)}
 .owner-signature{display:block;font-family:'Noto Serif Bengali','Noto Sans Bengali',serif;font-size:clamp(1.18rem,5.2vw,1.8rem);font-weight:800;letter-spacing:.015em;line-height:1.55;background:linear-gradient(100deg,#ff7777 0%,#ffb4a2 18%,#eaffff 38%,#b8ffe0 58%,#39e58a 78%,#eaffff 100%);background-size:240% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 8px rgba(181,255,232,.35)) drop-shadow(0 0 16px rgba(255,105,105,.2));animation:none}
 @keyframes signatureGradient{to{background-position:240% center}}
-@media(max-height:620px){.splash-portrait{top:4vh;width:76px;height:76px}.sal{top:21vh}.bis{top:42vh}.owner-credit{bottom:8vh}.owner-signature{font-size:clamp(1rem,4.4vw,1.35rem)}.nm{bottom:25vh}.starthint,.enterbtn{bottom:1.5vh}}
+@media(max-height:620px){.splash-portrait{top:3vh;width:82px;height:82px}.portrait-caption{top:calc(3vh + 82px + 7px);font-size:.85rem}.sal{top:24vh}.bis{top:42vh}.owner-credit{bottom:8vh}.owner-signature{font-size:clamp(1rem,4.4vw,1.35rem)}.nm{bottom:25vh}.starthint,.enterbtn{bottom:1.5vh}}
 .enterbtn{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);width:auto;padding:14px 36px}
 nav{position:sticky!important;top:10px;left:auto!important;right:auto!important;bottom:auto!important;display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;background:none!important;backdrop-filter:none!important;border:0!important;padding:0!important;margin:0 0 16px;z-index:20}
 nav button{padding:14px 6px!important;border-radius:20px!important;color:#111!important;font-weight:800;font-size:.92rem;opacity:.78;box-shadow:0 8px 20px rgba(0,0,0,.35)}
@@ -231,7 +233,7 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
       <div class="splash-subtitle">স্মার্ট স্যালারি অ্যাপ</div>
     </div>
   </div>
-  <img class="splash-portrait" id="splashPortrait" src="./Ronykhan_Salaryapp_launcher_1.png" alt="আব্দুর রহিম খান (রনি)">
+  <img class="splash-portrait" id="splashPortrait" src="./Ronykhan_Salaryapp_launcher_1.png?v=5.12" alt="আব্দুর রহিম খান (রনি)" fetchpriority="high"><div class="portrait-caption" id="portraitCaption">আব্দুর রহিম খান (রনি)</div>
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
@@ -348,6 +350,11 @@ let introStarted=false;
     curtain.classList.add('fold');
     const reveal=()=>{
       curtain.style.display='none';
+      // Show the supplied portrait and animated Play control together after the 0.5s opening curtain.
+      const portrait=document.getElementById('splashPortrait');
+      const caption=document.getElementById('portraitCaption');
+      if(portrait)portrait.classList.add('show');
+      if(caption)caption.classList.add('show');
       play.classList.add('ready');
     };
     curtain.addEventListener('animationend',reveal,{once:true});
@@ -373,7 +380,7 @@ function startIntro(){
   const credit=third+lineDuration+pauseBetweenLines;
   const enter=credit+1150;
 
-  setTimeout(()=>{$('#splashPortrait').classList.add('show');$('#ln1').classList.add('show')},first);
+  setTimeout(()=>{$('#splashPortrait').classList.add('show');$('#portraitCaption').classList.add('show');$('#ln1').classList.add('show')},first);
   setTimeout(()=>$('#ln2').classList.add('show'),second);
   setTimeout(()=>$('#ln3').classList.add('show'),third);
   setTimeout(()=>{const creditEl=$('#ownerCredit');creditEl.classList.add('show');creditEl.dataset.persistent='true';},credit);

@@ -25,3 +25,11 @@ SMART SALARY APP — FINAL HANDOFF R5.11
 - Admin credentials, Google OAuth consent/origin/Drive API এবং দুইটি আলাদা account-এর data isolation live test ছাড়া verified বলা যাবে না।
 - কোনো paid plan, pgAdmin বা card প্রয়োজন নেই।
 - বাস্তব কর্মীর তথ্য দেওয়ার আগে dummy account দিয়ে সব পরীক্ষা করুন।
+
+
+R5.12 STARTUP DESIGN UPDATE (2026-11-16)
+- 0.5 সেকেন্ডের opening curtain এরপর inward-fold animation শেষ হলে portrait ও dynamic Play একসাথে দৃশ্যমান হয়।
+- Portrait: Ronykhan_Salaryapp_launcher_1.png; নামের caption-সহ দেখানো হয়।
+- Play চাপলে audio ও greeting/Bismillah/description/owner-credit animation শুরু হয়।
+- Service-worker cache version R5.12 করা হয়েছে; পুরোনো cache মুছে নতুন shell/assets নেওয়া হয়।
+- অ্যাপের data/schema/auth logic এই UI update-এ পরিবর্তন করা হয়নি।

@@ -1,0 +1,10 @@
+SMART SALARY APP — R5.12 STARTUP DESIGN
+
+এই সংস্করণে শুরুর স্ক্রিন পুনরায় সাজানো হয়েছে।
+১) প্রথম curtain ০.৫ সেকেন্ড থাকে, এরপর inward-fold হয়ে সরে যায়।
+২) এরপর আপনার ছবিটি (Ronykhan_Salaryapp_launcher_1.png) ও নামসহ caption দেখা যায়।
+৩) ছবির নিচে pulse/glow dynamic Play button দেখা যায়।
+৪) Play চাপলে audio এবং আগের greeting, Bismillah, app description ও editor-credit animation শুরু হয়।
+৫) Service Worker cache version বদলানো হয়েছে; পুরোনো cache activation-এর সময় মুছে নতুন ফাইল নেয়।
+
+Deploy: ZIP extract করে smart-salary-app-main ফোল্ডারের ভেতরের সব ফাইল Netlify/GitHub site root-এ replace করে commit/deploy করুন। ZIP-টিকে একক ফাইল হিসেবে বা nested folder হিসেবে site root-এ রাখবেন না।
