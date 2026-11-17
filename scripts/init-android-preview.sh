@@ -3,6 +3,7 @@ set -euo pipefail
 
 MANIFEST_URL="https://smart-salary-frontend-914.onrender.com/manifest.webmanifest"
 mkdir -p android
+TEMP_KEY_PASSWORD="$(openssl rand -hex 16)"
 
 # Bubblewrap init is interactive. The answers below intentionally retain the
 # current PWA host, start URL, Bengali app name, launcher icon, theme and
