@@ -550,7 +550,7 @@ async function waitForRegistrationApi(){const base=String(window.API_BASE||'').t
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
 async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token);return true}
-async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{};if(Array.isArray(b.rec))put('rec_'+k,b.rec);if(Array.isArray(b.day))put('day_'+k,b.day);if(b.fund)put('fund_hist_'+k,b.fund);if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}return true}
+async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{};if(Array.isArray(b.rec))put('rec_'+k,b.rec);if(Array.isArray(b.day)){put('day_'+k,b.day);dayStore(k)}if(b.fund)put('fund_hist_'+k,b.fund);if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}return true}
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});cloudRestore(k).then(()=>{if(cur===k)show('dash')}).catch(()=>{});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k);return}catch(e){
@@ -1617,6 +1617,17 @@ nav button.on::after{content:"";position:absolute;z-index:-2;inset:-5px;border-r
 @keyframes activeEmber{from{filter:brightness(1) saturate(1.1)}to{filter:brightness(1.24) saturate(1.4)}}
 @keyframes emberSparks{0%{transform:translateY(2px) scale(.96);opacity:.55}50%{transform:translateY(-3px) scale(1.04);opacity:1}100%{transform:translateY(-1px) scale(1);opacity:.7}}
 @keyframes emberGlow{to{opacity:.9;transform:scale(1.06)}}
+/* R20 portrait visibility: keep the user's original portrait hidden before Play, then force it visible above Salam/Bismillah after Play. */
+#splash:not(.intro-started) #splashPortrait{display:none!important;visibility:hidden!important;opacity:0!important}
+#splash.intro-started #splashPortrait,
+#splash.intro-started #splashPortrait.show{
+ display:block!important;position:absolute!important;left:50%!important;top:5vh!important;
+ z-index:65!important;width:clamp(112px,30vw,148px)!important;height:clamp(112px,30vw,148px)!important;
+ object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;
+ border:4px solid #f7d77d!important;visibility:visible!important;opacity:1!important;
+ transform:translateX(-50%) scale(1)!important;filter:none!important;pointer-events:none!important;
+}
+@media(max-height:680px){#splash.intro-started #splashPortrait{top:3vh!important;width:clamp(94px,24vw,120px)!important;height:clamp(94px,24vw,120px)!important}}
 /* Performance: remove expensive perpetual page/background effects; keep interactions responsive. */
 body::before{animation:none!important;opacity:.28!important;filter:blur(42px)!important}
 .card{animation:none!important;backdrop-filter:none!important;transition:border-color .16s ease!important}
