@@ -240,6 +240,24 @@ app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
   return res.json({ token: sign({ sub: user.id, role: 'user' }), user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile } });
 }));
 
+app.post('/api/auth/change-password', bearer, authLimit, asyncRoute(async (req, res) => {
+  if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  if (!currentPassword || currentPassword.length > 200 || newPassword.length < 8 ||
+      newPassword.length > 200 || Buffer.byteLength(newPassword, 'utf8') > 72) {
+    return res.status(400).json({ error: 'বর্তমান পাসওয়ার্ড এবং ৮–৭২ বাইটের নতুন পাসওয়ার্ড দিন' });
+  }
+  const q = await pool.query('SELECT password_hash FROM app_users WHERE id = $1 AND is_active = TRUE', [req.claims.sub]);
+  if (!q.rowCount || !(await bcrypt.compare(currentPassword, q.rows[0].password_hash))) {
+    return res.status(401).json({ error: 'বর্তমান পাসওয়ার্ড সঠিক নয়' });
+  }
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const updated = await pool.query('UPDATE app_users SET password_hash = $1, updated_at = NOW() WHERE id = $2 AND is_active = TRUE RETURNING id', [passwordHash, req.claims.sub]);
+  if (!updated.rowCount) return res.status(404).json({ error: 'অ্যাকাউন্ট পাওয়া যায়নি' });
+  return res.json({ ok: true, message: 'পাসওয়ার্ড পরিবর্তন হয়েছে' });
+}));
+
 app.get('/api/me', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
   const q = await pool.query('SELECT id, username, employee_code, profile, email, created_at FROM app_users WHERE id = $1', [req.claims.sub]);
