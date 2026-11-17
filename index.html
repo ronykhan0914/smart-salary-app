@@ -436,8 +436,10 @@ let introStarted=false;
     curtain.classList.add('fold');
     const reveal=()=>{
       curtain.style.display='none';
-      // Keep the portrait hidden until Play is pressed.
+      // Show the greeting and animated portrait automatically after the opening curtain.
+      // Audio may still require a user gesture; playChant() provides a retry control if blocked.
       play.classList.add('ready');
+      window.setTimeout(()=>{if(!introStarted)startIntro()},250);
     };
     curtain.addEventListener('animationend',reveal,{once:true});
     window.setTimeout(reveal,850);
