@@ -442,6 +442,7 @@ let introStarted=false;
 function startIntro(){
   if(introStarted)return;
   introStarted=true;
+  document.getElementById('splash')?.classList.add('intro-started');
   const play=document.getElementById('startHint');
   const portrait=document.getElementById('splashPortrait');
   const greeting=document.getElementById('ln1');
@@ -538,7 +539,36 @@ function openSwitch(){
 }
 
 /* ===== PAGES ===== */
-function show(p){
+let currentPage='dash',exitTrapArmed=false,resumeSaveTimer=null;
+function saveResumeState(){
+  if(!cur||$('#app').classList.contains('hidden'))return;
+  try{localStorage.setItem('resume_'+cur,JSON.stringify({page:currentPage,scrollY:window.scrollY||0,updatedAt:Date.now()}))}catch(e){}
+}
+function armExitConfirmation(){
+  if(exitTrapArmed)return;exitTrapArmed=true;
+  history.pushState({smartSalaryApp:true},'',location.href);
+  window.addEventListener('popstate',()=>{
+    if(!cur)return;
+    const account=cur;
+    const leave=window.confirm('আপনি কি অ্যাপ থেকে বের হতে চান?\n\nহ্যাঁ = অ্যাপ থেকে বের হবেন\nনা = অ্যাপে ফিরে যাবেন');
+    if(leave){
+      saveResumeState();
+      try{localStorage.removeItem('resume_'+account)}catch(e){}
+      cur=null;
+      history.back();
+    }else{
+      history.pushState({smartSalaryApp:true},'',location.href);
+    }
+  });
+}
+window.addEventListener('scroll',()=>{
+  if(!cur||$('#app').classList.contains('hidden'))return;
+  clearTimeout(resumeSaveTimer);resumeSaveTimer=setTimeout(saveResumeState,180);
+},{passive:true});
+window.addEventListener('pagehide',saveResumeState);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveResumeState()});
+function show(p,restorePosition=false){
+  currentPage=p;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p||(p==='slip'&&b.dataset.p==='dash')));
   const u=getU(cur),R=recs(cur);let h='';
   if(p==='dash')h=homeView(u,R);
@@ -550,7 +580,9 @@ function show(p){
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
   if(p==='input')preview();
   if(p==='hist')calcHistPreview();
-  window.scrollTo(0,0);const nv=$('#nav');if(nv)nv.classList.remove('nav-hidden');lastNavY=0;
+  if(!restorePosition)window.scrollTo(0,0);
+  const nv=$('#nav');if(nv)nv.classList.remove('nav-hidden');lastNavY=window.scrollY||0;
+  saveResumeState();
 }
 function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এখনও কোনো মাসের তথ্য নেই। ইতিহাস পেজ থেকে মাসের বেতন ইনপুট করুন।</p></div>';
   const last=R.at(-1),d=new Date(),left=days(d.getFullYear(),d.getMonth()+1)-d.getDate();
@@ -1181,7 +1213,12 @@ function enterApp(k){
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
   $('#av').textContent=getU(k).ename[0];
-  show('dash');
+  let resume=null;try{resume=JSON.parse(localStorage.getItem('resume_'+k)||'null')}catch(e){}
+  const allowed=['dash','input','hist','profile','slip'];
+  const page=resume&&allowed.includes(resume.page)?resume.page:'dash';
+  show(page,!!resume);
+  if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
+  armExitConfirmation();
 }
 function startApp(){
   $('#splash').classList.add('hidden');
@@ -1423,6 +1460,19 @@ select option.fridayOption{background:#6b2636;color:#fff}
   #ln2.bis{top:49vh!important;font-size:clamp(1.18rem,4.9vw,1.55rem)!important;padding:10px 8px!important}
 }
 
+
+/* R9.14 requested startup flow: Play first, circular portrait and greetings only after Play */
+#splash:not(.intro-started) #splashPortrait,
+#splash:not(.intro-started) #ln1,
+#splash:not(.intro-started) #ln2,
+#splash:not(.intro-started) #ln3,
+#splash:not(.intro-started) #ownerCredit{
+  opacity:0!important;visibility:hidden!important;display:none!important;
+}
+#splash:not(.intro-started) #preStartScreen{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#splash:not(.intro-started) #startHint{display:flex!important;opacity:1!important;visibility:visible!important;z-index:90!important}
+#splash.intro-started #splashPortrait{display:block!important}
+#splash.intro-started #ln1,#splash.intro-started #ln2,#splash.intro-started #ln3,#splash.intro-started #ownerCredit{display:block!important}
 </style>
 <script>
 /* No personal account or salary history is preloaded. Users may import their own private history JSON. */
