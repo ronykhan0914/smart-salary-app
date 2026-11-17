@@ -549,21 +549,23 @@ function saveResumeState(){
   try{localStorage.setItem('resume_'+cur,JSON.stringify({page:currentPage,scrollY:window.scrollY||0,updatedAt:Date.now()}))}catch(e){}
 }
 function armExitConfirmation(){
-  if(exitTrapArmed)return;exitTrapArmed=true;
+  if(!exitTrapArmed){
+    exitTrapArmed=true;
+    window.addEventListener('popstate',()=>{
+      if(!cur)return;
+      const account=cur;
+      const leave=window.confirm('আপনি কি অ্যাপ থেকে বের হতে চান?\n\nহ্যাঁ = অ্যাপ থেকে বের হবেন\nনা = অ্যাপে ফিরে যাবেন');
+      if(leave){
+        saveResumeState();
+        try{localStorage.removeItem('resume_'+account)}catch(e){}
+        cur=null;
+      }else{
+        history.pushState({smartSalaryApp:true},'',location.href);
+      }
+    });
+  }
+  // Re-arm a fresh history entry on every successful login, including after a previous exit.
   history.pushState({smartSalaryApp:true},'',location.href);
-  window.addEventListener('popstate',()=>{
-    if(!cur)return;
-    const account=cur;
-    const leave=window.confirm('আপনি কি অ্যাপ থেকে বের হতে চান?\n\nহ্যাঁ = অ্যাপ থেকে বের হবেন\nনা = অ্যাপে ফিরে যাবেন');
-    if(leave){
-      saveResumeState();
-      try{localStorage.removeItem('resume_'+account)}catch(e){}
-      cur=null;
-      // The Android/browser Back action has already left this app history entry.
-    }else{
-      history.pushState({smartSalaryApp:true},'',location.href);
-    }
-  });
 }
 window.addEventListener('scroll',()=>{
   if(!cur||$('#app').classList.contains('hidden'))return;
