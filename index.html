@@ -555,7 +555,7 @@ function armExitConfirmation(){
       saveResumeState();
       try{localStorage.removeItem('resume_'+account)}catch(e){}
       cur=null;
-      history.back();
+      // The Android/browser Back action has already left this app history entry.
     }else{
       history.pushState({smartSalaryApp:true},'',location.href);
     }
