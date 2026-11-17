@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/android-preview.yml'
       - 'scripts/init-android-preview.sh'
+      - 'scripts/prepare-android-preview.py'
       - 'android/**'
   workflow_dispatch:
 
@@ -46,6 +47,9 @@ jobs:
 
       - name: Generate isolated TWA project
         run: bash scripts/init-android-preview.sh
+
+      - name: Apply separate Android splash artwork
+        run: python3 scripts/prepare-android-preview.py
 
       - name: Build installable debug APK
         working-directory: android
