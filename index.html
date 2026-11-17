@@ -307,9 +307,6 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
 #splash img#splashPortrait.show{visibility:visible!important;opacity:1!important;animation:r914PortraitReveal 1.65s cubic-bezier(.16,1,.3,1) both,r914PortraitFloat 5s ease-in-out 1.65s infinite!important;}
 @media(max-height:680px){#splash img#splashPortrait{top:4vh!important;width:clamp(96px,25vw,124px)!important;height:clamp(96px,25vw,124px)!important;}}
 
-/* Critical first-paint UI: show Play before the large application scripts finish parsing. */
-#splash:not(.intro-started) #preStartScreen{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
-#splash:not(.intro-started) #startHint{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;z-index:90!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#07070b">
