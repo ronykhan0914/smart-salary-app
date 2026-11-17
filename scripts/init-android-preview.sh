@@ -35,4 +35,4 @@ printf '%s\n' \
   'BD' \
   "$TEMP_KEY_PASSWORD" \
   "$TEMP_KEY_PASSWORD" \
-  | bubblewrap init --manifest="$MANIFEST_URL" --directory=android
+  | script -q -e -c "bubblewrap init --manifest=$MANIFEST_URL --directory=android" /dev/null
