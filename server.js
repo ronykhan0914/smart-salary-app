@@ -454,7 +454,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
 }));
 
 app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
-  if(!['quran','hadith'].includes(req.params.kind)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(req.params.date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
+  if(!['quran','hadith'].includes(req.params.kind)||!/^\d{4}-\d{2}-\d{2}$/.test(req.params.date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
   const q=await pool.query('SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[req.params.kind,req.params.date]);
   if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
   return res.json(q.rows[0]);
