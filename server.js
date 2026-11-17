@@ -391,7 +391,7 @@ async function makeQuranItem(date){
     const aya=n+1,key=sura+':'+aya;
     const old=await pool.query("SELECT 1 FROM daily_notifications WHERE kind='quran' AND content_key=$1 LIMIT 1",[key]);
     if(old.rowCount) continue;
-    const data=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/'+encodeURIComponent(tr.key)+'/'+sura+'/'+aya+'?without_footnotes_symbols=1');
+    const data=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/'+encodeURIComponent(tr.key)+'/'+sura+'/'+aya);
     const v=data.result||data;
     if(!v.arabic_text||!v.translation) continue;
     return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,translation:v.translation,reference:'সূরা '+sura+', আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version};
@@ -407,7 +407,8 @@ async function makeHadithItem(date){
     const start=Math.floor(day/2)%chapters.length;
     for(let i=0;i<chapters.length;i++){
       const ch=chapters[(start+i)%chapters.length];
-      const records=await fetchDailyJson('https://alquranbd.com/api/hadith/'+book+'/'+encodeURIComponent(ch.id));
+      const chapterNo=ch.chSerial||ch.id;
+      const records=await fetchDailyJson('https://alquranbd.com/api/hadith/'+book+'/'+encodeURIComponent(chapterNo));
       if(!Array.isArray(records)) continue;
       for(const h of records){
         if(h.checkStatus!=='1'||h.isActive!=='1'||!h.hadithArabic||!h.hadithBengali||!h.hadithNo) continue;
