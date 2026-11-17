@@ -70,7 +70,7 @@ for y in range(H):
 raw = b"".join(rows)
 def png_chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
-png = (b"\\x89PNG\\r\\n\\x1a\\n" +
+png = (bytes([137, 80, 78, 71, 13, 10, 26, 10]) +
        png_chunk(b"IHDR", struct.pack(">2I5B", W, H, 8, 6, 0, 0, 0)) +
        png_chunk(b"IDAT", zlib.compress(raw, 9)) +
        png_chunk(b"IEND", b""))
