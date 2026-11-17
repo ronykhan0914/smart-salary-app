@@ -2,6 +2,7 @@ import { mkdir, copyFile } from 'node:fs/promises';
 
 const files = [
   'index.html',
+  'admin.html',
   'api-config.js',
   'manifest.webmanifest',
   'sw.js',
