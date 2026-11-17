@@ -7,6 +7,8 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
+import webpush from 'web-push';
+import { timingSafeEqual } from 'node:crypto';
 
 const { Pool } = pg;
 
@@ -336,6 +338,127 @@ app.post('/api/admin/users/:id/delete', bearer, adminOnly, asyncRoute(async (req
   if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
   return res.json({ ok: true, message: 'সার্ভার অ্যাকাউন্ট ও তার ডেটা মুছে দেওয়া হয়েছে' });
 }));
+
+
+// ===== Daily Quran and Sahih Hadith Web Push =====
+const vapidReady = Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT);
+if (vapidReady) webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+
+app.get('/api/push/public-key', (_req, res) => {
+  if (!vapidReady) return res.status(503).json({ error: 'নোটিফিকেশন সার্ভার প্রস্তুত নয়' });
+  return res.json({ publicKey: process.env.VAPID_PUBLIC_KEY });
+});
+
+app.post('/api/push/subscribe', bearer, asyncRoute(async (req, res) => {
+  if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
+  const sub = asObject(req.body?.subscription), keys = asObject(sub.keys), endpoint = String(sub.endpoint || '');
+  if (!endpoint.startsWith('https://') || endpoint.length > 2048 || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' || keys.p256dh.length > 256 || keys.auth.length > 256)
+    return res.status(400).json({ error: 'Push subscription সঠিক নয়' });
+  await pool.query("INSERT INTO push_subscriptions(user_id,endpoint,subscription,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,updated_at=NOW()",
+    [req.claims.sub, endpoint, JSON.stringify({endpoint,keys,expirationTime:sub.expirationTime ?? null})]);
+  return res.status(201).json({ok:true});
+}));
+
+app.delete('/api/push/subscribe', bearer, asyncRoute(async (req,res) => {
+  if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+  const endpoint=String(req.body?.endpoint||'');
+  if(!endpoint.startsWith('https://')||endpoint.length>2048) return res.status(400).json({error:'Endpoint সঠিক নয়'});
+  await pool.query('DELETE FROM push_subscriptions WHERE user_id=$1 AND endpoint=$2',[req.claims.sub,endpoint]);
+  return res.json({ok:true});
+}));
+
+function dhakaDate(){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  return v.year+'-'+v.month+'-'+v.day;
+}
+async function fetchDailyJson(url){
+  const r=await fetch(url,{headers:{'User-Agent':'SmartSalaryApp/9.14'},signal:AbortSignal.timeout(15000)});
+  if(!r.ok) throw new Error('Content provider HTTP '+r.status);
+  return r.json();
+}
+const QURAN_COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,17,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+async function makeQuranItem(date){
+  const day=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
+  const list=await fetchDailyJson('https://quranenc.com/api/v1/translations/list/bn?localization=bn');
+  const arr=Array.isArray(list)?list:(list.translations||[]);
+  const tr=arr.find(x=>x.language_iso_code==='bn'&&x.key&&x.version)||arr.find(x=>x.key);
+  if(!tr) throw new Error('QuranEnc Bengali translation not found');
+  const total=QURAN_COUNTS.reduce((a,b)=>a+b,0);
+  for(let offset=0;offset<total;offset++){
+    let n=(day+offset)%total,sura=1;
+    while(n>=QURAN_COUNTS[sura-1]){n-=QURAN_COUNTS[sura-1];sura++;}
+    const aya=n+1,key=sura+':'+aya;
+    const old=await pool.query("SELECT 1 FROM daily_notifications WHERE kind='quran' AND content_key=$1 LIMIT 1",[key]);
+    if(old.rowCount) continue;
+    const data=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/'+encodeURIComponent(tr.key)+'/'+sura+'/'+aya+'?without_footnotes_symbols=1');
+    const v=data.result||data;
+    if(!v.arabic_text||!v.translation) continue;
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,translation:v.translation,reference:'সূরা '+sura+', আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version};
+  }
+  throw new Error('No unused Quran verse remains');
+}
+async function makeHadithItem(date){
+  const day=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
+  const books=day%2===0?['bukhari','muslim']:['muslim','bukhari'];
+  for(const book of books){
+    const chapters=await fetchDailyJson('https://alquranbd.com/api/hadith/'+book);
+    if(!Array.isArray(chapters)||!chapters.length) continue;
+    const start=Math.floor(day/2)%chapters.length;
+    for(let i=0;i<chapters.length;i++){
+      const ch=chapters[(start+i)%chapters.length];
+      const records=await fetchDailyJson('https://alquranbd.com/api/hadith/'+book+'/'+encodeURIComponent(ch.id));
+      if(!Array.isArray(records)) continue;
+      for(const h of records){
+        if(h.checkStatus!=='1'||h.isActive!=='1'||!h.hadithArabic||!h.hadithBengali||!h.hadithNo) continue;
+        const key=book+':'+h.hadithNo;
+        const old=await pool.query("SELECT 1 FROM daily_notifications WHERE kind='hadith' AND content_key=$1 LIMIT 1",[key]);
+        if(old.rowCount) continue;
+        const name=book==='bukhari'?'সহিহ বুখারি':'সহিহ মুসলিম';
+        return {kind:'hadith',date,contentKey:key,title:'আজকের সহিহ হাদিস',arabic:h.hadithArabic,translation:h.hadithBengali,reference:name+', হাদিস '+h.hadithNo+(h.topicName?' · '+h.topicName:''),sourceUrl:'https://alquranbd.com/api/hadith/'+book,sourceName:'আল-কুরআন বিডি বাংলা হাদিস API · checkStatus=1'};
+      }
+    }
+  }
+  throw new Error('No unused checked Sahih hadith available');
+}
+
+app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
+  const supplied=Buffer.from(String(req.get('x-push-secret')||'')), expected=Buffer.from(String(process.env.PUSH_CRON_SECRET||''));
+  if(!expected.length||supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) return res.status(401).json({error:'অনুমোদন নেই'});
+  if(!vapidReady) return res.status(503).json({error:'VAPID প্রস্তুত নয়'});
+  const kind=req.params.kind;
+  if(kind!=='quran'&&kind!=='hadith') return res.status(400).json({error:'kind quran অথবা hadith হতে হবে'});
+  const date=dhakaDate();
+  let result=await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  if(!result.rowCount){
+    const item=kind==='quran'?await makeQuranItem(date):await makeHadithItem(date);
+    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
+      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName]);
+    result=inserted.rowCount?inserted:await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  }
+  const item=result.rows[0], subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
+  let sent=0,failed=0,skipped=0;
+  for(const row of subs.rows){
+    const claim=await pool.query('INSERT INTO push_delivery_log(daily_id,endpoint) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING daily_id',[item.id,row.endpoint]);
+    if(!claim.rowCount){skipped++;continue;}
+    const payload=JSON.stringify({title:item.title,body:item.reference+' — '+String(item.translation).slice(0,180),url:'/daily.html?kind='+kind+'&date='+date,kind,date,tag:'daily-'+kind+'-'+date});
+    try{await webpush.sendNotification(row.subscription,payload,{TTL:86400});sent++;}
+    catch(err){
+      await pool.query('DELETE FROM push_delivery_log WHERE daily_id=$1 AND endpoint=$2',[item.id,row.endpoint]);
+      if(err.statusCode===404||err.statusCode===410) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
+      failed++;
+    }
+  }
+  return res.json({ok:true,kind,date,sent,failed,skipped,subscribers:subs.rowCount});
+}));
+
+app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
+  if(!['quran','hadith'].includes(req.params.kind)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(req.params.date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
+  const q=await pool.query('SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[req.params.kind,req.params.date]);
+  if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
+  return res.json(q.rows[0]);
+}));
+
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, _req, res, _next) => {
