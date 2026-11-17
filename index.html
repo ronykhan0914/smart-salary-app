@@ -431,19 +431,9 @@ let introStarted=false;
 (function runPreStartCurtain(){
   const curtain=document.getElementById('preStartScreen');
   const play=document.getElementById('startHint');
-  if(!curtain||!play)return;
-  window.setTimeout(()=>{
-    curtain.classList.add('fold');
-    const reveal=()=>{
-      curtain.style.display='none';
-      // Show the greeting and animated portrait automatically after the opening curtain.
-      // Audio may still require a user gesture; playChant() provides a retry control if blocked.
-      play.classList.add('ready');
-      window.setTimeout(()=>{if(!introStarted)startIntro()},250);
-    };
-    curtain.addEventListener('animationend',reveal,{once:true});
-    window.setTimeout(reveal,850);
-  },500);
+  if(curtain)curtain.style.display='none';
+  if(play)play.classList.add('ready');
+  // Keep Play visible. Start the animated greeting and portrait only after the user taps Play.
 })();
 function startIntro(){
   if(introStarted)return;
