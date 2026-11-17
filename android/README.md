@@ -22,10 +22,11 @@ Render services and PostgreSQL database are not modified by this workflow.
 2. The preview uses the Android debug signing key. It is not a release key,
    must not be used for Play Store publication, and a later release APK signed
    with a different key is not an in-place update of this preview.
-3. The Android OS splash is brief and non-interactive. The web app's own Play
-   screen appears after the Android launch hand-off. The Android splash artwork
-   still needs a separate visual verification/override before release so the
-   portrait launcher icon is not reused as a splash graphic.
+3. The Android OS splash is brief and non-interactive. The preview build
+   overrides the Android 12+ OS splash with a neutral dark background and uses
+   separate flame artwork for the TWA browser hand-off. The web app's own Play
+   screen appears after the Android launch hand-off. Verify this on a real
+   Android device before any release.
 4. This is a wrapper around the existing website, not a rewrite of the salary
    application. Backend accounts and server-side records remain on the same
    production backend. Browser-local/offline data sharing between Chrome PWA
