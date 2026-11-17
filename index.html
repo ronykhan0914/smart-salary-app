@@ -186,6 +186,7 @@ nav button.on{background:linear-gradient(100deg,var(--gold),var(--mint))!importa
 @keyframes signatureGradient{to{background-position:240% center}}
 @media(max-height:620px){.splash-portrait{top:3vh;width:82px;height:82px}.sal{top:29vh}.bis{top:45vh}.owner-credit{bottom:8vh}.owner-signature{font-size:clamp(1rem,4.4vw,1.35rem)}.nm{bottom:25vh}.starthint,.enterbtn{bottom:1.5vh}}
 .enterbtn{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);width:auto;padding:14px 36px}
+.header-actions{display:flex;align-items:center;gap:8px}.share-app-btn{border:1px solid rgba(98,230,194,.45);border-radius:999px;padding:9px 13px;background:linear-gradient(110deg,rgba(246,201,72,.16),rgba(98,230,194,.16));color:var(--tx);font:inherit;font-size:.82rem;font-weight:800;white-space:nowrap;cursor:pointer}.share-app-btn:active{transform:scale(.97)}
 nav{position:sticky!important;top:10px;left:auto!important;right:auto!important;bottom:auto!important;display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;background:none!important;backdrop-filter:none!important;border:0!important;padding:0!important;margin:0 0 16px;z-index:20}
 nav button{padding:14px 6px!important;border-radius:20px!important;color:#111!important;font-weight:800;font-size:.92rem;opacity:.78;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 nav button.on{opacity:1;transform:translateY(-2px);box-shadow:0 12px 30px rgba(246,201,72,.35)!important}
@@ -343,7 +344,10 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
   </nav>
     <header>
     <div class="profile-identity"><strong>স্মার্ট স্যালারি</strong><small>আপনার ব্যক্তিগত বেতন ব্যবস্থাপনা</small></div>
-    <button class="avatar" id="av" onclick="openSwitch()" title="একাউন্ট পরিবর্তন"></button>
+    <div class="header-actions">
+      <button class="share-app-btn" type="button" onclick="shareApp()" aria-label="অ্যাপ শেয়ার করুন">↗ শেয়ার</button>
+      <button class="avatar" id="av" onclick="openSwitch()" title="একাউন্ট পরিবর্তন"></button>
+    </div>
   </header>
   <main id="main"></main>
 </section>
@@ -507,7 +511,7 @@ function startIntro(){
     }
   },6500);
 }
-async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট, API সার্ভার ও Netlify Deploy পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
+async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
@@ -1224,6 +1228,15 @@ function startApp(){
   $('#splash').classList.add('hidden');
   const k=sessGet();
   if(k)enterApp(k);else{$('#login').classList.remove('hidden');authTab('l')}
+}
+async function shareApp(){
+  const url=location.origin+location.pathname;
+  const data={title:'স্মার্ট স্যালারি অ্যাপ',text:'Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা।',url};
+  try{
+    if(navigator.share){await navigator.share(data);return}
+    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);note('অ্যাপের লিংক কপি হয়েছে। এখন যেকোনো জায়গায় শেয়ার করুন।');return}
+    window.prompt('অ্যাপের লিংক কপি করুন:',url);
+  }catch(e){if(e?.name!=='AbortError')note('শেয়ার করা যায়নি। আবার চেষ্টা করুন।')}
 }
 function logout(){
   localStorage.removeItem('sess');clearDriveSession();cur=null;
