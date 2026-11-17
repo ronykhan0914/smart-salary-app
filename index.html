@@ -526,8 +526,12 @@ function startIntro(){
     if(!b){
       b=document.createElement('button');
       b.className='loginbtn enterbtn';
-      b.textContent='প্রবেশ করুন';
-      b.onclick=()=>startApp();
+      b.type='button';
+      b.textContent='শুরু করুন';
+      b.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
+      b.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();startApp()};
+      b.style.setProperty('z-index','80','important');
+      b.style.setProperty('pointer-events','auto','important');
       document.getElementById('splash').appendChild(b);
     }
   },6500);
@@ -1255,9 +1259,31 @@ function enterApp(k){
   armExitConfirmation();
 }
 function startApp(){
-  $('#splash').classList.add('hidden');
+  // Hide the splash at both the class and inline-style levels so later theme CSS
+  // cannot keep an invisible overlay above the login screen or dashboard.
+  const splash=$('#splash');
+  if(splash){
+    splash.classList.add('hidden');
+    splash.style.setProperty('display','none','important');
+    splash.style.setProperty('pointer-events','none','important');
+  }
+  const login=$('#login'),app=$('#app'),nav=$('#nav');
   const k=sessGet();
-  if(k)enterApp(k);else{$('#login').classList.remove('hidden');authTab('l')}
+  if(k){
+    try{enterApp(k);return}
+    catch(err){
+      console.error('Smart Salary session restore failed:',err);
+      try{localStorage.removeItem('sess')}catch(_){}
+    }
+  }
+  // A failed/stale session must never leave the user on a blank dashboard.
+  if(app)app.classList.add('hidden');
+  if(nav)nav.classList.add('hidden');
+  if(login){
+    login.classList.remove('hidden','vanish');
+    login.style.setProperty('display','flex','important');
+  }
+  try{authTab('l')}catch(err){console.error('Smart Salary login screen failed:',err)}
 }
 async function shareApp(){
   const url=location.origin+location.pathname;
