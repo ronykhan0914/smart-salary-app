@@ -63,6 +63,16 @@ nav button.on{color:#111;background:linear-gradient(90deg,var(--gold),var(--mint
 .page{animation:pg .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes pg{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 .sheet{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;z-index:30}
+.exit-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,7,16,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:exitFade .18s ease-out}
+.exit-dialog{width:min(100%,340px);padding:26px 22px 20px;border:1px solid rgba(255,255,255,.13);border-radius:25px;background:linear-gradient(145deg,#17243a,#101827);box-shadow:0 24px 70px #0009;text-align:center;animation:exitPop .22s cubic-bezier(.2,.8,.2,1)}
+.exit-question{font-size:1.08rem;font-weight:800;line-height:1.7;color:var(--tx);margin:0 0 22px}
+.exit-actions{display:flex;gap:12px}
+.exit-actions button{flex:1;min-height:46px;border:0;border-radius:14px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;transition:transform .15s,filter .15s}
+.exit-actions button:active{transform:scale(.97)}
+.exit-yes{background:linear-gradient(110deg,var(--gold),#f5a94e);color:#17130a}
+.exit-no{background:#26364e;color:var(--tx);border:1px solid #ffffff20!important}
+@keyframes exitFade{from{opacity:0}to{opacity:1}}
+@keyframes exitPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 .acc{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;background:#1b1b26;margin-top:10px;cursor:pointer}
 .slip{background:#fff;color:#111;border-radius:14px;padding:22px;font-size:.86rem}
 .slip h3{text-align:center;color:#0b3d91;font-size:1.1rem}
@@ -354,6 +364,15 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
 
 
 <div id="sheet" class="sheet hidden" onclick="this.classList.add('hidden')"></div>
+<div id="exitConfirm" class="exit-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exitQuestion">
+  <div class="exit-dialog">
+    <p id="exitQuestion" class="exit-question">আপনি কি অ্যাপ থেকে বের হতে চান?</p>
+    <div class="exit-actions">
+      <button type="button" class="exit-yes" onclick="confirmAppExit()">হ্যাঁ</button>
+      <button type="button" class="exit-no" onclick="cancelAppExit()">না</button>
+    </div>
+  </div>
+</div>
 
 <script>
 let lastNavY=0,navScrollBound=false;
@@ -540,20 +559,26 @@ function saveResumeState(){
   if(!cur||$('#app').classList.contains('hidden'))return;
   try{localStorage.setItem('resume_'+cur,JSON.stringify({page:currentPage,scrollY:window.scrollY||0,updatedAt:Date.now()}))}catch(e){}
 }
+function confirmAppExit(){
+  const account=cur;
+  saveResumeState();
+  if(account){try{localStorage.removeItem('resume_'+account)}catch(e){}}
+  cur=null;
+  $('#exitConfirm').classList.add('hidden');
+}
+function cancelAppExit(){
+  $('#exitConfirm').classList.add('hidden');
+  // Restore the app's back-navigation guard after the user chooses to stay.
+  history.pushState({smartSalaryApp:true},'',location.href);
+}
 function armExitConfirmation(){
   if(!exitTrapArmed){
     exitTrapArmed=true;
     window.addEventListener('popstate',()=>{
       if(!cur)return;
-      const account=cur;
-      const leave=window.confirm('আপনি কি অ্যাপ থেকে বের হতে চান?\n\nহ্যাঁ = অ্যাপ থেকে বের হবেন\nনা = অ্যাপে ফিরে যাবেন');
-      if(leave){
-        saveResumeState();
-        try{localStorage.removeItem('resume_'+account)}catch(e){}
-        cur=null;
-      }else{
-        history.pushState({smartSalaryApp:true},'',location.href);
-      }
+      $('#exitConfirm').classList.remove('hidden');
+      const noButton=$('.exit-no');
+      if(noButton)noButton.focus({preventScroll:true});
     });
   }
   // Re-arm a fresh history entry on every successful login, including after a previous exit.
