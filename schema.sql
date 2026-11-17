@@ -38,3 +38,35 @@ CREATE TABLE IF NOT EXISTS user_data (
 -- Ensure older versions have the expected backup columns.
 ALTER TABLE user_data ADD COLUMN IF NOT EXISTS payload JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE user_data ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+-- Additive tables for Web Push and daily Islamic content. Existing salary/account rows remain untouched.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+ id BIGSERIAL PRIMARY KEY,
+ user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+ endpoint TEXT NOT NULL UNIQUE,
+ subscription JSONB NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_id);
+CREATE TABLE IF NOT EXISTS daily_notifications (
+ id BIGSERIAL PRIMARY KEY,
+ kind TEXT NOT NULL CHECK(kind IN ('quran','hadith')),
+ content_date DATE NOT NULL,
+ content_key TEXT NOT NULL,
+ title TEXT NOT NULL,
+ arabic TEXT NOT NULL,
+ translation TEXT NOT NULL,
+ reference TEXT NOT NULL,
+ source_url TEXT NOT NULL,
+ source_name TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(kind,content_date),
+ UNIQUE(kind,content_key)
+);
+CREATE TABLE IF NOT EXISTS push_delivery_log (
+ daily_id BIGINT NOT NULL REFERENCES daily_notifications(id) ON DELETE CASCADE,
+ endpoint TEXT NOT NULL,
+ sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(daily_id,endpoint)
+);
