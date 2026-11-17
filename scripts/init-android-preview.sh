@@ -33,6 +33,6 @@ printf '%s\n' \
   'Mobile App' \
   'Smart Salary' \
   'BD' \
-  'PreviewOnly-NotForRelease-2026' \
-  'PreviewOnly-NotForRelease-2026' \
+  "$TEMP_KEY_PASSWORD" \
+  "$TEMP_KEY_PASSWORD" \
   | bubblewrap init --manifest="$MANIFEST_URL" --directory=android
