@@ -31,8 +31,17 @@ launcher.set(f"{{{android_ns}}}theme", "@style/LaunchTheme")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
 res = root / "res"
+(res / "values").mkdir(parents=True, exist_ok=True)
 (res / "values-v31").mkdir(parents=True, exist_ok=True)
 (res / "drawable").mkdir(parents=True, exist_ok=True)
+
+# Base style keeps the app launchable on pre-Android-12 devices; the API 31
+# overlay below adds the Android 12+ splash attributes.
+(res / "values" / "styles.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Translucent.NoTitleBar"/>
+</resources>
+""", encoding="utf-8")
 
 # Remove only generated TWA splash image variants. The launcher mipmap files
 # are deliberately not touched.
