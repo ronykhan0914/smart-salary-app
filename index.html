@@ -316,6 +316,19 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
+<style id="r917-portrait-fix">
+/* Restore the embedded owner portrait only after Play; suppress the pre-start brand tile. */
+#splash.intro-started img#splashPortrait.splash-portrait,
+#splash.intro-started img#splashPortrait.splash-portrait.show{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:absolute!important;left:50%!important;top:5vh!important;
+  width:clamp(112px,30vw,150px)!important;height:clamp(112px,30vw,150px)!important;
+  z-index:60!important;object-fit:cover!important;object-position:center 28%!important;
+  border-radius:50%!important;transform:translateX(-50%) scale(1)!important;
+  filter:none!important;pointer-events:none!important;
+}
+#splash.intro-started #preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important}
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#07070b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -733,14 +746,19 @@ function delRec(y,m){
 function dayStore(k){
   const key='day_'+k,rows=store(key);let changed=false;
   const fixed=rows.map(e=>{
-    if((e.sh==='A'||e.sh==='General') && Number(e.oh)===7 && (Number(e.ti)!==0||Number(e.ni)!==100)){
-      changed=true;return{...e,ti:0,ni:100};
+    const generalOrA=(e.sh==='A'||e.sh==='General');
+    const bNight=(e.sh==='B' && [3,5,5.5].includes(Number(e.oh)));
+    if((generalOrA && Number(e.oh)===7) || bNight){
+      const allowance=dailyAllowances(e.sh,e.oh);
+      if(Number(e.ti)!==allowance.ti || Number(e.ni)!==allowance.ni){
+        changed=true;return{...e,...allowance};
+      }
     }
     return e;
   });
   if(changed){
     put(key,fixed);
-    // Persist the one-time correction to the user's cloud backup as well.
+    // Persist corrected historical daily entries to the user's cloud backup.
     Promise.resolve().then(()=>cloudSync(k)).catch(()=>{});
   }
   return fixed;
@@ -1127,11 +1145,13 @@ const GENERAL_NIGHT_AMT=100;
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
   const generalOrA=(shift==='A'||shift==='General');
-  // General/A: 5h => tiffin ৳22; 7h => night ৳100 and no tiffin.
+  // General/A: exactly 5h => tiffin ৳22; exactly 7h => night ৳100, no tiffin.
   if(generalOrA && hours===GENERAL_NIGHT_OT)return{ti:0,ni:GENERAL_NIGHT_AMT};
+  // B shift: 3h, 5h, 5.5h => night ৳45 only; never add tiffin.
+  if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))return{ti:0,ni:NIGHT_AMT};
+  // Other General/A durations: 5h or more qualify for the normal tiffin allowance.
   const ti=hours>=TIFFIN_OT_MIN?TIFFIN_AMT:0;
-  const ni=(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))?NIGHT_AMT:0;
-  return{ti,ni};
+  return{ti,ni:0};
 }
 
 function ratesOf(u){
