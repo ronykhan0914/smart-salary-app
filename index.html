@@ -197,7 +197,7 @@ nav button.on{background:linear-gradient(100deg,var(--gold),var(--mint))!importa
 @media(max-height:620px){.splash-portrait{top:3vh;width:82px;height:82px}.sal{top:29vh}.bis{top:45vh}.owner-credit{bottom:8vh}.owner-signature{font-size:clamp(1rem,4.4vw,1.35rem)}.nm{bottom:25vh}.starthint,.enterbtn{bottom:1.5vh}}
 .enterbtn{position:absolute;bottom:2.5vh;left:50%;transform:translateX(-50%);width:auto;padding:14px 36px}
 .header-actions{display:flex;align-items:center;gap:8px}.share-app-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}.share-icon{display:block;flex:0 0 18px}.share-app-btn{border:1px solid rgba(98,230,194,.45);border-radius:999px;padding:9px 13px;background:linear-gradient(110deg,rgba(246,201,72,.16),rgba(98,230,194,.16));color:var(--tx);font:inherit;font-size:.82rem;font-weight:800;white-space:nowrap;cursor:pointer}.share-app-btn:active{transform:scale(.97)}
-nav{position:sticky!important;top:10px;left:auto!important;right:auto!important;bottom:auto!important;display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;background:none!important;backdrop-filter:none!important;border:0!important;padding:0!important;margin:0 0 16px;z-index:20}
+nav{position:sticky!important;top:10px;left:auto!important;right:auto!important;bottom:auto!important;display:grid!important;grid-template-columns:repeat(4,1fr);gap:10px;background:none!important;backdrop-filter:none!important;border:0!important;padding:0!important;margin:0 0 16px;z-index:20}
 nav button{padding:14px 6px!important;border-radius:20px!important;color:#111!important;font-weight:800;font-size:.92rem;opacity:.78;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 nav button.on{opacity:1;transform:translateY(-2px);box-shadow:0 12px 30px rgba(246,201,72,.35)!important}
 nav button[data-p=dash]{background:linear-gradient(135deg,#f7c948,#6ef3c4)!important}
@@ -354,6 +354,7 @@ nav button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;b
     <button data-p="dash" onclick="show('dash')">🏠 হোম</button>
     <button data-p="input" onclick="show('input')">✏️ ইনপুট</button>
     <button data-p="hist" onclick="show('hist')">📈 ইতিহাস</button>
+    <button data-p="settings" onclick="show('settings')">⚙️ সেটিংস</button>
   </nav>
     <header>
     <div class="profile-identity"><strong>স্মার্ট স্যালারি</strong><small>আপনার ব্যক্তিগত বেতন ব্যবস্থাপনা</small></div>
@@ -621,6 +622,7 @@ function show(p,restorePosition=false){
   if(p==='dash')h=homeView(u,R);
   else if(p==='input')h=inputView(u)+totalsCard(u);
   else if(p==='hist')h=hist(u,R);
+  else if(p==='settings')h=settingsView(u);
   else if(p==='profile')h=profileView(u);
   else if(p==='slip')h=slip(u,R.filter(r=>r.bonus!==undefined));
   $('#main').innerHTML=`<div class="page">${h}</div>`;
@@ -1261,7 +1263,7 @@ function enterApp(k){
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
   $('#av').textContent=getU(k).ename[0];
   let resume=null;try{resume=JSON.parse(localStorage.getItem('resume_'+k)||'null')}catch(e){}
-  const allowed=['dash','input','hist','profile','slip'];
+  const allowed=['dash','input','hist','settings','profile','slip'];
   const page=resume&&allowed.includes(resume.page)?resume.page:'dash';
   show(page,!!resume);
   if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
@@ -1565,10 +1567,25 @@ function imageFileData(file,maxDim=1400,quality=.88){return new Promise((resolve
 function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');cloudSync(cur).catch(()=>{});show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
 
 function pushBase64ToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function ensurePushAuthToken(k){
+ let token=localStorage.getItem('api_token_'+k);
+ if(!token)throw new Error('এই অ্যাকাউন্টটি কেন্দ্রীয় সার্ভারে লগইন করা নেই। ইন্টারনেট চালু রেখে আবার লগইন করুন।');
+ try{await apiCall('/api/me',{},token);return token}catch(e){
+  if(e.status!==401)throw e;
+ }
+ // Access tokens expire; refresh them with the account credentials already stored by this app.
+ const saved=creds(k);
+ if(!saved?.user||!saved?.pw)throw new Error('আপনার লগইন অনুমোদনের মেয়াদ শেষ হয়েছে। একবার লগআউট করে আবার লগইন করুন।');
+ const login=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:saved.user,password:saved.pw})});
+ token=login.token;
+ localStorage.setItem('api_token_'+k,token);
+ if(login.user?.id)localStorage.setItem('api_user_id_'+k,String(login.user.id));
+ return token;
+}
 async function enableDailyNotifications(){
- const status=document.getElementById('pushStatus'),token=localStorage.getItem('api_token_'+cur);
+ const status=document.getElementById('pushStatus');
  try{
-  if(!token)throw new Error('এই অ্যাকাউন্টটি কেন্দ্রীয় সার্ভারে লগইন করা নেই। অ্যাপ থেকে বের হয়ে একই অ্যাকাউন্টে ইন্টারনেট চালু রেখে আবার লগইন করুন।');
+  const token=await ensurePushAuthToken(cur);
   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('এই ব্রাউজারে Push Notification সমর্থিত নয়। Chrome-এ অ্যাপটি খুলুন।');
   if(Notification.permission==='denied')throw new Error('ফোনে এই সাইটের নোটিফিকেশন আগে বন্ধ করা হয়েছে। Android Settings → Apps → Chrome (বা অ্যাপ) → Notifications থেকে চালু করুন।');
   const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
@@ -1586,9 +1603,9 @@ async function enableDailyNotifications(){
 }
 
 async function disableDailyNotifications(){
- const status=document.getElementById('pushStatus'),token=localStorage.getItem('api_token_'+cur);
+ const status=document.getElementById('pushStatus');
  try{
-  if(!token)throw new Error('প্রথমে আপনার অ্যাকাউন্টে লগইন করুন');
+  const token=await ensurePushAuthToken(cur);
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(!sub){if(status)status.textContent='এই ডিভাইসে নোটিফিকেশন চালু নেই।';return}
   await apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token);
@@ -1596,6 +1613,27 @@ async function disableDailyNotifications(){
   if(status)status.textContent='এই ডিভাইসে দৈনিক নোটিফিকেশন বন্ধ করা হয়েছে।';
   note('এই ডিভাইসে নোটিফিকেশন বন্ধ হয়েছে');
  }catch(e){if(status)status.textContent=e.message||'নোটিফিকেশন বন্ধ করা যায়নি';note(e.message||'নোটিফিকেশন বন্ধ করা যায়নি')}
+}
+function settingsView(u){
+ const permission=typeof Notification==='undefined'?'এই ব্রাউজারে পাওয়া যায়নি':Notification.permission;
+ const sw=('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়';
+ return `<div class="card hero"><h4>⚙️ অ্যাপ সেটিংস</h4><p class="muted">আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।</p><div class="row"><span>অ্যাপ ভার্সন</span><b>9.14</b></div><div class="row"><span>অ্যাকাউন্ট</span><b>${String(u.name||u.ename||'ব্যবহারকারী')}</b></div><div class="row"><span>কর্মী আইডি</span><b>${String(u.id||'—')}</b></div></div>
+ <div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস।</p><div class="row"><span>ফোনের অনুমতি</span><b>${permission}</b></div><div class="row"><span>এই ব্রাউজারের Push সুবিধা</span><b>${sw}</b></div><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:10px">অনুমতির অবস্থা এখানে দেখানো হবে।</p><button class="btn2" type="button" onclick="openNotificationSettings()">ফোনের নোটিফিকেশন সেটিংস দেখুন</button></div>
+ <div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4><p class="muted">আপনার প্রোফাইল, বেতন কাঠামো ও অফিস আইডি কার্ড।</p><button class="loginbtn" type="button" onclick="show('profile')">প্রোফাইল সেটিংস খুলুন</button></div>
+ <div class="card"><h4>☁️ ব্যাকআপ ও পুনরুদ্ধার</h4><p class="muted">Google Drive এবং ব্যক্তিগত JSON ব্যাকআপ/রিস্টোরের সুবিধা হোম পেজের ব্যাকআপ অংশে রয়েছে।</p><button class="btn2" type="button" onclick="show('dash')">ব্যাকআপ অংশে যান</button></div>
+ <div class="card"><h4>🛡️ নিরাপত্তা</h4><p class="muted">নিজের অ্যাকাউন্টের পাসওয়ার্ড কাউকে দেবেন না। অ্যাপের অনুমতি ও লগইন তথ্য নিজের নিয়ন্ত্রণে রাখুন।</p></div>`;
+}
+function openNotificationSettings(){
+ if(typeof Notification!=='undefined'&&Notification.permission==='denied'){
+  note('ফোনের Settings → Apps → Chrome → Notifications থেকে Smart Salary-এর নোটিফিকেশন Allow করুন।');
+  return;
+ }
+ if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+  note('নোটিফিকেশন অনুমতি আগে থেকেই চালু আছে।');
+  return;
+ }
+ if(typeof Notification!=='undefined')Notification.requestPermission().then(p=>note(p==='granted'?'নোটিফিকেশন অনুমতি চালু হয়েছে।':'অনুমতি দেওয়া হয়নি। ফোনের App Settings থেকে Allow করুন।'));
+ else note('Chrome বা Android-এর Apps → Notifications সেটিংসে গিয়ে অনুমতি দিন।');
 }
 function profileView(u){const fields=[['name','নাম'],['ename','ইংরেজি নাম'],['email','ব্যক্তিগত ইমেইল (Google Drive)'],['id','কর্মী আইডি'],['desig','পদবি'],['company','কোম্পানি'],['dept','বিভাগ'],['grade','গ্রেড'],['doj','যোগদানের তারিখ'],['days','মাসিক কার্যদিবস'],['present','উপস্থিতি'],['div','ডিভিশন'],['sec','সেকশন'],['sub','সাব-সেকশন'],['unit','ইউনিট / লাইন']];const idcard=localStorage.getItem('idcard_'+cur);return `<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস পেতে অনুমতি দিন।</p><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:8px">নোটিফিকেশন চালু করতে এই বোতামে চাপ দিন।</p></div><div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div><div class="card"><h4>অফিস আইডি কার্ড</h4>${idcard?`<img src="${idcard}" alt="Office ID Card" style="width:100%;max-width:520px;max-height:360px;object-fit:contain;background:#fff;border-radius:14px">`:'<p class="muted">এখনও আইডি কার্ডের ছবি যোগ করা হয়নি।</p>'}<label class="lbl" style="display:block;margin-top:12px">ছবি যোগ / পরিবর্তন</label><input type="file" accept="image/*" onchange="saveIdCard(event)" style="width:100%"></div><div class="card"><h4>ব্যক্তিগত ও চাকরির তথ্য</h4><div class="grid2">${fields.map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" id="pf_${k}" value="${String(u[k]??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}" ${k==='days'||k==='present'?'type="number"':k==='email'?'type="email"':''}></div>`).join('')}</div><h4 style="margin-top:16px">বেতন কাঠামো</h4><div class="grid2">${[['basic','মূল বেতন'],['house','বাড়ি ভাড়া'],['medical','চিকিৎসা'],['travel','যাতায়াত'],['food','খাদ্য'],['adj','সমন্বয়'],['attB','হাজিরা বোনাস'],['shiftB','শিফট বোনাস'],['busDed','বাস ভাড়া কর্তন'],['fundDed','ভবিষ্যৎ তহবিল কর্তন']].map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" type="number" id="pf_${k}" value="${k==='adj'?u.adj:(k in (u.e||{})?((u.e||{})[k]||0):(u[k]||0))}"></div>`).join('')}</div><button class="loginbtn" style="margin-top:14px" onclick="saveProfile()">প্রোফাইল সংরক্ষণ করুন</button></div>`}
 function saveProfile(){const old=getU(cur),obj={...old};['name','ename','email','id','desig','company','dept','grade','doj','days','present','div','sec','sub','unit'].forEach(k=>{const el=$('#pf_'+k);if(el)obj[k]=el.value});obj.days=+obj.days||0;obj.present=+obj.present||0;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(obj.email||'')){note('Google Drive Backup-এর জন্য সঠিক ব্যক্তিগত ইমেইল যোগ করুন');return}obj.email=obj.email.toLowerCase();const e={};['basic','house','medical','travel','food'].forEach(k=>e[k]=+$('#pf_'+k).value||0);const adj=+$('#pf_adj').value||0;const extras={attB:+$('#pf_attB').value||0,shiftB:+$('#pf_shiftB').value||0,busDed:+$('#pf_busDed').value||0,fundDed:+$('#pf_fundDed').value||0};const all=custom();all[cur]={...all[cur],...obj,e,adj,...extras};if(put('accts',all)){localStorage.removeItem('sal_'+cur);note('প্রোফাইল ও বেতন আপডেট হয়েছে');if(window.API_BASE&&localStorage.getItem('api_token_'+cur))apiCall('/api/profile',{method:'PATCH',body:JSON.stringify({profile:{email:obj.email,name:obj.name,ename:obj.ename,desig:obj.desig,employeeCode:obj.id}})},localStorage.getItem('api_token_'+cur)).catch(e=>note('সার্ভারে প্রোফাইল আপডেট হয়নি: '+e.message));cloudSync(cur).catch(()=>{});show('dash')}else note('সংরক্ষণ করা যায়নি')}
