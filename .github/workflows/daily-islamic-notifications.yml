@@ -1,17 +1,30 @@
 name: Daily Quran and Hadith notifications
 on:
   schedule:
-    - cron: '0 3,15 * * *'
+    - cron: '0 3 * * *'
+    - cron: '0 15 * * *'
   workflow_dispatch:
+    inputs:
+      kind:
+        description: Which notification to test manually
+        required: true
+        type: choice
+        options:
+          - quran
+          - hadith
 jobs:
   dispatch:
     runs-on: ubuntu-latest
     steps:
-      - name: Dispatch notification for Bangladesh time
+      - name: Send Quran notification at 09:00 Bangladesh time
+        if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'quran')
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
-        run: |
-          hour="$(date -u +%H)"
-          if [ "$hour" = "03" ]; then kind=quran; elif [ "$hour" = "15" ]; then kind=hadith; else echo "Manual run: use a scheduled hour"; exit 1; fi
-          curl --fail --silent --show-error -X POST "$API_BASE_URL/api/push/dispatch/$kind" -H "x-push-secret: $PUSH_CRON_SECRET"
+        run: curl --fail --silent --show-error -X POST "$API_BASE_URL/api/push/dispatch/quran" -H "x-push-secret: $PUSH_CRON_SECRET"
+      - name: Send Hadith notification at 21:00 Bangladesh time
+        if: github.event.schedule == '0 15 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'hadith')
+        env:
+          API_BASE_URL: https://smart-salary-app.onrender.com
+          PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+        run: curl --fail --silent --show-error -X POST "$API_BASE_URL/api/push/dispatch/hadith" -H "x-push-secret: $PUSH_CRON_SECRET"
