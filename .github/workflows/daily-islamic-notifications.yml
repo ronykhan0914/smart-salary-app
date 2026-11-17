@@ -10,7 +10,7 @@ jobs:
       - name: Dispatch notification for Bangladesh time
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
-          PUSH_CRON_SECRET: \${{ secrets.PUSH_CRON_SECRET }}
+          PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
         run: |
           hour="$(date -u +%H)"
           if [ "$hour" = "03" ]; then kind=quran; elif [ "$hour" = "15" ]; then kind=hadith; else echo "Manual run: use a scheduled hour"; exit 1; fi
