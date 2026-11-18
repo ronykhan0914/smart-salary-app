@@ -73,3 +73,10 @@ This document is planning only. No live database migration, destructive data act
 - Keep portrait hidden pre-play, then reveal the circular portrait during intro; retain app icon asset separately.
 - Add a small automated DOM/state check that asserts exactly one Play control in pre-play and exactly one Enter control in ready state.
 - This audit is evidence only; no live UI changes were made.
+
+
+## Admin panel audit (2026-11-18)
+- `admin.html` contains distinct `section` panels and a `go(name)` navigation function that switches active sections.
+- User-list UI and paginated `loadUsers()`, status toggle, superadmin-only `loadAdmins()`, new-admin form, and password-change form are present in the source.
+- The report of the Admin UI rendering inline or not opening a separate page is not confirmed from source alone. Requires browser/device verification. No admin changes were made to production.
+- A source-level UI presence check is not equivalent to API/device verification; do not claim the panel is tested until login and navigation are tested against the running API.
