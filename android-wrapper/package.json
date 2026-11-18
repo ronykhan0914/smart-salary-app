@@ -1,0 +1,16 @@
+{
+  "name": "smart-salary-android-wrapper",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "android:build": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0"
+  }
+}
