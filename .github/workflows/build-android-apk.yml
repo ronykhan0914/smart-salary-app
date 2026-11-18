@@ -49,7 +49,7 @@ jobs:
         working-directory: android-wrapper
         run: |
           mkdir -p assets
-          curl -fL 'https://raw.githubusercontent.com/ronykhan0914/smart-salary-app/main/Ronykhan_Salaryapp_launcher_1.png' -o /tmp/app-icon-source.png
+          cp ../Ronykhan_Salaryapp_launcher_1.png /tmp/app-icon-source.png
           python -m pip install --quiet pillow
           python - <<'PY'
           from PIL import Image, ImageOps
