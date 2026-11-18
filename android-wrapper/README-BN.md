@@ -1,16 +1,25 @@
-# Smart Salary Android APK (Capacitor)
+# Smart Salary Android APK (Capacitor — Offline-first migration)
 
-এই আলাদা wrapper folder Render backend/package.json পরিবর্তন করে না।
+## Current milestone
+- Capacitor shell bundles the frontend locally into `android-wrapper/web`.
+- Config uses `webDir: "web"` and does not load the hosted site as a remote shell.
+- `node build-local-web.mjs` copies root frontend entry/assets into the local bundle.
+- API connectivity still points to the separate backend through `api-config.js`; online services need internet.
 
 ## Build flow
-GitHub Actions-এর `Build Android APK` workflow `workflow_dispatch` থেকে চালানো হবে:
-1. Node 22 ও Java 21 setup
-2. Capacitor Android project scaffold/sync
-3. Debug APK build
-4. APK artifact হিসেবে upload
+GitHub Actions `Build Android APK`:
+1. Node 22 + Java 21
+2. install wrapper dependencies
+3. bundle local frontend assets with `node build-local-web.mjs`
+4. Capacitor scaffold/sync Android
+5. build debug APK and upload artifact
 
-## Important
-- Android wrapper hosted frontend URL load করে: https://smart-salary-frontend-914.onrender.com
-- APK এখন প্রথম পর্যায়ে hosted web app wrapper; offline data/cache ও push notification native integration এখনও আলাদা করে যাচাই/উন্নয়ন করতে হবে।
-- Build সফল হওয়া মানেই ফোনে ইনস্টল/ব্যবহার পরীক্ষা সফল নয়।
-- Debug APK testing only; Play Store/release signing setup এখনও প্রয়োজন।
+## Not yet completed or verified
+- Offline authentication and local SQLite/IndexedDB data store
+- Durable offline operation queue and conflict-safe server sync
+- Quran/Hadith local content archive and native scheduled notifications
+- Device testing with airplane mode, app restarts and cross-device sync
+- Production signing keystore / signed release APK
+- Version/update-check UI and release distribution
+
+This local shell change is a foundation only. Do not advertise the app as fully offline until the items above are implemented and tested.
