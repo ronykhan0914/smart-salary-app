@@ -518,7 +518,22 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
   const date=dhakaDate();
   let result=await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   if(!result.rowCount){
-    const item=kind==='quran'?await makeQuranItem(date):await makeHadithItem(date);
+    let item;
+    if(kind==='quran'){
+      item=await makeQuranItem(date);
+    }else{
+      try{
+        item=await makeHadithItem(date);
+      }catch(providerError){
+        // Reuse a previously stored, already-validated Sahih Bukhari/Muslim entry
+        // when the live content provider is unavailable. Never invent or translate text.
+        const cached=await pool.query("SELECT content_key,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='hadith' AND arabic IS NOT NULL AND translation IS NOT NULL ORDER BY content_date DESC LIMIT 1");
+        if(!cached.rowCount) throw providerError;
+        const c=cached.rows[0];
+        item={kind:'hadith',date,contentKey:c.content_key,title:c.title,arabic:c.arabic,translation:c.translation,reference:c.reference,sourceUrl:c.source_url,sourceName:c.source_name+' · পূর্বে যাচাইকৃত সংরক্ষিত কপি'};
+        console.warn('Hadith provider unavailable; using previously stored verified item:',providerError.message);
+      }
+    }
     const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
       [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName]);
     result=inserted.rowCount?inserted:await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
