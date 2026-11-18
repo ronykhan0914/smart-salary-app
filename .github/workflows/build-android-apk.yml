@@ -41,6 +41,10 @@ jobs:
         working-directory: android-wrapper
         run: npm install
 
+      - name: Bundle app frontend into local Android assets
+        working-directory: android-wrapper
+        run: node build-local-web.mjs
+
       - name: Add Android platform
         working-directory: android-wrapper
         run: npx cap add android
