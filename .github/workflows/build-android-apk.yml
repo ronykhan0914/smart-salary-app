@@ -37,22 +37,33 @@ jobs:
         working-directory: android-wrapper
         run: npm install
 
-      - name: Download app icon and splash source
+      - name: Add Android platform
+        working-directory: android-wrapper
+        run: npx cap add android
+
+      - name: Download app icon source and create splash canvas
         working-directory: android-wrapper
         run: |
           mkdir -p assets
-          curl -fL 'https://raw.githubusercontent.com/ronykhan0914/smart-salary-app/main/Ronykhan_Salaryapp_launcher_1.png' -o assets/icon.png
-          cp assets/icon.png assets/splash.png
+          curl -fL 'https://raw.githubusercontent.com/ronykhan0914/smart-salary-app/main/Ronykhan_Salaryapp_launcher_1.png' -o /tmp/app-icon-source.png
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          from PIL import Image, ImageOps
+          src = Image.open('/tmp/app-icon-source.png').convert('RGBA')
+          icon = ImageOps.contain(src, (1024, 1024))
+          canvas = Image.new('RGBA', (1024, 1024), (5, 5, 7, 255))
+          canvas.alpha_composite(icon, ((1024-icon.width)//2, (1024-icon.height)//2))
+          canvas.convert('RGB').save('assets/icon.png')
+          Image.new('RGB', (2732, 2732), (5, 5, 7)).save('assets/splash.png')
+          PY
 
       - name: Generate Android icons and splash assets
         working-directory: android-wrapper
         run: npx capacitor-assets generate --android
 
-      - name: Add and sync Android platform
+      - name: Sync Android platform
         working-directory: android-wrapper
-        run: |
-          npx cap add android
-          npx cap sync android
+        run: npx cap sync android
 
       - name: Build debug APK
         working-directory: android-wrapper/android
