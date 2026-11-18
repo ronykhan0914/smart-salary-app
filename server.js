@@ -346,8 +346,8 @@ app.get('/api/admin/users', bearer, adminOnly, asyncRoute(async (req, res) => {
   const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit,10)||20));
   const qtext = String(req.query.q||'').trim().slice(0,100);
   const status = ['active','disabled'].includes(req.query.status) ? req.query.status : 'all';
-  const pattern = '%' + qtext.replace(/[\\%_]/g, '\\app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {') + '%';
-  const where = `WHERE ($1='' OR username ILIKE $2 OR employee_code ILIKE $2 ESCAPE '\\\\' OR COALESCE(email,'') ILIKE $2 ESCAPE '\\\\' OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
+  const pattern = '%' + qtext + '%';
+  const where = `WHERE ($1='' OR username ILIKE $2 OR employee_code ILIKE $2 OR COALESCE(email,'') ILIKE $2 OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
   const args=[qtext,pattern,status];
   const count=await pool.query(`SELECT COUNT(*)::int AS total FROM app_users ${where}`,args);
   const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
