@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android-wrapper/**'
+      - 'admin.html'
       - '.github/workflows/build-android-apk.yml'
 
 permissions:
