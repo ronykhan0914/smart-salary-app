@@ -17,6 +17,11 @@
 9. Notifications: local scheduled Android notifications at 09:00 Asia/Dhaka Quran and 21:00 Asia/Dhaka hadith, with tap deep-link into detail page. Push notifications may supplement when online; avoid duplicate local+push deliveries for same date/type.
 10. QA: test airplane mode cold start, offline login, salary calculations, saving/editing/deleting, restart persistence, reconnect sync, two-device concurrent edits/conflicts, backup/restore, notification timing/permission, deep-link, Android back, storage limits, and upgrade/migration rollback.
 
+## অগ্রগতি (2026-11-18)
+- প্রথম নিরাপদ ভিত্তি তৈরি: Android build workflow এখন root app files (`index.html`, `daily.html`, `admin.html`, config, images, audio) Android `web/` assets-এ bundle করে।
+- Capacitor remote `server.url` সরানো হয়েছে; Android shell আর hosted website-এ বাধ্যতামূলকভাবে নির্ভর করবে না।
+- এই commit series Android build automation trigger করেছে; build result এখনো pending. এটি offline data-sync/notification completion নয়।
+
 ## Suggested implementation stages
 - A. Audit app data shapes, save points, authentication/session, sync API, notification pipeline, service worker and APK build.
 - B. Build offline database + safe migration and local bundled shell.
