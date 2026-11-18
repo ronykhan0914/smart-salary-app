@@ -59,3 +59,17 @@ This document is planning only. No live database migration, destructive data act
 ## Additional security finding (confirmed)
 - Current login stores the raw username/password pair in localStorage (`cred_<account>`), and offline login compares the entered password against this stored value. This is a sensitive credential-storage risk.
 - Do not remove the current offline credential path abruptly, because it would change offline login behavior. Replace it only in a tested migration with a verifier/token design backed by native secure storage where available; preserve account data and provide an explicit re-authentication fallback.
+
+
+## Stage 1 follow-up audit (2026-11-18)
+### Startup Play duplication (confirmed source cause)
+- The splash has one static button `#startHint` in the markup.
+- `startIntro()` schedules another button `#enterSplash` after 6.5 seconds with text `শুরু করুন`. This is a second control, not merely a visual duplicate.
+- CSS has multiple overlapping/contradictory startup overrides, including rules forcing `#startHint` visible and later hiding all splash children except `#startHint`, which makes startup styling fragile.
+- The delayed `#enterSplash` button invokes `startApp()`; the static `#startHint` invokes `startIntro()`. Keep the intended flow as one Play button, then one Enter/App button after the intro, and do not remove the original `startApp()` path until verified.
+- The splash-brand pre-start block is also controlled by several CSS layers; remove/hide it consistently rather than adding another override patch.
+### Safe next patch
+- Refactor the startup CSS into a single authoritative section and make the states explicit: pre-play, intro, ready-to-enter.
+- Keep portrait hidden pre-play, then reveal the circular portrait during intro; retain app icon asset separately.
+- Add a small automated DOM/state check that asserts exactly one Play control in pre-play and exactly one Enter control in ready state.
+- This audit is evidence only; no live UI changes were made.
