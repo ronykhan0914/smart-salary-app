@@ -70,3 +70,16 @@ CREATE TABLE IF NOT EXISTS push_delivery_log (
  sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  PRIMARY KEY(daily_id,endpoint)
 );
+
+
+-- Separate administrator identities; additive migration only.
+CREATE TABLE IF NOT EXISTS admin_accounts (
+  id BIGSERIAL PRIMARY KEY,
+  username VARCHAR(80) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_superadmin BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS admin_accounts_created_idx ON admin_accounts(created_at DESC);
