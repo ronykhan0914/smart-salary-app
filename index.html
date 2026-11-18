@@ -339,6 +339,11 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="./api-config.js" defer></script>
 <style id="splash-hide-fix">#splash.hidden{display:none!important;pointer-events:none!important}</style>
+
+<style id="r918-hide-prestart-brand">
+/* Keep the app launcher clean: hide the separate pre-start brand tile permanently. */
+#splash #preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+</style>
 </head>
 <body>
 
