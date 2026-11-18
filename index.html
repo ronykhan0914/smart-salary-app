@@ -585,7 +585,8 @@ function saveResumeState(){
 function confirmAppExit(){
   const account=cur;
   saveResumeState();
-  if(account){try{localStorage.removeItem('resume_'+account)}catch(e){}}
+  // Keep the account signed in for ten minutes after a confirmed exit.
+  if(account){sessSave(account,10*60*1000);try{localStorage.removeItem('resume_'+account)}catch(e){}}
   cur=null;
   $('#exitConfirm').classList.add('hidden');
 }
@@ -1301,7 +1302,7 @@ function chime(){
 /* ===== v7: স্থায়ী লগইন (সেশন), লগআউট, সাউন্ড, বেতন এডিট ===== */
 let soundDone=false,slipTheme='classic';
 const SESSION_DAYS=30;
-function sessSave(k){put('sess',{k,exp:Date.now()+SESSION_DAYS*864e5})}
+function sessSave(k,durationMs=SESSION_DAYS*864e5){put('sess',{k,exp:Date.now()+durationMs})}
 function sessGet(){
   try{const s=JSON.parse(localStorage.getItem('sess'));if(s&&s.exp>Date.now()&&getU(s.k))return s.k}catch(e){}
   return null;
