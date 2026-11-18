@@ -71,3 +71,9 @@ Use dummy information only until verified:
 7. Test Admin login/status controls only after confirming the admin credentials are configured.
 
 Do not treat the app as fully production-verified until registration, login, sync/restore and multi-user isolation have passed live tests.
+
+## Offline-first Android migration status (2026-11-18)
+- Android shell now uses locally bundled frontend files (`android-wrapper/web`) rather than loading the hosted frontend as a remote WebView shell.
+- GitHub Actions Build Android APK run #9 succeeded, including local asset bundling and debug APK build.
+- This is only the first offline-shell milestone. Offline storage, offline auth, durable sync queue, conflict-safe multi-device sync, local Quran/Hadith notifications, signed release APK, and device validation remain in progress.
+- Ownership, backup, signing-key safety, and update distribution notes: `docs/OWNER-CONTROL-AND-RELEASE-BN.md` and `docs/PROJECT_HANDOVER_BN.md`.
