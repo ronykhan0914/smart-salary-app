@@ -1149,20 +1149,22 @@ const NIGHT_AMT=45;
 const GENERAL_NIGHT_OT=7;
 const GENERAL_NIGHT_AMT=100;
 
-/* One source of truth for daily allowances:
-   A/General + 7h OT => ৳100 night bill
-   B + 3h/5h/5.5h OT => ৳45 night bill
-   5h+ OT => ৳22 tiffin bill (unchanged amount)
+/* Daily allowance rules:
+   General Shift + 5h OT => ৳22 tiffin
+   General/A + 7h OT => ৳100 night bill, no tiffin
+   A Shift + 5h OT => no allowance
+   B Shift + 3h/5h/5.5h OT => ৳45 night bill
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  const generalOrA=(shift==='A'||shift==='General');
-  // General/A: exactly 5h => tiffin ৳22; exactly 7h => night ৳100, no tiffin.
-  if(generalOrA && hours===GENERAL_NIGHT_OT)return{ti:0,ni:GENERAL_NIGHT_AMT};
-  // B shift: 3h, 5h, 5.5h => night ৳45 only; never add tiffin.
-  if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))return{ti:0,ni:NIGHT_AMT};
-  // General/A: exactly 5h gets tiffin ৳22; no tiffin at 7h or other durations.
-  const ti=(generalOrA && hours===5)?TIFFIN_AMT:0;
+  // Exactly 7h in General or A shift: night bill only.
+  if((shift==='A'||shift==='General') && hours===GENERAL_NIGHT_OT)
+    return{ti:0,ni:GENERAL_NIGHT_AMT};
+  // B shift: listed overtime durations receive night bill only.
+  if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
+    return{ti:0,ni:NIGHT_AMT};
+  // Only General shift gets the 5h overtime tiffin bill.
+  const ti=(shift==='General' && hours===5)?TIFFIN_AMT:0;
   return{ti,ni:0};
 }
 
