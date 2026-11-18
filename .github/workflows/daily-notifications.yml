@@ -1,0 +1,30 @@
+name: Daily Quran and Hadith Push
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # 09:00 Bangladesh (UTC+6)
+    - cron: "0 15 * * *"  # 21:00 Bangladesh (UTC+6)
+  workflow_dispatch:
+
+jobs:
+  send-daily-reading:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send scheduled reading
+        env:
+          PUSH_SECRET: ${{ secrets.SMART_SALARY_PUSH_SECRET }}
+          SCHEDULED_TIME: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHEDULED_TIME" = "0 3 * * *" ]; then
+            KIND=quran
+          elif [ "$SCHEDULED_TIME" = "0 15 * * *" ]; then
+            KIND=hadith
+          else
+            echo "Manual trigger: choose Quran by default for a safe test"
+            KIND=quran
+          fi
+          test -n "$PUSH_SECRET" || { echo "Missing SMART_SALARY_PUSH_SECRET"; exit 1; }
+          curl --fail --silent --show-error --retry 2 --retry-delay 5 \
+            -X POST "https://smart-salary-app.onrender.com/api/push/dispatch/$KIND" \
+            -H "X-Push-Secret: $PUSH_SECRET" \
+            -H "Content-Type: application/json"
