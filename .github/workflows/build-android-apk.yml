@@ -1,0 +1,67 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android-wrapper/**'
+      - '.github/workflows/build-android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-wrapper/package.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install wrapper dependencies
+        working-directory: android-wrapper
+        run: npm install
+
+      - name: Download app icon and splash source
+        working-directory: android-wrapper
+        run: |
+          mkdir -p assets
+          curl -fL 'https://raw.githubusercontent.com/ronykhan0914/smart-salary-app/main/Ronykhan_Salaryapp_launcher_1.png' -o assets/icon.png
+          cp assets/icon.png assets/splash.png
+
+      - name: Generate Android icons and splash assets
+        working-directory: android-wrapper
+        run: npx capacitor-assets generate --android
+
+      - name: Add and sync Android platform
+        working-directory: android-wrapper
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android-wrapper/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Salary-Android-debug-APK
+          path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
