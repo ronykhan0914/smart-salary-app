@@ -591,21 +591,28 @@ function confirmAppExit(){
 }
 function cancelAppExit(){
   $('#exitConfirm').classList.add('hidden');
-  // Restore the app's back-navigation guard after the user chooses to stay.
-  history.pushState({smartSalaryApp:true},'',location.href);
+  // Re-arm the app-level back guard after staying in the app.
+  history.pushState({smartSalaryApp:true,appExitGuard:true},'',location.href);
 }
 function armExitConfirmation(){
   if(!exitTrapArmed){
     exitTrapArmed=true;
-    window.addEventListener('popstate',()=>{
+    window.addEventListener('popstate',(event)=>{
       if(!cur)return;
+      // Back through internal pages first; show the prior page instead of exiting.
+      if(event.state&&event.state.smartSalaryAppPage){
+        show(event.state.smartSalaryAppPage,true,true,event.state.scrollY||0);
+        return;
+      }
+      // Reaching the app's root state means the user is trying to leave.
       $('#exitConfirm').classList.remove('hidden');
       const noButton=$('.exit-no');
       if(noButton)noButton.focus({preventScroll:true});
+      history.pushState({smartSalaryApp:true,appExitGuard:true},'',location.href);
     });
   }
-  // Re-arm a fresh history entry on every successful login, including after a previous exit.
-  history.pushState({smartSalaryApp:true},'',location.href);
+  // Root exit guard is added once after login.
+  history.pushState({smartSalaryApp:true,appExitGuard:true},'',location.href);
 }
 window.addEventListener('scroll',()=>{
   if(!cur||$('#app').classList.contains('hidden'))return;
@@ -613,7 +620,11 @@ window.addEventListener('scroll',()=>{
 },{passive:true});
 window.addEventListener('pagehide',saveResumeState);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveResumeState()});
-function show(p,restorePosition=false){
+function show(p,restorePosition=false,fromPop=false,popScrollY=0){
+  const previousPage=currentPage;
+  if(!fromPop&&cur&&p!==previousPage){
+    try{history.replaceState({smartSalaryAppPage:previousPage,scrollY:window.scrollY||0},'',location.href);history.pushState({smartSalaryAppPage:p,scrollY:0},'',location.href)}catch(e){}
+  }
   currentPage=p;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p||(p==='slip'&&b.dataset.p==='dash')));
   const u=getU(cur),R=recs(cur);let h='';
@@ -627,7 +638,7 @@ function show(p,restorePosition=false){
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
   if(p==='input')preview();
   if(p==='hist')calcHistPreview();
-  if(!restorePosition)window.scrollTo(0,0);
+  if(fromPop)window.scrollTo(0,Math.max(0,popScrollY||0));else if(!restorePosition)window.scrollTo(0,0);
   const nv=$('#nav');if(nv)nv.classList.remove('nav-hidden');lastNavY=window.scrollY||0;
   saveResumeState();
 }
