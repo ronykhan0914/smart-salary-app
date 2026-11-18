@@ -55,3 +55,7 @@ Scope: design only; no production data or API changes.
 
 ## Safety gate
 This document is planning only. No live database migration, destructive data action, or production deployment is authorized by this branch. Production changes require a reviewed backup and test results.
+
+## Additional security finding (confirmed)
+- Current login stores the raw username/password pair in localStorage (`cred_<account>`), and offline login compares the entered password against this stored value. This is a sensitive credential-storage risk.
+- Do not remove the current offline credential path abruptly, because it would change offline login behavior. Replace it only in a tested migration with a verifier/token design backed by native secure storage where available; preserve account data and provide an explicit re-authentication fallback.
