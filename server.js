@@ -79,6 +79,11 @@ async function ensureSchema() {
       try {
         const sql = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
         await pool.query(sql);
+        await pool.query(
+          `INSERT INTO admin_accounts(username,password_hash,is_active,is_superadmin)
+           VALUES($1,$2,TRUE,TRUE) ON CONFLICT(username) DO NOTHING`,
+          [String(process.env.ADMIN_USERNAME).trim().toLowerCase(), process.env.ADMIN_PASSWORD_HASH]
+        );
         schemaReady = true;
         console.log('DATABASE_SCHEMA_READY');
         return true;
@@ -118,6 +123,9 @@ async function bearer(req, res, next) {
       if (!q.rowCount || !q.rows[0].is_active) {
         return res.status(403).json({ error: 'এই অ্যাকাউন্টটি নিষ্ক্রিয়। Admin-এর সঙ্গে যোগাযোগ করুন।' });
       }
+    } else if (req.claims.role === 'admin') {
+      const q = await pool.query('SELECT is_active FROM admin_accounts WHERE id = $1', [req.claims.sub]);
+      if (!q.rowCount || !q.rows[0].is_active) return res.status(403).json({ error: 'এই Admin অ্যাকাউন্টটি নিষ্ক্রিয়' });
     }
     return next();
   } catch (err) {
@@ -318,12 +326,68 @@ app.get('/api/restore', bearer, asyncRoute(async (req, res) => {
 
 app.post('/api/admin/login', authLimit, asyncRoute(async (req, res) => {
   const body = asObject(req.body);
-  const username = String(body.username || '');
+  const username = String(body.username || '').trim().toLowerCase();
   const password = String(body.password || '');
-  if (username.length > 120 || password.length > 200) return res.status(400).json({ error: 'Admin পরিচয় সঠিক নয়' });
-  const ok = username === process.env.ADMIN_USERNAME && password && await bcrypt.compare(password, process.env.ADMIN_PASSWORD_HASH);
-  if (!ok) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
-  return res.json({ token: sign({ role: 'admin' }, '30m'), expiresIn: 1800 });
+  if (!/^[a-z0-9._@-]{3,80}$/.test(username) || !password || password.length > 200) return res.status(400).json({ error: 'Admin পরিচয় সঠিক নয়' });
+  const q = await pool.query('SELECT id,username,password_hash,is_active,is_superadmin FROM admin_accounts WHERE username=$1', [username]);
+  if (!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(password, q.rows[0].password_hash))) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
+  const a = q.rows[0];
+  return res.json({ token: sign({ sub: a.id, role: 'admin' }, '30m'), expiresIn: 1800, admin: { id: a.id, username: a.username, isSuperadmin: a.is_superadmin } });
+}));
+
+app.get('/api/admin/me', bearer, adminOnly, asyncRoute(async (req, res) => {
+  const q = await pool.query('SELECT id,username,is_superadmin,is_active FROM admin_accounts WHERE id=$1', [req.claims.sub]);
+  if (!q.rowCount) return res.status(404).json({error:'Admin পাওয়া যায়নি'});
+  return res.json({admin:{id:q.rows[0].id,username:q.rows[0].username,isSuperadmin:q.rows[0].is_superadmin,isActive:q.rows[0].is_active}});
+}));
+
+app.get('/api/admin/users', bearer, adminOnly, asyncRoute(async (req, res) => {
+  const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page,10)||1));
+  const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit,10)||20));
+  const qtext = String(req.query.q||'').trim().slice(0,100);
+  const status = ['active','disabled'].includes(req.query.status) ? req.query.status : 'all';
+  const pattern = '%' + qtext.replace(/[\\%_]/g, '\\app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {') + '%';
+  const where = `WHERE ($1='' OR username ILIKE $2 ESCAPE '\\\\' OR employee_code ILIKE $2 ESCAPE '\\\\' OR COALESCE(email,'') ILIKE $2 ESCAPE '\\\\' OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
+  const args=[qtext,pattern,status];
+  const count=await pool.query(`SELECT COUNT(*)::int AS total FROM app_users ${where}`,args);
+  const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
+  return res.json({users:rows.rows,total:count.rows[0].total,page,limit,totalPages:Math.max(1,Math.ceil(count.rows[0].total/limit))});
+}));
+
+app.get('/api/admin/admins', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  if(!req.claims.superadmin) return res.status(403).json({error:'শুধু Super Admin এই অংশ ব্যবহার করতে পারবেন'});
+  const q=await pool.query('SELECT id,username,is_active,is_superadmin,created_at FROM admin_accounts ORDER BY is_superadmin DESC,created_at ASC');
+  return res.json({admins:q.rows});
+}));
+app.post('/api/admin/admins', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  if(!req.claims.superadmin) return res.status(403).json({error:'শুধু Super Admin নতুন Admin তৈরি করতে পারবেন'});
+  const username=String(req.body?.username||'').trim().toLowerCase();
+  const password=String(req.body?.password||'');
+  if(!/^[a-z0-9._-]{3,80}$/.test(username)||password.length<10||password.length>200||Buffer.byteLength(password,'utf8')>72)
+    return res.status(400).json({error:'ইউজারনেম ৩–৮০ অক্ষর এবং পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন'});
+  try{
+    const hash=await bcrypt.hash(password,12);
+    const q=await pool.query('INSERT INTO admin_accounts(username,password_hash,is_active,is_superadmin) VALUES($1,$2,TRUE,FALSE) RETURNING id,username,is_active,created_at',[username,hash]);
+    return res.status(201).json({admin:q.rows[0]});
+  }catch(err){if(err.code==='23505')return res.status(409).json({error:'এই Admin ইউজারনেম আগে থেকেই আছে'});throw err;}
+}));
+app.patch('/api/admin/admins/:id/status', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  if(!req.claims.superadmin) return res.status(403).json({error:'শুধু Super Admin এই পরিবর্তন করতে পারবেন'});
+  if(!/^\\d+$/.test(req.params.id)||typeof req.body?.active!=='boolean')return res.status(400).json({error:'তথ্য সঠিক নয়'});
+  if(String(req.claims.sub)===req.params.id&&req.body.active===false)return res.status(400).json({error:'নিজের Admin অ্যাকাউন্ট বন্ধ করা যাবে না'});
+  const q=await pool.query('UPDATE admin_accounts SET is_active=$1,updated_at=NOW() WHERE id=$2 AND is_superadmin=FALSE RETURNING id,username,is_active',[req.body.active,req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:'সাধারণ Admin পাওয়া যায়নি'});
+  return res.json({admin:q.rows[0]});
+}));
+app.post('/api/admin/change-password', bearer, adminOnly, authLimit, asyncRoute(async(req,res)=>{
+  const current=String(req.body?.currentPassword||''), next=String(req.body?.newPassword||'');
+  if(!current||current.length>200||next.length<10||next.length>200||Buffer.byteLength(next,'utf8')>72)
+    return res.status(400).json({error:'বর্তমান পাসওয়ার্ড এবং কমপক্ষে ১০ অক্ষরের নতুন পাসওয়ার্ড দিন'});
+  const q=await pool.query('SELECT password_hash FROM admin_accounts WHERE id=$1 AND is_active=TRUE',[req.claims.sub]);
+  if(!q.rowCount||!(await bcrypt.compare(current,q.rows[0].password_hash)))return res.status(401).json({error:'বর্তমান পাসওয়ার্ড সঠিক নয়'});
+  const hash=await bcrypt.hash(next,12);
+  await pool.query('UPDATE admin_accounts SET password_hash=$1,updated_at=NOW() WHERE id=$2',[hash,req.claims.sub]);
+  return res.json({ok:true,message:'Admin পাসওয়ার্ড পরিবর্তন হয়েছে; আবার লগইন করুন'});
 }));
 
 app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {
