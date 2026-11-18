@@ -332,7 +332,7 @@ app.post('/api/admin/login', authLimit, asyncRoute(async (req, res) => {
   const q = await pool.query('SELECT id,username,password_hash,is_active,is_superadmin FROM admin_accounts WHERE username=$1', [username]);
   if (!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(password, q.rows[0].password_hash))) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
   const a = q.rows[0];
-  return res.json({ token: sign({ sub: a.id, role: 'admin' }, '30m'), expiresIn: 1800, admin: { id: a.id, username: a.username, isSuperadmin: a.is_superadmin } });
+  return res.json({ token: sign({ sub: a.id, role: 'admin', superadmin: a.is_superadmin }, '30m'), expiresIn: 1800, admin: { id: a.id, username: a.username, isSuperadmin: a.is_superadmin } });
 }));
 
 app.get('/api/admin/me', bearer, adminOnly, asyncRoute(async (req, res) => {
@@ -347,7 +347,7 @@ app.get('/api/admin/users', bearer, adminOnly, asyncRoute(async (req, res) => {
   const qtext = String(req.query.q||'').trim().slice(0,100);
   const status = ['active','disabled'].includes(req.query.status) ? req.query.status : 'all';
   const pattern = '%' + qtext.replace(/[\\%_]/g, '\\app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {') + '%';
-  const where = `WHERE ($1='' OR username ILIKE $2 ESCAPE '\\\\' OR employee_code ILIKE $2 ESCAPE '\\\\' OR COALESCE(email,'') ILIKE $2 ESCAPE '\\\\' OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
+  const where = `WHERE ($1='' OR username ILIKE $2 OR employee_code ILIKE $2 ESCAPE '\\\\' OR COALESCE(email,'') ILIKE $2 ESCAPE '\\\\' OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
   const args=[qtext,pattern,status];
   const count=await pool.query(`SELECT COUNT(*)::int AS total FROM app_users ${where}`,args);
   const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
