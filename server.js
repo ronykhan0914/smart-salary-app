@@ -26,6 +26,7 @@ const allowedOrigins = new Set([
   'https://khanronysalaryapp.netlify.app',
   'https://smart-salary-frontend-914.onrender.com',
   'capacitor://localhost',
+  'https://localhost',
   'http://localhost'
 ]);
 const pool = new Pool({
