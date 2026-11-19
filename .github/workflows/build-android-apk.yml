@@ -149,13 +149,16 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
 
 
+      - name: Prepare APK release asset
+        run: cp android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk Smart-Salary.apk
+
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: smart-salary-v${{ github.run_number }}
           name: Smart Salary App v${{ github.run_number }}
           make_latest: true
-          files: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          files: Smart-Salary.apk
           fail_on_unmatched_files: true
 
       - name: Upload APK artifact
