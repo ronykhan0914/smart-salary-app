@@ -1352,6 +1352,10 @@ async function shareApp(){
   const url=location.origin+location.pathname;
   const data={title:'স্মার্ট স্যালারি অ্যাপ',text:'Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা।',url};
   try{
+    // Android Capacitor WebView: invoke native Android Sharesheet explicitly.
+    const nativeShare=window.Capacitor?.Plugins?.Share;
+    if(nativeShare?.share){await nativeShare.share(data);return}
+    // Browser/PWA fallback where Web Share API is supported.
     if(navigator.share){await navigator.share(data);return}
     if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);note('অ্যাপের লিংক কপি হয়েছে। এখন যেকোনো জায়গায় শেয়ার করুন।');return}
     window.prompt('অ্যাপের লিংক কপি করুন:',url);
