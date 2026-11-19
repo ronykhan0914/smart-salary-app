@@ -455,6 +455,20 @@ app.delete('/api/push/subscribe', bearer, asyncRoute(async (req,res) => {
   return res.json({ok:true});
 }));
 
+const adminPushTestLimit=rateLimit({windowMs:5*60*1000,limit:1,standardHeaders:true,legacyHeaders:false});
+app.post('/api/admin/push/test',bearer,adminOnly,adminPushTestLimit,asyncRoute(async(req,res)=>{
+  if(!vapidReady) return res.status(503).json({error:'নোটিফিকেশন সার্ভার প্রস্তুত নয়'});
+  const subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
+  let sent=0,failed=0,expired=0;
+  const payload=JSON.stringify({title:'Smart Salary App · Test Notification',body:'নোটিফিকেশন সংযোগ পরীক্ষা সফল হলে এই বার্তাটি দেখবেন।',url:'/',kind:'test',tag:'smart-salary-test-'+Date.now()});
+  for(const row of subs.rows){
+    try{await webpush.sendNotification(row.subscription,payload,{TTL:60});sent++;}
+    catch(err){failed++;if(err.statusCode===404||err.statusCode===410){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
+  }
+  return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
+}));
+
+
 function dhakaDate(){
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
