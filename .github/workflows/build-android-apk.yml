@@ -60,6 +60,26 @@ jobs:
         working-directory: android-wrapper
         run: npx cap add android
 
+      - name: Set automatic Android version
+        working-directory: android-wrapper/android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          code=int(os.environ['BUILD_NUMBER'])+1
+          name=f"1.0.{code}"
+          s=re.sub(r'versionCode\\s+\\d+', f'versionCode {code}', s, count=1)
+          s=re.sub(r'versionName\\s+"[^"]+"', f'versionName "{name}"', s, count=1)
+          if 'versionCode' not in s or 'versionName' not in s:
+              raise SystemExit('Could not set Android versionCode/versionName')
+          p.write_text(s)
+          print(f'APK version set: {name} (code {code})')
+          PY
+
       - name: Download app icon source and create splash canvas
         working-directory: android-wrapper
         run: |
