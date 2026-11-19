@@ -24,7 +24,9 @@ if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at l
 const allowedOrigins = new Set([
   ...process.env.APP_ORIGIN.split(',').map(v => v.trim()).filter(Boolean),
   'https://khanronysalaryapp.netlify.app',
-  'https://smart-salary-frontend-914.onrender.com'
+  'https://smart-salary-frontend-914.onrender.com',
+  'capacitor://localhost',
+  'http://localhost'
 ]);
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
