@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 jobs:
-  build-debug-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -104,7 +104,7 @@ jobs:
         working-directory: android-wrapper
         run: npx cap sync android
 
-      - name: Configure stable APK signing when repository secrets are available
+      - name: Configure release signing
         working-directory: android-wrapper/android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -112,15 +112,18 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
-            python - <<'PY'
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets are missing. Configure all four ANDROID_* secrets before building a distributable APK."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
+          python - <<'PY'
           from pathlib import Path
           p=Path('app/build.gradle')
           s=p.read_text()
           block="""
               signingConfigs {
-                  stableInstall {
+                  stableRelease {
                       storeFile file('smart-salary-release.keystore')
                       storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
                       keyAlias System.getenv('ANDROID_KEY_ALIAS')
@@ -129,34 +132,29 @@ jobs:
               }
           """
           if 'signingConfigs {' not in s:
-              s=s.replace('android {', 'android {\n'+block, 1)
-          if 'signingConfig signingConfigs.stableInstall' not in s:
-              s=s.replace('buildTypes {\n        debug {', 'buildTypes {\n        debug {\n            signingConfig signingConfigs.stableInstall', 1)
+              s=s.replace('android {', 'android {\\n'+block, 1)
+          if 'signingConfig signingConfigs.stableRelease' not in s:
+              s=s.replace('release {', 'release {\\n            signingConfig signingConfigs.stableRelease', 1)
           p.write_text(s)
           PY
-            echo "STABLE_SIGNING_CONFIGURED=true" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Stable signing secrets are not configured. This APK uses an ephemeral GitHub debug key; updates may not install over previous builds."
-            echo "STABLE_SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
-          fi
 
-      - name: Build debug APK
+      - name: Build and verify signed Release APK
         working-directory: android-wrapper/android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
+          ./gradlew assembleRelease
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+          cp "$APK" ../../Smart-Salary.apk
 
-
-      - name: Prepare APK release asset
-        run: cp android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk Smart-Salary.apk
-
-      - name: Publish APK to GitHub Release
+      - name: Publish APK to public download repository
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: smart-salary-v${{ github.run_number }}
-          name: Smart Salary App v${{ github.run_number }}
+          repository: ronykhan0914/smart-salary-app-download
+          token: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+          tag_name: v1.0.${{ github.run_number }}
+          name: Smart Salary App v1.0.${{ github.run_number }}
           make_latest: true
           files: Smart-Salary.apk
           fail_on_unmatched_files: true
@@ -164,7 +162,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Smart-Salary-Android-debug-APK
-          path: android-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Smart-Salary-Android-release-APK
+          path: Smart-Salary.apk
           if-no-files-found: error
           retention-days: 14
