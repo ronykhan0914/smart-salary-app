@@ -1349,10 +1349,10 @@ function startApp(){
   try{authTab('l')}catch(err){console.error('Smart Salary login screen failed:',err)}
 }
 async function shareApp(){
-  // Always share the public hosted app URL, never Capacitor's localhost origin.
-  const url='https://smart-salary-frontend-914.onrender.com/';
-  const text='Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা। অ্যাপটি খুলুন/ইনস্টল করুন: '+url;
-  const data={title:'স্মার্ট স্যালারি অ্যাপ',text,url};
+  // Stable direct APK download URL from the latest GitHub Release.
+  const url='https://github.com/ronykhan0914/smart-salary-app/releases/latest/download/Smart-Salary.apk';
+  const text='Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা। APK ডাউনলোড করুন: '+url;
+  const data={title:'স্মার্ট স্যালারি অ্যাপ ডাউনলোড',text,url};
   try{
     // Android Capacitor WebView: invoke native Android Sharesheet explicitly.
     const nativeShare=window.Capacitor?.Plugins?.Share;
