@@ -500,29 +500,57 @@ async function makeQuranItem(date){
   }
   throw new Error('No unused Quran verse remains');
 }
+const hadithSectionCache=new Map();
+async function fetchHadithSection(book,edition,section){
+  const cacheKey=book+':'+edition+':'+section;
+  if(hadithSectionCache.has(cacheKey)) return hadithSectionCache.get(cacheKey);
+  const paths=[
+    'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/'+edition+'/sections/'+section+'.min.json',
+    'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/'+edition+'/sections/'+section+'.json',
+    'https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/'+edition+'/sections/'+section+'.json'
+  ];
+  let lastError;
+  for(const url of paths){
+    try{
+      const r=await fetch(url,{headers:{'User-Agent':'SmartSalaryApp/9.14'},signal:AbortSignal.timeout(12000)});
+      if(!r.ok) throw new Error('Hadith CDN HTTP '+r.status);
+      const data=await r.json();
+      if(!Array.isArray(data.hadiths)) throw new Error('Hadith section format invalid');
+      hadithSectionCache.set(cacheKey,data);
+      return data;
+    }catch(err){lastError=err}
+  }
+  throw lastError||new Error('Hadith provider unavailable');
+}
 async function makeHadithItem(date){
   const day=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
   const books=day%2===0?['bukhari','muslim']:['muslim','bukhari'];
   for(const book of books){
-    const chapters=await fetchDailyJson('https://alquranbd.com/api/hadith/'+book);
-    if(!Array.isArray(chapters)||!chapters.length) continue;
-    const start=Math.floor(day/2)%chapters.length;
-    for(let i=0;i<chapters.length;i++){
-      const ch=chapters[(start+i)%chapters.length];
-      const chapterNo=ch.chSerial||ch.id;
-      const records=await fetchDailyJson('https://alquranbd.com/api/hadith/'+book+'/'+encodeURIComponent(chapterNo));
-      if(!Array.isArray(records)) continue;
-      for(const h of records){
-        if(h.checkStatus!=='1'||h.isActive!=='1'||!h.hadithArabic||!h.hadithBengali||!h.hadithNo) continue;
-        const key=book+':'+h.hadithNo;
+    const sectionCount=book==='bukhari'?97:56;
+    const start=Math.floor(day/2)%sectionCount;
+    for(let offset=0;offset<sectionCount;offset++){
+      const section=((start+offset)%sectionCount)+1;
+      const [bn,ar]=await Promise.all([
+        fetchHadithSection(book,'ben-'+book,section),
+        fetchHadithSection(book,'ara-'+book,section)
+      ]);
+      const arabicByNumber=new Map(ar.hadiths.map(h=>[String(h.hadithnumber),h.text]));
+      const records=bn.hadiths||[];
+      const recordStart=Math.abs(day+section)%Math.max(1,records.length);
+      for(let n=0;n<records.length;n++){
+        const h=records[(recordStart+n)%records.length];
+        const arabic=arabicByNumber.get(String(h.hadithnumber));
+        const translation=String(h.text||'').trim();
+        if(!arabic||!translation||!String(arabic).trim()) continue;
+        const key=book+':'+h.hadithnumber;
         const old=await pool.query("SELECT 1 FROM daily_notifications WHERE kind='hadith' AND content_key=$1 LIMIT 1",[key]);
         if(old.rowCount) continue;
         const name=book==='bukhari'?'সহিহ বুখারি':'সহিহ মুসলিম';
-        return {kind:'hadith',date,contentKey:key,title:'আজকের সহিহ হাদিস',arabic:h.hadithArabic,translation:h.hadithBengali,reference:name+', হাদিস '+h.hadithNo+(h.topicName?' · '+h.topicName:''),sourceUrl:'https://alquranbd.com/api/hadith/'+book,sourceName:'আল-কুরআন বিডি বাংলা হাদিস API · checkStatus=1'};
+        return {kind:'hadith',date,contentKey:key,title:'আজকের সহিহ হাদিস',arabic,translation,reference:name+', হাদিস '+h.hadithnumber,sourceUrl:'https://github.com/fawazahmed0/hadith-api/tree/1/editions/'+('ben-'+book),sourceName:'Hadith API · Bengali ben-'+book+' ও Arabic ara-'+book+' edition; collection '+name};
       }
     }
   }
-  throw new Error('No unused checked Sahih hadith available');
+  throw new Error('No unused Bengali/Arabic hadith record available in Sahih collections');
 }
 
 app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
