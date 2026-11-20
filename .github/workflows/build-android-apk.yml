@@ -205,7 +205,6 @@ jobs:
           }} catch(Exception e) {{
               logger.info("google-services.json not found; Google services plugin not applied")
           }}
-          """"\"
           """
           Path('app/build.gradle').write_text(gradle)
           print(f'Generated clean Android Gradle config for release {version_name} (code {version_code}).')
