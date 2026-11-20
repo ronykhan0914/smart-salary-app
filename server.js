@@ -596,6 +596,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
     catch(err){
       await pool.query('DELETE FROM push_delivery_log WHERE daily_id=$1 AND endpoint=$2',[item.id,row.endpoint]);
       if(err.statusCode===404||err.statusCode===410) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
+      console.warn('Push delivery failed:',err.statusCode||'',err.message||String(err));
       failed++;
     }
   }
