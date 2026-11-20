@@ -96,26 +96,6 @@ jobs:
           test -s app/google-services.json
           echo "Firebase Android client config generated."
 
-      - name: Set automatic Android version
-        working-directory: android-wrapper/android
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
-        run: |
-          python - <<'PY'
-          import os, re
-          from pathlib import Path
-          p=Path('app/build.gradle')
-          s=p.read_text()
-          code=int(os.environ['BUILD_NUMBER'])+1
-          name=f"1.0.{code}"
-          s=re.sub(r'versionCode\\s+\\d+', f'versionCode {code}', s, count=1)
-          s=re.sub(r'versionName\\s+"[^"]+"', f'versionName "{name}"', s, count=1)
-          if 'versionCode' not in s or 'versionName' not in s:
-              raise SystemExit('Could not set Android versionCode/versionName')
-          p.write_text(s)
-          print(f'APK version set: {name} (code {code})')
-          PY
-
       - name: Download app icon source and create splash canvas
         working-directory: android-wrapper
         run: |
@@ -140,38 +120,94 @@ jobs:
         working-directory: android-wrapper
         run: npx cap sync android
 
-      - name: Configure release signing
+      - name: Configure release signing and app Gradle file
         working-directory: android-wrapper/android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          set -euo pipefail
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "::error::Release signing secrets are missing. Configure all four ANDROID_* secrets before building a distributable APK."
+            echo "::error::Release signing secrets are missing."
             exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
+          test -s app/smart-salary-release.keystore
           python - <<'PY'
+          import os
           from pathlib import Path
-          p=Path('app/build.gradle')
-          s=p.read_text()
-          block="""
-              signingConfigs {
-                  stableRelease {
-                      storeFile file('smart-salary-release.keystore')
-                      storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                      keyAlias System.getenv('ANDROID_KEY_ALIAS')
-                      keyPassword System.getenv('ANDROID_KEY_PASSWORD')
-                  }
-              }
-          """
-          if 'signingConfigs {' not in s:
-              s=s.replace('android {' + chr(10), 'android {' + chr(10) + block, 1)
-          if 'signingConfig signingConfigs.stableRelease' not in s:
-              s=s.replace('release {' + chr(10), 'release {' + chr(10) + '            signingConfig signingConfigs.stableRelease', 1)
-          p.write_text(s)
+          version_code=int(os.environ['BUILD_NUMBER'])+1
+          version_name=f"1.0.{version_code}"
+          gradle=f"""apply plugin: 'com.android.application'
+
+android {{
+    namespace = "com.ronykhan.smart.salary"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    signingConfigs {{
+        stableRelease {{
+            storeFile file('smart-salary-release.keystore')
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_KEY_ALIAS')
+            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+        }}
+    }}
+
+    defaultConfig {{
+        applicationId "com.ronykhan.smart.salary"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode {version_code}
+        versionName "{version_name}"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {{
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }}
+    }}
+
+    buildTypes {{
+        release {{
+            signingConfig signingConfigs.stableRelease
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }}
+    }}
+}}
+
+repositories {{
+    flatDir {{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }}
+}}
+
+dependencies {{
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}}
+
+apply from: 'capacitor.build.gradle'
+
+try {{
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {{
+        apply plugin: 'com.google.gms.google-services'
+    }}
+}} catch(Exception e) {{
+    logger.info("google-services.json not found; Google services plugin not applied")
+}}
+"""
+          Path('app/build.gradle').write_text(gradle)
+          print(f'Generated clean Android Gradle config for release {version_name} (code {version_code}).')
           PY
 
       - name: Build and verify signed Release APK
