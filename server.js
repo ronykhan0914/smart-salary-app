@@ -485,8 +485,11 @@ async function makeQuranItem(date){
   const day=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
   const list=await fetchDailyJson('https://quranenc.com/api/v1/translations/list/bn?localization=bn');
   const arr=Array.isArray(list)?list:(list.translations||[]);
-  const tr=arr.find(x=>x.language_iso_code==='bn'&&x.key&&x.version)||arr.find(x=>x.key);
-  if(!tr) throw new Error('QuranEnc Bengali translation not found');
+  // QuranEnc's Bengali listing can intermittently return an empty/malformed payload.
+  // Fall back to its published Bengali translation key so daily dispatch can continue.
+  const tr=arr.find(x=>x.language_iso_code==='bn'&&x.key&&x.version)||arr.find(x=>x.key)||{
+    key:'bengali_zakaria', title:'বাংলা ভাষায় অনুবাদ- ড. আবূ বকর মুহাম্মাদ যাকারিয়া', version:'1.1.1'
+  };
   const total=QURAN_COUNTS.reduce((a,b)=>a+b,0);
   for(let offset=0;offset<total;offset++){
     let n=(day+offset)%total,sura=1;
