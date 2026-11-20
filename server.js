@@ -108,6 +108,7 @@ app.use('/api', async (req, res, next) => {
 });
 
 const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true });
+const adminRecoveryLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false });
 // Allow normal workplace groups to register without a tiny shared-IP signup ceiling.
 const registerLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true });
 const sign = (claims, expiresIn = '12h') => jwt.sign(claims, process.env.JWT_SECRET, { expiresIn });
@@ -325,6 +326,29 @@ app.get('/api/restore', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'অনুমতি নেই' });
   const q = await pool.query('SELECT payload, updated_at FROM user_data WHERE user_id = $1', [req.claims.sub]);
   return res.json(q.rows[0] || { payload: {} });
+}));
+
+app.post('/api/admin/recover', adminRecoveryLimit, asyncRoute(async (req, res) => {
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const recoveryCode = String(req.body?.recoveryCode || '');
+  const newPassword = String(req.body?.newPassword || '');
+  const configuredCode = String(process.env.ADMIN_RECOVERY_CODE || '');
+  if (!configuredCode || configuredCode.length < 32) {
+    return res.status(503).json({ error: 'Admin Recovery এখনো সার্ভারে নিরাপদভাবে কনফিগার করা হয়নি।' });
+  }
+  if (!username || username.length > 80 || !recoveryCode || recoveryCode.length > 256 ||
+      newPassword.length < 10 || newPassword.length > 200 || Buffer.byteLength(newPassword, 'utf8') > 72) {
+    return res.status(400).json({ error: 'ইউজারনেম, Recovery Code এবং কমপক্ষে ১০ অক্ষরের নতুন পাসওয়ার্ড দিন।' });
+  }
+  const supplied = Buffer.from(recoveryCode, 'utf8');
+  const expected = Buffer.from(configuredCode, 'utf8');
+  const codeValid = supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  if (!codeValid) return res.status(401).json({ error: 'Recovery তথ্য সঠিক নয়।' });
+  const q = await pool.query('SELECT id FROM admin_accounts WHERE username=$1 AND is_superadmin=TRUE AND is_active=TRUE', [username]);
+  if (!q.rowCount) return res.status(401).json({ error: 'Recovery তথ্য সঠিক নয়।' });
+  const hash = await bcrypt.hash(newPassword, 12);
+  await pool.query('UPDATE admin_accounts SET password_hash=$1,updated_at=NOW() WHERE id=$2', [hash, q.rows[0].id]);
+  return res.json({ ok: true, message: 'Admin পাসওয়ার্ড পুনরুদ্ধার হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।' });
 }));
 
 app.post('/api/admin/login', authLimit, asyncRoute(async (req, res) => {
