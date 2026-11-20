@@ -845,10 +845,30 @@ function applyBk(b){
   put('rec_'+cur,b.rec);put('day_'+cur,b.day||[]);if(b.fund)put('fund_hist_'+cur,b.fund);if(b.idCard)localStorage.setItem('idcard_'+cur,b.idCard);if(b.photo)localStorage.setItem('photo_'+cur,b.photo);if(b.profile){const all=custom();all[cur]={...(all[cur]||{}),...b.profile};delete all[cur].pw;put('accts',all);}
   cloudSync(cur).catch(()=>{});note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
-function bkFile(){
-  const b=new Blob([JSON.stringify(bkData(),null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);
-  a.download=`salary-backup-${cur}-${new Date().toISOString().slice(0,10)}.json`;a.click();
+async function bkFile(){
+  const filename=`salary-backup-${cur}-${new Date().toISOString().slice(0,10)}.json`;
+  const json=JSON.stringify(bkData(),null,2);
+  try{
+    const cap=window.Capacitor;
+    const fs=cap?.Plugins?.Filesystem;
+    if(cap?.isNativePlatform?.()&&fs?.writeFile){
+      const data=btoa(unescape(encodeURIComponent(json)));
+      const saved=await fs.writeFile({path:filename,data,directory:'DOCUMENTS',encoding:'base64',recursive:true});
+      localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));
+      note('ফোনের Documents ফোল্ডারে ব্যাকআপ সংরক্ষণ হয়েছে।');
+      if(cap?.Plugins?.Share?.share){
+        try{await cap.Plugins.Share.share({title:'Smart Salary Backup',text:'Smart Salary App backup file',url:saved.uri,dialogTitle:'ব্যাকআপ সংরক্ষণ/শেয়ার'});}catch(_){}
+      }
+      show('dash');return;
+    }
+  }catch(e){console.error('Native backup failed',e);note('ফোনে ব্যাকআপ সংরক্ষণ করা যায়নি: '+(e.message||e));return}
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));
+  note('ব্যাকআপ ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');show('dash');
 }
 function bkImport(ev){
   const f=ev.target.files[0];if(!f)return;
