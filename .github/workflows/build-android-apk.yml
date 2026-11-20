@@ -60,6 +60,42 @@ jobs:
         working-directory: android-wrapper
         run: npx cap add android
 
+      - name: Configure Firebase Android client for FCM
+        working-directory: android-wrapper/android
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "59896358243",
+              "project_id": "smart-salary-app-3ae61"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:59896358243:android:a4fa731acb5f5e43961f56",
+                  "android_client_info": {
+                    "package_name": "com.ronykhan.smart.salary"
+                  }
+                },
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyAd1vQMpGYNmQvOmhhPvJbI4ML5jrZG9Ds"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+          test -s app/google-services.json
+          echo "Firebase Android client config generated."
+
       - name: Set automatic Android version
         working-directory: android-wrapper/android
         env:
