@@ -168,9 +168,9 @@ jobs:
               }
           """
           if 'signingConfigs {' not in s:
-              s=s.replace('android {' + chr(10) + block, 1)
+              s=s.replace('android {' + chr(10), 'android {' + chr(10) + block, 1)
           if 'signingConfig signingConfigs.stableRelease' not in s:
-              s=s.replace('release {' + chr(10) + '            signingConfig signingConfigs.stableRelease', 1)
+              s=s.replace('release {' + chr(10), 'release {' + chr(10) + '            signingConfig signingConfigs.stableRelease', 1)
           p.write_text(s)
           PY
 
