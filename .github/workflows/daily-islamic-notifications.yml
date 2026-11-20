@@ -21,11 +21,11 @@ jobs:
     steps:
       - run: echo "Workflow file updated; scheduled dispatch steps are intentionally not run on code pushes."
   dispatch:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[push-test-quran]')
     runs-on: ubuntu-latest
     steps:
       - name: Send Quran notification at 09:00 Bangladesh time
-        if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'quran')
+        if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'quran') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[push-test-quran]'))
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
