@@ -141,7 +141,7 @@ jobs:
           from pathlib import Path
           version_code=int(os.environ['BUILD_NUMBER'])+1
           version_name=f"1.0.{version_code}"
-          gradle=f\"\"\"apply plugin: 'com.android.application'
+          gradle=f"""apply plugin: 'com.android.application'
 
           android {{
               namespace = "com.ronykhan.smart.salary"
