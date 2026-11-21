@@ -717,9 +717,9 @@ function slip(u,S){
 }
 
 function hist(u,R){
-  const p=pre||{},isPay=pre&&pre.bonus===undefined;
+  const p=pre||{},now=new Date(),isPay=pre&&pre.bonus===undefined&&!(pre.src==='manual'&&(pre.y>now.getFullYear()||(pre.y===now.getFullYear()&&pre.m>=now.getMonth()+1)));
   const yOpts=[];for(let y=2023;y<=2032;y++)yOpts.push(y);
-  const cy=p.y||window.histYear||vY,cm=p.m||vM;
+  const cy=window.histYear||p.y||vY,cm=p.m||vM;
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m),rows=Array.from({length:12},(_,i)=>{const r=records.find(x=>x.m===i+1);return `<tr><td>${MONTHS[i]} ${bn(yr)}</td><td>${r?tk(r.pay):'—'}</td><td>${r&&r.add!==undefined?tk(r.add):'—'}</td><td>${r&&r.ded!==undefined?tk(r.ded):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td style="white-space:nowrap"><button class="sb" onclick="editRec(${yr},${i+1})">${r?'সম্পাদনা':'যোগ করুন'}</button>${r&&r.src==='saved'?`<button class="sb d" onclick="delRec(${yr},${i+1})">মুছুন</button>`:''}</td></tr>`}).join('');
   const last12=R.slice(-12);
   return `
