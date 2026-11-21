@@ -621,6 +621,7 @@ async function registerAccount(){
   }catch(e){if(err)err.textContent=e.message||'অ্যাকাউন্ট তৈরি করা যায়নি।'}finally{if(button){button.disabled=false;button.textContent='অ্যাকাউন্ট তৈরি করুন'}}
 }
 
+
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);try{await cloudRestore(k)}catch(syncErr){console.warn('Login succeeded; cloud restore deferred:',syncErr);note('লগইন সফল হয়েছে। তবে ক্লাউডের তথ্য এখনো সিঙ্ক হয়নি; Dashboard ব্যবহার করতে পারবেন।')}if(cur===k&&currentPage!=='dash')show('dash');return}catch(e){
@@ -745,9 +746,7 @@ function slip(u,S){
   if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">বিস্তারিত তথ্যসহ কোনো মাস এখনও নেই। ইতিহাস পেজে "বিস্তারিত হিসাব" মোডে মাস সংরক্ষণ করুন।</p></div>`;
   if(selIdx>=S.length)selIdx=S.length-1;
   const r=S[selIdx];
-  const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
-  const slipAdjustment=r.adj??u.adj??0;
-  const earn=Object.entries(slipEarnings).map(([k,v])=>`<div class="rw"><span>${LBL[k]||k}</span><b>${bn(v)}</b></div>`).join('')+`<div class="rw"><span>সমন্বয় (মোট বেতন অনুযায়ী)</span><b>${bn(slipAdjustment)}</b></div>`;
+  const earn=Object.entries(u.e).map(([k,v])=>`<div class="rw"><span>${LBL[k]}</span><b>${bn(v)}</b></div>`).join('')+`<div class="rw"><span>সমন্বয় (মোট বেতন অনুযায়ী)</span><b>${bn(u.adj)}</b></div>`;
   const profile=[['নাম',u.ename],['কোড নং',u.id],['পদবী',u.desig],['বিভাগ',u.dept],['গ্রেড',u.grade],['যোগদান',u.doj],['কার্য দিন',u.days],['হাজিরা',u.present]];
   if(u.div)profile.push(['Division',u.div],['সেকশন',u.sec],['সাব-সেকশন',u.sub],['ইউনিট/লাইন',u.unit]);
   const profileRows=profile.map(([label,value])=>`<div class="rw"><span>${label}</span><b>${value??'—'}</b></div>`).join('');
@@ -765,14 +764,11 @@ function slip(u,S){
     <section class="slip-section"><h4>প্রাপ্য মজুরী</h4>${earn}<div class="rw tot"><span>মোট বেতন (ভাগ ১)</span><b>${tk(r.sal)}</b></div></section>
     <section class="slip-section"><h4>সংযোজন ও কর্তন</h4>
       <div class="rw"><span>হাজিরা বোনাস</span><b>${bn(r.bonus)}</b></div>
-      ${r.shift? `<div class="rw"><span>শিফট ভাতা</span><b>${bn(r.shift)}</b></div>`:''}
-      <div class="rw"><span>ওভারটাইম ঘণ্টা</span><b>${bn(r.oh??0)} ঘণ্টা</b></div>
-      <div class="rw"><span>ওভারটাইম হার</span><b>${tk(r.otRate??0)} / ঘণ্টা</b></div>
-      <div class="rw"><span>ওভারটাইম প্রাপ্য</span><b>${tk(r.ot)}</b></div>
+      <div class="rw"><span>ওভারটাইম${r.otRate?` (হার ${bn(r.otRate)})`:''}</span><b>${bn(r.ot)}</b></div>
+      ${r.shift?`<div class="rw"><span>শিফট ভাতা</span><b>${bn(r.shift)}</b></div>`:''}
       <div class="rw"><span>মোট সংযোজন (ভাগ ২)</span><b>${bn(r.add)}</b></div>
-      <div class="rw"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− ${tk(r.fund)}</b></div>
-      <div class="rw"><span>বাস ভাড়া কর্তন</span><b>− ${tk(r.transport)}</b></div>
-      <div class="rw"><span>মোট কর্তন</span><b>${tk(r.ded??((+r.fund||0)+(+r.transport||0)))}</b></div>
+      <div class="rw"><span>ভবিষ্যত তহবিল জমা</span><b>− ${bn(r.fund)}</b></div>
+      <div class="rw"><span>বাস ভাড়া কর্তন</span><b>− ${bn(r.transport)}</b></div>
     </section>
     <div class="rw tot payable"><span>মোট প্রদেয় টাকা</span><b>${tk(r.pay)}</b></div>
     <div class="sig"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>
