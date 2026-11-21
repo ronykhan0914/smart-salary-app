@@ -735,7 +735,7 @@ function hist(u,R){
   const total=records.reduce((a,r)=>a+(+r.pay||0),0),ft=fund.reduce((a,x)=>a+(+x||0),0);
   const base=p.sal??(p.manualFields?+(p.sal||0):profileBase);
   const bonus=p.bonus??auto.attendanceBonus,shift=p.shift??auto.shiftBonus,otRate=p.otRate??ratesOf(u).rate,oh=p.oh??0,ot=p.ot??otRate*oh,fundDed=p.fund??u.fundDed??0,transport=p.transport??u.busDed??0,manualPay=p.manualPay??(p.src==='excel'?p.pay:'');
-  return `${salaryCard(u)}
+  return `<div class="card"><h4>মোট বেতন কাঠামো (প্রোফাইল থেকে)</h4><p class="muted">নির্বাচিত পূর্ববর্তী মাসের জন্য প্রতিটি বেতন উপাদান সম্পাদনা করুন। পরিবর্তন বর্তমান প্রোফাইলে প্রভাব ফেলবে না।</p><div class="grid2">${Object.entries(u.e||{}).map(([key,val])=>`<div><span class="lbl">${LBL[key]||key}</span><input class="f" type="number" min="0" step=".01" id="hist_e_${key}" value="${p.e?.[key]??val??0}" oninput="updateHistBase()"></div>`).join('')}<div><span class="lbl">সমন্বয় / অতিরিক্ত (৳)</span><input class="f" type="number" min="0" step=".01" id="hist_adj" value="${p.adj??u.adj??0}" oninput="updateHistBase()"></div></div><div class="chip" style="display:block;margin-top:10px">বেতন কাঠামোর মোট: <b id="histStructureTotal">${tk(base)}</b></div></div>
   <div class="card"><h4>মাসের বেতন ইনপুট ও সংশোধন</h4>
     <p class="muted">প্রতিটি মাসের সব ঘর সম্পাদনা করা যাবে। পুরোনো প্রাপ্ত বেতন সরাসরি মোট বেতন ঘরে লিখুন। ভবিষ্যৎ মাসে মোট বেতন খালি রাখলে সূত্রের ফল হবে।</p>
     <div class="grid2">
@@ -774,6 +774,7 @@ function refreshAutoBonuses(){
   const info=$('#bonusFormulaInfo');if(info)info.textContent=`এই মাসের হিসাব: Leave ${bn(b.leaveDays)} দিন · প্রকৃত কাজ ${bn(b.dutyDays)} / ২৬ দিন · হাজিরা বোনাস ${tk(b.attendanceBonus)} · শিফট বোনাস ${tk(b.shiftBonus)}`;
   calcHistPreview();
 }
+function updateHistBase(){const u=getU(cur),e={...(u.e||{})};Object.keys(e).forEach(key=>{const el=$('#hist_e_'+key);if(el)e[key]=+el.value||0});const total=Object.values(e).reduce((a,b)=>a+(+b||0),0)+(+$('#hist_adj')?.value||0);const base=$('#fbase');if(base)base.value=total.toFixed(2);const out=$('#histStructureTotal');if(out)out.textContent=tk(total);calcHistPreview();}
 function calcHistPreview(){
   const g=id=>+($('#'+id)?.value||0),base=g('fbase'),ot=g('fo'),gross=base+g('fb')+g('fs')+ot,net=gross-g('ff')-g('ft'),manual=$('#fpaid')?.value.trim();
   const el=$('#histPreview');if(el)el.innerHTML=`ওভারটাইম প্রাপ্য: <b>${tk(ot)}</b><br>মোট কর্তন: <b>${tk(g('ff')+g('ft'))}</b><br>সূত্র অনুযায়ী মোট: <b>${tk(net)}</b>${manual!==''?'<br>ম্যানুয়ালি প্রাপ্ত মোট বেতন: <b>'+tk(+manual)+'</b>':''}<br><b style="color:var(--mint)">চূড়ান্ত মোট প্রাপ্য: ${tk(manual!==''?+manual:net)}</b>`;
@@ -792,7 +793,7 @@ function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'
 function saveMonth(){
   const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value;
   const manual=$('#fpaid')?.value.trim();
-  const r={y,m,sal:g('fbase'),bonus:g('fb'),shift:g('fs'),fund:g('ff'),transport:g('ft'),otRate:g('fr'),oh:g('fh'),ot:g('fo'),manualFields:true,src:'saved'};
+  const e={...(getU(k).e||{})};Object.keys(e).forEach(key=>{const el=$('#hist_e_'+key);if(el)e[key]=g('hist_e_'+key)});const adj=g('hist_adj');const r={y,m,e,adj,sal:g('fbase'),bonus:g('fb'),shift:g('fs'),fund:g('ff'),transport:g('ft'),otRate:g('fr'),oh:g('fh'),ot:g('fo'),manualFields:true,src:'saved'};
   r.manualPay=manual===''?undefined:+manual;r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;r.pay=r.manualPay!==undefined?r.manualPay:r.sal+r.add-r.ded;
   const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push(r);
   if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(r.pay)}`);show('hist')}
