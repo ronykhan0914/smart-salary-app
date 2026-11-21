@@ -418,6 +418,7 @@ const DAY_HR=[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,10.
 
 /* ===== HELPERS ===== */
 let cur=null,selIdx=0,pre=null,vY=new Date().getFullYear(),vM=new Date().getMonth()+1;
+let autoCloudSyncPause=0;const cloudSyncTimers=new Map(),cloudPollTimers=new Map(),cloudSyncBusy=new Set();
 const $=s=>document.querySelector(s);
 const bn=n=>Number(n).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const tk=n=>'৳'+bn(n);
@@ -432,7 +433,7 @@ function allKeys(){return [...Object.keys(USERS),...Object.keys(custom())]}
 function allEntries(){return allKeys().map(k=>[k,getU(k)])}
 function creds(k){try{const s=JSON.parse(localStorage.getItem('cred_'+k));if(s&&s.user&&s.pw)return s}catch(e){}const u=getU(k);return{user:u.user,pw:u.pw}}
 function store(key){try{return JSON.parse(localStorage.getItem(key))||[]}catch(e){return[]}}
-function put(key,v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch(e){return false}}
+function put(key,v){try{localStorage.setItem(key,JSON.stringify(v));if(!autoCloudSyncPause)queueCloudSyncForKey(key);return true}catch(e){return false}}
 const saved=k=>store('rec_'+k);
 const days=(y,m)=>new Date(y,m,0).getDate();
 function calcR(k,r){
@@ -549,8 +550,13 @@ async function apiCall(path,opts={},token=''){const base=String(window.API_BASE|
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
-async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token);return true}
-async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{};if(Array.isArray(b.rec))put('rec_'+k,b.rec);if(Array.isArray(b.day)){put('day_'+k,b.day);dayStore(k)}if(b.fund)put('fund_hist_'+k,b.fund);if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}return true}
+function mergeCloudRows(localRows,remoteRows,keyFn){const m=new Map();(Array.isArray(localRows)?localRows:[]).forEach(x=>m.set(keyFn(x),x));(Array.isArray(remoteRows)?remoteRows:[]).forEach(x=>m.set(keyFn(x),x));return [...m.values()]}
+function queueCloudSyncForKey(key){if(autoCloudSyncPause||!cur)return;let k=null;if(key==='accts')k=cur;else if(/^(rec_|day_|fund_hist_)/.test(key))k=key.replace(/^(rec_|day_|fund_hist_)/,'');if(k&&localStorage.getItem('api_token_'+k))queueCloudSync(k)}
+function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k))return;cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));localStorage.setItem('cloud_sync_error_'+k,'');}catch(e){localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');}finally{cloudSyncBusy.delete(k)}},850))}
+async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;return await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token)}
+async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{};let needsUpload=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const local=saved(k),merged=mergeCloudRows(local,b.rec,x=>String(x.y)+'-'+String(x.m));needsUpload=needsUpload||merged.length>b.rec.length;put('rec_'+k,merged)}if(Array.isArray(b.day)){const local=store('day_'+k),merged=mergeCloudRows(local,b.day,x=>String(x.d));needsUpload=needsUpload||merged.length>b.day.length;put('day_'+k,merged);dayStore(k)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,{...local,...b.fund})}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(needsUpload)queueCloudSync(k);return true}
+async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
+function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>cloudPoll(k),15000));setTimeout(()=>cloudPoll(k),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);try{await cloudRestore(k)}catch(syncErr){console.warn('Login succeeded; cloud restore deferred:',syncErr);note('লগইন সফল হয়েছে। তবে ক্লাউডের তথ্য এখনো সিঙ্ক হয়নি; Dashboard ব্যবহার করতে পারবেন।')}if(cur===k&&currentPage!=='dash')show('dash');return}catch(e){
@@ -846,29 +852,10 @@ function applyBk(b){
   cloudSync(cur).catch(()=>{});note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
 async function bkFile(){
-  const filename=`salary-backup-${cur}-${new Date().toISOString().slice(0,10)}.json`;
-  const json=JSON.stringify(bkData(),null,2);
-  try{
-    const cap=window.Capacitor;
-    const fs=cap?.Plugins?.Filesystem;
-    if(cap?.isNativePlatform?.()&&fs?.writeFile){
-      const data=btoa(unescape(encodeURIComponent(json)));
-      const saved=await fs.writeFile({path:filename,data,directory:'DOCUMENTS',encoding:'base64',recursive:true});
-      localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));
-      note('ফোনের Documents ফোল্ডারে ব্যাকআপ সংরক্ষণ হয়েছে।');
-      if(cap?.Plugins?.Share?.share){
-        try{await cap.Plugins.Share.share({title:'Smart Salary Backup',text:'Smart Salary App backup file',url:saved.uri,dialogTitle:'ব্যাকআপ সংরক্ষণ/শেয়ার'});}catch(_){}
-      }
-      show('dash');return;
-    }
-  }catch(e){console.error('Native backup failed',e);note('ফোনে ব্যাকআপ সংরক্ষণ করা যায়নি: '+(e.message||e));return}
-  const blob=new Blob([json],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-  localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));
-  note('ব্যাকআপ ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');show('dash');
+  const filename=`salary-backup-${cur}-${new Date().toISOString().slice(0,10)}.json`,json=JSON.stringify(bkData(),null,2),cap=window.Capacitor;
+  try{const native=cap?.Plugins?.NativeBackup;if(cap?.isNativePlatform?.()){if(!native?.saveToDownloads)throw new Error('Native Downloads সুবিধা এই APK-তে নেই। নতুন APK আপডেট প্রয়োজন।');const data=btoa(unescape(encodeURIComponent(json)));await native.saveToDownloads({fileName:filename,data});localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));note('Downloads/Smart Salary App ফোল্ডারে ব্যাকআপ সংরক্ষণ হয়েছে।');show('dash');return;}}
+  catch(e){console.error('Native backup failed',e);note('ফোনে ব্যাকআপ সংরক্ষণ করা যায়নি: '+(e.message||e));return}
+  const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));note('ব্যাকআপ ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');show('dash');
 }
 function bkImport(ev){
   const f=ev.target.files[0];if(!f)return;
@@ -1340,6 +1327,7 @@ function enterApp(k,freshLogin=false){
   show(page,!!resume);
   if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
   armExitConfirmation();
+  if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
 function startApp(){
   // Hide the splash at both the class and inline-style levels so later theme CSS
@@ -1729,38 +1717,35 @@ async function ensurePushAuthToken(k){
 async function enableDailyNotifications(){
  const status=document.getElementById('pushStatus');
  try{
-  const token=await ensurePushAuthToken(cur);
-  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('এই ব্রাউজারে Push Notification সমর্থিত নয়। Chrome-এ অ্যাপটি খুলুন।');
-  if(Notification.permission==='denied')throw new Error('ফোনে এই সাইটের নোটিফিকেশন আগে বন্ধ করা হয়েছে। Android Settings → Apps → Chrome (বা অ্যাপ) → Notifications থেকে চালু করুন।');
-  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-  if(permission!=='granted')throw new Error('ফোনে নোটিফিকেশন অনুমতি দেওয়া হয়নি। অনুমতি Allow করে আবার চেষ্টা করুন।');
-  const reg=await navigator.serviceWorker.ready,keyData=await apiCall('/api/push/public-key');
-  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToBytes(keyData.publicKey)});
-  await apiCall('/api/push/subscribe',{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})},token);
-  if(status)status.textContent='নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';
-  note('দৈনিক কোরআন ও হাদিস নোটিফিকেশন চালু হয়েছে');
- }catch(e){
-  const message=e.status===401?'সার্ভার আপনার লগইন অনুমোদন শনাক্ত করতে পারেনি। অ্যাপ থেকে বের হয়ে একই অ্যাকাউন্টে অনলাইনে আবার লগইন করুন।':(e.message||'নোটিফিকেশন চালু করা যায়নি');
-  if(status)status.textContent=message;
-  note(message);
- }
+  const token=await ensurePushAuthToken(cur),cap=window.Capacitor,native=cap?.isNativePlatform?.();
+  if(native){
+   const push=cap?.Plugins?.PushNotifications;if(!push)throw new Error('এই APK-তে Native Push plugin পাওয়া যায়নি। নতুন APK আপডেট প্রয়োজন।');
+   let state=await push.checkPermissions();if(state.receive!=='granted'){state=await push.requestPermissions();if(state.receive!=='granted')throw new Error('Android নোটিফিকেশন অনুমতি দেওয়া হয়নি। App info → Notifications থেকে Allow করুন।')}
+   await push.createChannel?.({id:'daily-islamic',name:'দৈনিক কোরআন ও হাদিস',description:'প্রতিদিনের কোরআন ও সহিহ হাদিস',importance:5,sound:'default',visibility:1});
+   await push.addListener('registration',async result=>{try{await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:result.value})},token);localStorage.setItem('native_push_token_'+cur,result.value);const ready=await apiCall('/api/push/native-status');if(!ready.configured)throw new Error('ফোনের অনুমতি হয়েছে, তবে সার্ভারে Firebase Admin service account এখনো কনফিগার করা হয়নি। দৈনিক Push পাঠাতে এটি প্রয়োজন।');if(status)status.textContent='Native নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';}catch(e){if(status)status.textContent=e.message||'Push নিবন্ধন ব্যর্থ'}});
+   await push.addListener('registrationError',err=>{if(status)status.textContent='FCM নিবন্ধন ব্যর্থ: '+(err?.error||'অজানা সমস্যা')});
+   await push.addListener('pushNotificationActionPerformed',action=>{const path=action?.notification?.data?.url;if(path)location.href=new URL(path,location.href).href});
+   await push.addListener('pushNotificationReceived',notification=>console.info('Native notification received',notification?.title||''));
+   await push.register();if(status)status.textContent='Android Native Push নিবন্ধন চলছে…';return;
+  }
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('এই ব্রাউজারে Web Push সমর্থিত নয়।');
+  if(Notification.permission==='denied')throw new Error('এই সাইটের নোটিফিকেশন বন্ধ আছে। ব্রাউজারের Site settings থেকে Allow করুন.');
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(permission!=='granted')throw new Error('নোটিফিকেশন অনুমতি দেওয়া হয়নি। Allow করে আবার চেষ্টা করুন।');
+  const reg=await navigator.serviceWorker.ready,keyData=await apiCall('/api/push/public-key'),sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToBytes(keyData.publicKey)});
+  await apiCall('/api/push/subscribe',{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})},token);if(status)status.textContent='ওয়েব নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';note('দৈনিক কোরআন ও হাদিস নোটিফিকেশন চালু হয়েছে');
+ }catch(e){const message=e.status===401?'সার্ভার লগইন অনুমোদন যাচাই করতে পারেনি। আবার লগইন করুন।':(e.message||'নোটিফিকেশন চালু করা যায়নি');if(status)status.textContent=message;note(message)}
 }
-
 async function disableDailyNotifications(){
  const status=document.getElementById('pushStatus');
  try{
-  const token=await ensurePushAuthToken(cur);
-  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
-  if(!sub){if(status)status.textContent='এই ডিভাইসে নোটিফিকেশন চালু নেই।';return}
-  await apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token);
-  await sub.unsubscribe();
-  if(status)status.textContent='এই ডিভাইসে দৈনিক নোটিফিকেশন বন্ধ করা হয়েছে।';
-  note('এই ডিভাইসে নোটিফিকেশন বন্ধ হয়েছে');
+  const token=await ensurePushAuthToken(cur),cap=window.Capacitor;
+  if(cap?.isNativePlatform?.()){const push=cap?.Plugins?.PushNotifications;if(push?.unregister)await push.unregister();const saved=localStorage.getItem('native_push_token_'+cur);if(saved)await apiCall('/api/push/native-subscribe',{method:'DELETE',body:JSON.stringify({token:saved})},token);localStorage.removeItem('native_push_token_'+cur);if(status)status.textContent='এই ফোনে Native নোটিফিকেশন বন্ধ করা হয়েছে।';note('এই ফোনে নোটিফিকেশন বন্ধ হয়েছে');return}
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub){if(status)status.textContent='এই ডিভাইসে নোটিফিকেশন চালু নেই।';return}await apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token);await sub.unsubscribe();if(status)status.textContent='এই ডিভাইসে দৈনিক নোটিফিকেশন বন্ধ করা হয়েছে।';note('এই ডিভাইসে নোটিফিকেশন বন্ধ হয়েছে');
  }catch(e){if(status)status.textContent=e.message||'নোটিফিকেশন বন্ধ করা যায়নি';note(e.message||'নোটিফিকেশন বন্ধ করা যায়নি')}
 }
 function settingsView(u){
- const permission=typeof Notification==='undefined'?'এই ব্রাউজারে পাওয়া যায়নি':Notification.permission;
- const sw=('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়';
+ const native=!!window.Capacitor?.isNativePlatform?.(),permission=native?'Android App permission':(typeof Notification==='undefined'?'এই ব্রাউজারে পাওয়া যায়নি':Notification.permission);
+ const sw=native?(window.Capacitor?.Plugins?.PushNotifications?'Native FCM plugin':'Native plugin পাওয়া যায়নি'):(('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়');
  return `<div class="card hero"><h4>⚙️ অ্যাপ সেটিংস</h4><p class="muted">আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।</p><div class="row"><span>অ্যাপ ভার্সন</span><b>9.16</b></div><div class="row"><span>অ্যাকাউন্ট</span><b>${String(u.name||u.ename||'ব্যবহারকারী')}</b></div><div class="row"><span>কর্মী আইডি</span><b>${String(u.id||'—')}</b></div><p class="muted">অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।</p></div>
  <div class="card"><h4>🔐 নিরাপত্তা</h4><p class="muted">বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড সেট করুন। কমপক্ষে ৮ অক্ষর ব্যবহার করুন।</p><p class="muted">এই ফোনে লগইন তথ্য সংরক্ষিত থাকতে পারে। অন্যের ফোনে ব্যবহার শেষে লগআউট করুন এবং ফোনটি সুরক্ষিত রাখুন।</p><button class="btn2" type="button" onclick="togglePasswordPanel()">পাসওয়ার্ড পরিবর্তন</button><div id="passwordPanel" class="hidden" style="margin-top:12px"><label class="lbl">বর্তমান পাসওয়ার্ড</label><input class="f" id="cpCurrent" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড</label><input class="f" id="cpNew" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৮ অক্ষর"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড আবার লিখুন</label><input class="f" id="cpConfirm" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড নিশ্চিত করুন"><button class="loginbtn" style="margin-top:14px" type="button" onclick="changeLoginPassword()">নতুন পাসওয়ার্ড সংরক্ষণ করুন</button><p id="passwordStatus" class="muted" role="status" style="margin-top:10px"></p></div></div>
  <div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস।</p><div class="row"><span>ফোনের অনুমতি</span><b>${permission}</b></div><div class="row"><span>এই ব্রাউজারের Push সুবিধা</span><b>${sw}</b></div><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:10px">অনুমতির অবস্থা এখানে দেখানো হবে।</p><button class="btn2" type="button" onclick="openNotificationSettings()">নোটিফিকেশন অনুমতি পরীক্ষা করুন</button></div>
