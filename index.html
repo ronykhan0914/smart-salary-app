@@ -1752,6 +1752,7 @@ async function disableDailyNotifications(){
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub){if(status)status.textContent='এই ডিভাইসে নোটিফিকেশন চালু নেই।';return}await apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token);await sub.unsubscribe();if(status)status.textContent='এই ডিভাইসে দৈনিক নোটিফিকেশন বন্ধ করা হয়েছে।';note('এই ডিভাইসে নোটিফিকেশন বন্ধ হয়েছে');
  }catch(e){if(status)status.textContent=e.message||'নোটিফিকেশন বন্ধ করা যায়নি';note(e.message||'নোটিফিকেশন বন্ধ করা যায়নি')}
 }
+// In-app notification center: APK release updates and saved daily Quran/Hadith readings.
 function notificationEscape(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function installedReleaseTag(){const m=document.querySelector('meta[name=app-release-tag]')?.content||'';return m&&m!=='__SMART_SALARY_RELEASE_TAG__'?m:''}
 function notificationIsNewer(latest,installed){const a=(String(latest||'').match(/\d+/g)||[]).map(Number),b=(String(installed||'').match(/\d+/g)||[]).map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x>y)return true;if(x<y)return false;}return false}
