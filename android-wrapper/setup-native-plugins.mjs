@@ -1,0 +1,93 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const appId = 'com.ronykhan.smart.salary';
+const javaDir = resolve('android/app/src/main/java', ...appId.split('.'));
+await mkdir(javaDir, { recursive: true });
+
+const plugin = \`package com.ronykhan.smart.salary;
+
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
+@CapacitorPlugin(name = "NativeBackup")
+public class NativeBackupPlugin extends Plugin {
+    @PluginMethod
+    public void saveToDownloads(PluginCall call) {
+        String fileName = call.getString("fileName");
+        String encoded = call.getString("data");
+        if (fileName == null || encoded == null || encoded.length() > 12000000) {
+            call.reject("Backup file data is missing or too large");
+            return;
+        }
+        fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!fileName.endsWith(".json")) fileName += ".json";
+        byte[] bytes;
+        try { bytes = Base64.decode(encoded, Base64.DEFAULT); }
+        catch (Exception error) { call.reject("Backup data could not be decoded", error); return; }
+        try {
+            Uri uri;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Smart Salary App");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new IllegalStateException("Android could not create the backup file");
+                try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Could not open backup file");
+                    output.write(bytes);
+                    output.flush();
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                getContext().getContentResolver().update(uri, done, null, null);
+            } else {
+                File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Smart Salary App");
+                if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Downloads folder could not be created");
+                File file = new File(folder, fileName);
+                try (FileOutputStream output = new FileOutputStream(file)) { output.write(bytes); output.flush(); }
+                uri = Uri.fromFile(file);
+            }
+            JSObject result = new JSObject();
+            result.put("uri", uri.toString());
+            result.put("fileName", fileName);
+            result.put("folder", "Downloads/Smart Salary App");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Backup could not be saved to Downloads: " + error.getMessage(), error);
+        }
+    }
+}
+\`;
+await writeFile(resolve(javaDir, 'NativeBackupPlugin.java'), plugin, 'utf8');
+
+const mainPath = resolve(javaDir, 'MainActivity.java');
+let main = await readFile(mainPath, 'utf8');
+if (!main.includes('NativeBackupPlugin.class')) {
+  main = main.replace('import com.getcapacitor.BridgeActivity;', 'import android.os.Bundle;\\nimport com.getcapacitor.BridgeActivity;');
+  main = main.replace(/public class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/, 'public class MainActivity extends BridgeActivity {\\n    @Override\\n    public void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(NativeBackupPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n}');
+  if (!main.includes('NativeBackupPlugin.class')) throw new Error('Could not register NativeBackupPlugin in MainActivity');
+  await writeFile(mainPath, main, 'utf8');
+}
+
+const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
+let manifest = await readFile(manifestPath, 'utf8');
+if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
+  manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
+  await writeFile(manifestPath, manifest, 'utf8');
+}
+console.log('Native Downloads backup bridge and Android 13+ notification permission configured.');
