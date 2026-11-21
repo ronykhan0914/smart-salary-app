@@ -243,6 +243,14 @@ jobs:
           files: Smart-Salary.apk
           fail_on_unmatched_files: true
 
+      - name: Notify existing app users about the new APK
+        env:
+          API_BASE_URL: https://smart-salary-app.onrender.com
+          PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+          RELEASE_TAG: v1.0.${{ github.run_number }}
+        run: |
+          test -n "$PUSH_CRON_SECRET" || { echo 'PUSH_CRON_SECRET missing; APK was published but update notification was not sent.'; exit 1; }
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -X POST "$API_BASE_URL/api/push/dispatch/update" -H "x-push-secret: $PUSH_CRON_SECRET" -H 'Content-Type: application/json' -d "{\"release\":\"$RELEASE_TAG\"}"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
