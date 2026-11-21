@@ -719,14 +719,14 @@ function slip(u,S){
 function hist(u,R){
   const p=pre||{},isPay=pre&&pre.bonus===undefined;
   const yOpts=[];for(let y=2023;y<=2032;y++)yOpts.push(y);
-  const cy=p.y||vY,cm=p.m||vM;
-  const rows=R.slice().reverse().map(r=>`<tr><td>${lab(r)}</td><td>${r.sal?bn(r.sal):'—'}</td><td>${r.add!==undefined?bn(r.add):'—'}</td><td>${r.ded!==undefined?bn(r.ded):'—'}</td><td><b>${bn(r.pay)}</b></td><td>${otOf(r)}</td><td style="white-space:nowrap"><button class="sb" onclick="editRec(${r.y},${r.m})">সম্পাদনা</button>${r.src==='saved'?`<button class="sb d" onclick="delRec(${r.y},${r.m})">মুছুন</button>`:''}</td></tr>`).join('');
+  const cy=p.y||window.histYear||vY,cm=p.m||vM;
+  const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m),rows=Array.from({length:12},(_,i)=>{const r=records.find(x=>x.m===i+1);return `<tr><td>${MONTHS[i]} ${bn(yr)}</td><td>${r?tk(r.pay):'—'}</td><td>${r&&r.add!==undefined?tk(r.add):'—'}</td><td>${r&&r.ded!==undefined?tk(r.ded):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td style="white-space:nowrap"><button class="sb" onclick="editRec(${yr},${i+1})">${r?'সম্পাদনা':'যোগ করুন'}</button>${r&&r.src==='saved'?`<button class="sb d" onclick="delRec(${yr},${i+1})">মুছুন</button>`:''}</td></tr>`}).join('');
   const last12=R.slice(-12);
   return `
   ${salaryCard(u)}
   <div class="card"><h4>মাসের বেতন ইনপুট ও সংশোধন</h4>
     <div class="grid2">
-      <div><span class="lbl">বছর</span><select id="fy">${opt(yOpts,cy)}</select></div>
+      <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(yOpts,cy)}</select></div>
       <div><span class="lbl">মাস</span><select id="fm">${opt([1,2,3,4,5,6,7,8,9,10,11,12],cm,x=>MONTHS[x-1])}</select></div>
       <div style="grid-column:1/3"><span class="lbl">ইনপুট ধরন</span><select id="fmode" onchange="$('#fbd').classList.toggle('hidden',this.value==='pay')">
         <option value="pay" ${isPay?'selected':''}>শুধু প্রাপ্য টাকা (Excel সংশোধন)</option>
@@ -746,12 +746,12 @@ function hist(u,R){
     ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন ইনপুট</button>':''}
     <div class="err" id="fMsg"></div>
   </div>
-  <div class="card"><h4>আয়ের ইতিহাস</h4><div class="scroll"><table>
+  <div class="card"><h4>${bn(yr)} সালের আয়ের ইতিহাস</h4><p class="muted">বিগত মাসের প্রাপ্ত বেতন ম্যানুয়ালি যোগ করুন। ভবিষ্যতের মাসে বিস্তারিত হিসাব সংরক্ষণ করলে অ্যাপের বেতন সূত্র অনুযায়ী হিসাব হবে। প্রতিটি মাসে যোগ/সম্পাদনার ব্যবস্থা রয়েছে।</p><div class="scroll"><table>
     <tr><th>মাস</th><th>বেতন</th><th>সংযোজন</th><th>কর্তন</th><th>প্রাপ্য</th><th>ওটি (ঘণ্টা)</th><th></th></tr>${rows}</table></div></div>
   <div class="card"><h4>মাসিক প্রাপ্য — বার চার্ট (সর্বশেষ ১২ মাস)</h4>${bar(last12.map(r=>r.pay),last12.map(r=>`${bn(r.m)}/${bn(r.y%100)}`))}</div>
   <div class="card"><h4>প্রবণতা — লাইন চার্ট</h4>${line(last12.map(r=>r.pay),last12.map(r=>`${bn(r.m)}/${bn(r.y%100)}`))}</div>`;
 }
-function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);show('hist');window.scrollTo(0,0)}
+function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist');window.scrollTo(0,0}
 function saveMonth(){
   const k=cur,g=id=>+($(id).value||0),y=+$('#fy').value,m=+$('#fm').value;
   let r;
@@ -1811,7 +1811,7 @@ async function openNotificationSettings(){
 function profileView(u){const fields=[['name','নাম'],['ename','ইংরেজি নাম'],['email','ব্যক্তিগত ইমেইল (Google Drive)'],['id','কর্মী আইডি'],['desig','পদবি'],['company','কোম্পানি'],['dept','বিভাগ'],['grade','গ্রেড'],['doj','যোগদানের তারিখ'],['days','মাসিক কার্যদিবস'],['present','উপস্থিতি'],['div','ডিভিশন'],['sec','সেকশন'],['sub','সাব-সেকশন'],['unit','ইউনিট / লাইন']];const idcard=localStorage.getItem('idcard_'+cur);return `<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস পেতে অনুমতি দিন।</p><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:8px">নোটিফিকেশন চালু করতে এই বোতামে চাপ দিন।</p></div><div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div><div class="card"><h4>অফিস আইডি কার্ড</h4>${idcard?`<img src="${idcard}" alt="Office ID Card" style="width:100%;max-width:520px;max-height:360px;object-fit:contain;background:#fff;border-radius:14px">`:'<p class="muted">এখনও আইডি কার্ডের ছবি যোগ করা হয়নি।</p>'}<label class="lbl" style="display:block;margin-top:12px">ছবি যোগ / পরিবর্তন</label><input type="file" accept="image/*" onchange="saveIdCard(event)" style="width:100%"></div><div class="card"><h4>ব্যক্তিগত ও চাকরির তথ্য</h4><div class="grid2">${fields.map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" id="pf_${k}" value="${String(u[k]??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}" ${k==='days'||k==='present'?'type="number"':k==='email'?'type="email"':''}></div>`).join('')}</div><h4 style="margin-top:16px">বেতন কাঠামো</h4><div class="grid2">${[['basic','মূল বেতন'],['house','বাড়ি ভাড়া'],['medical','চিকিৎসা'],['travel','যাতায়াত'],['food','খাদ্য'],['adj','সমন্বয়'],['attB','হাজিরা বোনাস'],['shiftB','শিফট বোনাস'],['busDed','বাস ভাড়া কর্তন'],['fundDed','ভবিষ্যৎ তহবিল কর্তন']].map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" type="number" id="pf_${k}" value="${k==='adj'?u.adj:(k in (u.e||{})?((u.e||{})[k]||0):(u[k]||0))}"></div>`).join('')}</div><button class="loginbtn" style="margin-top:14px" onclick="saveProfile()">প্রোফাইল সংরক্ষণ করুন</button></div>`}
 function saveProfile(){const old=getU(cur),obj={...old};['name','ename','email','id','desig','company','dept','grade','doj','days','present','div','sec','sub','unit'].forEach(k=>{const el=$('#pf_'+k);if(el)obj[k]=el.value});obj.days=+obj.days||0;obj.present=+obj.present||0;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(obj.email||'')){note('Google Drive Backup-এর জন্য সঠিক ব্যক্তিগত ইমেইল যোগ করুন');return}obj.email=obj.email.toLowerCase();const e={};['basic','house','medical','travel','food'].forEach(k=>e[k]=+$('#pf_'+k).value||0);const adj=+$('#pf_adj').value||0;const extras={attB:+$('#pf_attB').value||0,shiftB:+$('#pf_shiftB').value||0,busDed:+$('#pf_busDed').value||0,fundDed:+$('#pf_fundDed').value||0};const all=custom();all[cur]={...all[cur],...obj,e,adj,...extras};if(put('accts',all)){localStorage.removeItem('sal_'+cur);note('প্রোফাইল ও বেতন আপডেট হয়েছে');if(window.API_BASE&&localStorage.getItem('api_token_'+cur))apiCall('/api/profile',{method:'PATCH',body:JSON.stringify({profile:{email:obj.email,name:obj.name,ename:obj.ename,desig:obj.desig,employeeCode:obj.id}})},localStorage.getItem('api_token_'+cur)).catch(e=>note('সার্ভারে প্রোফাইল আপডেট হয়নি: '+e.message));cloudSync(cur).catch(()=>{});show('dash')}else note('সংরক্ষণ করা যায়নি')}
 function hist(u,R){
-  const years=[2023,2024,2025,2026,2027,2028],yr=window.histYear||2026;
+  const years=[];for(let y=2023;y<=2032;y++)years.push(y);const yr=window.histYear||pre?.y||vY;
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
   const fund=(store('fund_hist_'+cur)||{})[yr]||[];
   const base=Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0)+(+u.adj||0);
@@ -1873,7 +1873,7 @@ function importHistoryFile(ev){
     cloudSync(cur).catch(()=>{});note(`${add.length} মাসের পুরোনো ইতিহাস যোগ হয়েছে। আগে থেকে থাকা মাস অপরিবর্তিত আছে।`);show('hist');
   }catch(e){note(e.message||'ফাইল পড়া যায়নি')}};rd.readAsText(f);ev.target.value='';
 }
-function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);show('hist');window.scrollTo(0,0)}
+function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist');window.scrollTo(0,0}
 function saveMonth(){
   const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value,u=getU(k);
   const base=Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0)+(+u.adj||0),rate=g('fr'),hours=g('fh'),auto=monthlyAutoBonuses(k,y,m);
