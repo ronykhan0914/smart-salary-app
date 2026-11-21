@@ -175,7 +175,7 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT id, user_id, endpoint, subscription FROM push_subscriptions LIMIT 0');
     await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name FROM daily_notifications LIMIT 0');
     await pool.query('SELECT daily_id, endpoint, sent_at FROM push_delivery_log LIMIT 0');
-    return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready' });
+    return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready', adminRecoveryConfigured: Boolean(process.env.ADMIN_RECOVERY_CODE && process.env.ADMIN_RECOVERY_CODE.length >= 32) });
   } catch (err) {
     logDbError('HEALTH_CHECK_ERROR', err);
     return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
