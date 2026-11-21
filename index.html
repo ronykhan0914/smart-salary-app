@@ -853,8 +853,8 @@ function applyBk(b){
   cloudSync(cur).catch(()=>{});note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
 async function bkFile(){
-  const filename=`salary-backup-${cur}-${new Date().toISOString().slice(0,10)}.json`,json=JSON.stringify(bkData(),null,2),cap=window.Capacitor;
-  try{const native=cap?.Plugins?.NativeBackup;if(cap?.isNativePlatform?.()){if(!native?.saveToDownloads)throw new Error('Native Downloads সুবিধা এই APK-তে নেই। নতুন APK আপডেট প্রয়োজন।');const data=btoa(unescape(encodeURIComponent(json)));await native.saveToDownloads({fileName:filename,data});localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));note('Downloads/Smart Salary App ফোল্ডারে ব্যাকআপ সংরক্ষণ হয়েছে।');show('dash');return;}}
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-'),filename=`salary-backup-${cur}-${stamp}.json`,json=JSON.stringify(bkData(),null,2),cap=window.Capacitor;
+  try{const native=cap?.Plugins?.NativeBackup;if(cap?.isNativePlatform?.()){if(!native?.saveToDownloads)throw new Error('Native Downloads সুবিধা এই APK-তে নেই। নতুন APK আপডেট প্রয়োজন।');const data=btoa(unescape(encodeURIComponent(json)));const saved=await native.saveToDownloads({fileName:filename,data});if(!saved?.uri||!saved?.fileName)throw new Error('Android ব্যাকআপ ফাইলের নিশ্চিত তথ্য ফেরত দেয়নি।');localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));note(`ব্যাকআপ সফল: ${saved.fileName} — Downloads/Smart Salary App`);show('dash');return;}}
   catch(e){console.error('Native backup failed',e);note('ফোনে ব্যাকআপ সংরক্ষণ করা যায়নি: '+(e.message||e));return}
   const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));note('ব্যাকআপ ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');show('dash');
 }
