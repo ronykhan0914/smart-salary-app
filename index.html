@@ -1874,27 +1874,60 @@ function saveMonth(){
 
 
 <script>
-// Native APK update checker: compare the embedded release tag with the latest public APK release.
+// Native APK updater: check on launch, app resume, reconnect, and periodically.
 (function(){
- async function checkForApkUpdate(){
-  if(!window.Capacitor?.isNativePlatform?.())return;
-  const installed=document.querySelector('meta[name="app-release-tag"]')?.content||'v1.0.0';
-  try{
-   const response=await fetch('https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest',{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
-   if(!response.ok)return;
-   const release=await response.json(),latest=String(release.tag_name||''),asset=(release.assets||[]).find(x=>x.name==='Smart-Salary.apk');
-   const nums=v=>(v.match(/\d+/g)||[]).map(Number),a=nums(latest),b=nums(installed);
-   let newer=false;for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)>(b[i]||0)){newer=true;break}if((a[i]||0)<(b[i]||0))break}
-   if(!newer||!asset?.browser_download_url||document.getElementById('apkUpdate'))return;
-   const button=document.createElement('button');button.id='apkUpdate';button.textContent='নতুন APK আপডেট এসেছে — ডাউনলোড করুন';
-   button.style.cssText='position:fixed;z-index:9998;left:12px;right:12px;bottom:18px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font-weight:800;box-shadow:0 8px 28px #0008';
-   button.onclick=async()=>{try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open)await browser.open({url:asset.browser_download_url});else window.open(asset.browser_download_url,'_blank')}catch(_){window.open(asset.browser_download_url,'_blank')}};
-   document.body.appendChild(button);
-  }catch(error){console.info('APK update check skipped:',error?.message||error)}
+ const RELEASE_API='https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest';
+ const APK_URL='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
+ let checking=false,lastCheck=0;
+ const versionParts=v=>(String(v||'').match(/\\d+/g)||[]).map(Number);
+ function isNewer(latest,installed){
+  const a=versionParts(latest),b=versionParts(installed);
+  for(let i=0;i<Math.max(a.length,b.length);i++){
+   const x=a[i]||0,y=b[i]||0;
+   if(x>y)return true;if(x<y)return false;
+  }
+  return false;
  }
- window.addEventListener('load',()=>setTimeout(checkForApkUpdate,3500));
+ function showUpdate(tag,releaseName){
+  if(document.getElementById('apkUpdateNotice'))return;
+  const wrap=document.createElement('div');wrap.id='apkUpdateNotice';
+  wrap.style.cssText='position:fixed;z-index:10000;left:12px;right:12px;bottom:12px;padding:16px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:linear-gradient(145deg,#17243a,#101827);color:#f4f7ff;box-shadow:0 14px 44px #000b;font-family:inherit';
+  const title=document.createElement('div');title.textContent='নতুন আপডেট এসেছে';
+  title.style.cssText='font-size:1.08rem;font-weight:800;color:#f6c85f;margin-bottom:6px';
+  const detail=document.createElement('div');detail.textContent=(releaseName||'Smart Salary App')+' · '+tag+' — নতুন সংস্করণ ব্যবহার করতে আপডেট করুন।';
+  detail.style.cssText='font-size:.88rem;line-height:1.6;margin-bottom:12px;color:#dbe5f5';
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:9px';
+  const update=document.createElement('button');update.type='button';update.textContent='এখনই আপডেট করুন';
+  update.style.cssText='flex:1;padding:13px 10px;border:0;border-radius:13px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font:inherit;font-weight:800';
+  update.onclick=()=>{try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open)browser.open({url:APK_URL});else window.open(APK_URL,'_system')}catch(e){window.location.href=APK_URL}};
+  const later=document.createElement('button');later.type='button';later.textContent='পরে';
+  later.style.cssText='padding:13px 16px;border:1px solid #ffffff35;border-radius:13px;background:#26364e;color:#f4f7ff;font:inherit;font-weight:700';
+  later.onclick=()=>wrap.remove();
+  actions.append(update,later);wrap.append(title,detail,actions);document.body.appendChild(wrap);
+ }
+ async function checkForApkUpdate(force){
+  if(!window.Capacitor?.isNativePlatform?.()||checking)return;
+  if(!force&&Date.now()-lastCheck<30*60*1000)return;
+  checking=true;lastCheck=Date.now();
+  try{
+   const installed=document.querySelector('meta[name="app-release-tag"]')?.content||'v1.0.0';
+   const response=await fetch(RELEASE_API,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+   if(!response.ok)throw new Error('release check HTTP '+response.status);
+   const release=await response.json(),latest=String(release.tag_name||'');
+   const hasApk=(release.assets||[]).some(x=>x.name==='Smart-Salary.apk'&&x.state==='uploaded');
+   if(latest&&hasApk&&isNewer(latest,installed))showUpdate(latest,release.name||'');
+  }catch(error){console.info('APK update check will retry later:',error?.message||error)}
+  finally{checking=false}
+ }
+ function start(){
+  checkForApkUpdate(true);
+  setInterval(()=>checkForApkUpdate(false),4*60*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForApkUpdate(true)});
+  window.addEventListener('focus',()=>checkForApkUpdate(true));
+  window.addEventListener('online',()=>checkForApkUpdate(true));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
-
 // PWA update notification: native APKs use the APK release checker above.
 (function(){if(window.Capacitor?.isNativePlatform?.())return;if(!('serviceWorker' in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js');if(reg.waiting)showUpdate(reg);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(reg)})});setInterval(()=>reg.update().catch(()=>{}),60*60*1000)}catch(e){}});function showUpdate(reg){if(document.getElementById('appUpdate'))return;const b=document.createElement('button');b.id='appUpdate';b.textContent='নতুন আপডেট এসেছে — আপডেট করুন';b.style.cssText='position:fixed;z-index:9999;left:12px;right:12px;bottom:16px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font-weight:800;box-shadow:0 8px 28px #0008';b.onclick=()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload()};document.body.appendChild(b)}})();
 </script>
