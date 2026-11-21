@@ -86,7 +86,12 @@ async function ensureSchema() {
         await pool.query(sql);
         await pool.query(
           `INSERT INTO admin_accounts(username,password_hash,is_active,is_superadmin)
-           VALUES($1,$2,TRUE,TRUE) ON CONFLICT(username) DO NOTHING`,
+           VALUES($1,$2,TRUE,TRUE)
+           ON CONFLICT(username) DO UPDATE SET
+             password_hash=EXCLUDED.password_hash,
+             is_active=TRUE,
+             is_superadmin=TRUE,
+             updated_at=NOW()`,
           [String(process.env.ADMIN_USERNAME).trim().toLowerCase(), process.env.ADMIN_PASSWORD_HASH]
         );
         schemaReady = true;
