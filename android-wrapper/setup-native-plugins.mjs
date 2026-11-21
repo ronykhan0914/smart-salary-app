@@ -5,7 +5,7 @@ const appId = 'com.ronykhan.smart.salary';
 const javaDir = resolve('android/app/src/main/java', ...appId.split('.'));
 await mkdir(javaDir, { recursive: true });
 
-const plugin = \`package com.ronykhan.smart.salary;
+const plugin = `package com.ronykhan.smart.salary;
 
 import android.content.ContentValues;
 import android.net.Uri;
@@ -72,14 +72,14 @@ public class NativeBackupPlugin extends Plugin {
         }
     }
 }
-\`;
+`;
 await writeFile(resolve(javaDir, 'NativeBackupPlugin.java'), plugin, 'utf8');
 
 const mainPath = resolve(javaDir, 'MainActivity.java');
 let main = await readFile(mainPath, 'utf8');
 if (!main.includes('NativeBackupPlugin.class')) {
-  main = main.replace('import com.getcapacitor.BridgeActivity;', 'import android.os.Bundle;\\nimport com.getcapacitor.BridgeActivity;');
-  main = main.replace(/public class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/, 'public class MainActivity extends BridgeActivity {\\n    @Override\\n    public void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(NativeBackupPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }\\n}');
+  main = main.replace('import com.getcapacitor.BridgeActivity;', 'import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;');
+  main = main.replace(/public class MainActivity extends BridgeActivity\s*\{\s*\}/, 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(NativeBackupPlugin.class);\n        super.onCreate(savedInstanceState);\n    }\n}');
   if (!main.includes('NativeBackupPlugin.class')) throw new Error('Could not register NativeBackupPlugin in MainActivity');
   await writeFile(mainPath, main, 'utf8');
 }
@@ -87,7 +87,7 @@ if (!main.includes('NativeBackupPlugin.class')) {
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
-  manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
+  manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
   await writeFile(manifestPath, manifest, 'utf8');
 }
 console.log('Native Downloads backup bridge and Android 13+ notification permission configured.');
