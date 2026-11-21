@@ -728,6 +728,31 @@ app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
 }));
 
 
+// Authenticated in-app notification inbox: recent Quran/Hadith entries + latest APK release.
+app.get('/api/notifications/inbox', bearer, asyncRoute(async(req,res)=>{
+  if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+  const q=await pool.query(
+    'SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications ORDER BY content_date DESC, kind ASC LIMIT 40'
+  );
+  let release=null;
+  try{
+    const response=await fetch('https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest',{
+      headers:{'Accept':'application/vnd.github+json','User-Agent':'SmartSalaryApp/1.0'},
+      signal:AbortSignal.timeout(8000)
+    });
+    if(response.ok){
+      const data=await response.json();
+      const apk=(data.assets||[]).find(a=>a.name==='Smart-Salary.apk');
+      if(data.tag_name&&apk?.browser_download_url){
+        release={tag:data.tag_name,name:data.name||('Smart Salary App '+data.tag_name),publishedAt:data.published_at||data.created_at||null,downloadUrl:'https://smart-salary-app.onrender.com/d',releaseUrl:data.html_url||null};
+      }
+    }
+  }catch(err){console.warn('Latest APK release lookup failed:',err.message||String(err));}
+  res.setHeader('Cache-Control','no-store, private');
+  return res.json({ok:true,release,items:q.rows});
+}));
+
+
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, _req, res, _next) => {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON তথ্য সঠিক নয়' });
