@@ -318,6 +318,14 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 #splash img#splashPortrait.show{visibility:visible!important;opacity:1!important;animation:r914PortraitReveal 1.65s cubic-bezier(.16,1,.3,1) both,r914PortraitFloat 5s ease-in-out 1.65s infinite!important;}
 @media(max-height:680px){#splash img#splashPortrait{top:4vh!important;width:clamp(96px,25vw,124px)!important;height:clamp(96px,25vw,124px)!important;}}
 
+
+/* Compact one-column payslip spacing without changing its layout or theme. */
+.slip .rw{gap:1px!important;padding:4px 0!important}
+.slip .slip-subtitle{margin:3px 0 8px!important}
+.slip-section{margin:8px 0!important}
+.slip-section h4{margin:5px 0!important;padding:4px 0!important}
+.slip .tot{margin-top:5px!important;padding:6px 0!important}
+.slip .sig{margin-top:16px!important}
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
 <style id="r917-portrait-fix">
@@ -749,7 +757,7 @@ function hist(u,R){
   <div class="card"><h4>মাসিক প্রাপ্য — বার চার্ট (সর্বশেষ ১২ মাস)</h4>${bar(last12.map(r=>r.pay),last12.map(r=>`${bn(r.m)}/${bn(r.y%100)}`))}</div>
   <div class="card"><h4>প্রবণতা — লাইন চার্ট</h4>${line(last12.map(r=>r.pay),last12.map(r=>`${bn(r.m)}/${bn(r.y%100)}`))}</div>`;
 }
-function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);show('hist');window.scrollTo(0,0)}
+function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
 function saveMonth(){
   const k=cur,g=id=>+($(id).value||0),y=+$('#fy').value,m=+$('#fm').value;
   let r;
@@ -1817,9 +1825,9 @@ function hist(u,R){
     <div class="grid2" style="margin-top:10px">
       <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
       <div><span class="lbl">মাস</span><select id="fm" onchange="refreshAutoBonuses()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],p.m||vM,x=>MONTHS[x-1])}</select></div>
-      <div><span class="lbl">মোট বেতন কাঠামো (প্রোফাইল থেকে)</span><input class="f" id="fbase" type="number" value="${base.toFixed(2)}" readonly></div>
-      <div><span class="lbl">হাজিরা বোনাস (স্বয়ংক্রিয়)</span><input class="f" id="fb" type="number" min="0" value="${monthlyAutoBonuses(cur,yr,p.m||vM).attendanceBonus}" readonly></div>
-      <div><span class="lbl">শিফট বোনাস (স্বয়ংক্রিয়)</span><input class="f" id="fs" type="number" min="0" value="${monthlyAutoBonuses(cur,yr,p.m||vM).shiftBonus}" readonly></div>
+      <div><span class="lbl">মোট বেতন কাঠামো (ম্যানুয়ালি পরিবর্তনযোগ্য)</span><input class="f" id="fbase" type="number" min="0" step=".01" value="${Number(p.sal??base).toFixed(2)}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">হাজিরা বোনাস (ম্যানুয়ালি পরিবর্তনযোগ্য)</span><input class="f" id="fb" type="number" min="0" step=".01" value="${p.bonus??monthlyAutoBonuses(cur,yr,p.m||vM).attendanceBonus}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">শিফট বোনাস (ম্যানুয়ালি পরিবর্তনযোগ্য)</span><input class="f" id="fs" type="number" min="0" step=".01" value="${p.shift??monthlyAutoBonuses(cur,yr,p.m||vM).shiftBonus}" oninput="calcHistPreview()"></div>
       <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="number" min="0" value="${p.fund??u.fundDed??0}" oninput="calcHistPreview()"></div>
       <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="ft" type="number" min="0" value="${p.transport??u.busDed??0}" oninput="calcHistPreview()"></div>
       <div><span class="lbl">ওভারটাইম হার (৳/ঘণ্টা)</span><input class="f" id="fr" type="number" min="0" step=".01" value="${p.otRate??ratesOf(u).rate}" oninput="calcHistPreview()"></div>
@@ -1863,11 +1871,11 @@ function importHistoryFile(ev){
     cloudSync(cur).catch(()=>{});note(`${add.length} মাসের পুরোনো ইতিহাস যোগ হয়েছে। আগে থেকে থাকা মাস অপরিবর্তিত আছে।`);show('hist');
   }catch(e){note(e.message||'ফাইল পড়া যায়নি')}};rd.readAsText(f);ev.target.value='';
 }
-function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);show('hist');window.scrollTo(0,0)}
+function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
 function saveMonth(){
   const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value,u=getU(k);
-  const base=Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0)+(+u.adj||0),rate=g('fr'),hours=g('fh'),auto=monthlyAutoBonuses(k,y,m);
-  const r={y,m,sal:base,bonus:auto.attendanceBonus,shift:auto.shiftBonus,leaveDays:auto.leaveDays,dutyDays:auto.dutyDays,fund:g('ff'),transport:g('ft'),otRate:rate,oh:hours,ot:rate*hours};
+  const base=g('fbase'),bonus=g('fb'),shift=g('fs'),rate=g('fr'),hours=g('fh'),auto=monthlyAutoBonuses(k,y,m);
+  const r={y,m,sal:base,bonus,shift,leaveDays:auto.leaveDays,dutyDays:auto.dutyDays,fund:g('ff'),transport:g('ft'),otRate:rate,oh:hours,ot:rate*hours};
   r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;r.pay=r.sal+r.add-r.ded;r.src='saved';
   const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push(r);
   if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(r.pay)}`);show('hist')}
