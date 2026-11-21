@@ -1821,7 +1821,8 @@ function hist(u,R){
   const p=pre||{};
   return `${salaryCard(u)}
   <div class="card"><h4>পূর্ববর্তী মাসের বেতন</h4>
-    <p class="muted">বেতন কাঠামো, হাজিরা/শিফট বোনাস, ওভারটাইম ও কর্তন প্রয়োজনমতো হাতে পরিবর্তন করে সংরক্ষণ করতে পারবেন। সরাসরি প্রাপ্য টাকাও লিখতে পারবেন।</p>
+    <p class="muted">যে মাসের হিসাব আগে যোগ হয়নি, সেটি নতুন করে লিখুন। আগে সংরক্ষিত মাসের তথ্য সম্পাদনা করেও সংরক্ষণ করতে পারবেন।</p>
+    <button class="btn2" type="button" style="margin:8px 0 12px" onclick="newMonthEntry()">＋ নতুন মাসের হিসাব যোগ করুন</button>
     <div class="grid2" style="margin-top:10px">
       <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
       <div><span class="lbl">মাস</span><select id="fm" onchange="refreshAutoBonuses()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],p.m||vM,x=>MONTHS[x-1])}</select></div>
@@ -1873,8 +1874,16 @@ function importHistoryFile(ev){
   }catch(e){note(e.message||'ফাইল পড়া যায়নি')}};rd.readAsText(f);ev.target.value='';
 }
 function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
+function newMonthEntry(){
+  const y=window.histYear||vY,m=vM;
+  pre={y,m,sal:0,bonus:0,shift:0,fund:0,transport:0,otRate:0,oh:0,manualNew:true};
+  show('hist');window.scrollTo(0,0);
+}
 function saveMonth(){
   const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value,u=getU(k);
+  const existing=saved(k).find(x=>x.y===y&&x.m===m);
+  const editingSame=!!(pre&&pre.y===y&&pre.m===m&&!pre.manualNew);
+  if(existing&&!editingSame){note('এই মাসের হিসাব আগে থেকেই আছে। তালিকার সম্পাদনা বোতাম ব্যবহার করুন।');return;}
   const base=g('fbase'),bonus=g('fb'),shift=g('fs'),rate=g('fr'),hours=g('fh'),auto=monthlyAutoBonuses(k,y,m);
   const r={y,m,sal:base,bonus,shift,leaveDays:auto.leaveDays,dutyDays:auto.dutyDays,fund:g('ff'),transport:g('ft'),otRate:rate,oh:hours,ot:rate*hours};
   r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;const manualPay=$('#fpay')?.value.trim();r.pay=manualPay!==''&&manualPay!=null?Math.max(0,Number(manualPay)||0):r.sal+r.add-r.ded;r.payOnly=manualPay!==''&&manualPay!=null;r.src=r.payOnly?'manual':'saved';
