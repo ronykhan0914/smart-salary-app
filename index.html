@@ -81,7 +81,7 @@ nav button.on{color:#111;background:linear-gradient(90deg,var(--gold),var(--mint
 .slip .tot{font-weight:800;font-size:1rem;border-top:2px solid #111;border-bottom:2px solid #111;margin-top:8px;padding:8px 0}
 .slip .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .slip .two{display:block}.slip .rw{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 0}.slip .rw b{align-self:flex-end;text-align:right;max-width:100%;overflow-wrap:anywhere}.slip .slip-subtitle{text-align:center;margin:4px 0 16px}.slip-section{margin:14px 0}.slip-section h4{margin:8px 0;padding:7px 0;border-bottom:1px solid currentColor;font-size:.95rem}.slip .tot{gap:6px}.slip .payable{font-size:1.15rem}.slip.t-emerald{background:linear-gradient(180deg,#e8fff5,#fff);border-top:8px solid #047857;border-radius:18px}.slip.t-emerald h3{color:#047857}.slip.t-purple{background:linear-gradient(180deg,#f5efff,#fff);border-top:8px solid #6d28d9;border-radius:18px}.slip.t-purple h3{color:#6d28d9}.slip.t-orange{background:linear-gradient(180deg,#fff4e8,#fff);border-top:8px solid #ea580c;border-radius:18px}.slip.t-orange h3{color:#ea580c}
-.slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}.slip.t-navy{background:linear-gradient(180deg,#e8f0ff,#fff);border-top:8px solid #1e3a8a;border-radius:18px}.slip.t-navy h3{color:#1e3a8a}.slip.t-rose{background:linear-gradient(180deg,#fff0f3,#fff);border-top:8px solid #be185d;border-radius:18px}.slip.t-rose h3{color:#9d174d}.slip.t-teal{background:linear-gradient(180deg,#e6fffb,#fff);border-top:8px solid #0f766e;border-radius:18px}.slip.t-teal h3{color:#0f766e}.slip .slip-section{break-inside:avoid}.slip .payable{background:rgba(16,185,129,.08);padding:12px;border-radius:10px}
+.slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}
 @media print{body *{visibility:hidden}#slipBox,#slipBox *{visibility:visible}#slipBox{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;border-radius:0}.noprint{display:none!important}}
 .tabs{display:flex;gap:8px;width:100%;max-width:360px}
 .tab{flex:1;padding:12px 8px;border-radius:999px;border:1px solid var(--line);background:#1b1b26;color:var(--mt);font:inherit;font-weight:700;cursor:pointer;font-size:.9rem}
@@ -316,6 +316,8 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 #splash img#splashPortrait.show{visibility:visible!important;opacity:1!important;animation:r914PortraitReveal 1.65s cubic-bezier(.16,1,.3,1) both,r914PortraitFloat 5s ease-in-out 1.65s infinite!important;}
 @media(max-height:680px){#splash img#splashPortrait{top:4vh!important;width:clamp(96px,25vw,124px)!important;height:clamp(96px,25vw,124px)!important;}}
 
+
+#appVersionBadge{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:40;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(8,13,24,.82);color:var(--mt);font-size:.68rem;line-height:1.2;pointer-events:none;backdrop-filter:blur(8px)}
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
 <style id="r917-portrait-fix">
@@ -392,6 +394,7 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
     </div>
   </header>
   <main id="main"></main>
+  <div id="appVersionBadge" aria-label="অ্যাপের বর্তমান ভার্সন">ভার্সন <span id="appVersionText">v1.0.105</span></div>
 </section>
 
 
@@ -567,61 +570,6 @@ async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k)
 async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
 function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>cloudPoll(k),15000));setTimeout(()=>cloudPoll(k),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
-// ===== RESTORED STARTUP AND AUTH FLOW =====
-function startApp(){
-  const splash=document.getElementById('splash');
-  if(splash)splash.classList.add('hidden');
-  const login=document.getElementById('login');
-  if(login)login.classList.remove('hidden','vanish');
-  const app=document.getElementById('app');
-  if(app)app.classList.add('hidden');
-  const nav=document.getElementById('nav');
-  if(nav)nav.classList.add('hidden');
-  authTab('l');
-}
-function sessSave(k,ttl=12*60*60*1000){
-  try{localStorage.setItem('smart_salary_session',JSON.stringify({key:k,expiresAt:Date.now()+ttl}));}catch(e){}
-}
-function enterApp(k,fromServer=false){
-  if(!k||!getU(k))throw new Error('অ্যাকাউন্টের তথ্য পাওয়া যায়নি');
-  cur=k;
-  const splash=document.getElementById('splash');if(splash)splash.classList.add('hidden');
-  const login=document.getElementById('login');if(login)login.classList.add('hidden');
-  const app=document.getElementById('app');if(app)app.classList.remove('hidden');
-  const nav=document.getElementById('nav');if(nav)nav.classList.remove('hidden');
-  const avatar=document.getElementById('av');if(avatar)avatar.textContent=(getU(k).ename||getU(k).name||'?').trim().charAt(0)||'?';
-  bindNavScroll();
-  show('dash');
-  window.scrollTo(0,0);
-  if(localStorage.getItem('api_token_'+k))startCloudSync(k);
-  armExitConfirmation();
-}
-function authTab(mode='l'){
-  const box=document.getElementById('authBox');if(!box)return;
-  document.getElementById('tL')?.classList.toggle('on',mode==='l');
-  document.getElementById('tR')?.classList.toggle('on',mode==='r');
-  if(mode==='l'){
-    box.innerHTML='<div class="card" style="width:min(100%,430px);padding:22px"><h3 style="margin:0 0 16px">অ্যাকাউন্টে প্রবেশ করুন</h3><label>ইউজারনেম</label><input id="lu" autocomplete="username" placeholder="আপনার ইউজারনেম" style="width:100%;margin:7px 0 14px"><label>পাসওয়ার্ড</label><input id="lp" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" style="width:100%;margin:7px 0 12px"><label style="display:flex;align-items:center;gap:8px"><input id="remember" type="checkbox" checked> লগইন মনে রাখুন</label><div id="err" role="alert" style="color:#ff8b9b;margin:10px 0"></div><button class="loginbtn" type="button" onclick="doLogin()">লগইন করুন</button></div>';
-  }else{
-    box.innerHTML='<div class="card" style="width:min(100%,430px);padding:22px"><h3 style="margin:0 0 14px">নতুন কর্মী অ্যাকাউন্ট</h3><label>কর্মীর নাম</label><input id="regName" autocomplete="name" placeholder="পূর্ণ নাম" style="width:100%;margin:6px 0 10px"><label>পদবি</label><input id="regDesig" placeholder="পদবি" style="width:100%;margin:6px 0 10px"><label>কর্মী কোড</label><input id="regCode" placeholder="Employee Code" style="width:100%;margin:6px 0 10px"><label>ইউজারনেম</label><input id="regUser" autocomplete="username" placeholder="৩–৮০ অক্ষর" style="width:100%;margin:6px 0 10px"><label>পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="regPass" type="password" autocomplete="new-password" style="width:100%;margin:6px 0 10px"><label>পাসওয়ার্ড নিশ্চিত করুন</label><input id="regConfirm" type="password" autocomplete="new-password" style="width:100%;margin:6px 0 10px"><div id="regErr" role="alert" style="color:#ff8b9b;margin:10px 0"></div><button class="loginbtn" type="button" onclick="registerAccount()">অ্যাকাউন্ট তৈরি করুন</button></div>';
-  }
-}
-async function registerAccount(){
-  const val=id=>document.getElementById(id)?.value?.trim()||'';
-  const name=val('regName'),desig=val('regDesig'),employeeCode=val('regCode'),username=val('regUser').toLowerCase(),password=document.getElementById('regPass')?.value||'',confirm=document.getElementById('regConfirm')?.value||'';
-  const err=document.getElementById('regErr');
-  if(!name||!desig||!employeeCode||!username||!password){err.textContent='সব তথ্য পূরণ করুন।';return}
-  if(password.length<8||password!==confirm){err.textContent=password.length<8?'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।':'দুই পাসওয়ার্ড মিলছে না।';return}
-  const button=document.querySelector('#authBox button.loginbtn');if(button){button.disabled=true;button.textContent='অ্যাকাউন্ট তৈরি হচ্ছে…'}
-  try{
-    const profile={name,ename:name,desig,e:{basic:0,house:0,medical:0,travel:0,food:0},adj:0,hist:[]};
-    const j=await createCentralAccount({username,employeeCode,password,profile});
-    const k='srv'+j.user.id,all=custom();all[k]={...profile,...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||name};put('accts',all);
-    localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:username,pw:password});sessSave(k);enterApp(k,true);
-  }catch(e){if(err)err.textContent=e.message||'অ্যাকাউন্ট তৈরি করা যায়নি।'}finally{if(button){button.disabled=false;button.textContent='অ্যাকাউন্ট তৈরি করুন'}}
-}
-
-
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);try{await cloudRestore(k)}catch(syncErr){console.warn('Login succeeded; cloud restore deferred:',syncErr);note('লগইন সফল হয়েছে। তবে ক্লাউডের তথ্য এখনো সিঙ্ক হয়নি; Dashboard ব্যবহার করতে পারবেন।')}if(cur===k&&currentPage!=='dash')show('dash');return}catch(e){
@@ -784,7 +732,7 @@ function hist(u,R){
   const p=pre||{},pm=p.m||vM,auto=monthlyAutoBonuses(cur,yr,pm);
   const rows=Array.from({length:12},(_,i)=>{
     const r=records.find(x=>x.m===i+1),f=+fund[i]||0;
-    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td><button class="sb" onclick="editRec(${yr},${i+1})">${r?'সম্পাদনা':'যোগ করুন'}</button></td></tr>`;
+    const m=i+1;if(yr>vY||(yr===vY&&m>=vM)){const a=autoMonthRecord(u,cur,yr,m);return `<tr><td>${MONTHS[i]}</td><td>${tk(a.pay)}</td><td>${tk(f||a.fund)}</td><td>${bn(a.oh)}</td><td><span class="muted">সূত্র অনুযায়ী</span></td></tr>`;}return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td><button class="sb" onclick="editRec(${yr},${m})">${r?'সম্পাদনা':'যোগ করুন'}</button></td></tr>`;
   }).join('');
   const total=records.reduce((a,r)=>a+(+r.pay||0),0),ft=fund.reduce((a,x)=>a+(+x||0),0);
   const base=p.sal??(p.manualFields?+(p.sal||0):profileBase);
@@ -814,7 +762,19 @@ function hist(u,R){
   <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>নিজস্ব পুরোনো ইতিহাস যোগ করুন</h4><p class="muted">ব্যক্তিগত JSON ইতিহাস ফাইল নির্বাচন করুন।</p><input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
-}function monthlyAutoBonuses(k,y,m){
+}
+function dayStore(k){return store('day_'+k)}
+function monthEntries(k,y,m){return dayStore(k).filter(e=>{const d=String(e.d||e.date||'');const x=d.match(/^(\d{4})[-/](\d{1,2})/);return x&&+x[1]===y&&+x[2]===m})}
+function ratesOf(u){return {rate:(+u?.e?.basic||0)/208*2}}
+function autoMonthRecord(u,k,y,m){
+ const entries=monthEntries(k,y,m),b=monthlyAutoBonuses(k,y,m);
+ const sal=Object.values(u.e||{}).reduce((a,v)=>a+(+v||0),0)+(+u.adj||0);
+ const oh=entries.reduce((a,e)=>a+(+e.oh||+e.otHours||0),0),otRate=ratesOf(u).rate,ot=oh*otRate;
+ const fund=+u.fundDed||0,transport=+u.busDed||0,add=b.attendanceBonus+b.shiftBonus+ot,ded=fund+transport;
+ return {y,m,sal,bonus:b.attendanceBonus,shift:b.shiftBonus,oh,otRate,ot,fund,transport,add,ded,pay:sal+add-ded,src:'formula'};
+}
+
+function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m);
   const leaveDays=entries.filter(e=>e.st==='ছুটি').length;
   const dutyDays=entries.filter(e=>e.st==='কাজ').length;
@@ -846,7 +806,7 @@ function importHistoryFile(ev){
 function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist');window.scrollTo(0,0)}
 function loadHistMonth(){const y=+($('#fy')?.value||window.histYear||vY),m=+($('#fm')?.value||vM);pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist')}
 function saveMonth(){
-  const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value;
+  const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value;if(y>vY||(y===vY&&m>=vM)){note('বর্তমান ও পরবর্তী মাসের হিসাব সূত্র থেকে স্বয়ংক্রিয় হবে।');return;}
   const manual=$('#fpaid')?.value.trim();
   const e={...(getU(k).e||{})};Object.keys(e).forEach(key=>{const el=$('#hist_e_'+key);if(el)e[key]=g('hist_e_'+key)});const adj=g('hist_adj');const r={y,m,e,adj,sal:g('fbase'),bonus:g('fb'),shift:g('fs'),fund:g('ff'),transport:g('ft'),otRate:g('fr'),oh:g('fh'),ot:g('fo'),manualFields:true,src:'saved'};
   r.manualPay=manual===''?undefined:+manual;r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;r.pay=r.manualPay!==undefined?r.manualPay:r.sal+r.add-r.ded;
