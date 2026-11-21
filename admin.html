@@ -135,6 +135,42 @@ tbody tr:hover td{background:#4edbd20b}
 @media(max-width:560px){.top{padding:10px 11px;border-radius:16px}.top-left{gap:10px}.menu-toggle{width:43px;height:43px;flex-basis:43px;border-radius:12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{min-height:112px;padding:14px}.stat strong{font-size:27px}.card{border-radius:17px;padding:15px}.toolbar{grid-template-columns:1fr}.toolbar input{grid-column:auto}.sectionhead{gap:9px}.pager{align-items:flex-start;flex-direction:column}.pager .actions{width:100%}.pager .actions button{flex:1}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+
+<style id="admin-command-center-v2">
+/* Command Center visual system */
+:root{--bg:#050b17;--panel:#0c1a2e;--panel2:#122843;--line:#31516f;--cyan:#62f2e7;--gold:#ffd477;--violet:#a99aff;--green:#70efb5;--text:#f5f8ff;--muted:#9eb5ce}
+body{background:radial-gradient(900px 560px at 12% 4%,#17618455,transparent 62%),radial-gradient(850px 500px at 92% 12%,#6c43a344,transparent 58%),linear-gradient(135deg,#030914,#08182a 52%,#07101d)!important}
+#appView .side{background:linear-gradient(180deg,#081a2df7,#071323f8 72%,#0b1b30f8)!important;border-right:1px solid #5be9dc55!important;backdrop-filter:blur(24px)}
+#appView .menu-shell{border:1px solid #4a8194aa!important;background:linear-gradient(150deg,#143652f5,#091a2ff5)!important;box-shadow:0 20px 55px #0007,inset 0 1px #ffffff20!important}
+#appView .menu-heading{border-bottom-color:#4c718b}
+#appView .menu-spark{background:linear-gradient(135deg,#ffe08b,#55e9e1 55%,#a99aff);box-shadow:0 0 28px #5cebe477}
+#appView .navgroup{background:linear-gradient(115deg,#122d48,#0b1c30)!important;border:1px solid #315574!important}
+#appView .navgroup.single{background:linear-gradient(110deg,#1a5261,#17334d)!important}
+#appView .navgroup .nav.active{background:linear-gradient(100deg,#176174,#203e62)!important;border-color:#64eadd!important;box-shadow:inset 4px 0 #75fff0,0 0 22px #56eadd22!important}
+#appView .main{max-width:1680px}
+#appView .top{border:1px solid #5a819455!important;background:linear-gradient(110deg,#102a43ed,#0b1c31ed)!important;box-shadow:0 16px 44px #0006,0 0 26px #53e7dd10!important}
+#appView .menu-toggle{background:linear-gradient(135deg,#ffe08b,#63eee3 65%,#a99aff)!important;color:#071626!important;box-shadow:0 0 28px #55e8dd44!important}
+#appView .cards .card{min-height:132px;background:linear-gradient(145deg,#142f4bed,#0a1a2eed)!important;border:1px solid #47708d!important;box-shadow:0 16px 38px #0005,inset 0 1px #ffffff12!important}
+#appView .cards .card:after{content:"";position:absolute;width:130px;height:130px;right:-55px;top:-65px;border-radius:50%;background:radial-gradient(circle,#62f2e733,transparent 68%);pointer-events:none}
+#appView .cards .stat:nth-child(2):after{background:radial-gradient(circle,#70efb544,transparent 68%)}
+#appView .cards .stat:nth-child(3):after{background:radial-gradient(circle,#ff829544,transparent 68%)}
+#appView .cards .stat:nth-child(4):after{background:radial-gradient(circle,#ffd47755,transparent 68%)}
+#appView .cards .stat small{font-size:12px;letter-spacing:.35px;color:#b7cce0}
+#appView .cards .stat strong{font-size:clamp(30px,3.2vw,40px);text-shadow:0 0 24px #62f2e722}
+#appView .section>.card,#appView .section .card{background:linear-gradient(145deg,#112a43f2,#0a192cf2)!important;border:1px solid #3a5d7a!important;box-shadow:0 18px 48px #0005,inset 0 1px #ffffff0d!important;border-radius:22px}
+#appView .sectionhead h3{color:#f3fbff}
+#appView .notice{background:linear-gradient(100deg,#123c51,#1a2c4a)!important;border-color:#4c8295!important}
+#appView input,#appView select{background:#07172a;border-color:#355674}
+#appView button{letter-spacing:.1px}
+#appView .tablewrap{border:1px solid #3c617f;background:#071629}
+#appView th{background:#142b43;color:#d5e9f8}
+#appView tr:hover td{background:#1b3a5355}
+#appView .pill{box-shadow:0 0 14px #70efb51a}
+#appView .pager{padding-top:8px}
+@media(max-width:900px){#appView .side{background:linear-gradient(180deg,#081a2dfd,#071323fd)!important;border-bottom:1px solid #5be9dc55!important}#appView .top{top:5px;border-radius:16px}}
+@media(prefers-reduced-motion:no-preference){#appView .cards .card{animation:commandCardIn .55s both}#appView .cards .card:nth-child(2){animation-delay:.06s}#appView .cards .card:nth-child(3){animation-delay:.12s}#appView .cards .card:nth-child(4){animation-delay:.18s}@keyframes commandCardIn{from{opacity:.25;transform:translateY(12px)}to{opacity:1;transform:none}}}
+</style>
+
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
 <div id="recoveryView" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#09182a">
