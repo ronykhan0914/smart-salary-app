@@ -5,10 +5,12 @@ on:
   push:
     paths:
       - 'android-wrapper/**'
-      - 'admin.html'
-      - 'index.html'
-      - 'server.js'
-      - '.github/workflows/build-android-apk.yml'
+      - '**/*.html'
+      - '**/*.js'
+      - '**/*.css'
+      - 'manifest.webmanifest'
+      - 'Ronykhan_Salaryapp_launcher_*.png'
+      - '.github/workflows/**'
 
 permissions:
   contents: write
