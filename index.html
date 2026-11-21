@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
 <title>স্মার্ট স্যালারি — 9.16</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1748,7 +1749,7 @@ function settingsView(u){
  const sw=native?(window.Capacitor?.Plugins?.PushNotifications?'Native FCM plugin':'Native plugin পাওয়া যায়নি'):(('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়');
  return `<div class="card hero"><h4>⚙️ অ্যাপ সেটিংস</h4><p class="muted">আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।</p><div class="row"><span>অ্যাপ ভার্সন</span><b>9.16</b></div><div class="row"><span>অ্যাকাউন্ট</span><b>${String(u.name||u.ename||'ব্যবহারকারী')}</b></div><div class="row"><span>কর্মী আইডি</span><b>${String(u.id||'—')}</b></div><p class="muted">অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।</p></div>
  <div class="card"><h4>🔐 নিরাপত্তা</h4><p class="muted">বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড সেট করুন। কমপক্ষে ৮ অক্ষর ব্যবহার করুন।</p><p class="muted">এই ফোনে লগইন তথ্য সংরক্ষিত থাকতে পারে। অন্যের ফোনে ব্যবহার শেষে লগআউট করুন এবং ফোনটি সুরক্ষিত রাখুন।</p><button class="btn2" type="button" onclick="togglePasswordPanel()">পাসওয়ার্ড পরিবর্তন</button><div id="passwordPanel" class="hidden" style="margin-top:12px"><label class="lbl">বর্তমান পাসওয়ার্ড</label><input class="f" id="cpCurrent" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড</label><input class="f" id="cpNew" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৮ অক্ষর"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড আবার লিখুন</label><input class="f" id="cpConfirm" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড নিশ্চিত করুন"><button class="loginbtn" style="margin-top:14px" type="button" onclick="changeLoginPassword()">নতুন পাসওয়ার্ড সংরক্ষণ করুন</button><p id="passwordStatus" class="muted" role="status" style="margin-top:10px"></p></div></div>
- <div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস।</p><div class="row"><span>ফোনের অনুমতি</span><b>${permission}</b></div><div class="row"><span>এই ব্রাউজারের Push সুবিধা</span><b>${sw}</b></div><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:10px">অনুমতির অবস্থা এখানে দেখানো হবে।</p><button class="btn2" type="button" onclick="openNotificationSettings()">নোটিফিকেশন অনুমতি পরীক্ষা করুন</button></div>
+ <div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস।</p><div class="row"><span>ফোনের অনুমতি</span><b>${permission}</b></div><div class="row"><span>${native?'Android Native Push':'এই ব্রাউজারের Push সুবিধা'}</span><b>${sw}</b></div><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:10px">অনুমতির অবস্থা এখানে দেখানো হবে।</p><button class="btn2" type="button" onclick="openNotificationSettings()">নোটিফিকেশন অনুমতি পরীক্ষা করুন</button></div>
  <div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4><p class="muted">আপনার প্রোফাইল, বেতন কাঠামো ও অফিস আইডি কার্ড।</p><button class="loginbtn" type="button" onclick="show('profile')">প্রোফাইল সেটিংস খুলুন</button></div>
  <div class="card"><h4>☁️ ব্যাকআপ ও পুনরুদ্ধার</h4><p class="muted">Google Drive এবং ব্যক্তিগত JSON ব্যাকআপ/রিস্টোরের সুবিধা হোম পেজের ব্যাকআপ অংশে রয়েছে।</p><button class="btn2" type="button" onclick="show('dash')">ব্যাকআপ অংশে যান</button></div>
  <div class="card"><h4>🛡️ নিরাপত্তা</h4><p class="muted">নিজের অ্যাকাউন্টের পাসওয়ার্ড কাউকে দেবেন না। অ্যাপের অনুমতি ও লগইন তথ্য নিজের নিয়ন্ত্রণে রাখুন।</p></div><div class="card"><h4>👑 Admin Panel</h4><p class="muted">শুধু অনুমোদিত Admin-এর জন্য। Admin Login ও যাচাই ছাড়া ব্যবস্থাপনা প্যানেল খোলা যাবে না।</p><button class="loginbtn" type="button" onclick="window.location.href='admin.html'">Admin Panel</button></div>`;
@@ -1774,6 +1775,10 @@ async function changeLoginPassword(){
  }catch(e){if(status)status.textContent=e.message||'পাসওয়ার্ড পরিবর্তন করা যায়নি';}
 }
 function openNotificationSettings(){
+ if(window.Capacitor?.isNativePlatform?.()){
+  note('Android Settings → Apps → Smart Salary → Notifications থেকে নোটিফিকেশন Allow করুন। Android 12-এ আলাদা permission popup আসে না; এখান থেকেই চালু/বন্ধ করবেন।');
+  return;
+ }
  if(typeof Notification!=='undefined'&&Notification.permission==='denied'){
   note('ফোনের Settings → Apps → Chrome → Notifications থেকে Smart Salary-এর নোটিফিকেশন Allow করুন।');
   return;
@@ -1866,8 +1871,29 @@ function saveMonth(){
 
 
 <script>
-// PWA update notification: users can install the new version when published.
-(function(){if(!('serviceWorker' in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js');if(reg.waiting)showUpdate(reg);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(reg)})});setInterval(()=>reg.update().catch(()=>{}),60*60*1000)}catch(e){}});function showUpdate(reg){if(document.getElementById('appUpdate'))return;const b=document.createElement('button');b.id='appUpdate';b.textContent='নতুন আপডেট এসেছে — আপডেট করুন';b.style.cssText='position:fixed;z-index:9999;left:12px;right:12px;bottom:16px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font-weight:800;box-shadow:0 8px 28px #0008';b.onclick=()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload()};document.body.appendChild(b)}})();
+// Native APK update checker: compare the embedded release tag with the latest public APK release.
+(function(){
+ async function checkForApkUpdate(){
+  if(!window.Capacitor?.isNativePlatform?.())return;
+  const installed=document.querySelector('meta[name="app-release-tag"]')?.content||'v1.0.0';
+  try{
+   const response=await fetch('https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest',{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+   if(!response.ok)return;
+   const release=await response.json(),latest=String(release.tag_name||''),asset=(release.assets||[]).find(x=>x.name==='Smart-Salary.apk');
+   const nums=v=>(v.match(/\d+/g)||[]).map(Number),a=nums(latest),b=nums(installed);
+   let newer=false;for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)>(b[i]||0)){newer=true;break}if((a[i]||0)<(b[i]||0))break}
+   if(!newer||!asset?.browser_download_url||document.getElementById('apkUpdate'))return;
+   const button=document.createElement('button');button.id='apkUpdate';button.textContent='নতুন APK আপডেট এসেছে — ডাউনলোড করুন';
+   button.style.cssText='position:fixed;z-index:9998;left:12px;right:12px;bottom:18px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font-weight:800;box-shadow:0 8px 28px #0008';
+   button.onclick=async()=>{try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open)await browser.open({url:asset.browser_download_url});else window.open(asset.browser_download_url,'_blank')}catch(_){window.open(asset.browser_download_url,'_blank')}};
+   document.body.appendChild(button);
+  }catch(error){console.info('APK update check skipped:',error?.message||error)}
+ }
+ window.addEventListener('load',()=>setTimeout(checkForApkUpdate,3500));
+})();
+
+// PWA update notification: native APKs use the APK release checker above.
+(function(){if(window.Capacitor?.isNativePlatform?.())return;if(!('serviceWorker' in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js');if(reg.waiting)showUpdate(reg);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(reg)})});setInterval(()=>reg.update().catch(()=>{}),60*60*1000)}catch(e){}});function showUpdate(reg){if(document.getElementById('appUpdate'))return;const b=document.createElement('button');b.id='appUpdate';b.textContent='নতুন আপডেট এসেছে — আপডেট করুন';b.style.cssText='position:fixed;z-index:9999;left:12px;right:12px;bottom:16px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font-weight:800;box-shadow:0 8px 28px #0008';b.onclick=()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload()};document.body.appendChild(b)}})();
 </script>
 
 </body>
