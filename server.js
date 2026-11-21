@@ -569,6 +569,23 @@ app.post('/api/admin/push/test',bearer,adminOnly,adminPushTestLimit,asyncRoute(a
 }));
 
 
+
+const adminPushSendLimit=rateLimit({windowMs:5*60*1000,limit:1,standardHeaders:true,legacyHeaders:false});
+app.post('/api/admin/push/send',bearer,adminOnly,adminPushSendLimit,asyncRoute(async(req,res)=>{
+  if(!vapidReady&&!fcmReady) return res.status(503).json({error:'নোটিফিকেশন সার্ভার প্রস্তুত নয়'});
+  const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim(),url=String(req.body?.url||'/').trim();
+  if(!title||title.length>100||!body||body.length>300) return res.status(400).json({error:'শিরোনাম (১–১০০) ও বার্তা (১–৩০০ অক্ষর) আবশ্যক'});
+  if(url.length>500||(!url.startsWith('/')&&!/^https:\/\//i.test(url))) return res.status(400).json({error:'লিংকটি / দিয়ে শুরু হওয়া অ্যাপের পথ অথবা HTTPS URL হতে হবে'});
+  const subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
+  let sent=0,failed=0,expired=0;
+  const payload={title,body,url,kind:'admin',tag:'smart-salary-admin-'+Date.now()};
+  for(const row of subs.rows){
+    try{await deliverPush(row,payload,60);sent++;}
+    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
+  }
+  return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
+}));
+
 function dhakaDate(){
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
