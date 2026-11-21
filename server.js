@@ -636,6 +636,22 @@ async function makeHadithItem(date){
   throw new Error('No unused Bengali/Arabic hadith record available in Sahih collections');
 }
 
+app.post('/api/push/dispatch/update', asyncRoute(async(req,res)=>{
+  const supplied=Buffer.from(String(req.get('x-push-secret')||'')), expected=Buffer.from(String(process.env.PUSH_CRON_SECRET||''));
+  if(!expected.length||supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) return res.status(401).json({error:'অনুমোদন নেই'});
+  if(!vapidReady&&!fcmReady) return res.status(503).json({error:'Web Push বা Firebase FCM এখনো প্রস্তুত নয়'});
+  const release=String(req.body?.release||'').slice(0,80);
+  const apkUrl='https://smart-salary-app.onrender.com/d';
+  const payload={title:'Smart Salary App · নতুন আপডেট',body:release?release+' প্রকাশিত হয়েছে। নতুন APK ডাউনলোড করতে ট্যাপ করুন।':'নতুন সংস্করণ প্রকাশিত হয়েছে। APK ডাউনলোড করতে ট্যাপ করুন।',url:apkUrl,kind:'update',tag:'smart-salary-update-'+(release||Date.now())};
+  const subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
+  let sent=0,failed=0,expired=0;
+  for(const row of subs.rows){
+    try{await deliverPush(row,payload,86400);sent++;}
+    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}console.error('UPDATE_PUSH_FAILED:',{endpointPrefix:String(row.endpoint).slice(0,24),code:err.code||null,status:err.statusCode||null,message:err.message});}
+  }
+  return res.json({ok:true,kind:'update',release,sent,failed,expired,total:subs.rowCount});
+}));
+
 app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
   const supplied=Buffer.from(String(req.get('x-push-secret')||'')), expected=Buffer.from(String(process.env.PUSH_CRON_SECRET||''));
   if(!expected.length||supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) return res.status(401).json({error:'অনুমোদন নেই'});
