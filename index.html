@@ -1161,21 +1161,21 @@ const GENERAL_NIGHT_OT=7;
 const GENERAL_NIGHT_AMT=100;
 
 /* Daily allowance rules:
-   General Shift + 5h OT => ৳22 tiffin
-   General/A + 7h OT => ৳100 night bill, no tiffin
-   A Shift + 5h OT => no allowance
+   General Shift + exactly 5h OT => ৳22 tiffin
+   A Shift + exactly 5h OT => no allowance
+   General Shift + exactly 7h OT => ৳100 night bill, no tiffin
    B Shift + 3h/5h/5.5h OT => ৳45 night bill
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  // Exactly 7h in General or A shift: night bill only.
-  if((shift==='A'||shift==='General') && hours===GENERAL_NIGHT_OT)
+  // Only General shift gets the 7h night bill.
+  if(shift==='General' && hours===GENERAL_NIGHT_OT)
     return{ti:0,ni:GENERAL_NIGHT_AMT};
   // B shift: listed overtime durations receive night bill only.
   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
     return{ti:0,ni:NIGHT_AMT};
-  // Only General shift gets the 5h overtime tiffin bill.
-  const ti=((shift==='General'||shift==='A') && hours===5)?TIFFIN_AMT:0;
+  // Exactly 5h tiffin applies to General shift only, never A shift.
+  const ti=(shift==='General' && hours===5)?TIFFIN_AMT:0;
   return{ti,ni:0};
 }
 
