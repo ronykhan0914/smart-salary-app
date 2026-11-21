@@ -419,7 +419,7 @@ const DAY_HR=[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,10.
 
 /* ===== HELPERS ===== */
 let cur=null,selIdx=0,pre=null,vY=new Date().getFullYear(),vM=new Date().getMonth()+1;
-let autoCloudSyncPause=0;const cloudSyncTimers=new Map(),cloudPollTimers=new Map(),cloudSyncBusy=new Set();
+let autoCloudSyncPause=0;const cloudSyncTimers=new Map(),cloudPollTimers=new Map(),cloudSyncBusy=new Set();let nativePushListenersAdded=false;
 const $=s=>document.querySelector(s);
 const bn=n=>Number(n).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const tk=n=>'৳'+bn(n);
@@ -1723,10 +1723,13 @@ async function enableDailyNotifications(){
    const push=cap?.Plugins?.PushNotifications;if(!push)throw new Error('এই APK-তে Native Push plugin পাওয়া যায়নি। নতুন APK আপডেট প্রয়োজন।');
    let state=await push.checkPermissions();if(state.receive!=='granted'){state=await push.requestPermissions();if(state.receive!=='granted')throw new Error('Android নোটিফিকেশন অনুমতি দেওয়া হয়নি। App info → Notifications থেকে Allow করুন।')}
    await push.createChannel?.({id:'daily-islamic',name:'দৈনিক কোরআন ও হাদিস',description:'প্রতিদিনের কোরআন ও সহিহ হাদিস',importance:5,sound:'default',visibility:1});
+   if(!nativePushListenersAdded){
    await push.addListener('registration',async result=>{try{await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:result.value})},token);localStorage.setItem('native_push_token_'+cur,result.value);const ready=await apiCall('/api/push/native-status');if(!ready.configured)throw new Error('ফোনের অনুমতি হয়েছে, তবে সার্ভারে Firebase Admin service account এখনো কনফিগার করা হয়নি। দৈনিক Push পাঠাতে এটি প্রয়োজন।');if(status)status.textContent='Native নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';}catch(e){if(status)status.textContent=e.message||'Push নিবন্ধন ব্যর্থ'}});
    await push.addListener('registrationError',err=>{if(status)status.textContent='FCM নিবন্ধন ব্যর্থ: '+(err?.error||'অজানা সমস্যা')});
    await push.addListener('pushNotificationActionPerformed',action=>{const path=action?.notification?.data?.url;if(path)location.href=new URL(path,location.href).href});
    await push.addListener('pushNotificationReceived',notification=>console.info('Native notification received',notification?.title||''));
+    nativePushListenersAdded=true;
+   }
    await push.register();if(status)status.textContent='Android Native Push নিবন্ধন চলছে…';return;
   }
   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('এই ব্রাউজারে Web Push সমর্থিত নয়।');
