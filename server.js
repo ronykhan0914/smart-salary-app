@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import webpush from 'web-push';
+import admin from 'firebase-admin';
 import { timingSafeEqual } from 'node:crypto';
 
 const { Pool } = pg;
@@ -456,6 +457,32 @@ app.post('/api/admin/users/:id/delete', bearer, adminOnly, asyncRoute(async (req
 // ===== Daily Quran and Sahih Hadith Web Push =====
 const vapidReady = Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT);
 if (vapidReady) webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+let firebaseAdminApp = null;
+try {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()) {
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    firebaseAdminApp = admin.apps.length ? admin.app() : admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+  }
+} catch (err) {
+  console.error('FCM_CONFIG_ERROR:', err.message || 'Invalid Firebase service account JSON');
+}
+const fcmReady = Boolean(firebaseAdminApp);
+async function deliverPush(row, payload, ttl = 86400) {
+  if (String(row.endpoint).startsWith('fcm:')) {
+    if (!fcmReady) throw new Error('FCM service account is not configured');
+    const sub = asObject(row.subscription), token = String(sub.token || '');
+    if (!token) throw new Error('FCM token missing');
+    const data = Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? '')]));
+    return firebaseAdminApp.messaging().send({
+      token,
+      notification: { title: String(payload.title || 'Smart Salary App'), body: String(payload.body || '') },
+      data,
+      android: { priority: 'high', notification: { channelId: 'daily-islamic', sound: 'default' } }
+    });
+  }
+  if (!vapidReady) throw new Error('Web Push is not configured');
+  return webpush.sendNotification(row.subscription, JSON.stringify(payload), { TTL: ttl });
+}
 
 app.get('/api/push/public-key', (_req, res) => {
   if (!vapidReady) return res.status(503).json({ error: 'নোটিফিকেশন সার্ভার প্রস্তুত নয়' });
@@ -480,15 +507,33 @@ app.delete('/api/push/subscribe', bearer, asyncRoute(async (req,res) => {
   return res.json({ok:true});
 }));
 
+app.get('/api/push/native-status', (_req,res)=>res.json({native:true,configured:fcmReady}));
+app.post('/api/push/native-subscribe', bearer, asyncRoute(async(req,res)=>{
+  if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+  const token=String(req.body?.token||'').trim();
+  if(token.length<20||token.length>4096||!/^[A-Za-z0-9:_-]+$/.test(token)) return res.status(400).json({error:'FCM token সঠিক নয়'});
+  const endpoint='fcm:'+token;
+  await pool.query("INSERT INTO push_subscriptions(user_id,endpoint,subscription,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,updated_at=NOW()",
+    [req.claims.sub,endpoint,JSON.stringify({token,platform:'android'})]);
+  return res.status(201).json({ok:true,configured:fcmReady});
+}));
+app.delete('/api/push/native-subscribe', bearer, asyncRoute(async(req,res)=>{
+  if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+  const token=String(req.body?.token||'').trim();
+  if(token.length<20||token.length>4096) return res.status(400).json({error:'FCM token সঠিক নয়'});
+  await pool.query('DELETE FROM push_subscriptions WHERE user_id=$1 AND endpoint=$2',[req.claims.sub,'fcm:'+token]);
+  return res.json({ok:true});
+}));
+
 const adminPushTestLimit=rateLimit({windowMs:5*60*1000,limit:1,standardHeaders:true,legacyHeaders:false});
 app.post('/api/admin/push/test',bearer,adminOnly,adminPushTestLimit,asyncRoute(async(req,res)=>{
-  if(!vapidReady) return res.status(503).json({error:'নোটিফিকেশন সার্ভার প্রস্তুত নয়'});
+  if(!vapidReady&&!fcmReady) return res.status(503).json({error:'নোটিফিকেশন সার্ভার প্রস্তুত নয়'});
   const subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
   let sent=0,failed=0,expired=0;
-  const payload=JSON.stringify({title:'Smart Salary App · Test Notification',body:'নোটিফিকেশন সংযোগ পরীক্ষা সফল হলে এই বার্তাটি দেখবেন।',url:'/',kind:'test',tag:'smart-salary-test-'+Date.now()});
+  const payload={title:'Smart Salary App · Test Notification',body:'নোটিফিকেশন সংযোগ পরীক্ষা সফল হলে এই বার্তাটি দেখবেন।',url:'/daily.html?kind=quran',kind:'test',tag:'smart-salary-test-'+Date.now()};
   for(const row of subs.rows){
-    try{await webpush.sendNotification(row.subscription,payload,{TTL:60});sent++;}
-    catch(err){failed++;if(err.statusCode===404||err.statusCode===410){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
+    try{await deliverPush(row,payload,60);sent++;}
+    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
   }
   return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
 }));
@@ -584,7 +629,7 @@ async function makeHadithItem(date){
 app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
   const supplied=Buffer.from(String(req.get('x-push-secret')||'')), expected=Buffer.from(String(process.env.PUSH_CRON_SECRET||''));
   if(!expected.length||supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) return res.status(401).json({error:'অনুমোদন নেই'});
-  if(!vapidReady) return res.status(503).json({error:'VAPID প্রস্তুত নয়'});
+  if(!vapidReady&&!fcmReady) return res.status(503).json({error:'Web Push বা Firebase FCM এখনো প্রস্তুত নয়'});
   const kind=req.params.kind;
   if(kind!=='quran'&&kind!=='hadith') return res.status(400).json({error:'kind quran অথবা hadith হতে হবে'});
   const date=dhakaDate();
@@ -615,11 +660,11 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
   for(const row of subs.rows){
     const claim=await pool.query('INSERT INTO push_delivery_log(daily_id,endpoint) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING daily_id',[item.id,row.endpoint]);
     if(!claim.rowCount){skipped++;continue;}
-    const payload=JSON.stringify({title:item.title,body:item.reference+' — '+String(item.translation).slice(0,180),url:'/daily.html?kind='+kind+'&date='+date,kind,date,tag:'daily-'+kind+'-'+date});
-    try{await webpush.sendNotification(row.subscription,payload,{TTL:86400});sent++;}
+    const payload={title:item.title,body:item.reference+' — '+String(item.translation).slice(0,180),url:'/daily.html?kind='+kind+'&date='+date,kind,date,tag:'daily-'+kind+'-'+date};
+    try{await deliverPush(row,payload,86400);sent++;}
     catch(err){
       await pool.query('DELETE FROM push_delivery_log WHERE daily_id=$1 AND endpoint=$2',[item.id,row.endpoint]);
-      if(err.statusCode===404||err.statusCode===410) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
+      if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
       console.warn('Push delivery failed:',err.statusCode||'',err.message||String(err));
       failed++;
     }
