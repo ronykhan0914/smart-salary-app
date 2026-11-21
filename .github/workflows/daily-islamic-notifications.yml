@@ -21,7 +21,7 @@ jobs:
     steps:
       - run: echo "Workflow file updated; scheduled dispatch steps are intentionally not run on code pushes."
   dispatch:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[push-test-quran]')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[push-test-quran]') || contains(github.event.head_commit.message, '[push-test-hadith]')
     runs-on: ubuntu-latest
     steps:
       - name: Send Quran notification at 09:00 Bangladesh time
@@ -33,7 +33,7 @@ jobs:
           test -n "$PUSH_CRON_SECRET" || { echo 'PUSH_CRON_SECRET missing'; exit 1; }
           curl --fail --silent --show-error --retry 2 --retry-delay 5 -X POST "$API_BASE_URL/api/push/dispatch/quran" -H "x-push-secret: $PUSH_CRON_SECRET"
       - name: Send Hadith notification at 21:00 Bangladesh time
-        if: github.event.schedule == '0 15 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'hadith')
+        if: github.event.schedule == '0 15 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'hadith') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[push-test-hadith]'))
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
