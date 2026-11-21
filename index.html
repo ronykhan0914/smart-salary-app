@@ -316,6 +316,11 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 #splash img#splashPortrait.show{visibility:visible!important;opacity:1!important;animation:r914PortraitReveal 1.65s cubic-bezier(.16,1,.3,1) both,r914PortraitFloat 5s ease-in-out 1.65s infinite!important;}
 @media(max-height:680px){#splash img#splashPortrait{top:4vh!important;width:clamp(96px,25vw,124px)!important;height:clamp(96px,25vw,124px)!important;}}
 
+
+/* Persistent app version badge */
+#appVersionBadge{position:fixed;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid rgba(246,200,95,.35);border-radius:999px;background:rgba(8,13,24,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:.68rem;color:#dbe5f5;box-shadow:0 4px 14px #0005;pointer-events:none}
+#appVersionBadge strong{color:var(--gold);font-weight:800}
+#appVersionBadge.update-ready{border-color:rgba(98,230,194,.7);box-shadow:0 0 14px rgba(98,230,194,.2)}
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
 <style id="r917-portrait-fix">
@@ -819,7 +824,8 @@ function saveMonth(){
   }
   return false;
  }
- function showUpdate(tag,releaseName){
+ function setVersionBadge(tag,status){const badge=document.getElementById('appVersionBadge'),text=document.getElementById('appVersionText');if(!badge||!text)return;text.textContent=tag||'Web';badge.classList.toggle('update-ready',status==='update');badge.title=status==='update'?'নতুন আপডেট উপলব্ধ':'ইনস্টল করা সংস্করণ';}
+ function showUpdate(tag,releaseName){setVersionBadge(tag,'update');
   if(document.getElementById('apkUpdateNotice'))return;
   const wrap=document.createElement('div');wrap.id='apkUpdateNotice';
   wrap.style.cssText='position:fixed;z-index:10000;left:12px;right:12px;bottom:12px;padding:16px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:linear-gradient(145deg,#17243a,#101827);color:#f4f7ff;box-shadow:0 14px 44px #000b;font-family:inherit';
@@ -841,12 +847,12 @@ function saveMonth(){
   if(!force&&Date.now()-lastCheck<30*60*1000)return;
   checking=true;lastCheck=Date.now();
   try{
-   const installed=document.querySelector('meta[name="app-release-tag"]')?.content||'v1.0.0';
+   const installed=document.querySelector('meta[name="app-release-tag"]')?.content||'v1.0.0';setVersionBadge(installed,'current');
    const response=await fetch(RELEASE_API,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
    if(!response.ok)throw new Error('release check HTTP '+response.status);
    const release=await response.json(),latest=String(release.tag_name||'');
    const hasApk=(release.assets||[]).some(x=>x.name==='Smart-Salary.apk'&&x.state==='uploaded');
-   if(latest&&hasApk&&isNewer(latest,installed))showUpdate(latest,release.name||'');
+   if(latest&&hasApk){if(isNewer(latest,installed)){setVersionBadge(latest,'update');showUpdate(latest,release.name||'');}else setVersionBadge(installed,'current');}
   }catch(error){console.info('APK update check will retry later:',error?.message||error)}
   finally{checking=false}
  }
@@ -863,5 +869,5 @@ function saveMonth(){
 (function(){if(window.Capacitor?.isNativePlatform?.())return;if(!('serviceWorker' in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js');if(reg.waiting)showUpdate(reg);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(reg)})});setInterval(()=>reg.update().catch(()=>{}),60*60*1000)}catch(e){}});function showUpdate(reg){if(document.getElementById('appUpdate'))return;const b=document.createElement('button');b.id='appUpdate';b.textContent='নতুন আপডেট এসেছে — আপডেট করুন';b.style.cssText='position:fixed;z-index:9999;left:12px;right:12px;bottom:16px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#f6c85f,#62e6c2);color:#08121e;font-weight:800;box-shadow:0 8px 28px #0008';b.onclick=()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload()};document.body.appendChild(b)}})();
 </script>
 
-</body>
+<div id="appVersionBadge" aria-label="অ্যাপ সংস্করণ"><span>ভার্সন</span><strong id="appVersionText">—</strong></div></body>
 </html>
