@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = resolve('..');
@@ -20,4 +20,11 @@ for (const asset of assets) {
   await cp(resolve(root, asset), resolve(web, asset));
   console.log(`Bundled: ${asset}`);
 }
+
+const releaseTag = process.env.APP_RELEASE_TAG || 'v1.0.0';
+const indexPath = resolve(web, 'index.html');
+const html = await readFile(indexPath, 'utf8');
+if (!html.includes('__SMART_SALARY_RELEASE_TAG__')) throw new Error('APK release tag placeholder is missing from index.html');
+await writeFile(indexPath, html.replace('__SMART_SALARY_RELEASE_TAG__', releaseTag), 'utf8');
+console.log(`Embedded native APK release tag: ${releaseTag}`);
 console.log('Local Android web bundle is ready (no remote server URL is required for app shell).');
