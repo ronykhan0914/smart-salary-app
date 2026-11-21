@@ -57,6 +57,84 @@ tr:hover td{background:#17314b55}
 .formgrid .full{grid-column:1/-1}
 @media(max-width:700px){.main{padding:14px 12px}.top{gap:8px}.top-left{gap:10px}.cards{gap:10px}.card{border-radius:16px}.tablewrap{border-radius:13px}}
 </style>
+
+<style id="admin-premium-motion">
+/* SMART SALARY ADMIN — premium motion & responsive visual system */
+:root{--bg:#050d19;--panel:#0d1d31;--panel-hi:#142c45;--line:#294762;--cyan:#61f0e4;--gold:#ffd27a;--violet:#a78bfa;--green:#70edb4;--red:#ff8295;--text:#f4f8ff;--muted:#9bb2ca}
+html{scroll-behavior:smooth}
+body{min-height:100vh;background:radial-gradient(ellipse at 12% 8%,#183d5b80,transparent 38%),radial-gradient(ellipse at 88% 18%,#47316b55,transparent 34%),linear-gradient(145deg,#050b15,#08182a 55%,#07101e);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:-45%;z-index:-1;pointer-events:none;background:conic-gradient(from 20deg,transparent,#42daca10,#9b7cff12,#ffd27a0c,transparent 55%);filter:blur(70px);animation:adminAurora 32s linear infinite}
+@keyframes adminAurora{to{transform:rotate(360deg)}}
+button{transition:transform .2s ease,filter .2s ease,box-shadow .2s ease,border-color .2s ease}
+button:not(:disabled):hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 8px 22px #0005,0 0 18px #54dcd51a}
+button:not(:disabled):active{transform:translateY(1px) scale(.985)}
+.login{background:radial-gradient(ellipse at 50% 38%,#1c456344,transparent 55%)}
+.loginbox{position:relative;isolation:isolate;border-radius:28px;backdrop-filter:blur(22px);box-shadow:0 30px 100px #0009,0 0 0 1px #ffffff08,0 0 50px #50d8dc15;animation:adminRise .7s cubic-bezier(.2,.8,.2,1) both}
+.loginbox:after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,#69f0e580,#ffffff08 38%,#ffd27a70);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:-1}
+@keyframes adminRise{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+.mark{box-shadow:0 0 22px #61f0e444,0 7px 20px #0005;animation:markGlow 4s ease-in-out infinite}
+@keyframes markGlow{50%{box-shadow:0 0 32px #61f0e477,0 7px 20px #0005}}
+.app{min-height:100vh}
+.side{background:linear-gradient(180deg,#081729f5,#071323f7 75%,#0a1b2df5);backdrop-filter:blur(22px);border-right:1px solid #6ddfd52b;box-shadow:15px 0 55px #0004}
+.side:after{content:"";position:absolute;top:0;right:0;width:1px;height:100%;background:linear-gradient(180deg,transparent,#61f0e477,#ffd27a55,transparent);pointer-events:none}
+.menu-shell{border-color:#4a708a66;background:linear-gradient(155deg,#15324dcc,#091a2eeF);box-shadow:0 18px 40px #0004,inset 0 1px #ffffff16}
+.menu-heading{padding-bottom:15px}
+.menu-spark{box-shadow:0 0 25px #61f0e455;animation:floatSpark 3s ease-in-out infinite}
+@keyframes floatSpark{50%{transform:translateY(-3px) rotate(8deg)}}
+.menu-live{box-shadow:0 0 15px #70edb422}
+.navgroup{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.navgroup .nav{transition:all .2s ease}
+.navgroup .nav.active{box-shadow:inset 3px 0 var(--cyan),0 0 20px #50d8dc12}
+.main{max-width:1600px;padding:clamp(16px,3vw,38px)}
+.top{position:sticky;top:10px;z-index:10;padding:13px 16px;margin:0 0 24px;border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(110deg,#10253cdd,#0a1a2ddd);backdrop-filter:blur(18px);box-shadow:0 12px 35px #0004}
+.top h2{font-size:clamp(21px,2.2vw,29px);letter-spacing:-.5px;background:linear-gradient(90deg,#fff,var(--cyan));background-clip:text;color:transparent}
+.top p{font-size:12px}
+.menu-toggle{box-shadow:0 7px 25px #50d8dc35, inset 0 1px #fff8}
+.section{animation:sectionIn .35s cubic-bezier(.2,.8,.2,1)}
+.section.active{display:block}
+@keyframes sectionIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cards{gap:clamp(10px,1.5vw,18px);margin-bottom:20px}
+.card{position:relative;overflow:hidden;border-radius:21px;border-color:#ffffff13;background:linear-gradient(145deg,#132a42e8,#0b1b2eeF);box-shadow:0 14px 36px #0004,inset 0 1px #ffffff0d;backdrop-filter:blur(14px)}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#ffffff38,transparent);pointer-events:none}
+.card:hover{transform:translateY(-3px);border-color:#61f0e455;box-shadow:0 20px 44px #0006,0 0 24px #61f0e411}
+.stat{min-height:132px;padding:19px 20px}
+.stat:after{content:"";position:absolute;width:115px;height:115px;right:-40px;bottom:-55px;border-radius:50%;border:1px solid #61f0e42a;box-shadow:0 0 0 15px #61f0e408,0 0 0 31px #61f0e405;transition:transform .5s ease}
+.stat:hover:after{transform:scale(1.25)}
+.stat small{font-size:12px;letter-spacing:.2px}
+.stat strong{font-size:clamp(27px,3vw,36px);letter-spacing:-1px;font-variant-numeric:tabular-nums;text-shadow:0 0 24px #61f0e422}
+.stat:nth-child(1) strong{color:#83e8f4}.stat:nth-child(2) strong{color:var(--green)}.stat:nth-child(3) strong{color:var(--red)}.stat:nth-child(4) strong{color:var(--gold)}
+.sectionhead{margin-bottom:18px}
+.sectionhead h3,.card h3{font-size:18px;letter-spacing:.1px}
+.toolbar{gap:10px}
+input,select{transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
+input:focus,select:focus{border-color:#61f0e4!important;box-shadow:0 0 0 3px #61f0e41b,0 0 22px #61f0e412}
+.tablewrap{border-color:#ffffff17;border-radius:17px;background:#07152670}
+table{min-width:740px}
+th{position:sticky;top:0;background:#112941;color:#b9d2e8;text-transform:uppercase;font-size:11px;letter-spacing:.55px}
+td{padding:14px 13px}
+tbody tr{transition:background .2s ease}
+tbody tr:hover td{background:#4edbd20b}
+.pill{font-weight:750;letter-spacing:.1px;border:1px solid #70edb433}
+.pill.off{border-color:#ff829544}
+.actions button{border-radius:9px}
+.notice{border:1px solid #61dfe42c;background:linear-gradient(100deg,#12364b,#10253b);border-radius:14px}
+.msg{padding:3px 0}
+.pager{padding-top:5px}
+#overview>.cards .card{animation:cardFloat .55s cubic-bezier(.2,.8,.2,1) both}
+#overview>.cards .card:nth-child(2){animation-delay:.06s}
+#overview>.cards .card:nth-child(3){animation-delay:.12s}
+#overview>.cards .card:nth-child(4){animation-delay:.18s}
+@keyframes cardFloat{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:none}}
+#recent>div{transition:background .2s ease;padding-left:10px!important;padding-right:10px!important;border-radius:10px}
+#recent>div:hover{background:#ffffff09}
+#adminList>div{padding:14px 12px!important;border-radius:12px;transition:background .2s ease}
+#adminList>div:hover{background:#ffffff09}
+.dangerzone{background:linear-gradient(145deg,#351b2a,#1b1726);border-color:#ff829544}
+.drawer-backdrop{backdrop-filter:blur(5px)}
+@media(max-width:900px){.side{background:linear-gradient(180deg,#081729f8,#071323f8);box-shadow:20px 0 60px #0009}.main{padding:14px 12px}.top{top:6px;margin-bottom:17px}}
+@media(max-width:560px){.top{padding:10px 11px;border-radius:16px}.top-left{gap:10px}.menu-toggle{width:43px;height:43px;flex-basis:43px;border-radius:12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{min-height:112px;padding:14px}.stat strong{font-size:27px}.card{border-radius:17px;padding:15px}.toolbar{grid-template-columns:1fr}.toolbar input{grid-column:auto}.sectionhead{gap:9px}.pager{align-items:flex-start;flex-direction:column}.pager .actions{width:100%}.pager .actions button{flex:1}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
 <div id="recoveryView" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#09182a">
