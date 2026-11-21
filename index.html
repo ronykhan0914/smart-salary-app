@@ -81,7 +81,7 @@ nav button.on{color:#111;background:linear-gradient(90deg,var(--gold),var(--mint
 .slip .tot{font-weight:800;font-size:1rem;border-top:2px solid #111;border-bottom:2px solid #111;margin-top:8px;padding:8px 0}
 .slip .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .slip .two{display:block}.slip .rw{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 0}.slip .rw b{align-self:flex-end;text-align:right;max-width:100%;overflow-wrap:anywhere}.slip .slip-subtitle{text-align:center;margin:4px 0 16px}.slip-section{margin:14px 0}.slip-section h4{margin:8px 0;padding:7px 0;border-bottom:1px solid currentColor;font-size:.95rem}.slip .tot{gap:6px}.slip .payable{font-size:1.15rem}.slip.t-emerald{background:linear-gradient(180deg,#e8fff5,#fff);border-top:8px solid #047857;border-radius:18px}.slip.t-emerald h3{color:#047857}.slip.t-purple{background:linear-gradient(180deg,#f5efff,#fff);border-top:8px solid #6d28d9;border-radius:18px}.slip.t-purple h3{color:#6d28d9}.slip.t-orange{background:linear-gradient(180deg,#fff4e8,#fff);border-top:8px solid #ea580c;border-radius:18px}.slip.t-orange h3{color:#ea580c}
-.slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}
+.slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}.slip.t-navy{background:linear-gradient(180deg,#e8f0ff,#fff);border-top:8px solid #1e3a8a;border-radius:18px}.slip.t-navy h3{color:#1e3a8a}.slip.t-rose{background:linear-gradient(180deg,#fff0f3,#fff);border-top:8px solid #be185d;border-radius:18px}.slip.t-rose h3{color:#9d174d}.slip.t-teal{background:linear-gradient(180deg,#e6fffb,#fff);border-top:8px solid #0f766e;border-radius:18px}.slip.t-teal h3{color:#0f766e}.slip .slip-section{break-inside:avoid}.slip .payable{background:rgba(16,185,129,.08);padding:12px;border-radius:10px}
 @media print{body *{visibility:hidden}#slipBox,#slipBox *{visibility:visible}#slipBox{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;border-radius:0}.noprint{display:none!important}}
 .tabs{display:flex;gap:8px;width:100%;max-width:360px}
 .tab{flex:1;padding:12px 8px;border-radius:999px;border:1px solid var(--line);background:#1b1b26;color:var(--mt);font:inherit;font-weight:700;cursor:pointer;font-size:.9rem}
@@ -745,13 +745,15 @@ function slip(u,S){
   if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">বিস্তারিত তথ্যসহ কোনো মাস এখনও নেই। ইতিহাস পেজে "বিস্তারিত হিসাব" মোডে মাস সংরক্ষণ করুন।</p></div>`;
   if(selIdx>=S.length)selIdx=S.length-1;
   const r=S[selIdx];
-  const earn=Object.entries(u.e).map(([k,v])=>`<div class="rw"><span>${LBL[k]}</span><b>${bn(v)}</b></div>`).join('')+`<div class="rw"><span>সমন্বয় (মোট বেতন অনুযায়ী)</span><b>${bn(u.adj)}</b></div>`;
+  const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
+  const slipAdjustment=r.adj??u.adj??0;
+  const earn=Object.entries(slipEarnings).map(([k,v])=>`<div class="rw"><span>${LBL[k]||k}</span><b>${bn(v)}</b></div>`).join('')+`<div class="rw"><span>সমন্বয় (মোট বেতন অনুযায়ী)</span><b>${bn(slipAdjustment)}</b></div>`;
   const profile=[['নাম',u.ename],['কোড নং',u.id],['পদবী',u.desig],['বিভাগ',u.dept],['গ্রেড',u.grade],['যোগদান',u.doj],['কার্য দিন',u.days],['হাজিরা',u.present]];
   if(u.div)profile.push(['Division',u.div],['সেকশন',u.sec],['সাব-সেকশন',u.sub],['ইউনিট/লাইন',u.unit]);
   const profileRows=profile.map(([label,value])=>`<div class="rw"><span>${label}</span><b>${value??'—'}</b></div>`).join('');
   return `
   <div class="card noprint">
-    <label class="lbl">ডিজাইন</label><select onchange="slipTheme=this.value;show('slip')">${[['classic','ক্লাসিক'],['modern','কর্পোরেট ব্লু'],['minimal','মিনিমাল'],['dark','ডার্ক গোল্ড'],['emerald','এমেরাল্ড'],['purple','রয়্যাল পার্পল'],['orange','অরেঞ্জ প্রিমিয়াম']].map(([v,l])=>`<option value="${v}" ${slipTheme===v?'selected':''}>${l}</option>`).join('')}</select>
+    <label class="lbl">ডিজাইন</label><select onchange="slipTheme=this.value;show('slip')">${[['classic','ক্লাসিক'],['modern','কর্পোরেট ব্লু'],['minimal','মিনিমাল'],['dark','ডার্ক গোল্ড'],['emerald','এমেরাল্ড'],['purple','রয়্যাল পার্পল'],['orange','অরেঞ্জ প্রিমিয়াম'],['navy','নেভি প্রিমিয়াম'],['rose','রোজ গোল্ড'],['teal','টিল এলিগ্যান্ট']].map(([v,l])=>`<option value="${v}" ${slipTheme===v?'selected':''}>${l}</option>`).join('')}</select>
     <label class="lbl" style="margin-top:10px;display:block">মাস নির্বাচন</label>
     <select onchange="selIdx=this.value;show('slip')">${S.map((x,i)=>`<option value="${i}" ${i==selIdx?'selected':''}>${lab(x)}</option>`).join('')}</select>
     <button class="loginbtn" style="margin-top:14px" onclick="window.print()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>
@@ -763,11 +765,14 @@ function slip(u,S){
     <section class="slip-section"><h4>প্রাপ্য মজুরী</h4>${earn}<div class="rw tot"><span>মোট বেতন (ভাগ ১)</span><b>${tk(r.sal)}</b></div></section>
     <section class="slip-section"><h4>সংযোজন ও কর্তন</h4>
       <div class="rw"><span>হাজিরা বোনাস</span><b>${bn(r.bonus)}</b></div>
-      <div class="rw"><span>ওভারটাইম${r.otRate?` (হার ${bn(r.otRate)})`:''}</span><b>${bn(r.ot)}</b></div>
-      ${r.shift?`<div class="rw"><span>শিফট ভাতা</span><b>${bn(r.shift)}</b></div>`:''}
+      ${r.shift? `<div class="rw"><span>শিফট ভাতা</span><b>${bn(r.shift)}</b></div>`:''}
+      <div class="rw"><span>ওভারটাইম ঘণ্টা</span><b>${bn(r.oh??0)} ঘণ্টা</b></div>
+      <div class="rw"><span>ওভারটাইম হার</span><b>${tk(r.otRate??0)} / ঘণ্টা</b></div>
+      <div class="rw"><span>ওভারটাইম প্রাপ্য</span><b>${tk(r.ot)}</b></div>
       <div class="rw"><span>মোট সংযোজন (ভাগ ২)</span><b>${bn(r.add)}</b></div>
-      <div class="rw"><span>ভবিষ্যত তহবিল জমা</span><b>− ${bn(r.fund)}</b></div>
-      <div class="rw"><span>বাস ভাড়া কর্তন</span><b>− ${bn(r.transport)}</b></div>
+      <div class="rw"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− ${tk(r.fund)}</b></div>
+      <div class="rw"><span>বাস ভাড়া কর্তন</span><b>− ${tk(r.transport)}</b></div>
+      <div class="rw"><span>মোট কর্তন</span><b>${tk(r.ded??((+r.fund||0)+(+r.transport||0)))}</b></div>
     </section>
     <div class="rw tot payable"><span>মোট প্রদেয় টাকা</span><b>${tk(r.pay)}</b></div>
     <div class="sig"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>
