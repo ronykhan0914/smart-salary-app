@@ -1821,11 +1821,12 @@ function hist(u,R){
   const p=pre||{};
   return `${salaryCard(u)}
   <div class="card"><h4>পূর্ববর্তী মাসের বেতন</h4>
-    <p class="muted">বেতন ও ভাতার প্রাথমিক মান আপনার প্রোফাইল থেকে নেওয়া হয়। মাসভিত্তিক ওভারটাইম ও কর্তন পরিবর্তন করলে মোট প্রাপ্য স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>
+    <p class="muted">বেতন কাঠামো, হাজিরা/শিফট বোনাস, ওভারটাইম ও কর্তন প্রয়োজনমতো হাতে পরিবর্তন করে সংরক্ষণ করতে পারবেন। সরাসরি প্রাপ্য টাকাও লিখতে পারবেন।</p>
     <div class="grid2" style="margin-top:10px">
       <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
       <div><span class="lbl">মাস</span><select id="fm" onchange="refreshAutoBonuses()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],p.m||vM,x=>MONTHS[x-1])}</select></div>
       <div><span class="lbl">মোট বেতন কাঠামো (ম্যানুয়ালি পরিবর্তনযোগ্য)</span><input class="f" id="fbase" type="number" min="0" step=".01" value="${Number(p.sal??base).toFixed(2)}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">প্রাপ্য টাকা (সরাসরি ম্যানুয়াল ইনপুট)</span><input class="f" id="fpay" type="number" min="0" step=".01" value="${p.payOnly?p.pay:(!('sal' in p)&&p.pay!=null?p.pay:'')}" oninput="calcHistPreview()" placeholder="ফাঁকা রাখলে সূত্রে হিসাব হবে"></div>
       <div><span class="lbl">হাজিরা বোনাস (ম্যানুয়ালি পরিবর্তনযোগ্য)</span><input class="f" id="fb" type="number" min="0" step=".01" value="${p.bonus??monthlyAutoBonuses(cur,yr,p.m||vM).attendanceBonus}" oninput="calcHistPreview()"></div>
       <div><span class="lbl">শিফট বোনাস (ম্যানুয়ালি পরিবর্তনযোগ্য)</span><input class="f" id="fs" type="number" min="0" step=".01" value="${p.shift??monthlyAutoBonuses(cur,yr,p.m||vM).shiftBonus}" oninput="calcHistPreview()"></div>
       <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="number" min="0" value="${p.fund??u.fundDed??0}" oninput="calcHistPreview()"></div>
@@ -1858,7 +1859,7 @@ function refreshAutoBonuses(){
   calcHistPreview();
 }
 function calcHistPreview(){
-  const g=id=>+($('#'+id)?.value||0),base=g('fbase'),ot=g('fr')*g('fh'),gross=base+g('fb')+g('fs')+ot,net=gross-g('ff')-g('ft');
+  const g=id=>+($('#'+id)?.value||0),base=g('fbase'),ot=g('fr')*g('fh'),gross=base+g('fb')+g('fs')+ot,manual=$('#fpay')?.value.trim(),net=manual!==''&&manual!=null?Number(manual):gross-g('ff')-g('ft');
   const el=$('#histPreview');if(el)el.innerHTML=`ওভারটাইম প্রাপ্য: <b>${tk(ot)}</b><br>মোট কর্তন: <b>${tk(g('ff')+g('ft'))}</b><br><b style="color:var(--mint)">মোট প্রাপ্য: ${tk(net)}</b>`;
 }
 function importHistoryFile(ev){
@@ -1876,7 +1877,7 @@ function saveMonth(){
   const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value,u=getU(k);
   const base=g('fbase'),bonus=g('fb'),shift=g('fs'),rate=g('fr'),hours=g('fh'),auto=monthlyAutoBonuses(k,y,m);
   const r={y,m,sal:base,bonus,shift,leaveDays:auto.leaveDays,dutyDays:auto.dutyDays,fund:g('ff'),transport:g('ft'),otRate:rate,oh:hours,ot:rate*hours};
-  r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;r.pay=r.sal+r.add-r.ded;r.src='saved';
+  r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;const manualPay=$('#fpay')?.value.trim();r.pay=manualPay!==''&&manualPay!=null?Math.max(0,Number(manualPay)||0):r.sal+r.add-r.ded;r.payOnly=manualPay!==''&&manualPay!=null;r.src=r.payOnly?'manual':'saved';
   const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push(r);
   if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(r.pay)}`);show('hist')}
   else note('সংরক্ষণ করা যায়নি');
