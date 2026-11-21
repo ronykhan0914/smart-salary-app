@@ -75,7 +75,11 @@ public class NativeBackupPlugin extends Plugin {
                 }
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                getContext().getContentResolver().update(uri, done, null, null);
+                int updated = getContext().getContentResolver().update(uri, done, null, null);
+                if (updated < 1) throw new IllegalStateException("Backup file could not be finalized");
+                try (java.io.InputStream verify = getContext().getContentResolver().openInputStream(uri)) {
+                    if (verify == null || verify.read() == -1) throw new IllegalStateException("Saved backup file is empty");
+                }
             } else {
                 File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Smart Salary App");
                 if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Downloads folder could not be created");
