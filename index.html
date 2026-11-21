@@ -381,6 +381,74 @@ nav button{min-width:0;overflow-wrap:anywhere;font-size:clamp(.72rem,3vw,.84rem)
  #login,#setup{min-height:100dvh;padding:14px;gap:10px}
  #splash .enterbtn{bottom:max(12px,env(safe-area-inset-bottom))}
 }
+
+/* ===== UNIVERSAL SCREEN ADAPTATION SAFEGUARDS ===== */
+html{width:100%;max-width:100%;overflow-x:clip;min-height:100%;height:auto}
+body{width:100%;max-width:100%;min-height:100dvh;height:auto;overflow-x:clip;overflow-y:auto}
+#login,#setup{width:100%;max-width:100%;min-height:100svh;min-height:100dvh;height:auto;justify-content:flex-start;overflow:visible;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+#login{justify-content:center}
+#app{width:100%;max-width:min(100%,560px);margin-inline:auto;min-width:0;padding-top:clamp(8px,2.5vh,18px);padding-bottom:max(32px,env(safe-area-inset-bottom))}
+#main,header,.profile-identity,.header-actions,.page,.card,.hero,.row,.grid2,.tabs,.lbox,.slip,.slip-section{min-width:0;max-width:100%}
+header{gap:clamp(6px,2vw,14px);flex-wrap:wrap;align-items:center}
+.profile-identity{flex:1 1 150px;overflow-wrap:anywhere}
+.header-actions{display:flex;align-items:center;gap:clamp(5px,1.8vw,10px);flex:0 1 auto}
+.card{width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.card h4,.card p,.lbl,.muted,.sub,.chip,.acc,.row span,.row>*{overflow-wrap:anywhere;word-break:normal;min-width:0}
+.row{align-items:flex-start;flex-wrap:wrap}
+.row>*{flex:1 1 40%;max-width:100%}
+.row>*:last-child{text-align:right}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid2>div,.grid2 label,.grid2 input,.grid2 select{min-width:0;width:100%;max-width:100%}
+input,select,textarea,button{font-size:inherit;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+input,select,textarea{min-height:44px}
+button{min-width:0;max-width:100%}
+.loginbtn,.btn2{height:auto;min-height:46px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.lbox{width:100%;max-width:min(360px,100%);min-width:0}
+.lbox input,.lbox select{min-width:0;max-width:100%}
+.tabs{width:100%;display:flex;flex-wrap:wrap}
+.tab{min-width:0;overflow-wrap:anywhere}
+.scroll{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;contain:inline-size}
+.scroll table{width:max-content;min-width:100%;max-width:none;white-space:nowrap}
+table{max-width:100%}
+td,th{overflow-wrap:anywhere}
+nav{width:100%;max-width:100%;display:flex;flex-wrap:nowrap;align-items:stretch;overflow:visible}
+nav button{flex:1 1 0;width:0;min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.nav-label{display:block;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.nav-icon{flex:none;display:flex;align-items:center;justify-content:center}
+nav svg{width:clamp(17px,5vw,22px);height:clamp(17px,5vw,22px);max-width:100%}
+.slip{width:100%;max-width:100%;min-width:0}
+.slip .rw{min-width:0;flex-wrap:wrap}
+.slip .rw span,.slip .rw b{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+.slip .sig{gap:12px;flex-wrap:wrap}
+#splash{width:100%;min-height:100svh;min-height:100dvh;height:auto;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#splash .iline{width:100%;max-width:100%;padding-inline:clamp(10px,4vw,24px);overflow-wrap:anywhere;word-break:normal}
+#splash .starthint,#splash .enterbtn{width:auto;max-width:calc(100vw - 24px);min-height:48px;white-space:normal;line-height:1.35}
+@media(max-width:420px){
+ #app{padding-inline:10px}
+ .card{padding:clamp(12px,3.5vw,16px);border-radius:clamp(16px,5vw,24px)}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+ .row{gap:6px;font-size:clamp(.82rem,3.6vw,.94rem)}
+ .row>*{flex-basis:100%}
+ .row>*:last-child{text-align:left}
+ nav button{font-size:clamp(.65rem,2.9vw,.76rem)!important;padding:7px 1px!important}
+ .header-actions{gap:4px}
+ .share-app-btn{padding-inline:6px}
+ .big{font-size:clamp(1.35rem,7vw,1.8rem)}
+}
+@media(max-width:340px){
+ nav{gap:1px!important;padding-inline:3px!important}
+ nav button{font-size:.62rem!important}
+ .nav-icon svg{width:16px;height:16px}
+ .avatar{width:38px;height:38px}
+ .share-app-btn span{font-size:.7rem}
+}
+@media(max-height:520px){
+ #login,#setup{min-height:100dvh;justify-content:flex-start}
+ #splash .iline{position:relative;top:auto!important;bottom:auto!important;margin-block:8px}
+ #splash .splash-portrait{position:relative;top:auto;left:auto;transform:none;margin:12px auto;width:min(24vw,92px);height:min(24vw,92px)}
+ #splash .starthint,#splash .enterbtn{position:relative;left:auto;bottom:auto;transform:none;margin:12px auto}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
