@@ -8,10 +8,12 @@ await mkdir(javaDir, { recursive: true });
 const plugin = `package com.ronykhan.smart.salary;
 
 import android.content.ContentValues;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -24,6 +26,25 @@ import java.io.OutputStream;
 
 @CapacitorPlugin(name = "NativeBackup")
 public class NativeBackupPlugin extends Plugin {
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        try {
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            } else {
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Notification settings could not be opened", error);
+        }
+    }
+
     @PluginMethod
     public void saveToDownloads(PluginCall call) {
         String fileName = call.getString("fileName");
@@ -90,4 +111,4 @@ if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
   manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
   await writeFile(manifestPath, manifest, 'utf8');
 }
-console.log('Native Downloads backup bridge and Android 13+ notification permission configured.');
+console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
