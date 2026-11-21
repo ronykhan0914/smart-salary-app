@@ -89,11 +89,7 @@ async function ensureSchema() {
         await pool.query(
           `INSERT INTO admin_accounts(username,password_hash,is_active,is_superadmin)
            VALUES($1,$2,TRUE,TRUE)
-           ON CONFLICT(username) DO UPDATE SET
-             password_hash=EXCLUDED.password_hash,
-             is_active=TRUE,
-             is_superadmin=TRUE,
-             updated_at=NOW()`,
+           ON CONFLICT(username) DO NOTHING`,
           [String(process.env.ADMIN_USERNAME).trim().toLowerCase(), process.env.ADMIN_PASSWORD_HASH]
         );
         schemaReady = true;
@@ -415,6 +411,20 @@ app.patch('/api/admin/admins/:id/status', bearer, adminOnly, asyncRoute(async (r
   if(!q.rowCount)return res.status(404).json({error:'সাধারণ Admin পাওয়া যায়নি'});
   return res.json({admin:q.rows[0]});
 }));
+// Super Admin can reset another ordinary Admin's password.
+app.post('/api/admin/admins/:id/password', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!req.claims.superadmin) return res.status(403).json({ error: 'শুধু Super Admin এই পরিবর্তন করতে পারবেন' });
+  if (!/^\d+$/.test(req.params.id) || String(req.claims.sub) === req.params.id)
+    return res.status(400).json({ error: 'অন্য Admin-এর সঠিক ID দিন; নিজের পাসওয়ার্ড Security থেকে বদলান' });
+  const password = String(req.body?.newPassword || '');
+  if (password.length < 10 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72)
+    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে' });
+  const hash = await bcrypt.hash(password, 12);
+  const q = await pool.query('UPDATE admin_accounts SET password_hash=$1,updated_at=NOW() WHERE id=$2 AND is_superadmin=FALSE RETURNING id,username', [hash, req.params.id]);
+  if (!q.rowCount) return res.status(404).json({ error: 'সাধারণ Admin পাওয়া যায়নি' });
+  return res.json({ ok: true, message: 'Admin পাসওয়ার্ড রিসেট হয়েছে', admin: q.rows[0] });
+}));
+
 app.post('/api/admin/change-password', bearer, adminOnly, authLimit, asyncRoute(async(req,res)=>{
   const current=String(req.body?.currentPassword||''), next=String(req.body?.newPassword||'');
   if(!current||current.length>200||next.length<10||next.length>200||Buffer.byteLength(next,'utf8')>72)
@@ -444,6 +454,18 @@ app.patch('/api/admin/users/:id/status', bearer, adminOnly, asyncRoute(async (re
   const q = await pool.query('UPDATE app_users SET is_active = $1, updated_at = NOW() WHERE id = $2 RETURNING id, is_active', [req.body.active, req.params.id]);
   if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
   return res.json({ ok: true, user: q.rows[0] });
+}));
+
+// Admin-assisted user password reset; user data and salary records remain untouched.
+app.post('/api/admin/users/:id/password', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: 'সঠিক user ID প্রয়োজন' });
+  const password = String(req.body?.newPassword || '');
+  if (password.length < 8 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72)
+    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের এবং সর্বোচ্চ ৭২ বাইটের হতে হবে' });
+  const hash = await bcrypt.hash(password, 12);
+  const q = await pool.query('UPDATE app_users SET password_hash=$1,updated_at=NOW() WHERE id=$2 RETURNING id,username', [hash, req.params.id]);
+  if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  return res.json({ ok: true, message: 'ব্যবহারকারীর পাসওয়ার্ড রিসেট হয়েছে', user: q.rows[0] });
 }));
 
 app.post('/api/admin/users/:id/reset', bearer, adminOnly, asyncRoute(async (req, res) => {
@@ -546,6 +568,23 @@ app.post('/api/admin/push/test',bearer,adminOnly,adminPushTestLimit,asyncRoute(a
   return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
 }));
 
+
+
+const adminPushSendLimit=rateLimit({windowMs:5*60*1000,limit:1,standardHeaders:true,legacyHeaders:false});
+app.post('/api/admin/push/send',bearer,adminOnly,adminPushSendLimit,asyncRoute(async(req,res)=>{
+  if(!vapidReady&&!fcmReady) return res.status(503).json({error:'নোটিফিকেশন সার্ভার প্রস্তুত নয়'});
+  const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim(),url=String(req.body?.url||'/').trim();
+  if(!title||title.length>100||!body||body.length>300) return res.status(400).json({error:'শিরোনাম (১–১০০) ও বার্তা (১–৩০০ অক্ষর) আবশ্যক'});
+  if(url.length>500||(!url.startsWith('/')&&!/^https:\/\//i.test(url))) return res.status(400).json({error:'লিংকটি / দিয়ে শুরু হওয়া অ্যাপের পথ অথবা HTTPS URL হতে হবে'});
+  const subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
+  let sent=0,failed=0,expired=0;
+  const payload={title,body,url,kind:'admin',tag:'smart-salary-admin-'+Date.now()};
+  for(const row of subs.rows){
+    try{await deliverPush(row,payload,60);sent++;}
+    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
+  }
+  return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
+}));
 
 function dhakaDate(){
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -703,6 +742,31 @@ app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
   const q=await pool.query('SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[req.params.kind,req.params.date]);
   if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
   return res.json(q.rows[0]);
+}));
+
+
+// Authenticated in-app notification inbox: recent Quran/Hadith entries + latest APK release.
+app.get('/api/notifications/inbox', bearer, asyncRoute(async(req,res)=>{
+  if(req.claims.role!=='user') return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+  const q=await pool.query(
+    'SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications ORDER BY content_date DESC, kind ASC LIMIT 40'
+  );
+  let release=null;
+  try{
+    const response=await fetch('https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest',{
+      headers:{'Accept':'application/vnd.github+json','User-Agent':'SmartSalaryApp/1.0'},
+      signal:AbortSignal.timeout(8000)
+    });
+    if(response.ok){
+      const data=await response.json();
+      const apk=(data.assets||[]).find(a=>a.name==='Smart-Salary.apk');
+      if(data.tag_name&&apk?.browser_download_url){
+        release={tag:data.tag_name,name:data.name||('Smart Salary App '+data.tag_name),publishedAt:data.published_at||data.created_at||null,downloadUrl:'https://smart-salary-app.onrender.com/d',releaseUrl:data.html_url||null};
+      }
+    }
+  }catch(err){console.warn('Latest APK release lookup failed:',err.message||String(err));}
+  res.setHeader('Cache-Control','no-store, private');
+  return res.json({ok:true,release,items:q.rows});
 }));
 
 
