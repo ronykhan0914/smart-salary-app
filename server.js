@@ -8,7 +8,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import webpush from 'web-push';
-import admin from 'firebase-admin';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 import { timingSafeEqual } from 'node:crypto';
 
 const { Pool } = pg;
@@ -461,7 +462,7 @@ let firebaseAdminApp = null;
 try {
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()) {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-    firebaseAdminApp = admin.apps.length ? admin.app() : admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+    firebaseAdminApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount) });
   }
 } catch (err) {
   console.error('FCM_CONFIG_ERROR:', err.message || 'Invalid Firebase service account JSON');
@@ -473,7 +474,7 @@ async function deliverPush(row, payload, ttl = 86400) {
     const sub = asObject(row.subscription), token = String(sub.token || '');
     if (!token) throw new Error('FCM token missing');
     const data = Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, String(v ?? '')]));
-    return firebaseAdminApp.messaging().send({
+    return getMessaging(firebaseAdminApp).send({
       token,
       notification: { title: String(payload.title || 'Smart Salary App'), body: String(payload.body || '') },
       data,
