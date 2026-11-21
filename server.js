@@ -41,6 +41,8 @@ const pool = new Pool({
 pool.on('error', err => console.error('POSTGRES_POOL_ERROR:', { code: err.code || 'UNKNOWN', message: err.message }));
 
 const app = express();
+// Short, shareable APK link. The release URL remains the single source of truth.
+app.get('/d', (_req, res) => res.redirect(302, 'https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk'));
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet());
@@ -673,7 +675,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
     catch(err){
       await pool.query('DELETE FROM push_delivery_log WHERE daily_id=$1 AND endpoint=$2',[item.id,row.endpoint]);
       if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
-      console.warn('Push delivery failed:',err.statusCode||'',err.message||String(err));
+      console.warn('Push delivery failed:',JSON.stringify({status:err.statusCode||err.httpErrorCode||null,code:err.code||err.errorInfo?.code||null,message:err.message||String(err),details:err.errorInfo?.message||err.response?.data?.error?.message||null}));
       failed++;
     }
   }
