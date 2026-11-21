@@ -171,6 +171,34 @@ body{background:radial-gradient(900px 560px at 12% 4%,#17618455,transparent 62%)
 @media(prefers-reduced-motion:no-preference){#appView .cards .card{animation:commandCardIn .55s both}#appView .cards .card:nth-child(2){animation-delay:.06s}#appView .cards .card:nth-child(3){animation-delay:.12s}#appView .cards .card:nth-child(4){animation-delay:.18s}@keyframes commandCardIn{from{opacity:.25;transform:translateY(12px)}to{opacity:1;transform:none}}}
 </style>
 
+
+<style id="admin-login-visible-refresh">
+/* High-contrast login redesign: visible before authentication */
+body:has(#loginView:not(.hidden)){background:radial-gradient(ellipse at 18% 12%,#087e91aa 0,transparent 38%),radial-gradient(ellipse at 86% 78%,#613caa88 0,transparent 40%),linear-gradient(145deg,#020817,#091d33 55%,#080e20)!important}
+#loginView.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px!important;position:relative;isolation:isolate}
+#loginView.login:before,#loginView.login:after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(2px);pointer-events:none}
+#loginView.login:before{width:300px;height:300px;left:-90px;top:8%;border:1px solid #5af2e455;box-shadow:0 0 90px #31d9d333,inset 0 0 60px #31d9d322}
+#loginView.login:after{width:360px;height:360px;right:-130px;bottom:-120px;border:1px solid #b59cff55;box-shadow:0 0 110px #a17aff33,inset 0 0 70px #a17aff22}
+#loginView .loginbox{width:min(100%,490px)!important;padding:clamp(26px,5vw,42px)!important;border:1px solid #6beee477!important;border-radius:28px!important;background:linear-gradient(145deg,#112e49f2,#07172cf5 72%)!important;box-shadow:0 35px 100px #0009,0 0 55px #36e7df20,inset 0 1px #ffffff24!important;backdrop-filter:blur(24px)!important;position:relative;overflow:hidden}
+#loginView .loginbox:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#5df3e6,#ffd477,#a99aff,transparent);box-shadow:0 0 24px #5df3e6}
+#loginView .brand{display:flex;align-items:center;gap:13px;padding-bottom:20px;border-bottom:1px solid #47708b77}
+#loginView .mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#ffe08b,#63eee3 60%,#a99aff)!important;color:#061526!important;font-size:27px!important;box-shadow:0 0 30px #62eee477}
+#loginView .brand h1{color:#f4fbff;letter-spacing:1.2px}
+#loginView .brand p{color:#9fc4dc;letter-spacing:1.4px}
+#loginView .login-kicker{margin-top:26px;color:#70f3e7;font-size:12px;letter-spacing:1.5px;font-weight:800}
+#loginView h2{font-size:32px!important;letter-spacing:-.6px;color:#fff;margin:9px 0 5px!important}
+#loginView .muted{color:#a8c0d7}
+#loginView label{display:block;margin:17px 0 7px;color:#d8eaf8;font-size:13px;font-weight:750}
+#loginView .field-wrap{border:1px solid #3d6a86;border-radius:14px;background:#061629;box-shadow:inset 0 1px #ffffff0b;transition:.2s}
+#loginView .field-wrap:focus-within{border-color:#67eee3;box-shadow:0 0 0 3px #52e9dc22,0 0 22px #52e9dc22}
+#loginView .field-wrap input{background:transparent!important;color:#f4fbff!important}
+#loginView .login-submit{width:100%;min-height:52px;margin-top:22px;border:0!important;border-radius:14px!important;background:linear-gradient(100deg,#ffe08b,#5ce8dd 55%,#a99aff)!important;color:#061628!important;font-weight:900!important;letter-spacing:.4px;box-shadow:0 10px 30px #48dedb35!important}
+#loginView .login-submit:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#loginView .login-live{margin-left:auto;padding:7px 10px;border:1px solid #4bd9c477;border-radius:99px;color:#78f5cb;font-size:10px;letter-spacing:1px}
+#loginView .login-note{color:#90abc3}
+@media(max-width:520px){#loginView.login{padding:14px!important}#loginView .loginbox{border-radius:22px!important;padding:25px 20px!important}#loginView h2{font-size:28px!important}}
+</style>
+
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
 <div id="recoveryView" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#09182a">
