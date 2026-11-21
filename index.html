@@ -734,21 +734,21 @@ function hist(u,R){
   const total=records.reduce((a,r)=>a+(+r.pay||0),0),ft=fund.reduce((a,x)=>a+(+x||0),0);
   const base=p.sal??(p.manualFields?+(p.sal||0):profileBase);
   const bonus=p.bonus??auto.attendanceBonus,shift=p.shift??auto.shiftBonus,otRate=p.otRate??ratesOf(u).rate,oh=p.oh??0,ot=p.ot??otRate*oh,fundDed=p.fund??u.fundDed??0,transport=p.transport??u.busDed??0,manualPay=p.manualPay??(p.src==='excel'?p.pay:'');
-  return `<div class="card"><h4>মোট বেতন কাঠামো (প্রোফাইল থেকে)</h4><p class="muted">নির্বাচিত পূর্ববর্তী মাসের জন্য প্রতিটি বেতন উপাদান সম্পাদনা করুন। পরিবর্তন বর্তমান প্রোফাইলে প্রভাব ফেলবে না।</p><div class="grid2">${Object.entries(u.e||{}).map(([key,val])=>`<div><span class="lbl">${LBL[key]||key}</span><input class="f" type="number" min="0" step=".01" id="hist_e_${key}" value="${p.e?.[key]??val??0}" oninput="updateHistBase()"></div>`).join('')}<div><span class="lbl">সমন্বয় / অতিরিক্ত (৳)</span><input class="f" type="number" min="0" step=".01" id="hist_adj" value="${p.adj??u.adj??0}" oninput="updateHistBase()"></div></div><div class="chip" style="display:block;margin-top:10px">বেতন কাঠামোর মোট: <b id="histStructureTotal">${tk(base)}</b></div></div>
+  return `<div class="card"><h4>মোট বেতন কাঠামো (প্রোফাইল থেকে)</h4><p class="muted">নির্বাচিত পূর্ববর্তী মাসের জন্য প্রতিটি বেতন উপাদান সম্পাদনা করুন। পরিবর্তন বর্তমান প্রোফাইলে প্রভাব ফেলবে না।</p><div class="grid2">${Object.entries(u.e||{}).map(([key,val])=>`<div><span class="lbl">${LBL[key]||key}</span><input class="f" type="text" inputmode="decimal" autocomplete="off" id="hist_e_${key}" value="${p.e?.[key]??val??0}" oninput="updateHistBase()"></div>`).join('')}<div><span class="lbl">সমন্বয় / অতিরিক্ত (৳)</span><input class="f" type="text" inputmode="decimal" autocomplete="off" id="hist_adj" value="${p.adj??u.adj??0}" oninput="updateHistBase()"></div></div><div class="chip" style="display:block;margin-top:10px">বেতন কাঠামোর মোট: <b id="histStructureTotal">${tk(base)}</b></div></div>
   <div class="card"><h4>মাসের বেতন ইনপুট ও সংশোধন</h4>
     <p class="muted">প্রতিটি মাসের সব ঘর সম্পাদনা করা যাবে। পুরোনো প্রাপ্ত বেতন সরাসরি মোট বেতন ঘরে লিখুন। ভবিষ্যৎ মাসে মোট বেতন খালি রাখলে সূত্রের ফল হবে।</p>
     <div class="grid2">
       <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
-      <div><span class="lbl">মাস</span><select id="fm" onchange="refreshAutoBonuses()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],pm,x=>MONTHS[x-1])}</select></div>
-      <div><span class="lbl">মূল বেতন / বেতন কাঠামো (৳)</span><input class="f" id="fbase" type="number" min="0" step=".01" value="${base}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">হাজিরা বোনাস (৳)</span><input class="f" id="fb" type="number" min="0" step=".01" value="${bonus}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">শিফট বোনাস (৳)</span><input class="f" id="fs" type="number" min="0" step=".01" value="${shift}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ওভারটাইম হার (৳/ঘণ্টা)</span><input class="f" id="fr" type="number" min="0" step=".01" value="${otRate}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f" id="fh" type="number" min="0" step=".5" value="${oh}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ওভারটাইম মোট টাকা (৳)</span><input class="f" id="fo" type="number" min="0" step=".01" value="${ot}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="number" min="0" step=".01" value="${fundDed}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="ft" type="number" min="0" step=".01" value="${transport}" oninput="calcHistPreview()"></div>
-      <div style="grid-column:1/3"><span class="lbl">মোট প্রাপ্ত বেতন (৳) — সরাসরি সম্পাদনা করুন; খালি রাখলে সূত্রের ফল হবে</span><input class="f" id="fpaid" type="number" min="0" step=".01" value="${manualPay}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">মাস</span><select id="fm" onchange="loadHistMonth()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],pm,x=>MONTHS[x-1])}</select></div>
+      <div><span class="lbl">মূল বেতন / বেতন কাঠামো (৳)</span><input class="f" id="fbase" type="text" inputmode="decimal" autocomplete="off" value="${base}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">হাজিরা বোনাস (৳)</span><input class="f" id="fb" type="text" inputmode="decimal" autocomplete="off" value="${bonus}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">শিফট বোনাস (৳)</span><input class="f" id="fs" type="text" inputmode="decimal" autocomplete="off" value="${shift}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">ওভারটাইম হার (৳/ঘণ্টা)</span><input class="f" id="fr" type="text" inputmode="decimal" autocomplete="off" value="${otRate}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f" id="fh" type="text" inputmode="decimal" autocomplete="off" value="${oh}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">ওভারটাইম মোট টাকা (৳)</span><input class="f" id="fo" type="text" inputmode="decimal" autocomplete="off" value="${ot}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="text" inputmode="decimal" autocomplete="off" value="${fundDed}" oninput="calcHistPreview()"></div>
+      <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="ft" type="text" inputmode="decimal" autocomplete="off" value="${transport}" oninput="calcHistPreview()"></div>
+      <div style="grid-column:1/3"><span class="lbl">মোট প্রাপ্ত বেতন (৳) — সরাসরি সম্পাদনা করুন; খালি রাখলে সূত্রের ফল হবে</span><input class="f" id="fpaid" type="text" inputmode="decimal" autocomplete="off" value="${manualPay}" oninput="calcHistPreview()"></div>
     </div>
     <div id="bonusFormulaInfo" class="muted" style="margin-top:10px">মাসের হাজিরা থেকে প্রস্তাবিত বোনাস: ${tk(auto.attendanceBonus)} · শিফট: ${tk(auto.shiftBonus)}</div>
     <div id="histPreview" class="chip" style="display:block;margin-top:12px;line-height:1.8"></div>
@@ -789,6 +789,7 @@ function importHistoryFile(ev){
   }catch(e){note(e.message||'ফাইল পড়া যায়নি')}};rd.readAsText(f);ev.target.value='';
 }
 function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist');window.scrollTo(0,0)}
+function loadHistMonth(){const y=+($('#fy')?.value||window.histYear||vY),m=+($('#fm')?.value||vM);pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist')}
 function saveMonth(){
   const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value;
   const manual=$('#fpaid')?.value.trim();
