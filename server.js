@@ -89,11 +89,7 @@ async function ensureSchema() {
         await pool.query(
           `INSERT INTO admin_accounts(username,password_hash,is_active,is_superadmin)
            VALUES($1,$2,TRUE,TRUE)
-           ON CONFLICT(username) DO UPDATE SET
-             password_hash=EXCLUDED.password_hash,
-             is_active=TRUE,
-             is_superadmin=TRUE,
-             updated_at=NOW()`,
+           ON CONFLICT(username) DO NOTHING`,
           [String(process.env.ADMIN_USERNAME).trim().toLowerCase(), process.env.ADMIN_PASSWORD_HASH]
         );
         schemaReady = true;
@@ -415,6 +411,20 @@ app.patch('/api/admin/admins/:id/status', bearer, adminOnly, asyncRoute(async (r
   if(!q.rowCount)return res.status(404).json({error:'সাধারণ Admin পাওয়া যায়নি'});
   return res.json({admin:q.rows[0]});
 }));
+// Super Admin can reset another ordinary Admin's password.
+app.post('/api/admin/admins/:id/password', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!req.claims.superadmin) return res.status(403).json({ error: 'শুধু Super Admin এই পরিবর্তন করতে পারবেন' });
+  if (!/^\d+$/.test(req.params.id) || String(req.claims.sub) === req.params.id)
+    return res.status(400).json({ error: 'অন্য Admin-এর সঠিক ID দিন; নিজের পাসওয়ার্ড Security থেকে বদলান' });
+  const password = String(req.body?.newPassword || '');
+  if (password.length < 10 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72)
+    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে' });
+  const hash = await bcrypt.hash(password, 12);
+  const q = await pool.query('UPDATE admin_accounts SET password_hash=$1,updated_at=NOW() WHERE id=$2 AND is_superadmin=FALSE RETURNING id,username', [hash, req.params.id]);
+  if (!q.rowCount) return res.status(404).json({ error: 'সাধারণ Admin পাওয়া যায়নি' });
+  return res.json({ ok: true, message: 'Admin পাসওয়ার্ড রিসেট হয়েছে', admin: q.rows[0] });
+}));
+
 app.post('/api/admin/change-password', bearer, adminOnly, authLimit, asyncRoute(async(req,res)=>{
   const current=String(req.body?.currentPassword||''), next=String(req.body?.newPassword||'');
   if(!current||current.length>200||next.length<10||next.length>200||Buffer.byteLength(next,'utf8')>72)
@@ -444,6 +454,18 @@ app.patch('/api/admin/users/:id/status', bearer, adminOnly, asyncRoute(async (re
   const q = await pool.query('UPDATE app_users SET is_active = $1, updated_at = NOW() WHERE id = $2 RETURNING id, is_active', [req.body.active, req.params.id]);
   if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
   return res.json({ ok: true, user: q.rows[0] });
+}));
+
+// Admin-assisted user password reset; user data and salary records remain untouched.
+app.post('/api/admin/users/:id/password', bearer, adminOnly, asyncRoute(async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: 'সঠিক user ID প্রয়োজন' });
+  const password = String(req.body?.newPassword || '');
+  if (password.length < 8 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72)
+    return res.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের এবং সর্বোচ্চ ৭২ বাইটের হতে হবে' });
+  const hash = await bcrypt.hash(password, 12);
+  const q = await pool.query('UPDATE app_users SET password_hash=$1,updated_at=NOW() WHERE id=$2 RETURNING id,username', [hash, req.params.id]);
+  if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  return res.json({ ok: true, message: 'ব্যবহারকারীর পাসওয়ার্ড রিসেট হয়েছে', user: q.rows[0] });
 }));
 
 app.post('/api/admin/users/:id/reset', bearer, adminOnly, asyncRoute(async (req, res) => {
