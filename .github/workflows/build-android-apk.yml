@@ -60,6 +60,10 @@ jobs:
         working-directory: android-wrapper
         run: npx cap add android
 
+      - name: Add native Downloads backup bridge and notification permission
+        working-directory: android-wrapper
+        run: node setup-native-plugins.mjs
+
       - name: Configure Firebase Android client for FCM
         working-directory: android-wrapper/android
         run: |
