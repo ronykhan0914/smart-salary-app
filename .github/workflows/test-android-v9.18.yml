@@ -1,0 +1,70 @@
+name: Smart Salary v9.18 — isolated APK test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Install Android wrapper dependencies
+        working-directory: android-wrapper
+        run: npm install
+
+      - name: Bundle v9.18 app files into local APK
+        working-directory: android-wrapper
+        env:
+          APP_RELEASE_TAG: v1.0.125
+        run: node build-local-web.mjs
+
+      - name: Create Android project
+        working-directory: android-wrapper
+        run: npx cap add android
+
+      - name: Configure native backup and notification settings bridge
+        working-directory: android-wrapper
+        run: node setup-native-plugins.mjs
+
+      - name: Sync Capacitor plugins
+        working-directory: android-wrapper
+        run: npx cap sync android
+
+      - name: Build debug APK only (no release/publish/notifications)
+        working-directory: android-wrapper/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Smart-Salary-v9.18-debug.apk
+
+      - name: Upload test APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Salary-v9.18-debug-APK
+          path: android-wrapper/Smart-Salary-v9.18-debug.apk
+          if-no-files-found: error
+          retention-days: 14
