@@ -147,3 +147,5 @@ jobs:
           path: Smart-Salary-v9.18-Release.apk
           if-no-files-found: error
           retention-days: 14
+
+# Build only: no publish step and no user notifications.
