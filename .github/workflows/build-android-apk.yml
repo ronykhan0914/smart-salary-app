@@ -70,7 +70,7 @@ jobs:
           count=0
           for page in pages:
               html=Path(page).read_text(encoding='utf-8')
-              for i,code in enumerate(re.findall(r'<script\\b[^>]*>(.*?)</script>',html,re.I|re.S),1):
+              for i,code in enumerate(re.findall(r'<script\b[^>]*>(.*?)</script>',html,re.I|re.S),1):
                   if not code.strip(): continue
                   target=out/f'{page.replace("/", "_")}-{i}.js'
                   target.write_text(code,encoding='utf-8')
