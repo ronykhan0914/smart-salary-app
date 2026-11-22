@@ -638,7 +638,7 @@ async function enableNativePush(){
   });
   plugin.addListener('registrationError',e=>note('নোটিফিকেশন নিবন্ধন ব্যর্থ: '+(e?.error||'অজানা সমস্যা')));
   plugin.addListener('pushNotificationReceived',e=>{if(e?.body)note(e.body)});
-  plugin.addListener('pushNotificationActionPerformed',e=>{const url=e?.notification?.data?.url;if(url){try{window.Capacitor?.Plugins?.Browser?.open({url:url.startsWith('http')?url:location.origin+url})}catch(err){}}});
+  plugin.addListener('pushNotificationActionPerformed',e=>{const url=String(e?.notification?.data?.url||'');if(!url)return;if(/^https:\/\//i.test(url)){try{window.Capacitor?.Plugins?.Browser?.open({url})}catch(err){window.location.href=url}}else if(url.startsWith('/'))window.location.href=url;});
  }
  try{
   let perm=await plugin.checkPermissions();
