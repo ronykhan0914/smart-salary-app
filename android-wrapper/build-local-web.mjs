@@ -23,8 +23,21 @@ for (const asset of assets) {
 
 const releaseTag = process.env.APP_RELEASE_TAG || 'v1.0.0';
 const indexPath = resolve(web, 'index.html');
-const html = await readFile(indexPath, 'utf8');
-if (!html.includes('__SMART_SALARY_RELEASE_TAG__')) throw new Error('APK release tag placeholder is missing from index.html');
-await writeFile(indexPath, html.replace('__SMART_SALARY_RELEASE_TAG__', releaseTag), 'utf8');
+let html = await readFile(indexPath, 'utf8');
+
+// Accept both the repository's placeholder and versioned source HTML files
+// (for example the supplied v9.18 file, which already contains v1.0.125).
+const placeholder = '__SMART_SALARY_RELEASE_TAG__';
+if (html.includes(placeholder)) {
+  html = html.replaceAll(placeholder, releaseTag);
+} else {
+  const meta = /(<meta\\s+name=["']app-release-tag["']\\s+content=["'])[^"']*(["']\\s*\\/?\\s*>)/i;
+  if (!meta.test(html)) {
+    throw new Error('App release tag meta element or placeholder is missing from index.html');
+  }
+  html = html.replace(meta, `$1${releaseTag}$2`);
+}
+
+await writeFile(indexPath, html, 'utf8');
 console.log(`Embedded native APK release tag: ${releaseTag}`);
 console.log('Local Android web bundle is ready (no remote server URL is required for app shell).');
