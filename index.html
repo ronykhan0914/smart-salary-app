@@ -338,17 +338,21 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 #splash .owner-signature{overflow-wrap:anywhere}
 #login{
   min-height:100vh;min-height:100svh;
-  padding:24px 20px calc(24px + 12vh)!important;
-  gap:18px!important;
+  padding:clamp(14px,3.5vh,28px) max(16px,5vw) calc(14px + env(safe-area-inset-bottom))!important;
+  gap:clamp(10px,2.2vh,18px)!important;
+  justify-content:center!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
 }
-#login .brand{width:100%;overflow-wrap:anywhere}
+#login .brand{width:100%;overflow-wrap:anywhere;line-height:1.35}
 #login .tabs{width:100%;max-width:420px;gap:10px}
 #login .tab{min-width:0;white-space:normal;line-height:1.35;padding:12px 8px}
 #login #authBox{max-width:420px}
+#login .lbox,#login #authBox>*{min-width:0;max-width:100%}
 @media(max-height:620px){
  #splash .owner-credit{bottom:22vh!important}
  #splash .starthint{bottom:max(10px,calc(env(safe-area-inset-bottom) + 10px))!important;min-height:60px}
- #login{padding-top:14px!important;padding-bottom:24px!important;gap:10px!important}
+ #login{padding:12px max(14px,4vw) calc(12px + env(safe-area-inset-bottom))!important;gap:8px!important;justify-content:flex-start!important}
 }
 
 </style>
@@ -576,7 +580,11 @@ function startIntro(){
   const bismillah=document.getElementById('ln2');
   const tagline=document.getElementById('ln3');
   const credit=document.getElementById('ownerCredit');
-  if(play)play.classList.add('hidden');
+  if(play){
+    play.classList.add('hidden');
+    play.disabled=true;
+    play.style.setProperty('display','none','important');
+  }
   playChant();
   const curtain=document.getElementById('preStartScreen');
   if(curtain)curtain.style.display='none';
@@ -614,20 +622,22 @@ function startIntro(){
       credit.dataset.persistent='true';
     }
   },5100);
+  // Reuse the original Play button as the single "শুরু করুন" button.
+  // Never create a second overlapping button on the splash screen.
   setTimeout(()=>{
-    let b=document.querySelector('#splash .enterbtn');
-    if(!b){
-      b=document.createElement('button');
-      b.id='enterSplash';
-      b.className='loginbtn enterbtn';
-      b.type='button';
-      b.textContent='শুরু করুন';
-      b.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
-      b.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();startApp()};
-      b.style.setProperty('z-index','80','important');
-      b.style.setProperty('pointer-events','auto','important');
-      document.getElementById('splash').appendChild(b);
-    }
+    const b=document.getElementById('startHint');
+    if(!b || !document.getElementById('splash')?.contains(b))return;
+    b.textContent='শুরু করুন';
+    b.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
+    b.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();startApp()};
+    b.disabled=false;
+    b.classList.remove('hidden');
+    b.classList.add('ready');
+    b.style.removeProperty('display');
+    b.style.removeProperty('visibility');
+    b.style.removeProperty('opacity');
+    b.style.setProperty('pointer-events','auto','important');
+    b.style.setProperty('z-index','80','important');
   },6500);
 }
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
