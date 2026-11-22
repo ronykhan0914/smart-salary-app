@@ -836,7 +836,7 @@ function slip(u,S){
 
 function historyFormValues(r,u,y,m){
  const auto=autoMonthRecord(u,cur,y,m),base=Object.values(u.e||{}).reduce((a,v)=>a+(+v||0),0)+(+u.adj||0);
- if(!r)return{sal:base,oh:auto.oh,fund:auto.fund};
+ if(!r)return{sal:auto.sal+auto.bonus+auto.shift,oh:auto.oh,fund:auto.fund};
  if(r.compactHistory)return{sal:+r.sal||0,oh:+r.oh||0,fund:+r.fund||0};
  if(r.manualFields){const final=+(r.manualPay!==undefined&&r.manualPay!==null&&r.manualPay!==''?r.manualPay:r.pay)||0;return{sal:Math.max(0,final+(+r.fund||0)-(+r.ot||0)),oh:+r.oh||0,fund:+r.fund||0};}
  return{sal:+r.pay||0,oh:0,fund:0};
@@ -844,7 +844,7 @@ function historyFormValues(r,u,y,m){
 function hist(u,R){
  const years=[];for(let y=2023;y<=2032;y++)years.push(y);
  const yr=window.histYear||pre?.y||vY,records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
- const fund=(store('fund_hist_'+cur)||{})[yr]||[],profileBase=Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0)+(+u.adj||0);
+ const fund=(store('fund_hist_'+cur)||{})[yr]||[],profileBase=autoMonthRecord(u,cur,yr,pm).sal+autoMonthRecord(u,cur,yr,pm).bonus+autoMonthRecord(u,cur,yr,pm).shift;
  const p=pre||{},pm=p.m||vM,auto=autoMonthRecord(u,cur,yr,pm),vals=historyFormValues(p.y===yr?p:null,u,yr,pm),rate=ratesOf(u).rate;
  const rows=Array.from({length:12},(_,i)=>{
   const r=records.find(x=>x.m===i+1),f=+fund[i]||0,m=i+1;
