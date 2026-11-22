@@ -370,7 +370,7 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
   <div class="owner-credit" id="ownerCredit" onclick="event.stopPropagation()" aria-label="সম্পাদক: আব্দুর রহিম খান (রনি)"><span class="owner-role">সম্পাদক</span><span class="owner-signature">আব্দুর রহিম খান (রনি)</span></div>
   <div id="splashVersion" class="splash-version" aria-label="অ্যাপ সংস্করণ">v9.16</div>
-  <button id="startHint" class="starthint' type="button" onclick="event.stopPropagation();startIntro()" aria-label="Play — অ্যাপ চালু করতে চাপুন">
+  <button id="startHint" class="starthint" type="button" onclick="event.stopPropagation();startIntro()" aria-label="Play — অ্যাপ চালু করতে চাপুন">
     <span class="play-disc" aria-hidden="true">▶</span>
     <span class="start-copy"><small>LET'S START</small><span>চালু করতে চাপুন</span></span>
   </button>
@@ -608,8 +608,54 @@ function enterApp(k,fromServer=false){
   show('dash');
   window.scrollTo(0,0);
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
-  armExitConfirmation();
+  armExitConfirmation();registerNativeBackHandler();
 }
+function registerNativeBackHandler(){
+ const App=window.Capacitor?.Plugins?.App;if(!App||window.__smartSalaryBackListener)return;
+ window.__smartSalaryBackListener=true;
+ App.addListener('backButton',()=>{
+  if(!cur)return;
+  const modal=$('#exitConfirm');
+  if(currentPage&&currentPage!=='dash'){
+   if(history.state?.smartSalaryAppPage)history.back();else show('dash');
+   return;
+  }
+  if(modal&&!modal.classList.contains('hidden'))cancelAppExit();
+  else{modal?.classList.remove('hidden');history.pushState({smartSalaryApp:true,appExitGuard:true},'',location.href)}
+ });
+}
+function nativePushPlugin(){return window.Capacitor?.Plugins?.PushNotifications||null}
+async function enableNativePush(){
+ const plugin=nativePushPlugin(),k=cur,token=localStorage.getItem('api_token_'+k);
+ if(!window.Capacitor?.isNativePlatform?.()||!plugin){note('এই APK-তে Native Push plugin পাওয়া যায়নি।');return}
+ if(!token){note('কেন্দ্রীয় অ্যাকাউন্টে লগইন না থাকায় নোটিফিকেশন চালু করা যাচ্ছে না।');return}
+ if(!window.__smartSalaryPushListeners){
+  window.__smartSalaryPushListeners=true;
+  plugin.addListener('registration',async data=>{
+   const jwt=localStorage.getItem('api_token_'+cur);if(!cur||!jwt||!data?.value)return;
+   try{const result=await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:data.value})},jwt);localStorage.setItem('native_fcm_token_'+cur,data.value);note(result.configured?'ফোনের নোটিফিকেশন সংযোগ সফল হয়েছে।':'টোকেন সংরক্ষিত; সার্ভারের FCM সেটআপ এখনো প্রস্তুত নয়।');}
+   catch(e){note('নোটিফিকেশন নিবন্ধন ব্যর্থ: '+(e.message||''))}
+  });
+  plugin.addListener('registrationError',e=>note('নোটিফিকেশন নিবন্ধন ব্যর্থ: '+(e?.error||'অজানা সমস্যা')));
+  plugin.addListener('pushNotificationReceived',e=>{if(e?.body)note(e.body)});
+  plugin.addListener('pushNotificationActionPerformed',e=>{const url=e?.notification?.data?.url;if(url){try{window.Capacitor?.Plugins?.Browser?.open({url:url.startsWith('http')?url:location.origin+url})}catch(err){}}});
+ }
+ try{
+  let perm=await plugin.checkPermissions();
+  if(perm.receive!=='granted')perm=await plugin.requestPermissions();
+  if(perm.receive!=='granted'){note('Android নোটিফিকেশন অনুমতি দেওয়া হয়নি। ফোনের App info থেকে Notifications চালু করুন।');return}
+  await plugin.register();note('নোটিফিকেশন চালু করার অনুরোধ পাঠানো হয়েছে।');
+ }catch(e){note('নোটিফিকেশন চালু করা যায়নি: '+(e.message||''))}
+}
+function loadNotificationInbox(){
+ const host=$('#main');if(!host)return;
+ host.innerHTML='<div class="page"><div class="card hero"><h4>🔔 নোটিফিকেশন</h4><p class="muted">নতুন অ্যাপ আপডেট ও গুরুত্বপূর্ণ বার্তা এখানে যাচাই করুন।</p><button class="loginbtn" type="button" onclick="enableNativePush()">ফোনে নোটিফিকেশন চালু করুন</button><div id="nativePushStatus" class="muted" style="margin-top:10px">সংযোগ যাচাই হচ্ছে…</div><button class="btn2" type="button" style="margin-top:10px" onclick="smartSalaryCheckUpdate()">অ্যাপ আপডেট পরীক্ষা করুন</button></div></div>';
+ const status=$('#nativePushStatus');
+ if(!window.Capacitor?.isNativePlatform?.()){if(status)status.textContent='ওয়েব সংস্করণে ফোনের Native notification চালু করা যায় না।';return}
+ const base=String(window.API_BASE||'').replace(/\/$/,'');
+ fetch(base+'/api/push/native-status',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(status)status.textContent=j.configured?'সার্ভার প্রস্তুত। নোটিফিকেশন অনুমতি চালু করুন।':'সার্ভারের Firebase push configuration প্রস্তুত নয়।'}).catch(()=>{if(status)status.textContent='সার্ভারের নোটিফিকেশন অবস্থা যাচাই করা যায়নি।'});
+}
+function refreshNotificationPreview(){}
 function authTab(mode='l'){
   const box=document.getElementById('authBox');if(!box)return;
   document.getElementById('tL')?.classList.toggle('on',mode==='l');
@@ -667,12 +713,12 @@ function saveResumeState(){
   try{localStorage.setItem('resume_'+cur,JSON.stringify({page:currentPage,scrollY:window.scrollY||0,updatedAt:Date.now()}))}catch(e){}
 }
 function confirmAppExit(){
-  const account=cur;
-  saveResumeState();
-  // Keep the account signed in for ten minutes after a confirmed exit.
+  const account=cur;saveResumeState();
   if(account){sessSave(account,10*60*1000);try{localStorage.removeItem('resume_'+account)}catch(e){}}
-  cur=null;
-  $('#exitConfirm').classList.add('hidden');
+  cur=null;$('#exitConfirm').classList.add('hidden');
+  const nativeApp=window.Capacitor?.isNativePlatform?.(),App=window.Capacitor?.Plugins?.App;
+  if(nativeApp&&App?.exitApp){App.exitApp();return;}
+  startApp();
 }
 function cancelAppExit(){
   $('#exitConfirm').classList.add('hidden');
@@ -717,7 +763,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   else if(p==='input')h=inputView(u)+totalsCard(u);
   else if(p==='hist')h=hist(u,R);
   else if(p==='settings')h=settingsView(u);
-  else if(p==='notifications')h='<div class="card hero"><h4>🔔 নোটিফিকেশন ইনবক্স</h4><p class="muted">লোড হচ্ছে…</p></div>';
+  else if(p==='notifications')h='<div class="card hero"><h4>🔔 নোটিফিকেশন</h4><p class="muted">লোড হচ্ছে…</p></div>';
   else if(p==='profile')h=profileView(u);
   else if(p==='slip')h=slip(u,R.filter(r=>r.bonus!==undefined));
   $('#main').innerHTML=`<div class="page">${h}</div>`;
@@ -912,6 +958,7 @@ function saveMonth(){const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,
   }catch(error){console.info('APK update check will retry later:',error?.message||error)}
   finally{checking=false}
  }
+ window.smartSalaryCheckUpdate=()=>checkForApkUpdate(true);
  function start(){
   checkForApkUpdate(true);
   setInterval(()=>checkForApkUpdate(false),4*60*60*1000);
