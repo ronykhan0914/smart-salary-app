@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [prepare-v9.18-android-build]
-    paths: ['.github/workflows/build-release-v9.18.yml']
+    paths: ['.github/workflows/build-release-v9.18.yml', 'index.html', 'android-wrapper/build-local-web.mjs', 'android-wrapper/package.json']
 permissions:
   contents: read
 jobs:
