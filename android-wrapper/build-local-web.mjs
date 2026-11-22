@@ -25,6 +25,6 @@ const releaseTag = process.env.APP_RELEASE_TAG || 'v1.0.0';
 const indexPath = resolve(web, 'index.html');
 const html = await readFile(indexPath, 'utf8');
 if (!html.includes('__SMART_SALARY_RELEASE_TAG__')) throw new Error('APK release tag placeholder is missing from index.html');
-await writeFile(indexPath, html.replace('__SMART_SALARY_RELEASE_TAG__', releaseTag), 'utf8');
+await writeFile(indexPath, html.replaceAll('__SMART_SALARY_RELEASE_TAG__', releaseTag), 'utf8');
 console.log(`Embedded native APK release tag: ${releaseTag}`);
 console.log('Local Android web bundle is ready (no remote server URL is required for app shell).');
