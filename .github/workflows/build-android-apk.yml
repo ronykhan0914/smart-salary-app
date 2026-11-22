@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: smart-salary-android-release
+  cancel-in-progress: true
+
 jobs:
   build-release-apk:
     runs-on: ubuntu-latest
