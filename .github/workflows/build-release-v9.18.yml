@@ -1,0 +1,149 @@
+name: Smart Salary v9.18 — signed Release APK (artifact only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [prepare-v9.18-android-build]
+    paths: ['.github/workflows/build-release-v9.18.yml']
+permissions:
+  contents: read
+jobs:
+  build-release-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: prepare-v9.18-android-build
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-wrapper/package.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - name: Bundle app and create Android project
+        working-directory: android-wrapper
+        env:
+          APP_RELEASE_TAG: v1.0.126
+        run: |
+          npm install
+          node build-local-web.mjs
+          npx cap add android
+          node setup-native-plugins.mjs
+          npx cap sync android
+      - name: Configure Firebase
+        working-directory: android-wrapper/android
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info":{"project_number":"59896358243","project_id":"smart-salary-app-3ae61"},
+            "client":[{
+              "client_info":{"mobilesdk_app_id":"1:59896358243:android:a4fa731acb5f5e43961f56","android_client_info":{"package_name":"com.ronykhan.smart.salary"}},
+              "api_key":[{"current_key":"AIzaSyAd1vQMpGYNmQvOmhhPvJbI4ML5jrZG9Ds"}],
+              "services":{"appinvite_service":{"other_platform_oauth_client":[]}}
+            }],
+            "configuration_version":"1"
+          }
+          JSON
+      - name: Generate icons
+        working-directory: android-wrapper
+        run: |
+          mkdir -p assets
+          cp ../Ronykhan_Salaryapp_launcher_1.png /tmp/app-icon-source.png
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          from PIL import Image, ImageOps
+          src=Image.open('/tmp/app-icon-source.png').convert('RGBA')
+          icon=ImageOps.contain(src,(1024,1024))
+          canvas=Image.new('RGBA',(1024,1024),(5,5,7,255))
+          canvas.alpha_composite(icon,((1024-icon.width)//2,(1024-icon.height)//2))
+          canvas.convert('RGB').save('assets/icon.png')
+          Image.new('RGB',(2732,2732),(5,5,7)).save('assets/splash.png')
+          PY
+          npx capacitor-assets generate --android
+      - name: Configure existing signing key
+        working-directory: android-wrapper/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::Required signing secret missing: $name"; exit 1; }
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
+          keytool -list -keystore app/smart-salary-release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          cat > app/build.gradle <<'GRADLE'
+          apply plugin: 'com.android.application'
+          android {
+            namespace = "com.ronykhan.smart.salary"
+            compileSdk = rootProject.ext.compileSdkVersion
+            signingConfigs {
+              stableRelease {
+                storeFile file('smart-salary-release.keystore')
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+              }
+            }
+            defaultConfig {
+              applicationId "com.ronykhan.smart.salary"
+              minSdkVersion rootProject.ext.minSdkVersion
+              targetSdkVersion rootProject.ext.targetSdkVersion
+              versionCode 126
+              versionName "1.0.126"
+              testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+              aaptOptions { ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~' }
+            }
+            buildTypes {
+              release {
+                signingConfig signingConfigs.stableRelease
+                minifyEnabled false
+                proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+              }
+            }
+          }
+          repositories { flatDir { dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs' } }
+          dependencies {
+            implementation fileTree(include: ['*.jar'], dir: 'libs')
+            implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+            implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+            implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+            implementation project(':capacitor-android')
+            testImplementation "junit:junit:$junitVersion"
+            androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+            androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+            implementation project(':capacitor-cordova-android-plugins')
+          }
+          apply from: 'capacitor.build.gradle'
+          try {
+            def servicesJSON = file('google-services.json')
+            if (servicesJSON.text) { apply plugin: 'com.google.gms.google-services' }
+          } catch(Exception e) { logger.info("Google services config unavailable") }
+          GRADLE
+      - name: Build and verify Release APK
+        working-directory: android-wrapper/android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+          cp "$APK" ../../Smart-Salary-v9.18-Release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Salary-v9.18-Release-APK
+          path: Smart-Salary-v9.18-Release.apk
+          if-no-files-found: error
+          retention-days: 14
