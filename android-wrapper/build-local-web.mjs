@@ -31,7 +31,7 @@ const placeholder = '__SMART_SALARY_RELEASE_TAG__';
 if (html.includes(placeholder)) {
   html = html.replaceAll(placeholder, releaseTag);
 } else {
-  const meta = /(<meta\\s+name=["']app-release-tag["']\\s+content=["'])[^"']*(["']\\s*\\/?\\s*>)/i;
+  const meta = /(<meta\s+name=["']app-release-tag["']\s+content=["'])[^"']*(["']\s*\\/?\s*>)/i;
   if (!meta.test(html)) {
     throw new Error('App release tag meta element or placeholder is missing from index.html');
   }
