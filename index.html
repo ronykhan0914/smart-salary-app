@@ -17,6 +17,7 @@ body{background:radial-gradient(circle at 20% 0%,#1d1734,transparent 55%),var(--
 .hidden{display:none!important}
 .mint{color:var(--mint)}.rose{color:var(--rose)}.muted{color:var(--mt);font-size:.85rem}
 #splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:50}
+.splash-version{position:absolute;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:12;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.68);font-size:.68rem;font-weight:700;letter-spacing:.04em;backdrop-filter:blur(8px)}
 .sname{font-size:clamp(1.6rem,6vw,2.6rem);font-weight:800;background:linear-gradient(90deg,var(--gold),var(--mint),var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center;padding:0 16px;animation:sIn 4.6s forwards}
 @keyframes sIn{0%{opacity:0;transform:translateY(40px) scale(.9);filter:blur(12px)}15%{opacity:1;transform:none;filter:blur(0)}75%{opacity:1;transform:none;filter:blur(0)}100%{opacity:0;transform:scale(.35);filter:blur(10px)}}
 #login,#setup{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px;transition:all .9s cubic-bezier(.7,0,.3,1)}
@@ -83,6 +84,14 @@ nav button.on{color:#111;background:linear-gradient(90deg,var(--gold),var(--mint
 .slip .two{display:block}.slip .rw{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 0}.slip .rw b{align-self:flex-end;text-align:right;max-width:100%;overflow-wrap:anywhere}.slip .slip-subtitle{text-align:center;margin:4px 0 16px}.slip-section{margin:14px 0}.slip-section h4{margin:8px 0;padding:7px 0;border-bottom:1px solid currentColor;font-size:.95rem}.slip .tot{gap:6px}.slip .payable{font-size:1.15rem}.slip.t-emerald{background:linear-gradient(180deg,#e8fff5,#fff);border-top:8px solid #047857;border-radius:18px}.slip.t-emerald h3{color:#047857}.slip.t-purple{background:linear-gradient(180deg,#f5efff,#fff);border-top:8px solid #6d28d9;border-radius:18px}.slip.t-purple h3{color:#6d28d9}.slip.t-orange{background:linear-gradient(180deg,#fff4e8,#fff);border-top:8px solid #ea580c;border-radius:18px}.slip.t-orange h3{color:#ea580c}
 .slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}.slip.t-navy{background:linear-gradient(180deg,#e8f0ff,#fff);border-top:8px solid #1e3a8a;border-radius:18px}.slip.t-navy h3{color:#1e3a8a}.slip.t-rose{background:linear-gradient(180deg,#fff0f3,#fff);border-top:8px solid #be185d;border-radius:18px}.slip.t-rose h3{color:#9d174d}.slip.t-teal{background:linear-gradient(180deg,#e6fffb,#fff);border-top:8px solid #0f766e;border-radius:18px}.slip.t-teal h3{color:#0f766e}.slip .slip-section{break-inside:avoid}.slip .payable{background:rgba(16,185,129,.08);padding:12px;border-radius:10px}
 @media print{body *{visibility:hidden}#slipBox,#slipBox *{visibility:visible}#slipBox{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;border-radius:0}.noprint{display:none!important}}
+/* compact receipt and responsive safeguards */
+.slip .rw{display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,36%);align-items:start;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(0,0,0,.16)}
+.slip .rw span{min-width:0;overflow-wrap:anywhere;line-height:1.35}.slip .rw b{min-width:0;max-width:100%;text-align:right;overflow-wrap:anywhere;align-self:auto;line-height:1.35}
+.slip .slip-subtitle{margin:3px 0 8px;line-height:1.35}.slip-section{margin:8px 0}.slip-section h4{margin:4px 0;padding:4px 0;font-size:.94rem}
+.slip .tot{margin-top:6px;padding:6px 0;gap:8px}.slip .payable{padding:8px 10px;font-size:1.08rem}.slip .sig{margin-top:18px}
+@media(max-width:360px){.slip .rw{grid-template-columns:minmax(0,1fr) minmax(65px,38%);gap:5px;font-size:.88rem}.slip{padding:12px!important}.slip .payable{font-size:1rem}}
+@media print{@page{margin:8mm}.slip .rw{padding:3px 0;grid-template-columns:minmax(0,1fr) minmax(70px,34%)}.slip-section{margin:6px 0}.slip-section h4{margin:3px 0;padding:3px 0}.slip .payable{padding:6px}.slip .sig{margin-top:14px}}
+:where(.page,.card,form,.grid2,.row){min-width:0;max-width:100%}input,select,button,textarea{max-width:100%}
 .tabs{display:flex;gap:8px;width:100%;max-width:360px}
 .tab{flex:1;padding:12px 8px;border-radius:999px;border:1px solid var(--line);background:#1b1b26;color:var(--mt);font:inherit;font-weight:700;cursor:pointer;font-size:.9rem}
 .tab.on{background:linear-gradient(90deg,var(--gold),var(--mint));color:#111;border:0}
@@ -360,7 +369,8 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
   <div class="owner-credit" id="ownerCredit" onclick="event.stopPropagation()" aria-label="সম্পাদক: আব্দুর রহিম খান (রনি)"><span class="owner-role">সম্পাদক</span><span class="owner-signature">আব্দুর রহিম খান (রনি)</span></div>
-  <button id="startHint" class="starthint" type="button" onclick="event.stopPropagation();startIntro()" aria-label="Play — অ্যাপ চালু করতে চাপুন">
+  <div id="splashVersion" class="splash-version" aria-label="অ্যাপ সংস্করণ">v9.16</div>
+  <button id="startHint" class="starthint' type="button" onclick="event.stopPropagation();startIntro()" aria-label="Play — অ্যাপ চালু করতে চাপুন">
     <span class="play-disc" aria-hidden="true">▶</span>
     <span class="start-copy"><small>LET'S START</small><span>চালু করতে চাপুন</span></span>
   </button>
@@ -445,7 +455,8 @@ function put(key,v){try{localStorage.setItem(key,JSON.stringify(v));if(!autoClou
 const saved=k=>store('rec_'+k);
 const days=(y,m)=>new Date(y,m,0).getDate();
 function calcR(k,r){
-  if(r.manualFields){
+  if(r.compactHistory){const sal=+r.sal||0,oh=+r.oh||0,ot=+(r.ot??oh*(+r.otRate||ratesOf(getU(k)).rate))||0,fund=+r.fund||0;return{sal,add:ot,ded:fund,pay:sal+ot-fund};}
+  if(r.manualFields);
     const sal=+r.sal||0,bonus=+r.bonus||0,shift=+r.shift||0,ot=+r.ot||0,fund=+r.fund||0,transport=+r.transport||0;
     const add=bonus+shift+ot,ded=fund+transport,formulaPay=sal+add-ded;
     return{sal,add,ded,pay:r.manualPay!==undefined&&r.manualPay!==null&&r.manualPay!==''?+r.manualPay:formulaPay};
@@ -777,45 +788,37 @@ function slip(u,S){
   </div>`;
 }
 
+function historyFormValues(r,u,y,m){
+ const auto=autoMonthRecord(u,cur,y,m),base=Object.values(u.e||{}).reduce((a,v)=>a+(+v||0),0)+(+u.adj||0);
+ if(!r)return{sal:base,oh:auto.oh,fund:auto.fund};
+ if(r.compactHistory)return{sal:+r.sal||0,oh:+r.oh||0,fund:+r.fund||0};
+ if(r.manualFields){const final=+(r.manualPay!==undefined&&r.manualPay!==null&&r.manualPay!==''?r.manualPay:r.pay)||0;return{sal:Math.max(0,final+(+r.fund||0)-(+r.ot||0)),oh:+r.oh||0,fund:+r.fund||0};}
+ return{sal:+r.pay||0,oh:0,fund:0};
+}
 function hist(u,R){
-  const years=[];for(let y=2023;y<=2032;y++)years.push(y);
-  const yr=window.histYear||pre?.y||vY;
-  const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
-  const fund=(store('fund_hist_'+cur)||{})[yr]||[];
-  const profileBase=Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0)+(+u.adj||0);
-  const p=pre||{},pm=p.m||vM,auto=monthlyAutoBonuses(cur,yr,pm);
-  const rows=Array.from({length:12},(_,i)=>{
-    const r=records.find(x=>x.m===i+1),f=+fund[i]||0;
-    const m=i+1;if(yr>vY||(yr===vY&&m>=vM)){const a=autoMonthRecord(u,cur,yr,m);return `<tr><td>${MONTHS[i]}</td><td>${tk(a.pay)}</td><td>${tk(f||a.fund)}</td><td>${bn(a.oh)}</td><td><span class="muted">সূত্র অনুযায়ী</span></td></tr>`;}return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td><button class="sb" onclick="editRec(${yr},${m})">${r?'সম্পাদনা':'যোগ করুন'}</button></td></tr>`;
-  }).join('');
-  const total=records.reduce((a,r)=>a+(+r.pay||0),0),ft=fund.reduce((a,x)=>a+(+x||0),0);
-  const base=p.sal??(p.manualFields?+(p.sal||0):profileBase);
-  const bonus=p.bonus??auto.attendanceBonus,shift=p.shift??auto.shiftBonus,otRate=p.otRate??ratesOf(u).rate,oh=p.oh??0,ot=p.ot??otRate*oh,fundDed=p.fund??u.fundDed??0,transport=p.transport??u.busDed??0,manualPay=p.manualPay??(p.src==='excel'?p.pay:'');
-  return `<div class="card"><h4>মোট বেতন কাঠামো (প্রোফাইল থেকে)</h4><p class="muted">নির্বাচিত পূর্ববর্তী মাসের জন্য প্রতিটি বেতন উপাদান সম্পাদনা করুন। পরিবর্তন বর্তমান প্রোফাইলে প্রভাব ফেলবে না।</p><div class="grid2">${Object.entries(u.e||{}).map(([key,val])=>`<div><span class="lbl">${LBL[key]||key}</span><input class="f" type="text" inputmode="decimal" autocomplete="off" id="hist_e_${key}" value="${p.e?.[key]??val??0}" oninput="updateHistBase()"></div>`).join('')}<div><span class="lbl">সমন্বয় / অতিরিক্ত (৳)</span><input class="f" type="text" inputmode="decimal" autocomplete="off" id="hist_adj" value="${p.adj??u.adj??0}" oninput="updateHistBase()"></div></div><div class="chip" style="display:block;margin-top:10px">বেতন কাঠামোর মোট: <b id="histStructureTotal">${tk(base)}</b></div></div>
-  <div class="card"><h4>মাসের বেতন ইনপুট ও সংশোধন</h4>
-    <p class="muted">প্রতিটি মাসের সব ঘর সম্পাদনা করা যাবে। পুরোনো প্রাপ্ত বেতন সরাসরি মোট বেতন ঘরে লিখুন। ভবিষ্যৎ মাসে মোট বেতন খালি রাখলে সূত্রের ফল হবে।</p>
-    <div class="grid2">
-      <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
-      <div><span class="lbl">মাস</span><select id="fm" onchange="loadHistMonth()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],pm,x=>MONTHS[x-1])}</select></div>
-      <div><span class="lbl">মূল বেতন / বেতন কাঠামো (৳)</span><input class="f" id="fbase" type="text" inputmode="decimal" autocomplete="off" value="${base}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">হাজিরা বোনাস (৳)</span><input class="f" id="fb" type="text" inputmode="decimal" autocomplete="off" value="${bonus}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">শিফট বোনাস (৳)</span><input class="f" id="fs" type="text" inputmode="decimal" autocomplete="off" value="${shift}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ওভারটাইম হার (৳/ঘণ্টা)</span><input class="f" id="fr" type="text" inputmode="decimal" autocomplete="off" value="${otRate}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f" id="fh" type="text" inputmode="decimal" autocomplete="off" value="${oh}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ওভারটাইম মোট টাকা (৳)</span><input class="f" id="fo" type="text" inputmode="decimal" autocomplete="off" value="${ot}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="text" inputmode="decimal" autocomplete="off" value="${fundDed}" oninput="calcHistPreview()"></div>
-      <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="ft" type="text" inputmode="decimal" autocomplete="off" value="${transport}" oninput="calcHistPreview()"></div>
-      <div style="grid-column:1/3"><span class="lbl">মোট প্রাপ্ত বেতন (৳) — সরাসরি সম্পাদনা করুন; খালি রাখলে সূত্রের ফল হবে</span><input class="f" id="fpaid" type="text" inputmode="decimal" autocomplete="off" value="${manualPay}" oninput="calcHistPreview()"></div>
-    </div>
-    <div id="bonusFormulaInfo" class="muted" style="margin-top:10px">মাসের হাজিরা থেকে প্রস্তাবিত বোনাস: ${tk(auto.attendanceBonus)} · শিফট: ${tk(auto.shiftBonus)}</div>
-    <div id="histPreview" class="chip" style="display:block;margin-top:12px;line-height:1.8"></div>
-    <button class="loginbtn" style="margin-top:12px" onclick="saveMonth()">সংরক্ষণ / সংশোধন</button>
-    ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
-  </div>
-  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক আয় ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>প্রাপ্ত বেতন</th><th>তহবিল কর্তন</th><th>ওটি ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th colspan="2"></th></tr></table></div></div>
-  <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
-  <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
-  <div class="card"><h4>নিজস্ব পুরোনো ইতিহাস যোগ করুন</h4><p class="muted">ব্যক্তিগত JSON ইতিহাস ফাইল নির্বাচন করুন।</p><input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
+ const years=[];for(let y=2023;y<=2032;y++)years.push(y);
+ const yr=window.histYear||pre?.y||vY,records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
+ const fund=(store('fund_hist_'+cur)||{})[yr]||[],profileBase=Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0)+(+u.adj||0);
+ const p=pre||{},pm=p.m||vM,auto=autoMonthRecord(u,cur,yr,pm),vals=historyFormValues(p.y===yr?p:null,u,yr,pm),rate=ratesOf(u).rate;
+ const rows=Array.from({length:12},(_,i)=>{
+  const r=records.find(x=>x.m===i+1),f=+fund[i]||0,m=i+1;
+  if(yr>vY||(yr===vY&&m>=vM)){const a=autoMonthRecord(u,cur,yr,m);return `<tr><td>${MONTHS[i]}</td><td>${tk(a.pay)}</td><td>${tk(f||a.fund)}</td><td>${bn(a.oh)}</td><td><span class="muted">সূত্র অনুযায়ী</span></td></tr>`;}
+  return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${r?tk(r.fund||0):f?tk(f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td><button class="sb" onclick="editRec(${yr},${m})">${r?'সম্পাদনা':'যোগ করুন'}</button></td></tr>`;
+ }).join('');
+ const total=records.reduce((a,r)=>a+(+r.pay||0),0),ft=records.reduce((a,r)=>a+(+r.fund||0),0)+fund.reduce((a,x,i)=>a+(records.some(r=>r.m===i+1)?0:(+x||0)),0);
+ return `<div class="card"><h4>পূর্ববর্তী মাসের বেতন</h4><p class="muted">মোট বেতন কাঠামো থেকে স্বয়ংক্রিয় হিসাব আসবে। প্রয়োজন হলে প্রতিটি মান ম্যানুয়ালি সম্পাদনা করতে পারবেন।</p>
+ <div class="grid2"><div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
+ <div><span class="lbl">মাস</span><select id="fm" onchange="loadHistMonth()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],pm,x=>MONTHS[x-1])}</select></div>
+ <div><span class="lbl">প্রাপ্ত মোট বেতন (৳)</span><input class="f" id="fbase" type="text" inputmode="decimal" autocomplete="off" value="${vals.sal}" oninput="calcHistPreview()"></div>
+ <div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f" id="fh" type="text" inputmode="decimal" autocomplete="off" value="${vals.oh}" oninput="calcHistPreview()"></div>
+ <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="text" inputmode="decimal" autocomplete="off" value="${vals.fund}" oninput="calcHistPreview()"></div></div>
+ <div class="muted" style="margin-top:8px">সূত্র: বেতন কাঠামো ${tk(profileBase)} · OT হার ${tk(rate)} / ঘণ্টা</div>
+ <div id="histPreview" class="chip" style="display:block;margin-top:12px;line-height:1.8"></div><button class="loginbtn" style="margin-top:12px" onclick="saveMonth()">সংরক্ষণ / সংশোধন</button>
+ ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}</div>
+ <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক আয় ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>প্রাপ্ত বেতন</th><th>তহবিল কর্তন</th><th>ওটি ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th colspan="2"></th></tr></table></div></div>
+ <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
+ <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
+ <div class="card"><h4>নিজস্ব পুরোনো ইতিহাস যোগ করুন</h4><p class="muted">ব্যক্তিগত JSON ইতিহাস ফাইল নির্বাচন করুন।</p><input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
 }
 function dayStore(k){return store('day_'+k)}
 function monthEntries(k,y,m){return dayStore(k).filter(e=>{const d=String(e.d||e.date||'');const x=d.match(/^(\d{4})[-/](\d{1,2})/);return x&&+x[1]===y&&+x[2]===m})}
@@ -842,11 +845,8 @@ function refreshAutoBonuses(){
   const info=$('#bonusFormulaInfo');if(info)info.textContent=`এই মাসের হিসাব: Leave ${bn(b.leaveDays)} দিন · প্রকৃত কাজ ${bn(b.dutyDays)} / ২৬ দিন · হাজিরা বোনাস ${tk(b.attendanceBonus)} · শিফট বোনাস ${tk(b.shiftBonus)}`;
   calcHistPreview();
 }
-function updateHistBase(){const u=getU(cur),e={...(u.e||{})};Object.keys(e).forEach(key=>{const el=$('#hist_e_'+key);if(el)e[key]=+el.value||0});const total=Object.values(e).reduce((a,b)=>a+(+b||0),0)+(+$('#hist_adj')?.value||0);const base=$('#fbase');if(base)base.value=total.toFixed(2);const out=$('#histStructureTotal');if(out)out.textContent=tk(total);calcHistPreview();}
-function calcHistPreview(){
-  const g=id=>+($('#'+id)?.value||0),base=g('fbase'),ot=g('fo'),gross=base+g('fb')+g('fs')+ot,net=gross-g('ff')-g('ft'),manual=$('#fpaid')?.value.trim();
-  const el=$('#histPreview');if(el)el.innerHTML=`ওভারটাইম প্রাপ্য: <b>${tk(ot)}</b><br>মোট কর্তন: <b>${tk(g('ff')+g('ft'))}</b><br>সূত্র অনুযায়ী মোট: <b>${tk(net)}</b>${manual!==''?'<br>ম্যানুয়ালি প্রাপ্ত মোট বেতন: <b>'+tk(+manual)+'</b>':''}<br><b style="color:var(--mint)">চূড়ান্ত মোট প্রাপ্য: ${tk(manual!==''?+manual:net)}</b>`;
-}
+function updateHistBase(){calcHistPreview();}
+function calcHistPreview(){const g=id=>+($('#'+id)?.value||0),salary=g('fbase'),hours=g('fh'),fund=g('ff'),rate=ratesOf(getU(cur)).rate,ot=hours*rate,net=salary+ot-fund;const el=$('#histPreview');if(el)el.innerHTML=`ওভারটাইম প্রাপ্য: <b>${tk(ot)}</b><br>ভবিষ্যৎ তহবিল কর্তন: <b>${tk(fund)}</b><br><b style="color:var(--mint)">চূড়ান্ত মোট প্রাপ্য: ${tk(net)}</b>`;}
 function importHistoryFile(ev){
   const f=ev.target.files?.[0];if(!f)return;
   const rd=new FileReader();rd.onload=()=>{try{
@@ -859,15 +859,7 @@ function importHistoryFile(ev){
 }
 function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist');window.scrollTo(0,0)}
 function loadHistMonth(){const y=+($('#fy')?.value||window.histYear||vY),m=+($('#fm')?.value||vM);pre=recs(cur).find(r=>r.y===y&&r.m===m)||{y,m,pay:'',src:'manual'};window.histYear=y;show('hist')}
-function saveMonth(){
-  const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value;if(y>vY||(y===vY&&m>=vM)){note('বর্তমান ও পরবর্তী মাসের হিসাব সূত্র থেকে স্বয়ংক্রিয় হবে।');return;}
-  const manual=$('#fpaid')?.value.trim();
-  const e={...(getU(k).e||{})};Object.keys(e).forEach(key=>{const el=$('#hist_e_'+key);if(el)e[key]=g('hist_e_'+key)});const adj=g('hist_adj');const r={y,m,e,adj,sal:g('fbase'),bonus:g('fb'),shift:g('fs'),fund:g('ff'),transport:g('ft'),otRate:g('fr'),oh:g('fh'),ot:g('fo'),manualFields:true,src:'saved'};
-  r.manualPay=manual===''?undefined:+manual;r.add=r.bonus+r.shift+r.ot;r.ded=r.fund+r.transport;r.pay=r.manualPay!==undefined?r.manualPay:r.sal+r.add-r.ded;
-  const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push(r);
-  if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(r.pay)}`);show('hist')}
-  else note('সংরক্ষণ করা যায়নি');
-}
+function saveMonth(){const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,m=+$('#fm').value;if(y>vY||(y===vY&&m>=vM)){note('বর্তমান ও পরবর্তী মাসের হিসাব সূত্র থেকে স্বয়ংক্রিয় হবে।');return;}const u=getU(k),sal=g('fbase'),oh=g('fh'),fund=g('ff'),otRate=ratesOf(u).rate,ot=oh*otRate,r={y,m,sal,oh,otRate,ot,fund,transport:0,bonus:0,shift:0,add:ot,ded:fund,pay:sal+ot-fund,manualFields:true,compactHistory:true,src:'saved'};const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push(r);if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(r.pay)}`);show('hist')}else note('সংরক্ষণ করা যায়নি');}
 // Account data is created only by the user; no sample or personal records are seeded.
 
 </script>
@@ -875,6 +867,7 @@ function saveMonth(){
 
 <script>
 // Native APK updater: check on launch, app resume, reconnect, and periodically.
+(function(){const el=document.getElementById('splashVersion'),tag=document.querySelector('meta[name="app-release-tag"]')?.content;if(el&&tag&&tag!=='__SMART_SALARY_RELEASE_TAG__')el.textContent=tag;})();
 (function(){
  const RELEASE_API='https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest';
  const APK_URL='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
