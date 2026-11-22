@@ -84,6 +84,9 @@ nav button.on{color:#111;background:linear-gradient(90deg,var(--gold),var(--mint
 .slip .two{display:block}.slip .rw{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 0}.slip .rw b{align-self:flex-end;text-align:right;max-width:100%;overflow-wrap:anywhere}.slip .slip-subtitle{text-align:center;margin:4px 0 16px}.slip-section{margin:14px 0}.slip-section h4{margin:8px 0;padding:7px 0;border-bottom:1px solid currentColor;font-size:.95rem}.slip .tot{gap:6px}.slip .payable{font-size:1.15rem}.slip.t-emerald{background:linear-gradient(180deg,#e8fff5,#fff);border-top:8px solid #047857;border-radius:18px}.slip.t-emerald h3{color:#047857}.slip.t-purple{background:linear-gradient(180deg,#f5efff,#fff);border-top:8px solid #6d28d9;border-radius:18px}.slip.t-purple h3{color:#6d28d9}.slip.t-orange{background:linear-gradient(180deg,#fff4e8,#fff);border-top:8px solid #ea580c;border-radius:18px}.slip.t-orange h3{color:#ea580c}
 .slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}.slip.t-navy{background:linear-gradient(180deg,#e8f0ff,#fff);border-top:8px solid #1e3a8a;border-radius:18px}.slip.t-navy h3{color:#1e3a8a}.slip.t-rose{background:linear-gradient(180deg,#fff0f3,#fff);border-top:8px solid #be185d;border-radius:18px}.slip.t-rose h3{color:#9d174d}.slip.t-teal{background:linear-gradient(180deg,#e6fffb,#fff);border-top:8px solid #0f766e;border-radius:18px}.slip.t-teal h3{color:#0f766e}.slip .slip-section{break-inside:avoid}.slip .payable{background:rgba(16,185,129,.08);padding:12px;border-radius:10px}
 @media print{body *{visibility:hidden}#slipBox,#slipBox *{visibility:visible}#slipBox{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;border-radius:0}.noprint{display:none!important}}
+/* Restore authentication tabs layout */
+.tabs{display:flex;gap:8px;width:100%;max-width:360px;margin:0 auto 14px;align-items:stretch}
+.tabs .tab{min-width:0;white-space:normal;line-height:1.3}
 /* compact receipt styling only; do not impose global sizing on login */
 .slip .rw{display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,36%);align-items:start;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(0,0,0,.16)}
 .slip .rw span{min-width:0;overflow-wrap:anywhere;line-height:1.35}.slip .rw b{min-width:0;max-width:100%;text-align:right;overflow-wrap:anywhere;align-self:auto;line-height:1.35}
@@ -226,7 +229,8 @@ nav button[data-p=dash],nav button[data-p=input],nav button[data-p=hist],nav but
 nav button{isolation:isolate}
 nav button .nav-icon{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 4px;color:#fff2c6;filter:drop-shadow(0 0 5px #ffb347);transition:transform .3s,filter .3s}
 nav button .nav-icon svg{width:29px;height:29px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-nav button .nav-label{font-size:.68rem;font-weight:800;line-height:1.15}
+nav button .nav-label{display:block;font-size:.68rem;font-weight:800;line-height:1.15;white-space:normal;text-align:center;overflow-wrap:anywhere}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:2px}
 nav button.on{animation:emberPulse 1.25s ease-in-out infinite alternate;box-shadow:0 0 12px #ffcf70,0 0 26px #ff6818,0 0 48px rgba(255,52,0,.62)!important;opacity:1!important;transform:translateY(-4px) scale(1.08)!important;border-color:#ffe0a0!important}
 nav button.on .nav-icon{transform:translateY(-2px) scale(1.16);filter:drop-shadow(0 0 5px #fff1a8) drop-shadow(0 0 12px #ff5b12)}
 nav button.on::before{content:"";position:absolute;z-index:-1;inset:-10px;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,rgba(255,245,170,.55),rgba(255,105,12,.3) 38%,transparent 72%);filter:blur(5px);animation:flameFlicker .34s ease-in-out infinite alternate}
@@ -763,7 +767,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   currentPage=p;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p||(p==='slip'&&b.dataset.p==='dash')));
   const u=getU(cur),R=recs(cur);let h='';
-  if(p==='dash')h=homeView(u,R);
+  if(p==='dash')h=dash(u,R);
   else if(p==='input')h=inputView(u)+totalsCard(u);
   else if(p==='hist')h=hist(u,R);
   else if(p==='settings')h=settingsView(u);
