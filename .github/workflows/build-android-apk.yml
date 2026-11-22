@@ -254,6 +254,17 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
           cp "$APK" ../../Smart-Salary.apk
 
+      - name: Create private source handover ZIP
+        run: git archive --format=zip --output=Smart-Salary-Source.zip HEAD
+
+      - name: Publish source ZIP to private repository release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Smart Salary App Source v1.0.${{ github.run_number }}
+          files: Smart-Salary-Source.zip
+          fail_on_unmatched_files: true
+
       - name: Publish APK to public download repository
         uses: softprops/action-gh-release@v2
         with:
@@ -277,7 +288,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Smart-Salary-Android-release-APK
-          path: Smart-Salary.apk
+          path: |
+            Smart-Salary.apk
+            Smart-Salary-Source.zip
           if-no-files-found: error
           retention-days: 14
 
