@@ -412,7 +412,7 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
     </div>
   </header>
   <main id="main"></main>
-  <div id="appVersionBadge" aria-label="অ্যাপের বর্তমান ভার্সন">ভার্সন <span id="appVersionText">v1.0.105</span></div>
+  <div id="appVersionBadge" aria-label="অ্যাপের বর্তমান ভার্সন">ভার্সন <span id="appVersionText">v9.16</span></div>
 </section>
 
 
@@ -921,7 +921,7 @@ function saveMonth(){const k=cur,g=id=>+($('#'+id)?.value||0),y=+$('#fy').value,
 
 <script>
 // Native APK updater: check on launch, app resume, reconnect, and periodically.
-(function(){const el=document.getElementById('splashVersion'),tag=document.querySelector('meta[name="app-release-tag"]')?.content;if(el&&tag&&tag!=='__SMART_SALARY_RELEASE_TAG__')el.textContent=tag;})();
+(function(){const tag=document.querySelector('meta[name="app-release-tag"]')?.content,valid=!!tag&&tag!=='__SMART_SALARY_RELEASE_TAG__',version=valid?tag:'v9.16';for(const id of ['splashVersion','appVersionText']){const el=document.getElementById(id);if(el)el.textContent=version;}if(valid)document.title='স্মার্ট স্যালারি — '+tag;})();
 (function(){
  const RELEASE_API='https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest';
  const APK_URL='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
