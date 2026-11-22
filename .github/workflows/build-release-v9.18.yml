@@ -153,3 +153,4 @@ jobs:
           retention-days: 14
 
 # Build only: no publish step and no user notifications.
+# Rebuild after the v9.18 startup/login layout hotfix.
