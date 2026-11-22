@@ -456,7 +456,7 @@ const saved=k=>store('rec_'+k);
 const days=(y,m)=>new Date(y,m,0).getDate();
 function calcR(k,r){
   if(r.compactHistory){const sal=+r.sal||0,oh=+r.oh||0,ot=+(r.ot??oh*(+r.otRate||ratesOf(getU(k)).rate))||0,fund=+r.fund||0;return{sal,add:ot,ded:fund,pay:sal+ot-fund};}
-  if(r.manualFields);
+  if(r.manualFields){
     const sal=+r.sal||0,bonus=+r.bonus||0,shift=+r.shift||0,ot=+r.ot||0,fund=+r.fund||0,transport=+r.transport||0;
     const add=bonus+shift+ot,ded=fund+transport,formulaPay=sal+add-ded;
     return{sal,add,ded,pay:r.manualPay!==undefined&&r.manualPay!==null&&r.manualPay!==''?+r.manualPay:formulaPay};
