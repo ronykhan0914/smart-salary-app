@@ -295,3 +295,5 @@ jobs:
           retention-days: 14
 
 # Re-trigger release build after refreshed signing secret.
+
+# Release build re-triggered after app version and payslip fixes.
