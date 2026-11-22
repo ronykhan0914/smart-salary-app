@@ -2,6 +2,10 @@ name: Smart Salary v9.18 — isolated APK test
 
 on:
   workflow_dispatch:
+  push:
+    branches: [prepare-v9.18-android-build]
+    paths:
+      - '.github/workflows/test-android-v9.18.yml'
 
 permissions:
   contents: read
