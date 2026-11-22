@@ -805,7 +805,7 @@ function slip(u,S){
   if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">বিস্তারিত তথ্যসহ কোনো মাস এখনও নেই। ইতিহাস পেজে "বিস্তারিত হিসাব" মোডে মাস সংরক্ষণ করুন।</p></div>`;
   if(selIdx>=S.length)selIdx=S.length-1;
   const r=S[selIdx];
-  const earn=Object.entries(u.e).map(([k,v])=>`<div class="rw"><span>${LBL[k]}</span><b>${bn(v)}</b></div>`).join('')+`<div class="rw"><span>সমন্বয় (মোট বেতন অনুযায়ী)</span><b>${bn(u.adj)}</b></div>`;
+  const earn=r.compactHistory?'':Object.entries(u.e).map(([k,v])=>`<div class="rw"><span>${LBL[k]}</span><b>${bn(v)}</b></div>`).join('')+(!r.compactHistory?`<div class="rw"><span>সমন্বয় (মোট বেতন অনুযায়ী)</span><b>${bn(u.adj)}</b></div>`:'');
   const profile=[['নাম',u.ename],['কোড নং',u.id],['পদবী',u.desig],['বিভাগ',u.dept],['গ্রেড',u.grade],['যোগদান',u.doj],['কার্য দিন',u.days],['হাজিরা',u.present]];
   if(u.div)profile.push(['Division',u.div],['সেকশন',u.sec],['সাব-সেকশন',u.sub],['ইউনিট/লাইন',u.unit]);
   const profileRows=profile.map(([label,value])=>`<div class="rw"><span>${label}</span><b>${value??'—'}</b></div>`).join('');
@@ -820,7 +820,7 @@ function slip(u,S){
     <h3>${u.company}</h3>
     <p class="slip-subtitle">বেতন রশিদ (Pay Slip) — মাস: ${lab(r)}</p>
     <section class="slip-section"><h4>কর্মচারীর তথ্য</h4>${profileRows}</section>
-    <section class="slip-section"><h4>প্রাপ্য মজুরী</h4>${earn}<div class="rw tot"><span>মোট বেতন (ভাগ ১)</span><b>${tk(r.sal)}</b></div></section>
+    <section class="slip-section"><h4>প্রাপ্য মজুরী</h4>${earn}<div class="rw tot"><span>${r.compactHistory?'প্রাপ্ত মোট বেতন (ভাগ ১)':'মোট বেতন (ভাগ ১)'}</span><b>${tk(r.sal)}</b></div></section>
     <section class="slip-section"><h4>সংযোজন ও কর্তন</h4>
       <div class="rw"><span>হাজিরা বোনাস</span><b>${bn(r.bonus)}</b></div>
       <div class="rw"><span>ওভারটাইম${r.otRate?` (হার ${bn(r.otRate)})`:''}</span><b>${bn(r.ot)}</b></div>
