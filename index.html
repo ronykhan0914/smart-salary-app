@@ -796,20 +796,25 @@ function slip(u,S){
 function hist(u,R){
   const p=pre||{},years=[];for(let y=2023;y<=2032;y++)years.push(y);
   const yr=window.histYear||vY,records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
-  const fund=(store('fund_hist_'+cur)||{})[yr]||Array(12).fill(0);
+  const fundMap=store('fund_hist_'+cur)||{},fund=Array.isArray(fundMap[yr])?fundMap[yr]:Array(12).fill(0);
   const rows=Array.from({length:12},(_,i)=>{const r=records.find(x=>x.m===i+1),f=+fund[i]||0;return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`}).join('');
   const total=records.reduce((a,r)=>a+(+r.pay||0),0),fundTotal=fund.reduce((a,x)=>a+(+x||0),0);
-  const month=p.m||vM,oldFund=+fund[month-1]||0;
+  const month=p.m||vM,selected=records.find(r=>r.m===month),oldFund=+fund[month-1]||0;
+  const autoPay=selected?selected.pay:'',autoOt=selected&&selected.ot!==undefined&&selected.otRate?Math.round((selected.ot/selected.otRate)*100)/100:(selected?.otHours??''),autoFund=selected?.fund??oldFund;
   return `${salaryCard(u)}
-  <div class="card"><h4>পূর্ববর্তী মাসের বেতন</h4><p class="muted">শুধু হাতে পাওয়া বেতন এবং ভবিষ্যৎ তহবিলে জমার পরিমাণ আলাদাভাবে লিখুন। তহবিল মূল বেতনের সঙ্গে যোগ হবে না।</p>
+  <div class="card"><h4>পূর্ববর্তী মাসের বেতন</h4><p class="muted">শুধু নিচের ৫টি তথ্য রাখুন। হিসাবের মাসের তথ্য পাওয়া গেলে সূত্র থেকে স্বয়ংক্রিয়ভাবে আসবে; প্রয়োজনে নিজে সম্পাদনা করতে পারবেন।</p>
   <button class="btn2" type="button" style="margin:8px 0 12px" onclick="newMonthEntry()">＋ নতুন মাসের হিসাব যোগ করুন</button>
-  <div class="grid2"><div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div><div><span class="lbl">মাস</span><select id="fm">${opt([1,2,3,4,5,6,7,8,9,10,11,12],month,x=>MONTHS[x-1])}</select></div>
-  <div><span class="lbl">প্রাপ্ত বেতন (৳)</span><input class="f" id="fpay" type="number" min="0" step=".01" value="${p.pay??''}" placeholder="হাতে পাওয়া বেতন"></div>
-  <div><span class="lbl">ভবিষ্যৎ তহবিলে জমা (৳)</span><input class="f" id="ffund" type="number" min="0" step=".01" value="${p.fundAmount??oldFund}" placeholder="এই মাসে জমা"></div></div>
-  <div id="histPreview" class="chip" style="display:block;margin-top:12px;line-height:1.8">প্রাপ্ত বেতন এবং তহবিলের জমা আলাদা হিসাব হবে।</div>
-  <button class="loginbtn" style="margin-top:12px" onclick="saveMonth()">সংরক্ষণ</button>${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
+  <div class="grid2">
+    <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;pre=null;show('hist')">${opt(years,yr)}</select></div>
+    <div><span class="lbl">মাস</span><select id="fm" onchange="pre=null;show('hist')">${opt([1,2,3,4,5,6,7,8,9,10,11,12],month,x=>MONTHS[x-1])}</select></div>
+    <div><span class="lbl">প্রাপ্ত মোট বেতন (৳)</span><input class="f" id="fpay" type="number" min="0" step=".01" value="${p.pay??autoPay}" placeholder="সূত্র থেকে বা ম্যানুয়ালি"></div>
+    <div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f" id="fotHours" type="number" min="0" step=".01" value="${p.otHours??autoOt}" placeholder="সূত্র থেকে বা ম্যানুয়ালি"></div>
+    <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ffund" type="number" min="0" step=".01" value="${p.fundAmount??autoFund}" placeholder="সূত্র থেকে বা ম্যানুয়ালি"></div>
   </div>
-  <div class="card"><h4>${bn(yr)} সালের প্রাপ্ত বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>প্রাপ্ত বেতন</th><th>তহবিলে জমা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(fundTotal)}</th><th></th></tr></table></div></div>
+  <div id="histPreview" class="chip" style="display:block;margin-top:12px;line-height:1.8">তিনটি পরিমাণ আলাদাভাবে সংরক্ষণ হবে।</div>
+  <button class="loginbtn" style="margin-top:12px" onclick="saveMonth()">সংরক্ষণ / সংশোধন</button>${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
+  </div>
+  <div class="card"><h4>${bn(yr)} সালের প্রাপ্ত বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>প্রাপ্ত বেতন</th><th>তহবিল কর্তন</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(fundTotal)}</th><th></th></tr></table></div></div>
   <div class="card"><h4>${bn(yr)} সালের প্রাপ্ত বেতন — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>${bn(yr)} সালের প্রাপ্ত বেতন — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>নিজস্ব পুরোনো ইতিহাস যোগ করুন</h4><p class="muted">ব্যক্তিগত JSON ইতিহাস ফাইল নির্বাচন করুন।</p><input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
@@ -828,7 +833,7 @@ function refreshAutoBonuses(){
   const info=$('#bonusFormulaInfo');if(info)info.textContent=`এই মাসের হিসাব: Leave ${bn(b.leaveDays)} দিন · প্রকৃত কাজ ${bn(b.dutyDays)} / ২৬ দিন · হাজিরা বোনাস ${tk(b.attendanceBonus)} · শিফট বোনাস ${tk(b.shiftBonus)}`;
   calcHistPreview();
 }
-function calcHistPreview(){const pay=+($('#fpay')?.value||0),fund=+($('#ffund')?.value||0),el=$('#histPreview');if(el)el.innerHTML=`প্রাপ্ত বেতন: <b>${tk(pay)}</b><br>ভবিষ্যৎ তহবিলে জমা: <b>${tk(fund)}</b><br><span class="muted">দুটি আলাদা হিসাব; তহবিল বেতনের সঙ্গে যোগ হবে না।</span>`;}
+function calcHistPreview(){const pay=+($('#fpay')?.value||0),ot=+($('#fotHours')?.value||0),fund=+($('#ffund')?.value||0),el=$('#histPreview');if(el)el.innerHTML=`প্রাপ্ত মোট বেতন: <b>${tk(pay)}</b><br>ওভারটাইম: <b>${bn(ot)} ঘণ্টা</b><br>ভবিষ্যৎ তহবিল কর্তন: <b>${tk(fund)}</b><br><span class="muted">এই তিনটি তথ্য আলাদাভাবে সংরক্ষণ হবে।</span>`;}
 function importHistoryFile(ev){
   const f=ev.target.files?.[0];if(!f)return;
   const rd=new FileReader();rd.onload=()=>{try{
@@ -839,9 +844,9 @@ function importHistoryFile(ev){
     cloudSync(cur).catch(()=>{});note(`${add.length} মাসের পুরোনো ইতিহাস যোগ হয়েছে। আগে থেকে থাকা মাস অপরিবর্তিত আছে।`);show('hist');
   }catch(e){note(e.message||'ফাইল পড়া যায়নি')}};rd.readAsText(f);ev.target.value='';
 }
-function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
-function newMonthEntry(){const y=window.histYear||vY,m=vM;pre={y,m,pay:'',fundAmount:0,manualNew:true};show('hist');window.scrollTo(0,0);}
-function saveMonth(){const k=cur,y=+$('#fy').value,m=+$('#fm').value,pay=+($('#fpay').value||0),fundAmount=+($('#ffund').value||0);if(!Number.isFinite(pay)||pay<0||!Number.isFinite(fundAmount)||fundAmount<0){note('সঠিক পরিমাণ লিখুন');return;}const existing=saved(k).find(x=>x.y===y&&x.m===m),editing=!!(pre&&pre.y===y&&pre.m===m&&!pre.manualNew);if(existing&&!editing){note('এই মাসের হিসাব আগে আছে। সম্পাদনা ব্যবহার করুন।');return;}const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push({y,m,pay,manualHistorical:true,src:'manual'});const funds=store('fund_hist_'+k)||{},yearFunds=Array.isArray(funds[y])?funds[y].slice():Array(12).fill(0);yearFunds[m-1]=fundAmount;funds[y]=yearFunds;if(put('rec_'+k,list)&&put('fund_hist_'+k,funds)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্ত বেতন ${tk(pay)}, তহবিল ${tk(fundAmount)}`);show('hist')}else note('সংরক্ষণ করা যায়নি');}
+function editRec(y,m){const r=recs(cur).find(x=>x.y===y&&x.m===m)||{};const fund=(store('fund_hist_'+cur)||{})[y]||Array(12).fill(0);pre={y,m,pay:r.pay??'',otHours:r.otHours??(r.ot&&r.otRate?r.ot/r.otRate:''),fundAmount:r.fund??fund[m-1]??0};window.histYear=y;show('hist');window.scrollTo(0,0)}
+function newMonthEntry(){const y=window.histYear||vY,m=vM,r=recs(cur).find(x=>x.y===y&&x.m===m)||{},fund=(store('fund_hist_'+cur)||{})[y]||Array(12).fill(0);pre={y,m,pay:r.pay??'',otHours:r.otHours??(r.ot&&r.otRate?r.ot/r.otRate:''),fundAmount:r.fund??fund[m-1]??0,manualNew:true};show('hist');window.scrollTo(0,0);}
+function saveMonth(){const k=cur,y=+$('#fy').value,m=+$('#fm').value,pay=+($('#fpay').value||0),otHours=+($('#fotHours').value||0),fundAmount=+($('#ffund').value||0);if(![pay,otHours,fundAmount].every(Number.isFinite)||pay<0||otHours<0||fundAmount<0){note('সঠিক পরিমাণ লিখুন');return;}const existing=saved(k).find(x=>x.y===y&&x.m===m),editing=!!(pre&&pre.y===y&&pre.m===m&&!pre.manualNew);if(existing&&!editing){note('এই মাসের হিসাব আগে আছে। সম্পাদনা ব্যবহার করুন।');return;}const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push({y,m,pay,otHours,fund:fundAmount,manualHistorical:true,src:'manual'});const funds=store('fund_hist_'+k)||{},yearFunds=Array.isArray(funds[y])?funds[y].slice():Array(12).fill(0);yearFunds[m-1]=fundAmount;funds[y]=yearFunds;if(put('rec_'+k,list)&&put('fund_hist_'+k,funds)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — বেতন ${tk(pay)}, ওভারটাইম ${bn(otHours)} ঘণ্টা, তহবিল ${tk(fundAmount)}`);show('hist')}else note('সংরক্ষণ করা যায়নি');}
 // Account data is created only by the user; no sample or personal records are seeded.
 
 </script>
