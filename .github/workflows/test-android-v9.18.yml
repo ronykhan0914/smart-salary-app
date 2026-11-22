@@ -63,7 +63,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk ../../Smart-Salary-v9.18-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../Smart-Salary-v9.18-debug.apk
 
       - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
