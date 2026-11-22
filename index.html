@@ -326,6 +326,31 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 .slip-section h4{margin:5px 0!important;padding:4px 0!important}
 .slip .tot{margin-top:5px!important;padding:6px 0!important}
 .slip .sig{margin-top:16px!important}
+
+/* v9.18 hotfix: prevent startup footer collisions and keep auth layout viewport-safe */
+#splash #appVerBadge.app-ver-badge{
+  position:absolute!important;top:max(12px,calc(env(safe-area-inset-top) + 8px))!important;
+  right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;
+  left:auto!important;z-index:120!important;max-width:calc(100vw - 24px);
+}
+#splash .owner-credit{bottom:18vh!important;z-index:8!important;max-width:calc(100vw - 28px)}
+#splash .starthint{bottom:max(18px,calc(env(safe-area-inset-bottom) + 18px))!important;z-index:10!important}
+#splash .owner-signature{overflow-wrap:anywhere}
+#login{
+  min-height:100vh;min-height:100svh;
+  padding:24px 20px calc(24px + 12vh)!important;
+  gap:18px!important;
+}
+#login .brand{width:100%;overflow-wrap:anywhere}
+#login .tabs{width:100%;max-width:420px;gap:10px}
+#login .tab{min-width:0;white-space:normal;line-height:1.35;padding:12px 8px}
+#login #authBox{max-width:420px}
+@media(max-height:620px){
+ #splash .owner-credit{bottom:22vh!important}
+ #splash .starthint{bottom:max(10px,calc(env(safe-area-inset-bottom) + 10px))!important;min-height:60px}
+ #login{padding-top:14px!important;padding-bottom:24px!important;gap:10px!important}
+}
+
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
 <style id="r917-portrait-fix">
