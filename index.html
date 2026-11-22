@@ -84,15 +84,13 @@ nav button.on{color:#111;background:linear-gradient(90deg,var(--gold),var(--mint
 .slip .two{display:block}.slip .rw{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 0}.slip .rw b{align-self:flex-end;text-align:right;max-width:100%;overflow-wrap:anywhere}.slip .slip-subtitle{text-align:center;margin:4px 0 16px}.slip-section{margin:14px 0}.slip-section h4{margin:8px 0;padding:7px 0;border-bottom:1px solid currentColor;font-size:.95rem}.slip .tot{gap:6px}.slip .payable{font-size:1.15rem}.slip.t-emerald{background:linear-gradient(180deg,#e8fff5,#fff);border-top:8px solid #047857;border-radius:18px}.slip.t-emerald h3{color:#047857}.slip.t-purple{background:linear-gradient(180deg,#f5efff,#fff);border-top:8px solid #6d28d9;border-radius:18px}.slip.t-purple h3{color:#6d28d9}.slip.t-orange{background:linear-gradient(180deg,#fff4e8,#fff);border-top:8px solid #ea580c;border-radius:18px}.slip.t-orange h3{color:#ea580c}
 .slip .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:.8rem}.slip.t-navy{background:linear-gradient(180deg,#e8f0ff,#fff);border-top:8px solid #1e3a8a;border-radius:18px}.slip.t-navy h3{color:#1e3a8a}.slip.t-rose{background:linear-gradient(180deg,#fff0f3,#fff);border-top:8px solid #be185d;border-radius:18px}.slip.t-rose h3{color:#9d174d}.slip.t-teal{background:linear-gradient(180deg,#e6fffb,#fff);border-top:8px solid #0f766e;border-radius:18px}.slip.t-teal h3{color:#0f766e}.slip .slip-section{break-inside:avoid}.slip .payable{background:rgba(16,185,129,.08);padding:12px;border-radius:10px}
 @media print{body *{visibility:hidden}#slipBox,#slipBox *{visibility:visible}#slipBox{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;border-radius:0}.noprint{display:none!important}}
-/* compact receipt and responsive safeguards */
+/* compact receipt styling only; do not impose global sizing on login */
 .slip .rw{display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,36%);align-items:start;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(0,0,0,.16)}
 .slip .rw span{min-width:0;overflow-wrap:anywhere;line-height:1.35}.slip .rw b{min-width:0;max-width:100%;text-align:right;overflow-wrap:anywhere;align-self:auto;line-height:1.35}
 .slip .slip-subtitle{margin:3px 0 8px;line-height:1.35}.slip-section{margin:8px 0}.slip-section h4{margin:4px 0;padding:4px 0;font-size:.94rem}
 .slip .tot{margin-top:6px;padding:6px 0;gap:8px}.slip .payable{padding:8px 10px;font-size:1.08rem}.slip .sig{margin-top:18px}
 @media(max-width:360px){.slip .rw{grid-template-columns:minmax(0,1fr) minmax(65px,38%);gap:5px;font-size:.88rem}.slip{padding:12px!important}.slip .payable{font-size:1rem}}
 @media print{@page{margin:8mm}.slip .rw{padding:3px 0;grid-template-columns:minmax(0,1fr) minmax(70px,34%)}.slip-section{margin:6px 0}.slip-section h4{margin:3px 0;padding:3px 0}.slip .payable{padding:6px}.slip .sig{margin-top:14px}}
-:where(.page,.card,form,.grid2,.row){min-width:0;max-width:100%}input,select,button,textarea{max-width:100%}
-.tabs{display:flex;gap:8px;width:100%;max-width:360px}
 .tab{flex:1;padding:12px 8px;border-radius:999px;border:1px solid var(--line);background:#1b1b26;color:var(--mt);font:inherit;font-weight:700;cursor:pointer;font-size:.9rem}
 .tab.on{background:linear-gradient(90deg,var(--gold),var(--mint));color:#111;border:0}
 
@@ -213,6 +211,12 @@ nav button{padding:14px 6px!important;border-radius:20px!important;color:#111!im
 nav button.on{opacity:1;transform:translateY(-2px);box-shadow:0 12px 30px rgba(246,201,72,.35)!important}
 /* Keep the intro portrait out of the pre-Play screen; startIntro reveals it afterwards. */
 #splash:not(.intro-started) #splashPortrait{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+/* Startup text must finish readable on all Android WebViews. */
+#splash .iline.show{opacity:1!important;visibility:visible!important;transform:translateY(0)!important;filter:none!important;animation:none!important}
+#splash .owner-credit.show{opacity:1!important;visibility:visible!important;transform:translateY(0)!important;filter:none!important}
+#splash #enterSplash{max-width:min(88vw,360px);white-space:normal;line-height:1.3;min-height:54px}
+#splash .starthint{max-width:min(88vw,360px);white-space:normal;line-height:1.3}
+@media(max-height:620px){#splash .sal{top:27vh!important}#splash .bis{top:40vh!important}#splash .nm{bottom:25vh!important}#splash .owner-credit{bottom:13vh!important}}
 /* R9.15: unified ember navigation with animated active sparks */
 nav button[data-p=dash],nav button[data-p=input],nav button[data-p=hist],nav button[data-p=settings]{
  background:radial-gradient(circle at 28% 18%,#ffe5a1 0%,#ff9b32 27%,#d94a12 66%,#521307 100%)!important;
