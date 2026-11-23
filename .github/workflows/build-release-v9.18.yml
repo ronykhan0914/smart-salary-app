@@ -30,7 +30,7 @@ jobs:
       - name: Bundle app and create Android project
         working-directory: android-wrapper
         env:
-          APP_RELEASE_TAG: v1.0.126
+          APP_RELEASE_TAG: v1.0.158
         run: |
           npm install
           node build-local-web.mjs
@@ -99,8 +99,8 @@ jobs:
               applicationId "com.ronykhan.smart.salary"
               minSdkVersion rootProject.ext.minSdkVersion
               targetSdkVersion rootProject.ext.targetSdkVersion
-              versionCode 126
-              versionName "1.0.126"
+              versionCode 158
+              versionName "1.0.158"
               testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
               aaptOptions { ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~' }
             }
@@ -153,4 +153,5 @@ jobs:
           retention-days: 14
 
 # Build only: no publish step and no user notifications.
-# Rebuild after the v9.18 startup/login layout hotfix.
+# Release candidate 1.0.158: versionCode is above the previously inspected 1.0.157 artifact.
+# Build only; do not publish until installed-app certificate and device update are verified.
