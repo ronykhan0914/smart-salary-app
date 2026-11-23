@@ -7,7 +7,7 @@
 ## Canonical documents
 - [পূর্ণ প্রকল্প হ্যান্ডওভার](../../PROJECT_HANDOVER_BN.md) — architecture, production, formula, limitations ও developer workflow.
 - [Owner control & release](../../OWNER-CONTROL-AND-RELEASE-BN.md) — ownership, secrets, release/signing/update policy.
-- [Offline-first roadmap](../../OFFLINE-FIRST-ROADMAP-BN.md) — offline migration পরিকল্পনা ও status.
+- [Offline-first roadmap](../../../OFFLINE-FIRST-ROADMAP-BN.md) — offline migration পরিকল্পনা ও status.
 - [Version/update guide](./VERSION-AND-UPDATE-GUIDE.md) — APK/source update ও নিরাপত্তা.
 - [APK recovery report](./LATEST-APK-RECOVERY-REPORT-BN.md) — user-uploaded APK fingerprint ও recovery সীমাবদ্ধতা.
 - [Source/deploy status](./SOURCE-AND-DEPLOYMENT-STATUS-BN.md) — source of truth, branch/deploy state.
