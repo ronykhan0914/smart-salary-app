@@ -997,7 +997,8 @@ function gToken(){
     const c=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GSCOPE,
       callback:async r=>{if(r.access_token){try{const em=await verifyDriveIdentity(r.access_token);gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;gTokUser=cur;gTokEmail=em;res(gTok)}catch(e){clearDriveSession();rej(e)}}else rej(new Error('লগইন সম্পন্ন হয়নি'))},
       error_callback:()=>rej(new Error('লগইন বাতিল হয়েছে'))});
-    c.requestAccessToken({prompt:'select_account'});  });
+    c.requestAccessToken({prompt:'select_account'});
+  });
 }
 async function gApi(url,opt={}){
   const t=await gToken();
@@ -1996,7 +1997,8 @@ function fpayEdited(){const a=$('#fauto');if(a)a.value='0';calcHistPreview()}
 function resetAutoTotal(){const a=$('#fauto');if(a)a.value='1';calcHistPreview()}
 function refreshAutoBonuses(){calcHistPreview()}
 function importHistoryFile(ev){
-  const f=ev.target.files?.[0];if(!f)return;  const rd=new FileReader();rd.onload=()=>{try{
+  const f=ev.target.files?.[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{try{
     const b=JSON.parse(rd.result);if(b.app!=='salary'||b.kind!=='history-import'||!Array.isArray(b.rec))throw new Error('এটি Smart Salary-এর ব্যক্তিগত ইতিহাস ফাইল নয়');
     const old=saved(cur),seen=new Set(old.map(x=>`${x.y}-${x.m}`)),add=b.rec.filter(x=>!seen.has(`${x.y}-${x.m}`));
     put('rec_'+cur,[...old,...add]);
