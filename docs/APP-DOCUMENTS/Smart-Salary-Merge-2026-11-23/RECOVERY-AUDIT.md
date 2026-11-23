@@ -35,9 +35,9 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 
 
 ## Additional allowance-rule validation (2026-11-23)
-- Re-inspected the candidate's daily allowance logic and found a mismatch with the user-confirmed rule: A Shift was incorrectly excluded from the 5h tiffin and 7h night bill.
-- Prepared a focused patch: General/A + exactly 5h OT => ৳22 tiffin; General/A + exactly 7h OT => ৳100 night bill (no tiffin); B + 3/5/5.5h => ৳45 night bill only.
+- Re-inspected the candidate's daily allowance logic and found a mismatch with the user's final rule: candidate incorrectly excluded A Shift 5h/7h as expected, but the earlier patch/doc was wrong.
+- Corrected the candidate helper directly: General 5h => ৳22 tiffin; General 7h => ৳100 night bill; A Shift 5h and 7h => ৳0/৳0; B Shift 3/5/5.5h => ৳45 night bill only.
 - Extracted inline JS from the local candidate; node --check passed for all 11 script blocks.
 - Independently tested 10 allowance cases; all passed.
-- Patch stored in GitHub at docs/APP-DOCUMENTS/Smart-Salary-Merge-2026-11-23/ALLOWANCE-RULE-FIX.patch (commit 95d0772473028e312e8fc5e562b63a62a9ff4446).
+- Candidate helper correction committed directly to the candidate HTML (commit `accfe88b0d6582d125e53adf672bd3d1fa6dd6bb`).
 - IMPORTANT: the patch is documented in the repo, but it has not been applied to the main candidate file or production index.html; APK build and install tests remain blocked/unverified.
