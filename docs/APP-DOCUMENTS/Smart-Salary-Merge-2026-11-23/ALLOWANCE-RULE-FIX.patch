@@ -1,0 +1,31 @@
+*** Begin Patch
+*** Update File: Smart-Salary-9.18-selective-merge-candidate.html
+@@
+-/* Daily allowance rules:
+-   General Shift + exactly 5h OT => ৳22 tiffin
+-   A Shift + exactly 5h OT => no allowance
+-   General Shift + exactly 7h OT => ৳100 night bill, no tiffin
+-   B Shift + 3h/5h/5.5h OT => ৳45 night bill
+-*/
++/* Daily allowance rules (user-confirmed):
++   General OR A Shift + exactly 5h OT => ৳22 tiffin
++   General OR A Shift + exactly 7h OT => ৳100 night bill, no tiffin
++   B Shift + 3h/5h/5.5h OT => ৳45 night bill only
++*/
+ function dailyAllowances(shift, overtimeHours){
+   const hours=Number(overtimeHours)||0;
+-  // Only General shift gets the 7h night bill.
+-  if(shift==='General' && hours===GENERAL_NIGHT_OT)
++  const generalOrA=(shift==='A'||shift==='General');
++  // Night bill takes priority over tiffin for 7h in General/A shifts.
++  if(generalOrA && hours===GENERAL_NIGHT_OT)
+     return{ti:0,ni:GENERAL_NIGHT_AMT};
+   // B shift: listed overtime durations receive night bill only.
+   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
+     return{ti:0,ni:NIGHT_AMT};
+-  // Exactly 5h tiffin applies to General shift only, never A shift.
+-  const ti=(shift==='General' && hours===5)?TIFFIN_AMT:0;
++  const ti=(generalOrA && hours===5)?TIFFIN_AMT:0;
+   return{ti,ni:0};
+ }
+*** End Patch
