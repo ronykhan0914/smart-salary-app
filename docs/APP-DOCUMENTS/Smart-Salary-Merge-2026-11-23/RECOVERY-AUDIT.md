@@ -25,3 +25,10 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 3. Confirm release signing key identity and build workflow secrets.
 4. Only after tests pass, merge the candidate into production source and run the Android release workflow.
 5. Verify APK package ID, versionCode increase, signing certificate match, and update install on a device.
+
+
+## Additional static validation (same date)
+- Re-extracted 8 non-empty inline JS blocks; all passed `node --check`.
+- Ran isolated unit assertions for `calcR` compatibility: compact history with derived OT, explicit zero OT, manual fields, manual pay override of zero, v2 history, and legacy bonus format. All 5 assertions passed after aligning explicit zero semantics.
+- Duplicate-ID scan of the raw HTML reported template/interpolated IDs (e.g. `${id}`), so this scan is not a reliable DOM-level duplicate check.
+- Chromium headless DOM execution timed out in this environment; browser runtime testing remains unverified.
