@@ -61,15 +61,16 @@
 ## ৫. অনুমোদিত বেতন/ভাতা ফর্মুলা (ব্যবহারকারীর সর্বশেষ নির্দেশ)
 | Duty/Shift | OT hours | Tiffin | Night |
 |---|---:|---:|---:|
-| General | 5 | ৳22 | ৳0 |
-| General | 7 | ৳0 | ৳100 |
-| A Shift | 7 | ৳0 | ৳100 |
+| General Shift | 5 | ৳22 | ৳0 |
+| General Shift | 7 | ৳0 | ৳100 |
+| A Shift | 5 | ৳0 | ৳0 |
+| A Shift | 7 | ৳0 | ৳0 |
 | B Shift | 3 | ৳0 | ৳45 |
 | B Shift | 5 | ৳0 | ৳45 |
 | B Shift | 5.5 | ৳0 | ৳45 |
 
 - এই নিয়মে উপরোক্ত কেসগুলোতে একই সঙ্গে tiffin ও night bill যোগ হবে না।
-- বর্তমান `index.html`-এ `dailyAllowances(shift, overtimeHours)` helper এই নিয়ম বাস্তবায়ন করে।
+- Recovered 9.18 candidate-এ `dailyAllowances(shift, overtimeHours)` helper এই নিয়ম সংশোধন করা হয়েছে; production `index.html`-এ merge/build/deploy এখনও হয়নি।
 - `calcPrev()` এবং legacy `saveDay()` উভয় জায়গায় একই helper ব্যবহার নিশ্চিত করতে হবে।
 - ভবিষ্যতে নতুন shift বা সময় যোগ হলে আগে ব্যবহারকারীর কাছ থেকে স্পষ্ট নিয়ম নিতে হবে; অনুমান করে formula পরিবর্তন নয়।
 - ঐতিহাসিক ৭ ঘণ্টার এন্ট্রি পুনর্গণনা/ক্লাউডে সিঙ্কের জন্য code path যোগ করা হয়েছে বলে commit message-এ উল্লেখ আছে; কিন্তু প্রত্যেক account-এর প্রতিটি পুরোনো record বাস্তবে সঠিকভাবে update হয়েছে কি না ফোন/ডাটাবেজে যাচাই হয়নি। হিসাবের মাসভিত্তিক report মিলিয়ে দেখা আবশ্যক। পুরোনো record overwrite করার আগে backup নিতে হবে।
