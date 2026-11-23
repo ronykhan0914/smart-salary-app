@@ -28,5 +28,13 @@ Deployment endpoints and historical service configuration are documented in the 
 ## Data and security
 Never commit `.env`, secrets, API tokens, database passwords, private salary data, push private keys, OAuth secrets, signing keystores or passwords. Git source history is not a database backup. Back up production data securely and test restore before migrations.
 
+## Single-app / single-branch policy (owner requirement)
+- All development and releases must be committed directly to the existing `main` branch. Do not create feature, staging, recovery, or release branches.
+- This repository represents exactly one Android app identity: package/application ID `com.ronykhan.smart.salary`, display name `Smart Salary`, and one canonical source/deployment configuration.
+- Every release/version must retain the same project structure and app identity. Do not create a differently named or structurally unrelated app that could be mistaken for Smart Salary or conflict with updates.
+- Keep version metadata synchronized across web UI, PWA manifest, Android wrapper, release workflow, and APK. Increase Android versionCode monotonically; versionName should match the release label.
+- Before any source change: inspect main, preserve existing features, validate syntax/build, and record what was changed. Never claim a build or device test unless it actually ran.
+- Binary APKs, signing keys and secrets must not be committed through text-file actions. Same package ID is not enough for update compatibility; the signing certificate and versionCode must also be compatible.
+
 ## Latest APK reference
 The latest user-uploaded APK is version 9.18, embedded tag v1.0.127, package `com.ronykhan.smart.salary`. Its identity and SHA-256 are recorded in the v9.18 recovery report. APK binary upload was not available through the connected GitHub text-file actions; keep a separate backup of the original APK.
