@@ -32,3 +32,12 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 - Ran isolated unit assertions for `calcR` compatibility: compact history with derived OT, explicit zero OT, manual fields, manual pay override of zero, v2 history, and legacy bonus format. All 5 assertions passed after aligning explicit zero semantics.
 - Duplicate-ID scan of the raw HTML reported template/interpolated IDs (e.g. `${id}`), so this scan is not a reliable DOM-level duplicate check.
 - Chromium headless DOM execution timed out in this environment; browser runtime testing remains unverified.
+
+
+## Additional allowance-rule validation (2026-11-23)
+- Re-inspected the candidate's daily allowance logic and found a mismatch with the user-confirmed rule: A Shift was incorrectly excluded from the 5h tiffin and 7h night bill.
+- Prepared a focused patch: General/A + exactly 5h OT => ৳22 tiffin; General/A + exactly 7h OT => ৳100 night bill (no tiffin); B + 3/5/5.5h => ৳45 night bill only.
+- Extracted inline JS from the local candidate; node --check passed for all 11 script blocks.
+- Independently tested 10 allowance cases; all passed.
+- Patch stored in GitHub at docs/APP-DOCUMENTS/Smart-Salary-Merge-2026-11-23/ALLOWANCE-RULE-FIX.patch (commit 95d0772473028e312e8fc5e562b63a62a9ff4446).
+- IMPORTANT: the patch is documented in the repo, but it has not been applied to the main candidate file or production index.html; APK build and install tests remain blocked/unverified.
