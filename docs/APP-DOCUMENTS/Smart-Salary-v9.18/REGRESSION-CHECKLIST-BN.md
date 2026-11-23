@@ -17,7 +17,8 @@
 ## Salary formulas
 - [ ] General OT 5h → Tiffin ৳22, Night ৳0
 - [ ] General OT 7h → Tiffin ৳0, Night ৳100
-- [ ] A Shift OT 7h → Tiffin ৳0, Night ৳100
+- [ ] A Shift OT 5h → Tiffin ৳0, Night ৳0
+- [ ] A Shift OT 7h → Tiffin ৳0, Night ৳0
 - [ ] B Shift OT 3h/5h/5.5h → Night ৳45, Tiffin ৳0
 - [ ] Leave/Holiday/Friday pay and attendance bonus match owner-approved rules
 - [ ] Future Fund separate from received salary; জমা balance tracked
