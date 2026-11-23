@@ -31,3 +31,6 @@ APK compiled/signed binary; এটি পূর্ণ Android project/source ন
 
 ## Update compatibility
 Package ID এক হলেও signing certificate ভিন্ন হলে Android in-place update করতে দেবে না। Install/update-এর আগে signature, versionCode ও data migration যাচাই করুন। Existing app uninstall করার পরামর্শ দেবেন না, যতক্ষণ data backup ও compatibility নিশ্চিত না।
+## Previously packaged handover APK comparison
+- The APK inside the 2026-11-22 handover ZIP is also version 9.18, but its embedded release tag is v1.0.126 and SHA-256 is `059079d27f1a2aecdded2feb6988ce089918ccd0efd6adabe7fbe5a24b794379`.
+- The user-uploaded APK is v1.0.127 and is therefore the newer reference; older v1.0.126 is retained only as historical evidence in the local handover ZIP, not as the latest version.
