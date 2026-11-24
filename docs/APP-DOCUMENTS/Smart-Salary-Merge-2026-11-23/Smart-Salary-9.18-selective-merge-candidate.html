@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-release-tag" content="v1.0.125">
+<meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
 <title>স্মার্ট স্যালারি — 9.18</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -412,12 +412,6 @@ nav button{min-width:0}
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
 <div id="splash">
   <div id="appVerBadge" class="app-ver-badge" aria-label="অ্যাপের ভার্সন">ভার্সন ৯.১৮</div>
-  <div id="preStartScreen" class="prestart-screen" aria-label="স্মার্ট স্যালারি অ্যাপ">
-    <div class="splash-brand">
-      <div class="splash-title">SMART SALARY</div>
-      <div class="splash-subtitle">স্মার্ট স্যালারি অ্যাপ</div>
-    </div>
-  </div>
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
@@ -890,9 +884,9 @@ function delRec(y,m){
 function dayStore(k){
   const key='day_'+k,rows=store(key);let changed=false;
   const fixed=rows.map(e=>{
-    const generalOrA=(e.sh==='A'||e.sh==='General');
+    const general=(e.sh==='General');
     const bNight=(e.sh==='B' && [3,5,5.5].includes(Number(e.oh)));
-    if((generalOrA && [5,7].includes(Number(e.oh))) || bNight){
+    if((general && [5,7].includes(Number(e.oh))) || (e.sh==='A' && [5,7].includes(Number(e.oh))) || bNight){
       const allowance=dailyAllowances(e.sh,e.oh);
       if(Number(e.ti)!==allowance.ti || Number(e.ni)!==allowance.ni){
         changed=true;return{...e,...allowance};
@@ -1275,7 +1269,7 @@ function donut(parts){
   return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" width="140">${s}</svg><div style="font-size:.85rem">${parts.map(p=>`<div style="margin:4px 0"><span style="color:${p.c}">■</span> ${p.l}: ${tk(+p.v.toFixed(2))}</div>`).join('')}</div></div>`;
 }
 /* ===== v6: হোম সামারি, দৈনিক ইনপুট, ছবি ও সাউন্ড ===== */
-const TIFFIN_OT_MIN=5;      /* ৫ ঘণ্টা বা বেশি ওভারটাইমে টিফিন */
+const TIFFIN_OT_MIN=5;      /* ঠিক ৫ ঘণ্টা ওভারটাইমে টিফিন */
 const TIFFIN_AMT=22;
 const NIGHT_SHIFT='B';
 const NIGHT_AMT=45;
@@ -1283,18 +1277,18 @@ const GENERAL_NIGHT_OT=7;
 const GENERAL_NIGHT_AMT=100;
 
 /* Daily allowance rules (user-confirmed final):
-   General OR A Shift + exactly 5h OT => ৳22 tiffin
-   General OR A Shift + exactly 7h OT => ৳100 night bill, no tiffin
+   General duty + exactly 5h OT => ৳22 tiffin; A Shift => ৳0
+   General duty + exactly 7h OT => ৳100 night bill; A Shift => ৳0
    B Shift + 3h/5h/5.5h OT => ৳45 night bill, no tiffin
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  const generalOrA=(shift==='A'||shift==='General');
-  if(generalOrA && hours===GENERAL_NIGHT_OT)
+  const general=(shift==='General');
+  if(general && hours===GENERAL_NIGHT_OT)
     return{ti:0,ni:GENERAL_NIGHT_AMT};
   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
     return{ti:0,ni:NIGHT_AMT};
-  if(generalOrA && hours===5)
+  if(general && hours===5)
     return{ti:TIFFIN_AMT,ni:0};
   return{ti:0,ni:0};
 }
