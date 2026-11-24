@@ -712,6 +712,39 @@ function reopenAfterClosing(){
 }
 function armExitConfirmation(){
   ensureAppHistory();
+  // Handle the physical Android system Back button through Capacitor App.
+  // Browser popstate remains active for PWA/browser navigation.
+  const NativeApp=window.Capacitor?.Plugins?.App;
+  if(NativeApp&&!window.__smartSalaryNativeBackListener){
+    window.__smartSalaryNativeBackListener=true;
+    NativeApp.addListener('backButton',()=>{
+      const exitDialog=$('#exitConfirm');
+      if(exitDialog&&!exitDialog.classList.contains('hidden')){
+        exitDialog.classList.add('hidden');
+        return;
+      }
+      const sheet=$('#sheet');
+      if(sheet&&!sheet.classList.contains('hidden')){
+        sheet.classList.add('hidden');
+        return;
+      }
+      const closing=document.getElementById('appClosing');
+      if(closing&&!closing.classList.contains('hidden')){
+        NativeApp.exitApp?.();
+        return;
+      }
+      if(!cur)return;
+      if(currentPage&&currentPage!=='dash'&&histIdx>1){
+        history.back();
+        return;
+      }
+      if(currentPage&&currentPage!=='dash'){
+        show('dash');
+        return;
+      }
+      showExitDialog();
+    });
+  }
   if(!exitTrapArmed){
     exitTrapArmed=true;
     window.addEventListener('popstate',(event)=>{
