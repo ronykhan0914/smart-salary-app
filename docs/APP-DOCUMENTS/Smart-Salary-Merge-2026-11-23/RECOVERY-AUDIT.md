@@ -63,3 +63,13 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 - Do not treat the screenshot's in-app label `9.18` as Android versionName. The screenshot separately shows Android versionName `1.0.127`.
 - Remaining hard gate: obtain/inspect the APK extracted directly from the currently installed app, or otherwise verify its signing certificate on-device. If it reports SHA-256 `399fec50...`, the GitHub release signing lineage is consistent and the wrong local keystore can be set aside. If it reports another fingerprint, an update signed by the GitHub key will be rejected by Android.
 - No signing secret was exposed or changed. No release was triggered or installed as part of this audit.
+
+
+## Release-label separation and current build (2026-11-24)
+- Confirmed workflow #126 generated Android `versionCode 127` and `versionName 1.0.127`, matching the Android App info value shown in the user's screenshot. That run's signer SHA-256 is `399fec50ece324fbf346e5adb3390f4086cdef4271009bc8e81c00ea6c7f51fd`.
+- Confirmed `android-wrapper/build-local-web.mjs` replaces the app's `__SMART_SALARY_RELEASE_TAG__` placeholder with `APP_RELEASE_TAG`.
+- Updated the main Android workflow to set `APP_RELEASE_TAG: v9.18`, keeping the user-facing in-app release label independent of the Android `versionName` / `versionCode`.
+- Commit: `a949e8e2252535f8017065847473362a6dc55f58`.
+- Triggered main Android release workflow #159 from that commit. At audit time it had passed API/config verification, dependencies, frontend bundling, JavaScript syntax validation, Capacitor setup, native plugins, Firebase config, icons, sync, and signing configuration. The Gradle signed APK build step was still running; no new APK was declared complete yet.
+- Expected Android metadata from workflow #159: versionCode 160 and versionName `1.0.160`; in-app label injected as `v9.18`. This is derived directly from workflow logic, not yet confirmed from the built APK.
+- The workflow uses the already-configured signing secret. Historical successful runs show the signer fingerprint matching the likely installed 1.0.127 release. Still verify the #159 output certificate and successful publication before distributing it.
