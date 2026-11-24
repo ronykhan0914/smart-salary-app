@@ -49,3 +49,17 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 - These fingerprints do not match. The supplied persistent keystore therefore cannot sign an in-place update for the uploaded APK.
 - This uploaded APK fingerprint also differs from the previously documented v9.18 fingerprint `8fc23a3b0acfb0d3c41ae82c4fb1b9ba6746e6ac6f496c7173eb989812ee9300`; do not assume the uploaded file is byte-for-byte or release-identical to that earlier v9.18 artifact without further package/version verification.
 - The Android workflow reads signing values from GitHub Actions secrets. Secret values cannot be read through the available repository connection, so the configured secret's certificate identity remains unverified. Do not replace it or publish a new APK until the exact installed-app signing key is recovered.
+
+
+## GitHub Android release-signing verification (2026-11-24)
+- Inspected GitHub Actions logs for successful Android release runs #126, #127, #152, #155, #157, and #158.
+- All inspected successful releases report the same signer certificate:
+  - Subject: `CN=Abdur Rahim Khan, OU=MayabotiChand, O=Ronykhan, L=Dhaka, ST=Bhanga,Faridpur, C=BD`
+  - SHA-256: `399fec50ece324fbf346e5adb3390f4086cdef4271009bc8e81c00ea6c7f51fd`
+  - SHA-1: `71eecc7702ca195e98d3d27b56f930d1fb4e0b8a`
+- The current Android release workflow computes `versionName = 1.0.(run_number + 1)`; therefore Android `versionName 1.0.127` corresponds to workflow run #126. Run #126 completed successfully and used the certificate above. This is a strong lead for the installed app shown in the user's App info screenshot, but it does NOT prove that the installed APK is that exact build.
+- The local keystore fingerprint `4D:24:A8:...` and previously uploaded APK fingerprint `BC:6F:6F:...` both differ from the GitHub release signer fingerprint `399fec50...`.
+- The latest inspected release #158 (tag `v1.0.158`) completed all workflow steps successfully, including signed APK verification, publication, update notification, and artifact upload. Its signing fingerprint is also `399fec50...`.
+- Do not treat the screenshot's in-app label `9.18` as Android versionName. The screenshot separately shows Android versionName `1.0.127`.
+- Remaining hard gate: obtain/inspect the APK extracted directly from the currently installed app, or otherwise verify its signing certificate on-device. If it reports SHA-256 `399fec50...`, the GitHub release signing lineage is consistent and the wrong local keystore can be set aside. If it reports another fingerprint, an update signed by the GitHub key will be rejected by Android.
+- No signing secret was exposed or changed. No release was triggered or installed as part of this audit.
