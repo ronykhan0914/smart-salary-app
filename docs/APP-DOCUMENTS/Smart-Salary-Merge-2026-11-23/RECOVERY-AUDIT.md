@@ -41,3 +41,11 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 - Independently tested 10 allowance cases; all passed.
 - Candidate helper correction committed directly to the candidate HTML (commit `accfe88b0d6582d125e53adf672bd3d1fa6dd6bb`).
 - IMPORTANT: the patch is documented in the repo, but it has not been applied to the main candidate file or production index.html; APK build and install tests remain blocked/unverified.
+
+
+## Signing-key comparison update (2026-11-24)
+- User-provided `smart-salary-old-keystore.p12` and `smart-salary-release.keystore` were both inspected locally by the user with `keytool`; both report alias `smart-salary-release` and identical SHA-256 certificate fingerprint `4D:24:A8:A0:CC:A4:AB:9D:97:F2:45:1C:13:9E:D0:4D:85:3C:E3:47:D8:50:28:F9:F8:92:B0:1B:D3:0E:70:F0`.
+- The APK uploaded on 2026-11-24 as `Smart-Salary°.apk` was inspected from its embedded `META-INF/CERT.RSA`; its SHA-256 signing certificate fingerprint is `BC:6F:6F:6B:EC:A9:75:D3:F5:63:69:AD:96:CA:A2:8A:07:F6:FA:80:40:CC:4F:B1:3A:FA:D3:4D:6F:B3:CA:F7` (subject `CN=Smart Salary Release (self-signed), O=Smart Salary`).
+- These fingerprints do not match. The supplied persistent keystore therefore cannot sign an in-place update for the uploaded APK.
+- This uploaded APK fingerprint also differs from the previously documented v9.18 fingerprint `8fc23a3b0acfb0d3c41ae82c4fb1b9ba6746e6ac6f496c7173eb989812ee9300`; do not assume the uploaded file is byte-for-byte or release-identical to that earlier v9.18 artifact without further package/version verification.
+- The Android workflow reads signing values from GitHub Actions secrets. Secret values cannot be read through the available repository connection, so the configured secret's certificate identity remains unverified. Do not replace it or publish a new APK until the exact installed-app signing key is recovered.
