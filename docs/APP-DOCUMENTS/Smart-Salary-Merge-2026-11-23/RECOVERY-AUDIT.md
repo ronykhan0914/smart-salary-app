@@ -73,3 +73,15 @@ The candidate retains the 9.18 history/legacy data formats while selectively add
 - Triggered main Android release workflow #159 from that commit. At audit time it had passed API/config verification, dependencies, frontend bundling, JavaScript syntax validation, Capacitor setup, native plugins, Firebase config, icons, sync, and signing configuration. The Gradle signed APK build step was still running; no new APK was declared complete yet.
 - Expected Android metadata from workflow #159: versionCode 160 and versionName `1.0.160`; in-app label injected as `v9.18`. This is derived directly from workflow logic, not yet confirmed from the built APK.
 - The workflow uses the already-configured signing secret. Historical successful runs show the signer fingerprint matching the likely installed 1.0.127 release. Still verify the #159 output certificate and successful publication before distributing it.
+
+
+## Production source promotion and final corrections (2026-11-24)
+- Promoted the recovered 9.18 candidate to the production `index.html` on `main` (commit `5be2b6870cc4d45f933c652d9d5624f42f9aa85b`). The previous production file remains recoverable from Git history.
+- Removed the unwanted pre-start brand tile (`#preStartScreen`) while preserving the circular owner portrait, which remains hidden until Play/intro begins.
+- Corrected daily allowance logic to the latest user-confirmed rules:
+  - General duty: exactly 5h OT => ৳22 Tiffin; exactly 7h OT => ৳100 Night, no Tiffin.
+  - A Shift: exactly 5h or 7h OT => ৳0 Tiffin and ৳0 Night.
+  - B Shift: 3h, 5h, or 5.5h OT => ৳45 Night, no Tiffin.
+- Historical daily records are recalculated for the affected General, A Shift, and B Shift cases when loaded, and corrected values are written back to local/cloud storage.
+- Admin source inspection confirms separate login/dashboard views, hidden/active internal sections, user-list loading, Super Admin creation form, and password-change form. Server routes for user listing, admin listing/creation, and password operations are present. Runtime API testing remains pending.
+- Android release workflow #163 was triggered by the production-source update. APK build, signing fingerprint, release publication, and device update compatibility are not yet verified.
