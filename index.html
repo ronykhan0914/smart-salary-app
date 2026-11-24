@@ -589,6 +589,8 @@ async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k)
 async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
 function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>cloudPoll(k),15000));setTimeout(()=>cloudPoll(k),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
+// Keep salary entry and history available offline in local storage; reconcile queued edits when connectivity returns.
+window.addEventListener('online',()=>{const k=cur;if(!k||!localStorage.getItem('api_token_'+k))return;if(localStorage.getItem('cloud_sync_pending_'+k)==='1')queueCloudSync(k);else cloudRestore(k).catch(e=>console.warn('Reconnect restore deferred:',e.message||e));});
 // ===== RESTORED STARTUP AND AUTH FLOW =====
 function startApp(){
   const splash=document.getElementById('splash');
@@ -617,6 +619,8 @@ function enterApp(k,fromServer=false){
   window.scrollTo(0,0);
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
   armExitConfirmation();registerNativeBackHandler();
+  // Refresh the Android FCM token silently whenever an already-authorized user enters the app.
+  enableNativePush(false).catch(err=>console.warn('Silent push registration deferred:',err));
 }
 function registerNativeBackHandler(){
  const App=window.Capacitor?.Plugins?.App;if(!App||window.__smartSalaryBackListener)return;
@@ -633,7 +637,7 @@ function registerNativeBackHandler(){
  });
 }
 function nativePushPlugin(){return window.Capacitor?.Plugins?.PushNotifications||null}
-async function enableNativePush(){
+async function enableNativePush(requestPermission=true){
  const plugin=nativePushPlugin(),k=cur,token=localStorage.getItem('api_token_'+k);
  if(!window.Capacitor?.isNativePlatform?.()||!plugin){note('এই APK-তে Native Push plugin পাওয়া যায়নি।');return}
  if(!token){note('কেন্দ্রীয় অ্যাকাউন্টে লগইন না থাকায় নোটিফিকেশন চালু করা যাচ্ছে না।');return}
@@ -641,18 +645,18 @@ async function enableNativePush(){
   window.__smartSalaryPushListeners=true;
   plugin.addListener('registration',async data=>{
    const jwt=localStorage.getItem('api_token_'+cur);if(!cur||!jwt||!data?.value)return;
-   try{const result=await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:data.value})},jwt);localStorage.setItem('native_fcm_token_'+cur,data.value);note(result.configured?'ফোনের নোটিফিকেশন সংযোগ সফল হয়েছে।':'টোকেন সংরক্ষিত; সার্ভারের FCM সেটআপ এখনো প্রস্তুত নয়।');}
-   catch(e){note('নোটিফিকেশন নিবন্ধন ব্যর্থ: '+(e.message||''))}
+   try{await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:data.value})},jwt);localStorage.setItem('native_fcm_token_'+cur,data.value);console.info('Fresh Android push token saved.');}
+   catch(e){console.warn('Push token registration failed:',e.message||e)}
   });
-  plugin.addListener('registrationError',e=>note('নোটিফিকেশন নিবন্ধন ব্যর্থ: '+(e?.error||'অজানা সমস্যা')));
+  plugin.addListener('registrationError',e=>console.warn('Native push registration error:',e?.error||'unknown'));
   plugin.addListener('pushNotificationReceived',e=>{if(e?.body)note(e.body)});
   plugin.addListener('pushNotificationActionPerformed',e=>{const url=String(e?.notification?.data?.url||'');if(!url)return;if(/^https:\/\//i.test(url)){try{window.Capacitor?.Plugins?.Browser?.open({url})}catch(err){window.location.href=url}}else if(url.startsWith('/'))window.location.href=url;});
  }
  try{
   let perm=await plugin.checkPermissions();
-  if(perm.receive!=='granted')perm=await plugin.requestPermissions();
-  if(perm.receive!=='granted'){note('Android নোটিফিকেশন অনুমতি দেওয়া হয়নি। ফোনের App info থেকে Notifications চালু করুন।');return}
-  await plugin.register();note('নোটিফিকেশন চালু করার অনুরোধ পাঠানো হয়েছে।');
+  if(perm.receive!=='granted'&&requestPermission)perm=await plugin.requestPermissions();
+  if(perm.receive!=='granted'){if(requestPermission)note('Android নোটিফিকেশন অনুমতি দেওয়া হয়নি। ফোনের App info থেকে Notifications চালু করুন।');return}
+  await plugin.register();if(requestPermission)note('নোটিফিকেশন চালু করার অনুরোধ পাঠানো হয়েছে।');
  }catch(e){note('নোটিফিকেশন চালু করা যায়নি: '+(e.message||''))}
 }
 function loadNotificationInbox(){
@@ -701,7 +705,7 @@ async function doLogin(){
   const k=allKeys().find(x=>creds(x).user===u);
   if(!k||creds(k).pw!==p){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
   cur=k;$('#err').textContent='';if($('#remember')&&$('#remember').checked)sessSave(k);$('#login').classList.add('vanish');
-  setTimeout(()=>{$('#login').classList.add('hidden');$('#login').classList.remove('vanish');$('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');$('#av').textContent=getU(k).ename[0];try{localStorage.removeItem('resume_'+k)}catch(_){}show('dash');window.scrollTo(0,0)},900);
+  setTimeout(()=>{$('#login').classList.add('hidden');$('#login').classList.remove('vanish');$('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');$('#av').textContent=getU(k).ename[0];try{localStorage.removeItem('resume_'+k)}catch(_){}bindNavScroll();show('dash');window.scrollTo(0,0);if(localStorage.getItem('api_token_'+k))startCloudSync(k);armExitConfirmation();registerNativeBackHandler()},900);
 }
 function goLogin(k){
   $('#sheet').classList.add('hidden');$('#app').classList.add('hidden');$('#nav').classList.add('hidden');
