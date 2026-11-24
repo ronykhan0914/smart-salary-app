@@ -61,7 +61,7 @@ jobs:
       - name: Bundle app frontend into local Android assets
         working-directory: android-wrapper
         env:
-          APP_RELEASE_TAG: v1.0.${{ github.run_number }}
+          APP_RELEASE_TAG: v9.18
         run: node build-local-web.mjs
 
       - name: Validate inline JavaScript in app pages
