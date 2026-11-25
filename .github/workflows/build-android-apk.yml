@@ -61,8 +61,8 @@ jobs:
       - name: Read canonical app version
         id: app-version
         run: |
-          APP_VERSION="$(tr -d '\\r\\n' < VERSION)"
-          if ! [[ "$APP_VERSION" =~ ^[0-9]+\\.[0-9]+(\\.[0-9]+)?$ ]]; then
+          APP_VERSION="$(tr -d '\r\n' < VERSION)"
+          if ! [[ "$APP_VERSION" =~ ^[0-9]+[.][0-9]+([.][0-9]+)?$ ]]; then
             echo "Invalid VERSION file: $APP_VERSION"
             exit 1
           fi
@@ -180,10 +180,8 @@ jobs:
           import os, re
           from pathlib import Path
           version_code=int(os.environ['BUILD_NUMBER'])+1
-          source=Path('../../index.html').read_text(encoding='utf-8')
-          match=re.search(r"const\s+APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]", source)
-          if not match: raise SystemExit('APP_VERSION was not found in index.html')
-          version_name=Path('../../VERSION').read_text(encoding='utf-8').strip()\n          if not re.fullmatch(r'[0-9]+\\.[0-9]+(?:\\.[0-9]+)?', version_name): raise SystemExit('VERSION file is invalid')\n          if match.group(1) != '9.18': raise SystemExit('Unexpected APP_VERSION metadata fallback; review index.html')
+          version_name=Path('../../VERSION').read_text(encoding='utf-8').strip()
+          if not re.fullmatch(r'[0-9]+[.][0-9]+(?:[.][0-9]+)?', version_name): raise SystemExit('VERSION file is invalid')
           gradle=f"""apply plugin: 'com.android.application'
 
           android {{
@@ -283,7 +281,7 @@ jobs:
         with:
           repository: ronykhan0914/smart-salary-app-download
           token: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
-          tag_name: v1.0.${{ github.run_number }}
+          tag_name: ${{ env.APP_RELEASE_TAG }}
           name: Smart Salary App ${{ env.APP_RELEASE_TAG }}
           make_latest: true
           files: Smart-Salary.apk
