@@ -491,7 +491,29 @@ const lab=r=>`${MONTHS[r.m-1]} ${bn(r.y)}`;
 const rw=(l,v,c='')=>`<div class="row"><span>${l}</span><span class="${c}">${v}</span></div>`;
 const opt=(arr,sel,fmt=x=>x)=>arr.map((x,i)=>`<option value="${x}" ${String(x)===String(sel)?'selected':''}>${fmt(x)}</option>`).join('');
 function custom(){try{return JSON.parse(localStorage.getItem('accts'))||{}}catch(e){return{}}}
-function getU(k){const b=USERS[k]||custom()[k];if(!b)return b;const o=ovr(k);return o?{...b,e:o.e,adj:o.adj}:b}
+function getU(k){
+  const b=USERS[k]||custom()[k];
+  if(!b||typeof b!=='object')return b;
+  const o=ovr(k)||{};
+  const sourceE=b.e&&typeof b.e==='object'?b.e:{};
+  const overrideE=o.e&&typeof o.e==='object'?o.e:{};
+  const e={basic:0,house:0,medical:0,travel:0,food:0};
+  for(const key of new Set([...Object.keys(sourceE),...Object.keys(overrideE)])){
+    const value=Object.prototype.hasOwnProperty.call(overrideE,key)?overrideE[key]:sourceE[key];
+    e[key]=Number(value)||0;
+  }
+  const name=String(b.name||b.ename||b.user||k);
+  return {
+    ...b,
+    name,
+    ename:String(b.ename||b.name||b.user||k),
+    hist:Array.isArray(b.hist)?b.hist:[],
+    e,
+    adj:Number(o.adj!==undefined?o.adj:b.adj)||0,
+    days:Number(b.days)||26,
+    present:Number(b.present)||0
+  };
+}
 function ovr(k){try{return JSON.parse(localStorage.getItem('sal_'+k))}catch(e){return null}}
 function allKeys(){return [...Object.keys(USERS),...Object.keys(custom())]}
 function allEntries(){return allKeys().map(k=>[k,getU(k)])}
@@ -515,9 +537,13 @@ function calcR(k,r){
 }
 function recs(k){
   const map={},u=getU(k);
-  u.hist.forEach(([y,m,p])=>map[y*100+m]={y,m,pay:p,src:'excel'});
-  if(u.detail)map[u.detail.y*100+u.detail.m]={...u.detail,...calcR(k,u.detail),src:'slip'};
-  saved(k).forEach(r=>map[r.y*100+r.m]={...r,...calcR(k,r),src:'saved'});
+  (Array.isArray(u?.hist)?u.hist:[]).forEach(row=>{
+    if(!Array.isArray(row)||row.length<3)return;
+    const [y,m,p]=row;
+    if(Number(y)>0&&Number(m)>=1&&Number(m)<=12)map[Number(y)*100+Number(m)]={y:Number(y),m:Number(m),pay:Number(p)||0,src:'excel'};
+  });
+  if(u?.detail&&Number(u.detail.y)>0&&Number(u.detail.m)>=1&&Number(u.detail.m)<=12)map[Number(u.detail.y)*100+Number(u.detail.m)]={...u.detail,...calcR(k,u.detail),src:'slip'};
+  saved(k).forEach(r=>{if(r&&Number(r.y)>0&&Number(r.m)>=1&&Number(r.m)<=12)map[Number(r.y)*100+Number(r.m)]={...r,...calcR(k,r),src:'saved'}});
   return Object.values(map).sort((a,b)=>(a.y*100+a.m)-(b.y*100+b.m));
 }
 function otRate(k,r){return r.otRate||getU(k).e.basic/208*2}
@@ -1511,8 +1537,8 @@ function startApp(){
   try{authTab('l')}catch(err){console.error('Smart Salary login screen failed:',err)}
 }
 async function shareApp(){
-  // Stable direct APK download URL from the latest GitHub Release.
-  const url='https://smart-salary-app.onrender.com/d';
+  // Use GitHub's permanent latest-release asset URL directly; no API/Render redirect is required.
+  const url='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
   const text='Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা। APK ডাউনলোড করুন: '+url;
   const data={title:'স্মার্ট স্যালারি অ্যাপ ডাউনলোড',text,url};
   try{
