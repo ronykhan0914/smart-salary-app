@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
+<meta name="app-version" content="9.18">
 <title>স্মার্ট স্যালারি — 9.18</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -472,7 +473,7 @@ window.addEventListener('load',bindNavScroll);
    detail: অক্টোবর ২০২৬ পে স্লিপের চূড়ান্ত বিস্তারিত */
 const USERS={};
 const LBL={basic:'মূল বেতন',house:'বাড়ি ভাড়া ভাতা',medical:'চিকিৎসা ভাতা',travel:'যাতায়াত ভাতা',food:'খাদ্য ভাতা'};
-const APP_VERSION='9.18';
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'9.18';
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('appVerBadge');if(b)b.textContent='ভার্সন '+APP_VERSION.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);});
 const MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const DAY_ST=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
