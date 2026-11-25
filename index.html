@@ -518,9 +518,9 @@ function ovr(k){try{return JSON.parse(localStorage.getItem('sal_'+k))}catch(e){r
 function allKeys(){return [...Object.keys(USERS),...Object.keys(custom())]}
 function allEntries(){return allKeys().map(k=>[k,getU(k)])}
 function creds(k){try{const s=JSON.parse(localStorage.getItem('cred_'+k));if(s&&s.user&&s.pw)return s}catch(e){}const u=getU(k);return{user:u.user,pw:u.pw}}
-function store(key){try{return JSON.parse(localStorage.getItem(key))||[]}catch(e){return[]}}
+function store(key){try{return JSON.parse(localStorage.getItem(key))??[]}catch(e){return[]}}
 function put(key,v){try{localStorage.setItem(key,JSON.stringify(v));if(!autoCloudSyncPause)queueCloudSyncForKey(key);return true}catch(e){return false}}
-const saved=k=>store('rec_'+k);
+const saved=k=>{const rows=store('rec_'+k);return Array.isArray(rows)?rows:[]};
 const days=(y,m)=>new Date(y,m,0).getDate();
 function calcR(k,r){
   if(r.compactHistory){const sal=+r.sal||0,oh=+r.oh||0,ot=+(r.ot??oh*(+r.otRate||ratesOf(getU(k)).rate))||0,fund=+r.fund||0;return{sal,add:ot,ded:fund,pay:sal+ot-fund};}
@@ -543,7 +543,7 @@ function recs(k){
     if(Number(y)>0&&Number(m)>=1&&Number(m)<=12)map[Number(y)*100+Number(m)]={y:Number(y),m:Number(m),pay:Number(p)||0,src:'excel'};
   });
   if(u?.detail&&Number(u.detail.y)>0&&Number(u.detail.m)>=1&&Number(u.detail.m)<=12)map[Number(u.detail.y)*100+Number(u.detail.m)]={...u.detail,...calcR(k,u.detail),src:'slip'};
-  saved(k).forEach(r=>{if(r&&Number(r.y)>0&&Number(r.m)>=1&&Number(r.m)<=12)map[Number(r.y)*100+Number(r.m)]={...r,...calcR(k,r),src:'saved'}});
+  saved(k).forEach(r=>{if(r&&typeof r==='object'&&Number(r.y)>0&&Number(r.m)>=1&&Number(r.m)<=12)map[Number(r.y)*100+Number(r.m)]={...r,...calcR(k,r),src:'saved'}});
   return Object.values(map).sort((a,b)=>(a.y*100+a.m)-(b.y*100+b.m));
 }
 function otRate(k,r){return r.otRate||getU(k).e.basic/208*2}
@@ -802,13 +802,21 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   }
   currentPage=p;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p||(p==='slip'&&b.dataset.p==='dash')));
-  const u=getU(cur),R=recs(cur);let h='';
-  if(p==='dash')h=homeView(u,R);
-  else if(p==='input')h=inputView(u)+totalsCard(u);
-  else if(p==='hist')h=hist(u,R);
-  else if(p==='settings')h=settingsView(u);
-  else if(p==='profile')h=profileView(u);
-  else if(p==='slip')h=slip(u,R.filter(r=>r.bonus!==undefined));
+  let h='';
+  try{
+    const u=getU(cur),R=recs(cur);
+    if(!u)throw new Error('অ্যাকাউন্টের প্রোফাইল পাওয়া যায়নি');
+    if(p==='dash')h=homeView(u,R);
+    else if(p==='input')h=inputView(u)+totalsCard(u);
+    else if(p==='hist')h=hist(u,R);
+    else if(p==='settings')h=settingsView(u);
+    else if(p==='profile')h=profileView(u);
+    else if(p==='slip')h=slip(u,R.filter(r=>r&&r.bonus!==undefined));
+    else h=homeView(u,R);
+  }catch(err){
+    console.error('Smart Salary page render failed:',p,err);
+    h=`<div class="card"><h4>পৃষ্ঠা লোড করা যায়নি</h4><p class="muted">আপনার সংরক্ষিত তথ্য মুছে ফেলা হয়নি। এই পৃষ্ঠাটি আবার খুলুন।</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ড আবার খুলুন</button></div>`;
+  }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
   if(p==='input')preview();
@@ -941,8 +949,8 @@ function delRec(y,m){
 
 /* ===== DAILY ===== */
 function dayStore(k){
-  const key='day_'+k,rows=store(key);let changed=false;
-  const fixed=rows.map(e=>{
+  const key='day_'+k,raw=store(key),rows=Array.isArray(raw)?raw:[];let changed=false;
+  const fixed=rows.filter(e=>e&&typeof e==='object'&&!Array.isArray(e)&&typeof e.d==='string').map(e=>{
     const general=(e.sh==='General');
     const hours=Number(e.oh)||0;
     const bNight=(e.sh==='B' && hours>0);
