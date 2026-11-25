@@ -394,6 +394,44 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 #slipBox.slip-v2 .pv-net b{white-space:nowrap}
 #slipBox.slip-v2 .pv-sign{display:flex;justify-content:space-between;gap:10px;margin-top:24px;font-size:.78rem;color:#333}
 @media print{#slipBox.slip-v2{box-shadow:none;border-radius:0;padding:8mm 10mm;max-width:none}}
+/* Ten recovered payslip themes — same current slip data/layout, theme-only presentation */
+#slipBox.slip-v2.t-classic{background:#fff;color:#111;border:1px solid #d8d8d8}
+#slipBox.slip-v2.t-classic .pv-company{color:#0b3d91}
+#slipBox.slip-v2.t-modern{background:linear-gradient(180deg,#eef4ff,#fff);border-top:8px solid #2b59c3;border-radius:22px}
+#slipBox.slip-v2.t-modern .pv-company{color:#2b59c3;letter-spacing:.04em}
+#slipBox.slip-v2.t-modern .pv-info .pv-kv{border-bottom-color:#d7e0f5}
+#slipBox.slip-v2.t-minimal{background:#fff;border:1px solid #d9d9d9;border-radius:0;box-shadow:none}
+#slipBox.slip-v2.t-minimal .pv-company{color:#111;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
+#slipBox.slip-v2.t-minimal .pv-head{border-bottom:1px solid #bbb}
+#slipBox.slip-v2.t-minimal .pv-kv{border-bottom:1px solid #eee}
+#slipBox.slip-v2.t-dark{background:#0d0d12;color:#f4f4f8;border:1px solid #2a2a36}
+#slipBox.slip-v2.t-dark .pv-company{color:#f7c948}
+#slipBox.slip-v2.t-dark .pv-title,#slipBox.slip-v2.t-dark .pv-kv span,#slipBox.slip-v2.t-dark .pv-sign{color:#d7d7e2}
+#slipBox.slip-v2.t-dark .pv-head{border-color:#f7c948}
+#slipBox.slip-v2.t-dark .pv-kv{border-bottom-color:#2a2a36}
+#slipBox.slip-v2.t-dark .pv-sec{border-color:#f7c948;color:#f7d77a}
+#slipBox.slip-v2.t-dark .pv-sub{border-color:#8f7935}
+#slipBox.slip-v2.t-dark .pv-net{border-color:#f7c948;background:rgba(247,201,72,.08)}
+#slipBox.slip-v2.t-emerald{background:linear-gradient(180deg,#e8fff5,#fff);border-top:8px solid #047857;border-radius:18px}
+#slipBox.slip-v2.t-emerald .pv-company{color:#047857}
+#slipBox.slip-v2.t-purple{background:linear-gradient(180deg,#f5efff,#fff);border-top:8px solid #6d28d9;border-radius:18px}
+#slipBox.slip-v2.t-purple .pv-company{color:#6d28d9}
+#slipBox.slip-v2.t-orange{background:linear-gradient(180deg,#fff4e8,#fff);border-top:8px solid #ea580c;border-radius:18px}
+#slipBox.slip-v2.t-orange .pv-company{color:#ea580c}
+#slipBox.slip-v2.t-navy{background:linear-gradient(180deg,#e8f0ff,#fff);border-top:8px solid #1e3a8a;border-radius:18px}
+#slipBox.slip-v2.t-navy .pv-company{color:#1e3a8a}
+#slipBox.slip-v2.t-rose{background:linear-gradient(180deg,#fff0f3,#fff);border-top:8px solid #be185d;border-radius:18px}
+#slipBox.slip-v2.t-rose .pv-company{color:#9d174d}
+#slipBox.slip-v2.t-teal{background:linear-gradient(180deg,#e6fffb,#fff);border-top:8px solid #0f766e;border-radius:18px}
+#slipBox.slip-v2.t-teal .pv-company{color:#0f766e}
+#slipBox.slip-v2.t-emerald .pv-net,#slipBox.slip-v2.t-purple .pv-net,#slipBox.slip-v2.t-orange .pv-net,#slipBox.slip-v2.t-navy .pv-net,#slipBox.slip-v2.t-rose .pv-net,#slipBox.slip-v2.t-teal .pv-net{padding:8px;border-radius:10px;background:rgba(0,0,0,.035)}
+#slipBox.slip-v2 .pv-block{break-inside:avoid}
+@media print{
+ #slipBox.slip-v2.t-dark{background:#0d0d12!important;color:#f4f4f8!important}
+ #slipBox.slip-v2.t-modern{background:#f5f8ff!important}
+ #slipBox.slip-v2.t-minimal{border:1px solid #d9d9d9}
+}
+
 /* Android safeguards: stop WebView text auto-inflation, keep grid/flex children from pushing layout, wrap long values */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{min-height:100vh;min-height:100dvh}
@@ -871,7 +909,7 @@ function slip(u,S){
     <select onchange="selIdx=this.value;show('slip')">${months}</select>
     <button class="loginbtn" style="margin-top:14px" onclick="window.print()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>
   </div>
-  <div class="slip slip-v2" id="slipBox">
+  <div class="slip slip-v2 t-${slipTheme}" id="slipBox">
     <div class="pv-head">
       <div class="pv-company">${u.company||''}</div>
       <div class="pv-title">মাসিক বেতন রশিদ · ${lab(r)}</div>
@@ -1498,6 +1536,9 @@ function chime(){
 <script>
 /* ===== v7: স্থায়ী লগইন (সেশন), লগআউট, সাউন্ড, বেতন এডিট ===== */
 let soundDone=false,slipTheme='classic';
+const SLIP_THEMES=[['classic','ক্লাসিক'],['modern','কর্পোরেট ব্লু'],['minimal','মিনিমাল'],['dark','ডার্ক গোল্ড'],['emerald','এমেরাল্ড'],['purple','রয়্যাল পার্পল'],['orange','অরেঞ্জ প্রিমিয়াম'],['navy','নেভি প্রিমিয়াম'],['rose','রোজ গোল্ড'],['teal','টিল এলিগ্যান্ট']];
+function loadSlipTheme(){try{const saved=localStorage.getItem('slip_theme_'+cur);if(SLIP_THEMES.some(([key])=>key===saved))slipTheme=saved}catch(e){slipTheme='classic'}}
+function changeSlipTheme(value){if(!SLIP_THEMES.some(([key])=>key===value))return;slipTheme=value;try{localStorage.setItem('slip_theme_'+cur,value)}catch(e){}show('slip')}
 const SESSION_DAYS=30;
 function sessSave(k,durationMs=SESSION_DAYS*864e5){put('sess',{k,exp:Date.now()+durationMs})}
 function sessGet(){
@@ -1505,7 +1546,7 @@ function sessGet(){
   return null;
 }
 function enterApp(k,freshLogin=false){
-  if(cur!==k)clearDriveSession();cur=k;
+  if(cur!==k)clearDriveSession();cur=k;loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
   $('#av').textContent=getU(k).ename[0];
