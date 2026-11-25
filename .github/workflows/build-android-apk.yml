@@ -167,10 +167,13 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
           test -s app/smart-salary-release.keystore
           python - <<'PY'
-          import os
+          import os, re
           from pathlib import Path
           version_code=int(os.environ['BUILD_NUMBER'])+1
-          version_name=f"1.0.{version_code}"
+          source=Path('../../index.html').read_text(encoding='utf-8')
+          match=re.search(r"const\\s+APP_VERSION\\s*=\\s*['\"]([^'\"]+)['\"]", source)
+          if not match: raise SystemExit('APP_VERSION was not found in index.html')
+          version_name=match.group(1)
           gradle=f"""apply plugin: 'com.android.application'
 
           android {{
