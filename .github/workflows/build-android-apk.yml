@@ -58,10 +58,20 @@ jobs:
         working-directory: android-wrapper
         run: npm install
 
+      - name: Read canonical app version
+        id: app-version
+        run: |
+          APP_VERSION="$(tr -d '\\r\\n' < VERSION)"
+          if ! [[ "$APP_VERSION" =~ ^[0-9]+\\.[0-9]+(\\.[0-9]+)?$ ]]; then
+            echo "Invalid VERSION file: $APP_VERSION"
+            exit 1
+          fi
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APP_RELEASE_TAG=v$APP_VERSION.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
+
       - name: Bundle app frontend into local Android assets
         working-directory: android-wrapper
-        env:
-          APP_RELEASE_TAG: v1.0.${{ github.run_number }}
         run: node build-local-web.mjs
 
       - name: Validate inline JavaScript in app pages
@@ -173,7 +183,7 @@ jobs:
           source=Path('../../index.html').read_text(encoding='utf-8')
           match=re.search(r"const\s+APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]", source)
           if not match: raise SystemExit('APP_VERSION was not found in index.html')
-          version_name=match.group(1)
+          version_name=Path('../../VERSION').read_text(encoding='utf-8').strip()\n          if not re.fullmatch(r'[0-9]+\\.[0-9]+(?:\\.[0-9]+)?', version_name): raise SystemExit('VERSION file is invalid')\n          if match.group(1) != '9.18': raise SystemExit('Unexpected APP_VERSION metadata fallback; review index.html')
           gradle=f"""apply plugin: 'com.android.application'
 
           android {{
@@ -263,8 +273,8 @@ jobs:
       - name: Publish source ZIP to private repository release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Smart Salary App Source v1.0.${{ github.run_number }}
+          tag_name: ${{ env.APP_RELEASE_TAG }}
+          name: Smart Salary App Source ${{ env.APP_RELEASE_TAG }}
           files: Smart-Salary-Source.zip
           fail_on_unmatched_files: true
 
@@ -274,7 +284,7 @@ jobs:
           repository: ronykhan0914/smart-salary-app-download
           token: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
           tag_name: v1.0.${{ github.run_number }}
-          name: Smart Salary App v1.0.${{ github.run_number }}
+          name: Smart Salary App ${{ env.APP_RELEASE_TAG }}
           make_latest: true
           files: Smart-Salary.apk
           fail_on_unmatched_files: true
@@ -283,7 +293,7 @@ jobs:
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
-          RELEASE_TAG: v1.0.${{ github.run_number }}
+          RELEASE_TAG: ${{ env.APP_RELEASE_TAG }}
         run: |
           test -n "$PUSH_CRON_SECRET" || { echo 'PUSH_CRON_SECRET missing; APK was published but update notification was not sent.'; exit 1; }
           curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -X POST "$API_BASE_URL/api/push/dispatch/update" -H "x-push-secret: $PUSH_CRON_SECRET" -H 'Content-Type: application/json' -d "{\"release\":\"$RELEASE_TAG\"}"
