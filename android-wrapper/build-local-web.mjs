@@ -22,7 +22,7 @@ for (const asset of assets) {
 }
 
 const appVersion = (await readFile(resolve(root, 'VERSION'), 'utf8')).trim();
-if (!/^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$/.test(appVersion)) throw new Error(`Invalid VERSION file: ${appVersion}`);
+if (!/^[0-9]+[.][0-9]+(?:[.][0-9]+)?$/.test(appVersion)) throw new Error(`Invalid VERSION file: ${appVersion}`);
 const releaseTag = process.env.APP_RELEASE_TAG || `v${appVersion}.0`;
 const indexPath = resolve(web, 'index.html');
 const html = await readFile(indexPath, 'utf8');
