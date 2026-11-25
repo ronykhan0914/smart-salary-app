@@ -907,6 +907,10 @@ function slip(u,S){
   <div class="card noprint">
     <label class="lbl">মাস নির্বাচন</label>
     <select onchange="selIdx=this.value;show('slip')">${months}</select>
+    <label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label>
+    <select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">
+      ${SLIP_THEMES.map(([key,label])=>`<option value="${key}" ${key===slipTheme?'selected':''}>${label}</option>`).join('')}
+    </select>
     <button class="loginbtn" style="margin-top:14px" onclick="window.print()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>
   </div>
   <div class="slip slip-v2 t-${slipTheme}" id="slipBox">
