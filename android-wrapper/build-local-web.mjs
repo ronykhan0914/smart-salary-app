@@ -21,10 +21,16 @@ for (const asset of assets) {
   console.log(`Bundled: ${asset}`);
 }
 
-const releaseTag = process.env.APP_RELEASE_TAG || 'v1.0.0';
+const appVersion = (await readFile(resolve(root, 'VERSION'), 'utf8')).trim();
+if (!/^\\d+\\.\\d+(?:\\.\\d+)?$/.test(appVersion)) throw new Error(`Invalid VERSION file: ${appVersion}`);
+const releaseTag = process.env.APP_RELEASE_TAG || `v${appVersion}.0`;
 const indexPath = resolve(web, 'index.html');
 const html = await readFile(indexPath, 'utf8');
 if (!html.includes('__SMART_SALARY_RELEASE_TAG__')) throw new Error('APK release tag placeholder is missing from index.html');
-await writeFile(indexPath, html.replaceAll('__SMART_SALARY_RELEASE_TAG__', releaseTag), 'utf8');
-console.log(`Embedded native APK release tag: ${releaseTag}`);
+const versionedHtml = html
+  .replaceAll('__SMART_SALARY_RELEASE_TAG__', releaseTag)
+  .replace(/(<meta name="app-version" content=")[^"]*(">)/, `$1${appVersion}$2`)
+  .replace(/<title>[^<]*<\\/title>/, ` <title>স্মার্ট স্যালারি — ${appVersion}</title>`);
+await writeFile(indexPath, versionedHtml, 'utf8');
+console.log(`Embedded app version ${appVersion} and native APK release tag ${releaseTag}`);
 console.log('Local Android web bundle is ready (no remote server URL is required for app shell).');
