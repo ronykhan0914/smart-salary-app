@@ -339,6 +339,7 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 @media(max-width:360px){.slip .rw{gap:4px;font-size:.88rem}.slip .rw b{max-width:40%}.slip{padding:12px!important}.slip .payable{font-size:1rem}}
 @media print{@page{margin:8mm}.slip .rw{padding:3px 0;grid-template-columns:minmax(0,1fr) minmax(70px,34%)}.slip-section{margin:6px 0}.slip-section h4{margin:3px 0;padding:3px 0}.slip .payable{padding:6px}.slip .sig{margin-top:14px}}
 
+/* RMG salary calculator — black/gold/emerald */.salary-calc{background:#050505!important;border:1px solid #d6aa42!important;box-shadow:0 10px 28px #0009!important}.salary-calc h4{color:#f5cb62}.salary-calc input,.salary-calc select{background:#050505!important;border:1px solid #b88b2e!important;color:#fff!important}.salary-calc .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.salary-calc .calc-cell{background:#050505;border:1px solid #b88b2e;border-radius:13px;padding:12px}.salary-calc .calc-cell small{display:block;color:#ccc}.salary-calc .calc-cell b{display:block;color:#f5cb62;margin-top:5px;font-size:1.05rem}.salary-calc .calc-note{background:#064e3b;border:1px solid #10b981;border-radius:14px;padding:12px;color:#d1fae5;line-height:1.7}@media(max-width:360px){.salary-calc .calc-grid{grid-template-columns:1fr}}@media print{body.salary-calc-print *{visibility:hidden!important}body.salary-calc-print #salaryCalcResult,body.salary-calc-print #salaryCalcResult *{visibility:visible!important}body.salary-calc-print #salaryCalcResult{position:absolute;left:0;top:0;width:100%;background:#fff!important;color:#111!important}body.salary-calc-print #salaryCalcResult .calc-cell{background:#fff!important;color:#111!important;border:1px solid #777!important}body.salary-calc-print #salaryCalcResult .calc-cell b{color:#111!important}body.salary-calc-print #salaryCalcResult .calc-note{background:#e7f7ee!important;color:#064e3b!important}}
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
 <style id="r917-portrait-fix">
@@ -520,7 +521,7 @@ const DAY_OT=['নেই','সাধারণ (General)','শুক্রবা�
 const DAY_HR=[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12];
 
 /* ===== HELPERS ===== */
-let cur=null,selIdx=0,pre=null,vY=new Date().getFullYear(),vM=new Date().getMonth()+1;
+let cur=null,selIdx=0,slipYear=null,slipMonth=null,pre=null,vY=new Date().getFullYear(),vM=new Date().getMonth()+1;
 let autoCloudSyncPause=0;const cloudSyncTimers=new Map(),cloudPollTimers=new Map(),cloudSyncBusy=new Set();let nativePushListenersAdded=false;
 const $=s=>document.querySelector(s);
 const bn=n=>Number(n).toLocaleString('bn-BD',{maximumFractionDigits:2});
@@ -846,6 +847,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     const u=getU(cur),R=recs(cur);
     if(!u)throw new Error('অ্যাকাউন্টের প্রোফাইল পাওয়া যায়নি');
     if(p==='dash')h=homeView(u,R);
+    else if(p==='salarycalc')h=salaryCalculatorView();
     else if(p==='input')h=inputView(u)+totalsCard(u);
     else if(p==='hist')h=hist(u,R);
     else if(p==='settings')h=settingsView(u);
@@ -858,6 +860,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
+  if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
   if(p==='hist')calcHistPreview();
   if(fromPop)window.scrollTo(0,Math.max(0,popScrollY||0));else if(!restorePosition)window.scrollTo(0,0);
@@ -892,8 +895,12 @@ function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এ�
 }
 function slip(u,S){
   if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">পে স্লিপের জন্য ইতিহাস পেজে কোনো মাসের হিসাব সংরক্ষণ করুন।</p></div>`;
-  if(selIdx>=S.length)selIdx=S.length-1;
-  const r=S[selIdx];
+  const availableYears=[...new Set(S.map(x=>Number(x.y)))].sort((a,b)=>a-b);
+  if(!availableYears.includes(Number(slipYear)))slipYear=availableYears[availableYears.length-1];
+  const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
+  if(!yearRows.some(x=>Number(x.m)===Number(slipMonth)))slipMonth=yearRows[yearRows.length-1]?.m;
+  const selected=yearRows.find(x=>Number(x.m)===Number(slipMonth))||yearRows[yearRows.length-1];
+  selIdx=selected._index;const r=selected;
   const pv=(l,v,c='')=>`<div class="pv-row ${c}"><span>${l}</span><b>${v}</b></div>`;
   const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
   const slipAdjustment=r.adj??u.adj??0;
@@ -902,11 +909,11 @@ function slip(u,S){
   if(u.div)profile.push(['Division',u.div],['সেকশন',u.sec],['সাব-সেকশন',u.sub],['ইউনিট/লাইন',u.unit]);
   const info=profile.map(([l,v])=>`<div class="pv-kv"><span>${l}</span><b>${v??'—'}</b></div>`).join('');
   const otHint=r.otRate?` (হার ${bn(+(+r.otRate).toFixed(2))})`:'';
-  const months=S.map((x,i)=>`<option value="${i}" ${i==selIdx?'selected':''}>${lab(x)}</option>`).join('');
+  const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}>${bn(y)}</option>`).join('');
+  const months=yearRows.map(x=>`<option value="${x.m}" ${Number(x.m)===Number(slipMonth)?'selected':''}>${MONTHS[x.m-1]}</option>`).join('');
   return `
   <div class="card noprint">
-    <label class="lbl">মাস নির্বাচন</label>
-    <select onchange="selIdx=this.value;show('slip')">${months}</select>
+    <div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">${yearOptions}</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">${months}</select></div></div>
     <label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label>
     <select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">
       ${SLIP_THEMES.map(([key,label])=>`<option value="${key}" ${key===slipTheme?'selected':''}>${label}</option>`).join('')}
@@ -940,6 +947,8 @@ function slip(u,S){
   </div>`;
 }
 
+function selectSlipYear(y){slipYear=Number(y);slipMonth=null;show('slip')}
+function selectSlipMonth(m){slipMonth=Number(m);show('slip')}
 function hist(u,R){
   const p=pre||{},isPay=pre&&pre.bonus===undefined;
   const yOpts=[];for(let y=2023;y<=2032;y++)yOpts.push(y);
@@ -1458,6 +1467,7 @@ function homeView(u,R){
     <div style="height:10px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.round(td/dim*100)}%;background:linear-gradient(90deg,var(--gold),var(--mint));border-radius:99px"></div></div>
     <div class="muted" style="margin-top:6px">${bn(td)} / ${bn(dim)} দিন পার হয়েছে</div>
   </div>
+  <div class="card"><button class="loginbtn" onclick="loadSalaryCalcConfig().finally(()=>show('salarycalc'))">🧮 বেতন হিসাব</button><p class="muted" style="margin-top:8px">গ্রেড ও মোট বেতন দিয়ে আনুমানিক বেতন বিভাজন দেখুন</p></div>
   <div class="card">
     <h4>মাসের মোট বেতন</h4>
     ${rw('মাসিক মোট বেতন (ভাতাসহ)',tk(sal),'mint')}
@@ -1980,6 +1990,7 @@ async function disableDailyNotifications(){
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub){if(status)status.textContent='এই ডিভাইসে নোটিফিকেশন চালু নেই।';return}await apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token);await sub.unsubscribe();if(status)status.textContent='এই ডিভাইসে দৈনিক নোটিফিকেশন বন্ধ করা হয়েছে।';note('এই ডিভাইসে নোটিফিকেশন বন্ধ হয়েছে');
  }catch(e){if(status)status.textContent=e.message||'নোটিফিকেশন বন্ধ করা যায়নি';note(e.message||'নোটিফিকেশন বন্ধ করা যায়নি')}
 }
+const DEFAULT_SALARY_CALC={version:1,effectiveDate:'2026-12-01',status:'provisional',grades:{'1':21500,'2':20000,'3':19200,'4':17000,'5':9875},allowances:{medical:750,food:1250,transport:450},houseRentRate:.5,otMultiplier:2,otDivisor:208,note:'প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য'};let salaryCalcConfig=JSON.parse(JSON.stringify(DEFAULT_SALARY_CALC));async function loadSalaryCalcConfig(){try{const d=await apiCall('/api/public/salary-calculator');if(d?.config?.grades)salaryCalcConfig=d.config}catch(e){console.warn('Using provisional salary calculator defaults',e)}}function salaryCalculatorView(){const c=salaryCalcConfig;return `<div class="card salary-calc"><h4>বেতন হিসাব · ২০২৬ প্রাথমিক মডেল</h4><p class="muted">গ্রেড ও সর্বমোট মাসিক বেতন লিখুন। সরকারি গেজেট প্রকাশিত হলে Admin Panel থেকে সূত্র হালনাগাদ হবে।</p><div class="grid2" style="margin-top:14px"><div><label class="lbl">গ্রেড</label><select id="calcGrade" onchange="calculateSalaryEstimate()"><option value="1">গ্রেড ১</option><option value="2">গ্রেড ২</option><option value="3" selected>গ্রেড ৩</option><option value="4">গ্রেড ৪</option><option value="5">গ্রেড ৫ — শিক্ষানবিস</option></select></div><div><label class="lbl">সর্বমোট মাসিক বেতন (৳)</label><input id="calcTotal" class="f" type="number" min="2451" step="1" inputmode="numeric" value="${c.grades['3']}" oninput="calculateSalaryEstimate()"></div></div><div id="salaryCalcResult" style="margin-top:14px"><div class="calc-grid">${[['মূল বেতন','basic'],['বাড়ি ভাড়া','house'],['চিকিৎসা ভাতা','medical'],['খাদ্য ভাতা','food'],['যাতায়াত ভাতা','transport'],['ওভারটাইম / ঘণ্টা','ot']].map(([l,k])=>`<div class="calc-cell"><small>${l}</small><b id="calc_${k}">—</b></div>`).join('')}</div><div class="calc-note" style="margin-top:12px" id="calcNote">${c.note}</div><p class="muted" id="calcCheck" style="margin-top:10px"></p></div><button class="loginbtn" style="margin-top:14px" onclick="printSalaryEstimate()">PDF / প্রিন্ট সংরক্ষণ</button><p class="muted" style="margin-top:9px">এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।</p></div>`}function calculateSalaryEstimate(){const c=salaryCalcConfig,g=document.getElementById('calcGrade')?.value||'3',t=Number(document.getElementById('calcTotal')?.value),o={basic:0,house:0,medical:Number(c.allowances.medical),food:Number(c.allowances.food),transport:Number(c.allowances.transport),ot:0},fixed=o.medical+o.food+o.transport,den=1+Number(c.houseRentRate);if(Number.isFinite(t)&&t>fixed&&den>0){o.basic=(t-fixed)/den;o.house=o.basic*Number(c.houseRentRate);o.ot=o.basic*Number(c.otMultiplier)/Number(c.otDivisor)}for(const k of Object.keys(o)){const el=document.getElementById('calc_'+k);if(el)el.textContent=t>fixed?'৳ '+bn(o[k]):'—'}const n=document.getElementById('calcNote'),v=document.getElementById('calcCheck');if(n)n.textContent=c.note||DEFAULT_SALARY_CALC.note;if(v)v.textContent=t>fixed?'মোট যাচাই: ৳ '+bn(o.basic+o.house+fixed)+' · গ্রেড '+bn(g)+' রেফারেন্স: ৳ '+bn(c.grades[g])+(t<c.grades[g]?' · রেফারেন্সের চেয়ে কম':''):'সর্বমোট বেতন ভাতার যোগফলের চেয়ে বেশি হতে হবে।';return o}function printSalaryEstimate(){calculateSalaryEstimate();document.body.classList.add('salary-calc-print');window.print();setTimeout(()=>document.body.classList.remove('salary-calc-print'),500)}
 function settingsView(u){
  const native=!!window.Capacitor?.isNativePlatform?.(),permission=native?'Android App Notifications (Settings থেকে যাচাই করুন)':(typeof Notification==='undefined'?'এই ব্রাউজারে পাওয়া যায়নি':Notification.permission);
  const sw=native?(window.Capacitor?.Plugins?.PushNotifications?'Native FCM plugin':'Native plugin পাওয়া যায়নি'):(('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়');
