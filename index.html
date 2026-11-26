@@ -2121,7 +2121,15 @@ function hist(u,R){
   <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওটি ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th colspan="2"></th></tr></table></div></div>
   <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
-  <div class="card"><h4>নিজস্ব পুরোনো ইতিহাস যোগ করুন</h4><p class="muted">ব্যক্তিগত JSON ইতিহাস ফাইল নির্বাচন করুন। কোনো ব্যক্তিগত বেতন তথ্য অ্যাপের সঙ্গে আগে থেকে যুক্ত নেই।</p><input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
+  <div class="card"><h4>Excel / CSV শীট থেকে বেতন আমদানি</h4>
+    <p class="muted">Excel-এর .xlsx / .xls অথবা .csv ফাইল সরাসরি নির্বাচন করুন। প্রথম সারিতে কলামের নাম থাকতে হবে। আমদানির আগে মাসভিত্তিক তথ্য যাচাই করে নিশ্চিত করা হবে; আগে থাকা মাসের তথ্য বদলাবে না।</p>
+    <button class="btn2" type="button" onclick="downloadSalaryImportTemplate()" style="margin:8px 0">⬇ নমুনা Excel/CSV শীট</button>
+    <label class="lbl" for="salarySheetImport">আপনার বেতনের শীট নির্বাচন করুন</label>
+    <input id="salarySheetImport" type="file" accept=".xlsx,.xls,.csv,text/csv" onchange="importSalarySheet(event)" style="width:100%;margin-top:8px">
+    <div class="muted" style="margin-top:8px;font-size:.78rem">প্রয়োজনীয় কলাম: বছর, মাস, হাতে প্রাপ্ত বেতন। ঐচ্ছিক: ভবিষ্যৎ তহবিল, ওভারটাইম ঘণ্টা।</div>
+    <hr style="border-color:var(--line);margin:14px 0">
+    <h4>Smart Salary JSON ব্যাকআপ</h4><p class="muted">আগের Smart Salary ইতিহাস JSON ফাইল থাকলে সেটিও এখানে আমদানি করা যাবে।</p>
+    <input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
 }
 function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m);
@@ -2146,6 +2154,71 @@ function calcHistPreview(){
 function fpayEdited(){const a=$('#fauto');if(a)a.value='0';calcHistPreview()}
 function resetAutoTotal(){const a=$('#fauto');if(a)a.value='1';calcHistPreview()}
 function refreshAutoBonuses(){calcHistPreview()}
+function downloadSalaryImportTemplate(){
+  const csv='year,month,take_home_pay,provident_fund,ot_hours\\n2024,January,25000,1500,12\\n2024,February,26000,1500,14\\n';
+  const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Smart-Salary-Import-Template.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function loadXlsxLibrary(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  if(window._salaryXlsxPromise)return window._salaryXlsxPromise;
+  window._salaryXlsxPromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    sc.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error('Excel লাইব্রেরি চালু হয়নি'));
+    sc.onerror=()=>reject(new Error('Excel ফাইল পড়ার লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।'));
+    document.head.appendChild(sc);
+  });
+  return window._salaryXlsxPromise;
+}
+function sheetMonth(v){
+  const z=String(v??'').trim().toLowerCase();
+  const names=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const bnNames=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  let n=Number(z);if(Number.isInteger(n)&&n>=1&&n<=12)return n;
+  let i=names.findIndex(x=>z===x||z.startsWith(x.slice(0,3)));if(i<0)i=bnNames.findIndex(x=>z===x||z.startsWith(x.slice(0,3)));
+  if(i>=0)return i+1;
+  const d=z.match(/(?:^|[-/ .])(0?[1-9]|1[0-2])(?:$|[-/ .])/);return d?+d[1]:0;
+}
+function sheetHeaderKey(v){
+  return String(v??'').trim().toLowerCase().replace(/[\\s_\\-()৳]/g,'');
+}
+async function importSalarySheet(ev){
+  const file=ev.target.files?.[0];if(!file)return;
+  try{
+    const XLSX=await loadXlsxLibrary(),buf=await file.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
+    if(!ws)throw new Error('শীটে কোনো তথ্য পাওয়া যায়নি');
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
+    if(!rows.length)throw new Error('শীটে কোনো ডাটা নেই');
+    const aliases={
+      y:['year','বছর','সাল'],m:['month','মাস'],pay:['takehomepay','receivedsalary','salaryreceived','pay','netpay','প্রাপ্তবেতন','হাতেপ্রাপ্তবেতন','মোটবেতন'],
+      fund:['providentfund','fund','pf','তহবিল','ভবিষ্যৎতহবিল','তহবিলকর্তন'],oh:['othours','overtimehours','ot','ওভারটাইমঘণ্টা','ওটিঘণ্টা']
+    };
+    const normalized=Object.keys(rows[0]).reduce((a,k)=>(a[sheetHeaderKey(k)]=k,a),{});
+    const find=(keys)=>{for(const k of keys){const h=normalized[sheetHeaderKey(k)];if(h!==undefined)return h}return null};
+    const ky=find(aliases.y),km=find(aliases.m),kp=find(aliases.pay),kf=find(aliases.fund),ko=find(aliases.oh);
+    if(!ky||!km||!kp)throw new Error('বছর, মাস ও হাতে প্রাপ্ত বেতন—এই তিনটি কলাম আবশ্যক। নমুনা শীট ডাউনলোড করে কলামের নাম মিলিয়ে নিন।');
+    const parsed=[],errors=[];
+    rows.forEach((row,i)=>{
+      const y=Number(row[ky]),m=sheetMonth(row[km]),pay=Number(String(row[kp]).replace(/[,৳\\s]/g,''));
+      const fund=kf?Number(String(row[kf]||0).replace(/[,৳\\s]/g,''))||0:0;
+      const oh=ko?Number(String(row[ko]||0).replace(/[,\\s]/g,''))||0:0;
+      if(!Number.isInteger(y)||y<2000||y>2100||!m||!Number.isFinite(pay)||pay<0||fund<0||oh<0){errors.push(i+2);return}
+      parsed.push({y,m,pay,fund,oh:oh||undefined,manualFields:true,manualPay:pay,src:'sheet-import'});
+    });
+    if(errors.length)throw new Error('শীটের '+errors.slice(0,8).join(', ')+' নম্বর সারিতে ভুল বা অসম্পূর্ণ তথ্য আছে। কোনো তথ্য আমদানি করা হয়নি।');
+    const old=saved(cur),seen=new Set(old.map(x=>x.y+'-'+x.m)),fresh=parsed.filter(x=>!seen.has(x.y+'-'+x.m));
+    const duplicates=parsed.length-fresh.length;
+    if(!fresh.length)throw new Error('নতুন কোনো মাস পাওয়া যায়নি। সব মাস আগেই সংরক্ষিত আছে।');
+    const years=[...new Set(fresh.map(x=>x.y))].sort(),sum=fresh.reduce((a,x)=>a+x.pay,0);
+    const msg='শীট যাচাই সম্পন্ন।\\n\\nমোট বৈধ সারি: '+parsed.length+'\\nনতুন মাস যোগ হবে: '+fresh.length+'\\nআগে থাকা মাস বাদ: '+duplicates+'\\nআমদানিকৃত হাতে প্রাপ্ত মোট: ৳'+sum.toLocaleString('en-US')+'\\nবছর: '+years.join(', ')+'\\n\\nনতুন মাসগুলো যোগ করবেন? আগের তথ্য অপরিবর্তিত থাকবে।';
+    if(!confirm(msg))return;
+    if(!put('rec_'+cur,[...old,...fresh]))throw new Error('ফোনে জায়গা না থাকায় তথ্য সংরক্ষণ হয়নি');
+    await cloudSync(cur).catch(()=>{});
+    note(fresh.length+' মাসের বেতন শীট থেকে সফলভাবে যোগ হয়েছে।');show('hist');
+  }catch(e){note(e.message||'Excel শীট পড়া যায়নি')}
+  finally{ev.target.value=''}
+}
 function importHistoryFile(ev){
   const f=ev.target.files?.[0];if(!f)return;
   const rd=new FileReader();rd.onload=()=>{try{
