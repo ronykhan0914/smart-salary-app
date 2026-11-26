@@ -339,7 +339,21 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 @media(max-width:360px){.slip .rw{gap:4px;font-size:.88rem}.slip .rw b{max-width:40%}.slip{padding:12px!important}.slip .payable{font-size:1rem}}
 @media print{@page{margin:8mm}.slip .rw{padding:3px 0;grid-template-columns:minmax(0,1fr) minmax(70px,34%)}.slip-section{margin:6px 0}.slip-section h4{margin:3px 0;padding:3px 0}.slip .payable{padding:6px}.slip .sig{margin-top:14px}}
 
-/* RMG salary calculator — black/gold/emerald */.salary-calc{background:#050505!important;border:1px solid #d6aa42!important;box-shadow:0 10px 28px #0009!important}.salary-calc h4{color:#f5cb62}.salary-calc input,.salary-calc select{background:#050505!important;border:1px solid #b88b2e!important;color:#fff!important}.salary-calc .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.salary-calc .calc-cell{background:#050505;border:1px solid #b88b2e;border-radius:13px;padding:12px}.salary-calc .calc-cell small{display:block;color:#ccc}.salary-calc .calc-cell b{display:block;color:#f5cb62;margin-top:5px;font-size:1.05rem}.salary-calc .calc-note{background:#064e3b;border:1px solid #10b981;border-radius:14px;padding:12px;color:#d1fae5;line-height:1.7}@media(max-width:360px){.salary-calc .calc-grid{grid-template-columns:1fr}}@media print{body.salary-calc-print *{visibility:hidden!important}body.salary-calc-print #salaryCalcResult,body.salary-calc-print #salaryCalcResult *{visibility:visible!important}body.salary-calc-print #salaryCalcResult{position:absolute;left:0;top:0;width:100%;background:#fff!important;color:#111!important}body.salary-calc-print #salaryCalcResult .calc-cell{background:#fff!important;color:#111!important;border:1px solid #777!important}body.salary-calc-print #salaryCalcResult .calc-cell b{color:#111!important}body.salary-calc-print #salaryCalcResult .calc-note{background:#e7f7ee!important;color:#064e3b!important}}
+/* Pattern 2 — Luxury Green Dashboard: emerald luxury shell, pure dark input/result boxes */
+.salary-calc{position:relative;overflow:hidden;background:radial-gradient(120% 95% at 100% 0%,rgba(16,185,129,.22),transparent 48%),linear-gradient(145deg,#073b2d 0%,#05291f 48%,#031a16 100%)!important;border:1px solid #19a878!important;border-radius:26px!important;box-shadow:0 18px 42px rgba(0,0,0,.48),inset 0 1px 0 rgba(167,243,208,.13)!important}
+.salary-calc h4{color:#d1fae5!important;font-size:1.12rem!important;letter-spacing:.02em}
+.salary-calc .muted{color:#b7d9cc!important}
+.salary-calc .lbl{color:#d1fae5!important;font-weight:700}
+.salary-calc input,.salary-calc select,.salary-calc input.f{background:#050607!important;background-image:none!important;color:#fff!important;border:1px solid #20a879!important;border-radius:14px!important;min-height:48px;padding:12px!important;box-shadow:inset 0 2px 8px rgba(0,0,0,.55)!important;color-scheme:dark}
+.salary-calc input:focus,.salary-calc select:focus{outline:none!important;border-color:#6ee7b7!important;box-shadow:0 0 0 3px rgba(16,185,129,.2),inset 0 2px 8px rgba(0,0,0,.55)!important}
+.salary-calc .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.salary-calc .calc-cell{min-width:0;background:#050607!important;border:1px solid #167c5c!important;border-radius:15px;padding:13px;box-shadow:inset 0 2px 9px rgba(0,0,0,.5),0 5px 14px rgba(0,0,0,.16)}
+.salary-calc .calc-cell small{display:block;color:#b8c9c2!important}
+.salary-calc .calc-cell b{display:block;color:#f5d77a!important;margin-top:6px;font-size:1.08rem;overflow-wrap:anywhere}
+.salary-calc .calc-note{background:linear-gradient(120deg,#064e3b,#065f46)!important;border:1px solid #34d399!important;border-radius:15px;padding:13px;color:#d1fae5!important;line-height:1.7}
+.salary-calc .loginbtn{background:linear-gradient(110deg,#d6b45b,#f5df9a 42%,#34d399)!important;color:#071b14!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 8px 24px rgba(16,185,129,.2)!important}
+@media(max-width:360px){.salary-calc .calc-grid{grid-template-columns:1fr}}
+@media print{body.salary-calc-print *{visibility:hidden!important}body.salary-calc-print #salaryCalcResult,body.salary-calc-print #salaryCalcResult *{visibility:visible!important}body.salary-calc-print #salaryCalcResult{position:absolute;left:0;top:0;width:100%;background:#fff!important;color:#111!important}body.salary-calc-print #salaryCalcResult .calc-cell{background:#fff!important;color:#111!important;border:1px solid #777!important}body.salary-calc-print #salaryCalcResult .calc-cell b{color:#111!important}body.salary-calc-print #salaryCalcResult .calc-note{background:#e7f7ee!important;color:#064e3b!important}}
 </style>
 <style id="startup-critical">#startHint{opacity:1!important;visibility:visible!important;pointer-events:auto!important}#splash img#splashPortrait{display:block!important;visibility:hidden;opacity:0;}</style>
 <style id="r917-portrait-fix">
@@ -525,6 +539,7 @@ let cur=null,selIdx=0,slipYear=null,slipMonth=null,pre=null,vY=new Date().getFul
 let autoCloudSyncPause=0;const cloudSyncTimers=new Map(),cloudPollTimers=new Map(),cloudSyncBusy=new Set();let nativePushListenersAdded=false;
 const $=s=>document.querySelector(s);
 const bn=n=>Number(n).toLocaleString('bn-BD',{maximumFractionDigits:2});
+const bnYear=y=>String(Math.trunc(Number(y)||0)).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);
 const tk=n=>'৳'+bn(n);
 const pad=n=>String(n).padStart(2,'0');
 const lab=r=>`${MONTHS[r.m-1]} ${String(r.y)}`;
@@ -909,7 +924,7 @@ function slip(u,S){
   if(u.div)profile.push(['Division',u.div],['সেকশন',u.sec],['সাব-সেকশন',u.sub],['ইউনিট/লাইন',u.unit]);
   const info=profile.map(([l,v])=>`<div class="pv-kv"><span>${l}</span><b>${v??'—'}</b></div>`).join('');
   const otHint=r.otRate?` (হার ${bn(+(+r.otRate).toFixed(2))})`:'';
-  const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}>${bn(y)}</option>`).join('');
+  const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}> ${bnYear(y)}</option>`).join('');
   const months=yearRows.map(x=>`<option value="${x.m}" ${Number(x.m)===Number(slipMonth)?'selected':''}>${MONTHS[x.m-1]}</option>`).join('');
   return `
   <div class="card noprint">
