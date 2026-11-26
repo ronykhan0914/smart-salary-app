@@ -2131,7 +2131,7 @@ function salaryHistoryView(u,R){
     <h4>Smart Salary JSON ব্যাকআপ</h4><p class="muted">আগের Smart Salary ইতিহাস JSON ফাইল থাকলে সেটিও এখানে আমদানি করা যাবে।</p>
     <input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
 }
-let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSelectedDates=[],leaveDetailType='all',leaveEditId=null;
+let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSelectedDates=[],leaveDetailType='all',leaveEditId=null,leaveCalendarOpen=false;
 const LEAVE_TYPES=[['family','পারিবারিক প্রয়োজন'],['illness','অসুস্থতা'],['other','অন্যান্য'],['absence','অনুপস্থিতি']];
 const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'অনুপস্থিতি';
 function leaveRows(){const a=store('leave_'+cur);return Array.isArray(a)?a:[]}
@@ -2155,7 +2155,7 @@ function leaveView(){
  const cards=[['family','⌂','পারিবারিক',counts.family],['illness','✚','অসুস্থতা',counts.illness],['other','✦','অন্যান্য',counts.other],['absence','⊘','অনুপস্থিতি',counts.absence]];
  const details=leaveDetailType==='all'?all:all.filter(x=>x.type===leaveDetailType);
  const detailTitle=leaveDetailType==='all'?'সর্বমোট ছুটি ও অনুপস্থিতি':leaveLabel(leaveDetailType);
- const detailRows=details.map((x,i)=>{const d=x.date.split('-');const row=leaveRows().find(r=>r.id===x.id);return `<tr><td>${row?bn(row.serial):'—'}</td><td>${bn(+d[2])} ${MONTHS[+d[1]-1]} ${bnYear(d[0])}</td><td>${leaveLabel(x.type)}${x.reason?' · '+x.reason:''}${x.source==='auto'?' <span class="muted">(স্বয়ংক্রিয়)</span>':''}</td><td>১</td><td>${x.source==='manual'&&row?'<button class="sb" onclick="editLeave(\''+row.id+'\')">সম্পাদনা</button><button class="sb d" onclick="deleteLeave(\''+row.id+'\')">মুছুন</button>':'—'}</td></tr>`}).join('');
+ const detailRows=details.map((x,i)=>{const d=x.date.split('-');const row=leaveRows().find(r=>r.id===x.id);return `<tr><td>${row?bn(row.serial):bn(i+1)}</td><td>${bn(+d[2])} ${MONTHS[+d[1]-1]} ${bnYear(d[0])}</td><td>${leaveLabel(x.type)}${x.reason?' · '+x.reason:''}${x.source==='auto'?' <span class="muted">(স্বয়ংক্রিয়)</span>':''}</td><td>১</td><td>${x.source==='manual'&&row?'<button class="sb" onclick="editLeave(\''+row.id+'\')">সম্পাদনা</button><button class="sb d" onclick="deleteLeave(\''+row.id+'\')">মুছুন</button>':'—'}</td></tr>`}).join('');
  const edit=leaveEditId?leaveRows().find(r=>r.id===leaveEditId):null;
  return `
  <style>
@@ -2177,7 +2177,7 @@ function leaveView(){
  <div class="leave-wrap"><h4>＋ ছুটি / অনুপস্থিতি যোগ করুন</h4>
  <label class="lbl">ছুটির ধরন</label><select class="leave-input" id="leaveType" onchange="document.getElementById('leaveReasonWrap').classList.toggle('hidden',this.value!=='other')">${LEAVE_TYPES.map(([v,l])=>`<option value="${v}" ${(edit?.type||'family')===v?'selected':''}>${l}</option>`).join('')}</select>
  <div id="leaveReasonWrap" class="${edit?.type==='other'?'':'hidden'}"><label class="lbl">অন্যান্য কারণ</label><input class="leave-input" id="leaveReason" value="${String(edit?.reason||'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}" placeholder="কারণ লিখুন"></div>
- <label class="lbl">ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন</label>${leaveCalendarHtml()}
+ <label class="lbl">ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন</label><button type="button" class="btn2" style="width:100%;margin:6px 0 10px" onclick="leaveCalendarOpen=!leaveCalendarOpen;show('hist')">${leaveCalendarOpen?'▴ ক্যালেন্ডার বন্ধ করুন':'▦ ক্যালেন্ডার খুলুন'}</button>${leaveCalendarOpen?leaveCalendarHtml():''}
  <p class="muted" style="margin-top:10px">নির্বাচিত তারিখ: <b style="color:#b9e8a6">${bn(leaveSelectedDates.length)} দিন</b></p>
  <div class="grid2"><button class="btn2" onclick="clearLeaveDates()">তারিখ পরিষ্কার</button><button class="loginbtn" onclick="saveLeave()">${edit?'সংশোধন সংরক্ষণ':'ছুটি সংরক্ষণ'}</button></div>
  ${edit?'<button class="btn2" onclick="cancelLeaveEdit()">সম্পাদনা বাতিল</button>':''}
@@ -2198,11 +2198,11 @@ function saveLeave(){
  const rec={id,serial:leaveEditId?(rows.find(x=>x.id===leaveEditId)?.serial||rows.length+1):rows.reduce((m,x)=>Math.max(m,+x.serial||0),0)+1,type,dates,reason,updatedAt:new Date().toISOString()};
  const next=leaveEditId?rows.map(x=>x.id===leaveEditId?rec:x):[...rows,rec];
  if(!put('leave_'+cur,next)){note('ছুটির তথ্য সংরক্ষণ করা যায়নি');return}
- leaveSelectedDates=[];leaveEditId=null;leaveDetailType=type;cloudSync(cur).catch(()=>{});note('ছুটির হিসাব সংরক্ষিত হয়েছে');show('hist');
+ leaveSelectedDates=[];leaveEditId=null;leaveCalendarOpen=false;leaveDetailType=type;cloudSync(cur).catch(()=>{});note('ছুটির হিসাব সংরক্ষিত হয়েছে');show('hist');
 }
-function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leaveEditId=id;leaveSelectedDates=[...(r.dates||[])];if(leaveSelectedDates.length){const d=leaveSelectedDates[0].split('-');leaveCalY=+d[0];leaveCalM=+d[1]}show('hist')}
+function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leaveEditId=id;leaveCalendarOpen=true;leaveSelectedDates=[...(r.dates||[])];if(leaveSelectedDates.length){const d=leaveSelectedDates[0].split('-');leaveCalY=+d[0];leaveCalM=+d[1]}show('hist')}
 function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('hist')}
-function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];show('hist')}
+function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('hist')}
 function hist(u,R){const tabs=`<div class="card"><div class="grid2"><button class="${window.histTab==='leave'?'loginbtn':'btn2'}" onclick="window.histTab='salary';show('hist')">বেতনের ইতিহাস</button><button class="${window.histTab==='leave'?'btn2':'loginbtn'}" onclick="window.histTab='leave';show('hist')">ছুটির হিসাব</button></div></div>`;return tabs+(window.histTab==='leave'?leaveView():salaryHistoryView(u,R))}
 function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m);
