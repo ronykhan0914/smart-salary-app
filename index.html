@@ -2191,8 +2191,8 @@ async function importSalarySheet(ev){
     const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
     if(!rows.length)throw new Error('শীটে কোনো ডাটা নেই');
     const aliases={
-      y:['year','বছর','সাল'],m:['month','মাস'],pay:['takehomepay','receivedsalary','salaryreceived','pay','netpay','প্রাপ্তবেতন','হাতেপ্রাপ্তবেতন','মোটবেতন'],
-      fund:['providentfund','fund','pf','তহবিল','ভবিষ্যৎতহবিল','তহবিলকর্তন'],oh:['othours','overtimehours','ot','ওভারটাইমঘণ্টা','ওটিঘণ্টা']
+      y:['year','বছর','সাল'],m:['month','মাস'],pay:['takehomepay','receivedsalary','salaryreceived','pay','netpay','প্রাপ্তবেতন','হাতেপ্রাপ্তবেতন','হাতেপ্রাপ্তটাকা','হাতেপাওয়াটাকা','হাতেপাওয়াটাকা','মোটবেতন'],
+      fund:['providentfund','fund','pf','তহবিল','ভবিষ্যৎতহবিল','তহবিলকর্তন'],oh:['othours','overtimehours','ot','ওভারটাইমঘণ্টা','ওভারটাইমঘন্টা','ওটিঘণ্টা','ওটিঘন্টা']
     };
     const normalized=Object.keys(rows[0]).reduce((a,k)=>(a[sheetHeaderKey(k)]=k,a),{});
     const find=(keys)=>{for(const k of keys){const h=normalized[sheetHeaderKey(k)];if(h!==undefined)return h}return null};
