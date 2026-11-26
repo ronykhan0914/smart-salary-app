@@ -2155,7 +2155,7 @@ function leaveView(){
  const cards=[['family','⌂','পারিবারিক',counts.family],['illness','✚','অসুস্থতা',counts.illness],['other','✦','অন্যান্য',counts.other],['absence','⊘','অনুপস্থিতি',counts.absence]];
  const details=leaveDetailType==='all'?all:all.filter(x=>x.type===leaveDetailType);
  const detailTitle=leaveDetailType==='all'?'সর্বমোট ছুটি ও অনুপস্থিতি':leaveLabel(leaveDetailType);
- const detailRows=details.map((x,i)=>{const d=x.date.split('-');const row=leaveRows().find(r=>r.id===x.id);return `<tr><td>${bn(i+1)}</td><td>${bn(+d[2])} ${MONTHS[+d[1]-1]} ${bnYear(d[0])}</td><td>${leaveLabel(x.type)}${x.reason?' · '+x.reason:''}${x.source==='auto'?' <span class="muted">(স্বয়ংক্রিয়)</span>':''}</td><td>${x.source==='manual'&&row?'<button class="sb" onclick="editLeave(\''+row.id+'\')">সম্পাদনা</button><button class="sb d" onclick="deleteLeave(\''+row.id+'\')">মুছুন</button>':'—'}</td></tr>`}).join('');
+ const detailRows=details.map((x,i)=>{const d=x.date.split('-');const row=leaveRows().find(r=>r.id===x.id);return `<tr><td>${row?bn(row.serial):'—'}</td><td>${bn(+d[2])} ${MONTHS[+d[1]-1]} ${bnYear(d[0])}</td><td>${leaveLabel(x.type)}${x.reason?' · '+x.reason:''}${x.source==='auto'?' <span class="muted">(স্বয়ংক্রিয়)</span>':''}</td><td>১</td><td>${x.source==='manual'&&row?'<button class="sb" onclick="editLeave(\''+row.id+'\')">সম্পাদনা</button><button class="sb d" onclick="deleteLeave(\''+row.id+'\')">মুছুন</button>':'—'}</td></tr>`}).join('');
  const edit=leaveEditId?leaveRows().find(r=>r.id===leaveEditId):null;
  return `
  <style>
@@ -2184,7 +2184,7 @@ function leaveView(){
  <p class="muted" style="color:#c7b77e;margin-top:8px">অনুপস্থিতি ইনপুট সেকশন থেকেও স্বয়ংক্রিয়ভাবে যুক্ত হবে; একই তারিখ দুইবার গণনা হবে না।</p>
  </div>
  <div class="leave-wrap"><h4>▤ ${detailTitle} — বিস্তারিত তারিখ</h4>
- ${details.length?`<div class="scroll"><table><tr><th>ক্রম</th><th>তারিখ</th><th>ধরন</th><th>কাজ</th></tr>${detailRows}</table></div>`:'<p class="muted">এই ধরনের কোনো রেকর্ড নেই।</p>'}
+ ${details.length?`<div class="scroll"><table><tr><th>সিরিয়াল</th><th>তারিখ</th><th>ধরন</th><th>দিন</th><th>কাজ</th></tr>${detailRows}</table></div>`:'<p class="muted">এই ধরনের কোনো রেকর্ড নেই।</p>'}
  </div>`;
 }
 function toggleLeaveDate(date){leaveSelectedDates=leaveSelectedDates.includes(date)?leaveSelectedDates.filter(x=>x!==date):[...leaveSelectedDates,date].sort();show('hist')}
@@ -2253,22 +2253,22 @@ function sheetMonth(v){
   const d=z.match(/(?:^|[-/ .])(0?[1-9]|1[0-2])(?:$|[-/ .])/);return d?+d[1]:0;
 }
 function sheetHeaderKey(v){
- return String(v??'').replace(/^\\uFEFF/,'').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').trim().toLowerCase().replace(/[\\s_\\-()৳.,:;]+/g,'');
+ return String(v??'').replace(/^\uFEFF/,'').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLowerCase().replace(/[\s_\-()৳.,:;]+/g,'');
 }
 function parseCsvRows(text){
- const first=(text.split(/\\r?\\n/,1)[0]||''),delim=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':(first.match(/\\t/g)||[]).length>(first.match(/,/g)||[]).length?'\\t':',';
+ const first=(text.split(/\r?\n/,1)[0]||''),delim=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':(first.match(/\t/g)||[]).length>(first.match(/,/g)||[]).length?'\t':',';
  const out=[];let row=[],cell='',quoted=false;
  for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted}
  else if(ch===delim&&!quoted){row.push(cell);cell=''}
- else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&text[i+1]==='\\n')i++;row.push(cell);if(row.some(x=>String(x).trim()!==''))out.push(row);row=[];cell=''}
+ else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>String(x).trim()!==''))out.push(row);row=[];cell=''}
  else cell+=ch}
  row.push(cell);if(row.some(x=>String(x).trim()!==''))out.push(row);
  if(out.length<2)return[];
- const headers=out[0].map(x=>String(x).replace(/^\\uFEFF/,'').trim());
+ const headers=out[0].map(x=>String(x).replace(/^\uFEFF/,'').trim());
  return out.slice(1).map(cells=>Object.fromEntries(headers.map((h,i)=>[h,(cells[i]??'').trim()])));
 }
 function parseSalaryNumber(v){
- let s=String(v??'').trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[৳,\\s]/g,'');
+ let s=String(v??'').trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[৳,\s]/g,'');
  if(!s)return 0;return Number(s);
 }
 async function importSalarySheet(ev){
