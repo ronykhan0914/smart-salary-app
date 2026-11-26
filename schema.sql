@@ -83,3 +83,23 @@ CREATE TABLE IF NOT EXISTS admin_accounts (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS admin_accounts_created_idx ON admin_accounts(created_at DESC);
+
+
+-- Central, durable salary-calculator configuration and immutable change history.
+CREATE TABLE IF NOT EXISTS app_settings (
+  setting_key VARCHAR(100) PRIMARY KEY,
+  setting_value JSONB NOT NULL,
+  updated_by BIGINT REFERENCES admin_accounts(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS app_settings_audit (
+  id BIGSERIAL PRIMARY KEY,
+  setting_key VARCHAR(100) NOT NULL,
+  setting_value JSONB NOT NULL,
+  changed_by BIGINT REFERENCES admin_accounts(id) ON DELETE SET NULL,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS app_settings_audit_recent_idx ON app_settings_audit(setting_key, changed_at DESC);
+INSERT INTO app_settings(setting_key,setting_value)
+VALUES('rmg_salary_calculator', '{"version":1,"effectiveDate":"2026-12-01","status":"provisional","grades":{"1":21500,"2":20000,"3":19200,"4":17000,"5":9875},"allowances":{"medical":750,"food":1250,"transport":450},"houseRentRate":0.5,"otMultiplier":2,"otDivisor":208,"note":"প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য"}'::jsonb)
+ON CONFLICT(setting_key) DO NOTHING;
