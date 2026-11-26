@@ -953,8 +953,9 @@ function slip(u,S){
       ${r.shift?pv('শিফট ভাতা',bn(r.shift)):''}
       ${r.tn?pv('টিফিন/নাইট বিল',bn(r.tn)):''}
       <div class="pv-row pv-sub"><span>মোট সংযোজন (ভাগ ২)</span><b>${bn(r.add||0)}</b></div>
-      <div class="pv-row pv-sub"><span>সর্বমোট বেতন</span><b>${tk((r.sal||0)+(r.add||0))}</b></div>
-      ${pv('ভবিষ্যৎ তহবিল কর্তন','− '+bn(r.fund||0))}
+      <div class="pv-row pv-sub"><span>মোট অর্জিত বেতন</span><b>${tk((r.sal||0)+(r.add||0))}</b></div>
+      ${pv('ভবিষ্যৎ তহবিলে জমা (এখন হাতে পাননি)','+ '+bn(r.fund||0))}
+      ${pv('হাতে প্রাপ্ত বেতন',''+tk(r.pay||0))}
       ${pv('বাস ভাড়া কর্তন','− '+bn(r.transport||0))}
     </div>
     <div class="pv-net"><span>মোট প্রদেয় টাকা</span><b>${tk(r.pay||0)}</b></div>
@@ -2069,12 +2070,17 @@ function histAutoTotal(k,y,m,oh,fund,rateOverride){
 function hist(u,R){
   const years=[2023,2024,2025,2026,2027,2028],yr=window.histYear||2026;
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
-  const fund=(store('fund_hist_'+cur)||{})[yr]||[];
+  const legacyFund=store('fund_hist_'+cur)||{};
+  const fundFor=r=>r&&r.fund!==undefined&&r.fund!==null?Math.max(0,+r.fund||0):Math.max(0,+((legacyFund[r.y]||[])[r.m-1])||0);
   const rows=Array.from({length:12},(_,i)=>{
-    const r=records.find(x=>x.m===i+1),f=+fund[i]||0;
-    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`;
+    const r=records.find(x=>x.m===i+1),f=r?fundFor(r):Math.max(0,+((legacyFund[yr]||[])[i])||0);
+    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r?tk((+r.pay||0)+f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`;
   }).join('');
-  const total=records.reduce((a,r)=>a+(+r.pay||0),0),ft=fund.reduce((a,x)=>a+(+x||0),0);
+  const total=records.reduce((a,r)=>a+(+r.pay||0),0);
+  const ft=records.reduce((a,r)=>a+fundFor(r),0)+Array.from({length:12},(_,i)=>records.some(r=>r.m===i+1)?0:Math.max(0,+((legacyFund[yr]||[])[i])||0)).reduce((a,x)=>a+x,0);
+  const allReceived=R.reduce((a,r)=>a+(+r.pay||0),0);
+  const allFund=R.reduce((a,r)=>a+fundFor(r),0);
+  const allEarned=allReceived+allFund;
   const p=pre||{};
   const isEdit=!!(pre&&!pre.manualNew);
   const m0=p.m||vM;
@@ -2084,13 +2090,23 @@ function hist(u,R){
   const ohVal=isEdit&&p.oh!=null?p.oh:'';
   const rateVal=isEdit&&p.otRate?p.otRate:'';
   return `${salaryCard(u)}
+  <div class="card" style="background:linear-gradient(145deg,#111512,#080A09);border:1px solid #B99A50;box-shadow:0 14px 34px #0008">
+    <h4 style="color:#E7C96E"><span style="color:#D9B957;margin-right:7px">♛</span>আপনার মোট অর্জিত টাকা</h4>
+    <div style="font-size:1.9rem;font-weight:900;color:#E7C96E;letter-spacing:-.02em">${tk(allEarned)}</div>
+    <div class="muted" style="color:#B9B5A6;margin:2px 0 12px">চাকরিতে যোগদানের পর থেকে সর্বমোট অর্জন</div>
+    <div style="background:#151916;border:1px solid #806B3A;border-radius:16px;padding:12px">
+      <div class="row"><span><span style="color:#D9B957;margin-right:7px">◉</span>হাতে মোট প্রাপ্ত</span><b style="color:#fff">${tk(allReceived)}</b></div>
+      <div class="row"><span><span style="color:#D9B957;margin-right:7px">▣</span>ভবিষ্যৎ তহবিলে মোট কর্তন</span><b style="color:#E7C96E">${tk(allFund)}</b></div>
+      <div class="muted" style="color:#C7B77E;margin-top:8px;font-size:.76rem">মোট অর্জিত = হাতে প্রাপ্ত + ভবিষ্যৎ তহবিল</div>
+    </div>
+  </div>
   <div class="card"><h4>পূর্ববর্তী মাসের বেতন</h4>
     <p class="muted">যে মাসের হিসাব আগে যোগ হয়নি, সেটি নতুন করে লিখুন। আগে সংরক্ষিত মাসের তথ্য সম্পাদনা করেও সংরক্ষণ করতে পারবেন।</p>
     <button class="btn2" type="button" style="margin:8px 0 12px" onclick="newMonthEntry()">＋ নতুন মাসের হিসাব যোগ করুন</button>
     <div class="grid2" style="margin-top:10px">
       <div><span class="lbl">বছর</span><select id="fy" onchange="window.histYear=+this.value;show('hist')">${opt(years,yr)}</select></div>
       <div><span class="lbl">মাস</span><select id="fm" onchange="refreshAutoBonuses()">${opt([1,2,3,4,5,6,7,8,9,10,11,12],m0,x=>MONTHS[x-1])}</select></div>
-      <div style="grid-column:1/3"><span class="lbl">প্রাপ্ত মোট বেতন (৳)</span><input class="f" id="fpay" type="number" min="0" step=".01" inputmode="decimal" value="${totalVal}" placeholder="স্বয়ংক্রিয় হিসাব" oninput="fpayEdited()"></div>
+      <div style="grid-column:1/3"><span class="lbl">হাতে প্রাপ্ত মোট বেতন (৳)</span><input class="f" id="fpay" type="number" min="0" step=".01" inputmode="decimal" value="${totalVal}" placeholder="স্বয়ংক্রিয় হিসাব" oninput="fpayEdited()"></div>
       <div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f" id="fh" type="number" min="0" step=".5" inputmode="decimal" value="${ohVal}" placeholder="০" oninput="calcHistPreview()"></div>
       <div><span class="lbl">ভবিষ্যৎ তহবিল কর্তন (৳)</span><input class="f" id="ff" type="number" min="0" step="1" inputmode="decimal" value="${fundVal}" oninput="calcHistPreview()"></div>
     </div>
@@ -2102,7 +2118,7 @@ function hist(u,R){
     ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
     <div class="muted" style="margin-top:8px">সূত্র: সর্বমোট বেতন = মূল বেতন + হাজিরা বোনাস + শিফট বোনাস + টিফিন/নাইট বিল + ওভারটাইম। প্রাপ্য = সর্বমোট বেতন − ভবিষ্যৎ তহবিল − বাস ভাড়া। প্রাপ্য টাকা নিজে লিখলে সেটাই সংরক্ষিত হবে।</div>
   </div>
-  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক আয় ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>প্রাপ্ত বেতন</th><th>তহবিল কর্তন</th><th>ওটি ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th colspan="2"></th></tr></table></div></div>
+  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওটি ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th colspan="2"></th></tr></table></div></div>
   <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>নিজস্ব পুরোনো ইতিহাস যোগ করুন</h4><p class="muted">ব্যক্তিগত JSON ইতিহাস ফাইল নির্বাচন করুন। কোনো ব্যক্তিগত বেতন তথ্য অ্যাপের সঙ্গে আগে থেকে যুক্ত নেই।</p><input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
