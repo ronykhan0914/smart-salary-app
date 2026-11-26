@@ -2207,6 +2207,7 @@ async function importSalarySheet(ev){
       parsed.push({y,m,pay,fund,oh:oh||undefined,manualFields:true,manualPay:pay,src:'sheet-import'});
     });
     if(errors.length)throw new Error('শীটের '+errors.slice(0,8).join(', ')+' নম্বর সারিতে ভুল বা অসম্পূর্ণ তথ্য আছে। কোনো তথ্য আমদানি করা হয়নি।');
+    const sheetKeys=new Set();for(const x of parsed){const key=x.y+'-'+x.m;if(sheetKeys.has(key))throw new Error('একই বছর ও মাসের একাধিক সারি আছে ('+x.y+'-'+x.m+')। ডুপ্লিকেট সারি ঠিক করে আবার দিন।');sheetKeys.add(key)}
     const old=saved(cur),seen=new Set(old.map(x=>x.y+'-'+x.m)),fresh=parsed.filter(x=>!seen.has(x.y+'-'+x.m));
     const duplicates=parsed.length-fresh.length;
     if(!fresh.length)throw new Error('নতুন কোনো মাস পাওয়া যায়নি। সব মাস আগেই সংরক্ষিত আছে।');
