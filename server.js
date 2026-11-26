@@ -436,6 +436,43 @@ app.post('/api/admin/change-password', bearer, adminOnly, authLimit, asyncRoute(
   return res.json({ok:true,message:'Admin পাসওয়ার্ড পরিবর্তন হয়েছে; আবার লগইন করুন'});
 }));
 
+
+// Public read-only configuration for the provisional RMG salary calculator.
+app.get('/api/public/salary-calculator', asyncRoute(async (_req,res)=>{
+  const q=await pool.query("SELECT setting_value,updated_at FROM app_settings WHERE setting_key='rmg_salary_calculator'");
+  if(!q.rowCount)return res.status(503).json({error:'বেতন সূত্র এখনো প্রস্তুত নয়'});
+  return res.json({config:q.rows[0].setting_value,updatedAt:q.rows[0].updated_at});
+}));
+app.get('/api/admin/salary-calculator', bearer, adminOnly, asyncRoute(async (_req,res)=>{
+  const [current,history]=await Promise.all([
+    pool.query("SELECT setting_value,updated_at FROM app_settings WHERE setting_key='rmg_salary_calculator'"),
+    pool.query("SELECT setting_value,changed_at FROM app_settings_audit WHERE setting_key='rmg_salary_calculator' ORDER BY changed_at DESC LIMIT 10")
+  ]);
+  return res.json({config:current.rows[0]?.setting_value||null,updatedAt:current.rows[0]?.updated_at||null,history:history.rows});
+}));
+app.put('/api/admin/salary-calculator', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  const c=req.body?.config;
+  const num=v=>Number.isFinite(Number(v))&&Number(v)>=0;
+  if(!c||typeof c!=='object'||!c.grades||!c.allowances||
+     !['1','2','3','4','5'].every(k=>num(c.grades[k]))||
+     !['medical','food','transport'].every(k=>num(c.allowances[k]))||
+     !num(c.houseRentRate)||Number(c.houseRentRate)>2||
+     !num(c.otMultiplier)||Number(c.otMultiplier)>5||
+     !num(c.otDivisor)||Number(c.otDivisor)<1||Number(c.otDivisor)>1000||
+     !/^\d{4}-\d{2}-\d{2}$/.test(String(c.effectiveDate||''))||
+     !['provisional','gazette'].includes(c.status))
+    return res.status(400).json({error:'সূত্রের তথ্য সঠিক নয়; সব গ্রেড, ভাতা, হার ও কার্যকর তারিখ যাচাই করুন'});
+  const clean={version:1,effectiveDate:c.effectiveDate,status:c.status,grades:Object.fromEntries(['1','2','3','4','5'].map(k=>[k,Number(c.grades[k])])),allowances:Object.fromEntries(['medical','food','transport'].map(k=>[k,Number(c.allowances[k])])),houseRentRate:Number(c.houseRentRate),otMultiplier:Number(c.otMultiplier),otDivisor:Number(c.otDivisor),note:String(c.note||'').slice(0,300)};
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    await client.query("INSERT INTO app_settings_audit(setting_key,setting_value,changed_by) SELECT 'rmg_salary_calculator',setting_value,$1 FROM app_settings WHERE setting_key='rmg_salary_calculator'",[req.claims.sub]);
+    await client.query("INSERT INTO app_settings(setting_key,setting_value,updated_by,updated_at) VALUES('rmg_salary_calculator',$1::jsonb,$2,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()",[JSON.stringify(clean),req.claims.sub]);
+    await client.query('COMMIT');
+  }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
+  return res.json({ok:true,config:clean,message:'বেতন সূত্র সংরক্ষণ হয়েছে'});
+}));
+
 app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {
   const counts = await pool.query(
     `SELECT COUNT(*)::int AS total,
