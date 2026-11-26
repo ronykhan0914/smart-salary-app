@@ -526,7 +526,7 @@ const $=s=>document.querySelector(s);
 const bn=n=>Number(n).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const tk=n=>'৳'+bn(n);
 const pad=n=>String(n).padStart(2,'0');
-const lab=r=>`${MONTHS[r.m-1]} ${bn(r.y)}`;
+const lab=r=>`${MONTHS[r.m-1]} ${String(r.y)}`;
 const rw=(l,v,c='')=>`<div class="row"><span>${l}</span><span class="${c}">${v}</span></div>`;
 const opt=(arr,sel,fmt=x=>x)=>arr.map((x,i)=>`<option value="${x}" ${String(x)===String(sel)?'selected':''}>${fmt(x)}</option>`).join('');
 function custom(){try{return JSON.parse(localStorage.getItem('accts'))||{}}catch(e){return{}}}
