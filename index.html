@@ -2180,7 +2180,7 @@ function sheetMonth(v){
   const d=z.match(/(?:^|[-/ .])(0?[1-9]|1[0-2])(?:$|[-/ .])/);return d?+d[1]:0;
 }
 function sheetHeaderKey(v){
-  return String(v??'').trim().toLowerCase().replace(/[\\s_\\-()৳]/g,'');
+  return String(v??'').trim().toLowerCase().replaceAll(' ','').replaceAll('_','').replaceAll('-','').replaceAll('(','').replaceAll(')','').replaceAll('৳','').replaceAll('\t','');
 }
 async function importSalarySheet(ev){
   const file=ev.target.files?.[0];if(!file)return;
