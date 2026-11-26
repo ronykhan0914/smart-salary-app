@@ -701,12 +701,12 @@ function startIntro(){
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
-function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
+function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
 function mergeCloudRows(localRows,remoteRows,keyFn){const m=new Map();(Array.isArray(localRows)?localRows:[]).forEach(x=>m.set(keyFn(x),x));(Array.isArray(remoteRows)?remoteRows:[]).forEach(x=>m.set(keyFn(x),x));return [...m.values()]}
 function queueCloudSyncForKey(key){if(autoCloudSyncPause||!cur)return;let k=null;if(key==='accts')k=cur;else if(/^(rec_|day_|fund_hist_)/.test(key))k=key.replace(/^(rec_|day_|fund_hist_)/,'');if(k&&localStorage.getItem('api_token_'+k))queueCloudSync(k)}
 function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k)){queueCloudSync(k);return}cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));localStorage.setItem('cloud_sync_error_'+k,'');}catch(e){localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');}finally{cloudSyncBusy.delete(k)}},850))}
 async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;return await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token)}
-async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
+async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
 function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>cloudPoll(k),15000));setTimeout(()=>cloudPoll(k),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
 async function doLogin(){
@@ -1099,12 +1099,12 @@ const GSCOPE='openid email https://www.googleapis.com/auth/drive.appdata';
 let gTok=null,gExp=0,gTokUser=null,gTokEmail='';
 function clearDriveSession(){gTok=null;gExp=0;gTokUser=null;gTokEmail=''}
 
-function bkData(){const k=cur;return{app:'salary',v:7,user:k,googleEmail:gTokEmail||null,at:new Date().toISOString(),rec:saved(k),day:dayStore(k),fund:store('fund_hist_'+k),profile:(()=>{const u=getU(k);if(!u)return null;const x={...u};delete x.pw;delete x.password;return x})(),idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
+function bkData(){const k=cur;return{app:'salary',v:7,user:k,googleEmail:gTokEmail||null,at:new Date().toISOString(),rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),profile:(()=>{const u=getU(k);if(!u)return null;const x={...u};delete x.pw;delete x.password;return x})(),idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
 function applyBk(b){
   if(!b||b.app!=='salary'||!Array.isArray(b.rec))throw new Error('ফাইলটি সঠিক ব্যাকআপ নয়');
   const expected=String(getU(cur).email||'').toLowerCase(),source=String(b.profile?.email||'').toLowerCase();if(expected&&source&&expected!==source)throw new Error('এই ব্যাকআপটি অন্য ইমেইল/ব্যবহারকারীর। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।');
   if(!confirm('এই অ্যাকাউন্টের বর্তমান তথ্য ব্যাকআপের তথ্য দিয়ে আপডেট হবে। আগে বর্তমান তথ্য Export করে রেখেছেন? Restore চালাবেন?'))return;
-  put('rec_'+cur,b.rec);put('day_'+cur,b.day||[]);if(b.fund)put('fund_hist_'+cur,b.fund);if(b.idCard)localStorage.setItem('idcard_'+cur,b.idCard);if(b.photo)localStorage.setItem('photo_'+cur,b.photo);if(b.profile){const all=custom();all[cur]={...(all[cur]||{}),...b.profile};delete all[cur].pw;put('accts',all);}
+  put('rec_'+cur,b.rec);put('day_'+cur,b.day||[]);if(Array.isArray(b.leave))put('leave_'+cur,b.leave);if(b.fund)put('fund_hist_'+cur,b.fund);if(b.idCard)localStorage.setItem('idcard_'+cur,b.idCard);if(b.photo)localStorage.setItem('photo_'+cur,b.photo);if(b.profile){const all=custom();all[cur]={...(all[cur]||{}),...b.profile};delete all[cur].pw;put('accts',all);}
   cloudSync(cur).catch(()=>{});note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
 async function bkFile(){
@@ -2067,7 +2067,7 @@ function histAutoTotal(k,y,m,oh,fund,rateOverride){
   const total=gross-fd-bus;
   return{base,rate,ot,tn,gross,fund:fd,bus,att:b.attendanceBonus,shift:b.shiftBonus,leaveDays:b.leaveDays,dutyDays:b.dutyDays,total:Math.round(total*100)/100};
 }
-function hist(u,R){
+function salaryHistoryView(u,R){
   const years=[2023,2024,2025,2026,2027,2028],yr=window.histYear||2026;
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
   const legacyFund=store('fund_hist_'+cur)||{};
@@ -2125,12 +2125,85 @@ function hist(u,R){
     <p class="muted">Excel-এর .xlsx / .xls অথবা .csv ফাইল সরাসরি নির্বাচন করুন। প্রথম সারিতে কলামের নাম থাকতে হবে। আমদানির আগে মাসভিত্তিক তথ্য যাচাই করে নিশ্চিত করা হবে; আগে থাকা মাসের তথ্য বদলাবে না।</p>
     <button class="btn2" type="button" onclick="downloadSalaryImportTemplate()" style="margin:8px 0">⬇ নমুনা Excel/CSV শীট</button>
     <label class="lbl" for="salarySheetImport">আপনার বেতনের শীট নির্বাচন করুন</label>
-    <input id="salarySheetImport" type="file" accept=".xlsx,.xls,.csv,text/csv" onchange="importSalarySheet(event)" style="width:100%;margin-top:8px">
+    <input id="salarySheetImport" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importSalarySheet(event)" style="display:block;width:100%;min-height:48px;margin-top:8px;padding:10px;border:1px solid var(--gold);border-radius:12px;background:#111;color:#f4f7ff">
     <div class="muted" style="margin-top:8px;font-size:.78rem">প্রয়োজনীয় কলাম: বছর, মাস, হাতে প্রাপ্ত বেতন। ঐচ্ছিক: ভবিষ্যৎ তহবিল, ওভারটাইম ঘণ্টা।</div>
     <hr style="border-color:var(--line);margin:14px 0">
     <h4>Smart Salary JSON ব্যাকআপ</h4><p class="muted">আগের Smart Salary ইতিহাস JSON ফাইল থাকলে সেটিও এখানে আমদানি করা যাবে।</p>
     <input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
 }
+let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSelectedDates=[],leaveDetailType='all',leaveEditId=null;
+const LEAVE_TYPES=[['family','পারিবারিক প্রয়োজন'],['illness','অসুস্থতা'],['other','অন্যান্য'],['absence','অনুপস্থিতি']];
+const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'অনুপস্থিতি';
+function leaveRows(){const a=store('leave_'+cur);return Array.isArray(a)?a:[]}
+function autoAbsenceDates(){return dayStore(cur).filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).map(e=>e.d).filter(Boolean)}
+function leaveAllDates(){
+ const rows=leaveRows(),manual=rows.flatMap(r=>(r.dates||[]).map(d=>({date:d,type:r.type,reason:r.reason||'',id:r.id,source:'manual'})));
+ const auto=autoAbsenceDates().map(date=>({date,type:'absence',reason:'ইনপুট সেকশন থেকে স্বয়ংক্রিয়',source:'auto'}));
+ const map=new Map();manual.forEach(x=>map.set(x.date,x));auto.forEach(x=>{if(!map.has(x.date))map.set(x.date,x)});
+ return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+function leaveCalendarHtml(){
+ const first=new Date(leaveCalY,leaveCalM-1,1).getDay(),n=days(leaveCalY,leaveCalM);
+ let cells=Array.from({length:first},()=>'<span></span>').join('');
+ for(let d=1;d<=n;d++){const date=leaveCalY+'-'+pad(leaveCalM)+'-'+pad(d),on=leaveSelectedDates.includes(date);
+ cells+=`<button type="button" class="leave-day ${on?'selected':''}" onclick="toggleLeaveDate('${date}')">${bn(d)}</button>`}
+ return `<div class="leave-calendar-head"><button class="sb" onclick="shiftLeaveMonth(-1)">‹</button><b>${MONTHS[leaveCalM-1]} ${bnYear(leaveCalY)}</b><button class="sb" onclick="shiftLeaveMonth(1)">›</button></div><div class="leave-calendar-grid">${['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(x=>'<span class="leave-weekday">'+x+'</span>').join('')}${cells}</div>`;
+}
+function leaveView(){
+ const all=leaveAllDates(),types=['family','illness','other','absence'];
+ const counts=Object.fromEntries(types.map(t=>[t,all.filter(x=>x.type===t).length]));
+ const cards=[['family','⌂','পারিবারিক',counts.family],['illness','✚','অসুস্থতা',counts.illness],['other','✦','অন্যান্য',counts.other],['absence','⊘','অনুপস্থিতি',counts.absence]];
+ const details=leaveDetailType==='all'?all:all.filter(x=>x.type===leaveDetailType);
+ const detailTitle=leaveDetailType==='all'?'সর্বমোট ছুটি ও অনুপস্থিতি':leaveLabel(leaveDetailType);
+ const detailRows=details.map((x,i)=>{const d=x.date.split('-');const row=leaveRows().find(r=>r.id===x.id);return `<tr><td>${bn(i+1)}</td><td>${bn(+d[2])} ${MONTHS[+d[1]-1]} ${bnYear(d[0])}</td><td>${leaveLabel(x.type)}${x.reason?' · '+x.reason:''}${x.source==='auto'?' <span class="muted">(স্বয়ংক্রিয়)</span>':''}</td><td>${x.source==='manual'&&row?'<button class="sb" onclick="editLeave(\''+row.id+'\')">সম্পাদনা</button><button class="sb d" onclick="deleteLeave(\''+row.id+'\')">মুছুন</button>':'—'}</td></tr>`}).join('');
+ const edit=leaveEditId?leaveRows().find(r=>r.id===leaveEditId):null;
+ return `
+ <style>
+ .leave-wrap{background:linear-gradient(145deg,#111512,#080a09);border:1px solid #b99a50;border-radius:24px;padding:16px;margin-bottom:14px;box-shadow:0 14px 34px #0008}
+ .leave-wrap h4{color:#e7c96e}.leave-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+ .leave-tile{background:linear-gradient(145deg,#1b211b,#101512);border:1px solid #806b3a;border-radius:16px;padding:12px;color:#eee;min-height:78px;text-align:left;font:inherit;cursor:pointer}
+ .leave-tile b{display:block;color:#e7c96e;font-size:1.2rem;margin-top:4px}.leave-tile.active{border-color:#b9e8a6;box-shadow:0 0 0 1px #b9e8a655}
+ .leave-calendar-head{display:flex;justify-content:space-between;align-items:center;margin:10px 0;color:#e7c96e}
+ .leave-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ .leave-day,.leave-weekday{min-width:0;text-align:center;padding:9px 0;border-radius:10px;font:inherit;font-size:.82rem}
+ .leave-weekday{color:#c7b77e;font-size:.7rem}.leave-day{background:#171d19;color:#eee;border:1px solid #4b563f}.leave-day.selected{background:linear-gradient(120deg,#e7c96e,#b9e8a6);color:#101510;font-weight:900;border-color:#e7c96e}
+ .leave-total{background:linear-gradient(110deg,#242012,#132018);border:1px solid #b99a50;border-radius:16px;padding:14px;text-align:center;margin-top:10px;color:#e7c96e;font-weight:800}
+ .leave-input{width:100%;background:#101512;color:#fff;border:1px solid #665a36;border-radius:12px;padding:12px;font:inherit;margin:6px 0 12px}
+ </style>
+ <div class="leave-wrap"><h4>✦ ছুটির হিসাব</h4><p class="muted" style="color:#c7b77e">তারিখভিত্তিক ছুটি ও অনুপস্থিতির সম্পূর্ণ রেকর্ড</p>
+ <div class="leave-grid">${cards.map(([t,ic,l,c])=>`<button class="leave-tile ${leaveDetailType===t?'active':''}" onclick="leaveDetailType='${t}';show('hist')"><span>${ic} ${l}</span><b>${bn(c)} দিন</b></button>`).join('')}</div>
+ <button class="leave-tile ${leaveDetailType==='all'?'active':''}" style="width:100%" onclick="leaveDetailType='all';show('hist')">সর্বমোট ছুটি ও অনুপস্থিতি <b>${bn(all.length)} দিন</b></button>
+ </div>
+ <div class="leave-wrap"><h4>＋ ছুটি / অনুপস্থিতি যোগ করুন</h4>
+ <label class="lbl">ছুটির ধরন</label><select class="leave-input" id="leaveType" onchange="document.getElementById('leaveReasonWrap').classList.toggle('hidden',this.value!=='other')">${LEAVE_TYPES.map(([v,l])=>`<option value="${v}" ${(edit?.type||'family')===v?'selected':''}>${l}</option>`).join('')}</select>
+ <div id="leaveReasonWrap" class="${edit?.type==='other'?'':'hidden'}"><label class="lbl">অন্যান্য কারণ</label><input class="leave-input" id="leaveReason" value="${String(edit?.reason||'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}" placeholder="কারণ লিখুন"></div>
+ <label class="lbl">ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন</label>${leaveCalendarHtml()}
+ <p class="muted" style="margin-top:10px">নির্বাচিত তারিখ: <b style="color:#b9e8a6">${bn(leaveSelectedDates.length)} দিন</b></p>
+ <div class="grid2"><button class="btn2" onclick="clearLeaveDates()">তারিখ পরিষ্কার</button><button class="loginbtn" onclick="saveLeave()">${edit?'সংশোধন সংরক্ষণ':'ছুটি সংরক্ষণ'}</button></div>
+ ${edit?'<button class="btn2" onclick="cancelLeaveEdit()">সম্পাদনা বাতিল</button>':''}
+ <p class="muted" style="color:#c7b77e;margin-top:8px">অনুপস্থিতি ইনপুট সেকশন থেকেও স্বয়ংক্রিয়ভাবে যুক্ত হবে; একই তারিখ দুইবার গণনা হবে না।</p>
+ </div>
+ <div class="leave-wrap"><h4>▤ ${detailTitle} — বিস্তারিত তারিখ</h4>
+ ${details.length?`<div class="scroll"><table><tr><th>ক্রম</th><th>তারিখ</th><th>ধরন</th><th>কাজ</th></tr>${detailRows}</table></div>`:'<p class="muted">এই ধরনের কোনো রেকর্ড নেই।</p>'}
+ </div>`;
+}
+function toggleLeaveDate(date){leaveSelectedDates=leaveSelectedDates.includes(date)?leaveSelectedDates.filter(x=>x!==date):[...leaveSelectedDates,date].sort();show('hist')}
+function shiftLeaveMonth(delta){const d=new Date(leaveCalY,leaveCalM-1+delta,1);leaveCalY=d.getFullYear();leaveCalM=d.getMonth()+1;show('hist')}
+function clearLeaveDates(){leaveSelectedDates=[];show('hist')}
+function saveLeave(){
+ const type=$('#leaveType')?.value,dates=[...new Set(leaveSelectedDates)].sort(),reason=$('#leaveReason')?.value.trim()||'';
+ if(!dates.length){note('ক্যালেন্ডার থেকে অন্তত একটি তারিখ নির্বাচন করুন');return}
+ if(type==='other'&&!reason){note('অন্যান্য ছুটির কারণ লিখুন');return}
+ const rows=leaveRows(),id=leaveEditId||('L'+Date.now());
+ const rec={id,serial:leaveEditId?(rows.find(x=>x.id===leaveEditId)?.serial||rows.length+1):rows.reduce((m,x)=>Math.max(m,+x.serial||0),0)+1,type,dates,reason,updatedAt:new Date().toISOString()};
+ const next=leaveEditId?rows.map(x=>x.id===leaveEditId?rec:x):[...rows,rec];
+ if(!put('leave_'+cur,next)){note('ছুটির তথ্য সংরক্ষণ করা যায়নি');return}
+ leaveSelectedDates=[];leaveEditId=null;leaveDetailType=type;cloudSync(cur).catch(()=>{});note('ছুটির হিসাব সংরক্ষিত হয়েছে');show('hist');
+}
+function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leaveEditId=id;leaveSelectedDates=[...(r.dates||[])];if(leaveSelectedDates.length){const d=leaveSelectedDates[0].split('-');leaveCalY=+d[0];leaveCalM=+d[1]}show('hist')}
+function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('hist')}
+function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];show('hist')}
+function hist(u,R){const tabs=`<div class="card"><div class="grid2"><button class="${window.histTab==='leave'?'loginbtn':'btn2'}" onclick="window.histTab='salary';show('hist')">বেতনের ইতিহাস</button><button class="${window.histTab==='leave'?'btn2':'loginbtn'}" onclick="window.histTab='leave';show('hist')">ছুটির হিসাব</button></div></div>`;return tabs+(window.histTab==='leave'?leaveView():salaryHistoryView(u,R))}
 function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m);
   const leaveDays=entries.filter(e=>e.st==='ছুটি').length;
@@ -2180,15 +2253,37 @@ function sheetMonth(v){
   const d=z.match(/(?:^|[-/ .])(0?[1-9]|1[0-2])(?:$|[-/ .])/);return d?+d[1]:0;
 }
 function sheetHeaderKey(v){
-  return String(v??'').trim().toLowerCase().replaceAll(' ','').replaceAll('_','').replaceAll('-','').replaceAll('(','').replaceAll(')','').replaceAll('৳','').replaceAll('\t','');
+ return String(v??'').replace(/^\\uFEFF/,'').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').trim().toLowerCase().replace(/[\\s_\\-()৳.,:;]+/g,'');
+}
+function parseCsvRows(text){
+ const first=(text.split(/\\r?\\n/,1)[0]||''),delim=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':(first.match(/\\t/g)||[]).length>(first.match(/,/g)||[]).length?'\\t':',';
+ const out=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted}
+ else if(ch===delim&&!quoted){row.push(cell);cell=''}
+ else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&text[i+1]==='\\n')i++;row.push(cell);if(row.some(x=>String(x).trim()!==''))out.push(row);row=[];cell=''}
+ else cell+=ch}
+ row.push(cell);if(row.some(x=>String(x).trim()!==''))out.push(row);
+ if(out.length<2)return[];
+ const headers=out[0].map(x=>String(x).replace(/^\\uFEFF/,'').trim());
+ return out.slice(1).map(cells=>Object.fromEntries(headers.map((h,i)=>[h,(cells[i]??'').trim()])));
+}
+function parseSalaryNumber(v){
+ let s=String(v??'').trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[৳,\\s]/g,'');
+ if(!s)return 0;return Number(s);
 }
 async function importSalarySheet(ev){
-  const file=ev.target.files?.[0];if(!file)return;
-  try{
-    const XLSX=await loadXlsxLibrary(),buf=await file.arrayBuffer();
-    const wb=XLSX.read(buf,{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
-    if(!ws)throw new Error('শীটে কোনো তথ্য পাওয়া যায়নি');
-    const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
+ const file=ev.target.files?.[0];if(!file)return;
+ try{
+  let rows=[];
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(ext==='csv'||file.type==='text/csv'){
+   const textData=await file.text();rows=parseCsvRows(textData);
+  }else{
+   const XLSX=await loadXlsxLibrary(),buf=await file.arrayBuffer();
+   const wb=XLSX.read(buf,{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]];
+   if(!ws)throw new Error('শীটে কোনো তথ্য পাওয়া যায়নি');
+   rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
+  }
     if(!rows.length)throw new Error('শীটে কোনো ডাটা নেই');
     const aliases={
       y:['year','বছর','সাল'],m:['month','মাস'],pay:['takehomepay','receivedsalary','salaryreceived','pay','netpay','প্রাপ্তবেতন','হাতেপ্রাপ্তবেতন','হাতেপ্রাপ্তটাকা','হাতেপাওয়াটাকা','হাতেপাওয়াটাকা','মোটবেতন'],
@@ -2200,9 +2295,9 @@ async function importSalarySheet(ev){
     if(!ky||!km||!kp)throw new Error('বছর, মাস ও হাতে প্রাপ্ত বেতন—এই তিনটি কলাম আবশ্যক। নমুনা শীট ডাউনলোড করে কলামের নাম মিলিয়ে নিন।');
     const parsed=[],errors=[];
     rows.forEach((row,i)=>{
-      const y=Number(row[ky]),m=sheetMonth(row[km]),pay=Number(String(row[kp]).replace(/[,৳\\s]/g,''));
-      const fund=kf?Number(String(row[kf]||0).replace(/[,৳\\s]/g,''))||0:0;
-      const oh=ko?Number(String(row[ko]||0).replace(/[,\\s]/g,''))||0:0;
+      const y=parseSalaryNumber(row[ky]),m=sheetMonth(row[km]),pay=parseSalaryNumber(row[kp]);
+      const fund=kf?parseSalaryNumber(row[kf]):0;
+      const oh=ko?parseSalaryNumber(row[ko]):0;
       if(!Number.isInteger(y)||y<2000||y>2100||!m||!Number.isFinite(pay)||pay<0||fund<0||oh<0){errors.push(i+2);return}
       parsed.push({y,m,pay,fund,oh:oh||undefined,manualFields:true,manualPay:pay,src:'sheet-import'});
     });
