@@ -1744,9 +1744,9 @@ function chime(){
 
 <script>
 /* ===== v7: স্থায়ী লগইন (সেশন), লগআউট, সাউন্ড, বেতন এডিট ===== */
-let soundDone=false,slipTheme='classic';
-const SLIP_THEMES=[['classic','ক্লাসিক'],['modern','কর্পোরেট ব্লু'],['minimal','মিনিমাল'],['dark','ডার্ক গোল্ড'],['emerald','এমেরাল্ড'],['purple','রয়্যাল পার্পল'],['orange','অরেঞ্জ প্রিমিয়াম'],['navy','নেভি প্রিমিয়াম'],['rose','রোজ গোল্ড'],['teal','টিল এলিগ্যান্ট']];
-function loadSlipTheme(){try{const saved=localStorage.getItem('slip_theme_'+cur);if(SLIP_THEMES.some(([key])=>key===saved))slipTheme=saved}catch(e){slipTheme='classic'}}
+let soundDone=false,slipTheme='emerald';
+const SLIP_THEMES=[['emerald','এমেরাল্ড ইউনিফাইড']];
+function loadSlipTheme(){try{const saved=localStorage.getItem('slip_theme_'+cur);if(SLIP_THEMES.some(([key])=>key===saved))slipTheme=saved}catch(e){slipTheme='emerald'}}
 function changeSlipTheme(value){if(!SLIP_THEMES.some(([key])=>key===value))return;slipTheme=value;try{localStorage.setItem('slip_theme_'+cur,value)}catch(e){}show('slip')}
 const SESSION_DAYS=30;
 function sessSave(k,durationMs=SESSION_DAYS*864e5){put('sess',{k,exp:Date.now()+durationMs})}
