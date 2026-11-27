@@ -531,6 +531,17 @@ header{background:rgba(7,18,12,.94)!important;border-color:#285139!important}
 #splash.intro-started .starthint{display:none!important}
 #splash:not(.intro-started){background:radial-gradient(circle at 50% 35%,#17452b 0%,#07120c 72%)!important}
 </style>
+<style id="main-motion-system">
+#main .card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+#main .card:focus-within{border-color:#35d07f!important;box-shadow:0 12px 30px #35d07f18}
+.home-menu-tile{transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+.home-menu-tile:active,button.loginbtn:active,button.btn2:active,button.sb:active{transform:scale(.98)}
+.home-menu-tile:hover{transform:translateY(-3px);box-shadow:0 14px 28px #35d07f24}
+.calendar-day{transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.calendar-day:active{transform:scale(.94)}
+#main .page{will-change:opacity,transform}
+@media(prefers-reduced-motion:reduce){#main .card,.home-menu-tile,.calendar-day{transition:none!important}#main .page{will-change:auto}}
+</style>
 </head>
 <body>
 
