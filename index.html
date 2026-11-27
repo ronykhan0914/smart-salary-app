@@ -2137,7 +2137,13 @@ let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSe
 const LEAVE_TYPES=[['family','পারিবারিক প্রয়োজন'],['illness','অসুস্থতা'],['other','অন্যান্য'],['leave','ছুটি'],['absence','অনুপস্থিতি']];
 const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'অনুপস্থিতি';
 function leaveRows(){const a=store('leave_'+cur);return Array.isArray(a)?a:[]}
-function autoDayLeaveEntries(){\n return dayStore(cur).flatMap(e=>{\n  const status=String(e.st||'').trim().replace(/\\s+/g,' ');\n  const type=status==='ছুটি'?'leave':(['অনুপস্থিত','অনুপস্থিতি'].includes(status)?'absence':null);\n  return type&&/^\\d{4}-\\d{2}-\\d{2}$/.test(e.d)?[{date:e.d,type}]:[];\n });\n}
+function autoDayLeaveEntries(){
+ return dayStore(cur).flatMap(e=>{
+  const status=String(e.st||'').trim().replace(/\s+/g,' ');
+  const type=status==='ছুটি'?'leave':(['অনুপস্থিত','অনুপস্থিতি'].includes(status)?'absence':null);
+  return type&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)?[{date:e.d,type}]:[];
+ });
+}
 function leaveAllDates(){
  const rows=leaveRows(),manual=rows.flatMap(r=>(r.dates||[]).map(d=>({date:d,type:r.type,reason:r.reason||'',id:r.id,source:'manual'})));
  const auto=autoDayLeaveEntries().map(x=>({...x,reason:'ইনপুট সেকশন থেকে স্বয়ংক্রিয়',source:'auto'}));
