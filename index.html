@@ -2756,5 +2756,107 @@ document.addEventListener('click',event=>{
 /* Profile page visual hierarchy */
 #main .page .identity-profile-hero{border:1px solid #3c8b5b;border-radius:24px;background:radial-gradient(circle at 90% 0%,#35d07626,transparent 42%),linear-gradient(145deg,#173d27,#0b1d12);padding:20px;box-shadow:0 14px 32px #0005}
 #main .page .profileField{background:rgba(53,208,118,.045);border:1px solid rgba(98,230,153,.13);border-radius:13px;padding:10px}
-</style><style>.notification-switch{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #326c49;border-radius:14px;background:#10291a;font-weight:800}.notification-switch input{width:22px;height:22px;accent-color:#35d076}</style></body>
+</style><style>.notification-switch{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #326c49;border-radius:14px;background:#10291a;font-weight:800}.notification-switch input{width:22px;height:22px;accent-color:#35d076}</style>
+<script>
+/* ===== 2026-11-28 corrective UI override: single source of truth ===== */
+(function(){
+  const _homeBase = _homeViewFinal;
+  homeView = function(u,R){
+    let html = _homeBase(u,R);
+    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, today=now.getDate(), totalDays=days(y,m);
+    const {perDay,rate}=ratesOf(u);
+    const entries=monthEntries(cur,y,m).filter(e=>Number(e.d.slice(8))<=today);
+    let earned=0, overtime=0;
+    entries.forEach(e=>{const c=dayCalc(e,perDay,rate);earned+=c.tot;overtime+=Number(e.oh)||0});
+    const workingDays=Math.max(1,Number(u.days)||26);
+    const remainingDays=Math.max(0,totalDays-today);
+    const cell=(label,value)=>'<div class="home-kpi"><small>'+label+'</small><strong>'+value+'</strong></div>';
+    const grid='<div class="home-kpi-grid">'+
+      cell('আজকের ডিউটি পর্যন্ত মোট বেতন',tk(+earned.toFixed(2)))+
+      cell('এই মাসের ওভারটাইম',bn(overtime)+' ঘণ্টা')+
+      cell('মাসের মোট দিন',bn(totalDays))+
+      cell('মোট কার্যদিবস',bn(workingDays))+
+      cell('বাকি দিন',bn(remainingDays))+'</div>';
+    const marker='— এক নজরে</h4>';
+    const at=html.indexOf(marker);
+    if(at>=0){
+      const start=html.indexOf('<div class="grid2" style="gap:10px">',at);
+      const end=html.indexOf('</div>\n    <div class="sub">মাসের অগ্রগতি',start);
+      if(start>=0&&end>start)html=html.slice(0,start)+grid+html.slice(end+6);
+    }
+    return html;
+  };
+
+  /* Replace the stale year/month/day dropdown input page with the calendar UI.
+     This definition is deliberately last so no legacy declaration can override it. */
+  inputView = function(u){
+    const {perDay,rate}=ratesOf(u),dim=days(vY,vM),now=new Date();
+    let selected=Number(window.inputSelectedDay||((now.getFullYear()===vY&&now.getMonth()+1===vM)?now.getDate():1));
+    if(!Number.isFinite(selected)||selected<1||selected>dim)selected=1;
+    window.inputSelectedDay=selected;
+    const entries=monthEntries(cur,vY,vM),byDay={};
+    entries.forEach(e=>{byDay[Number(e.d.slice(8))]=e});
+    const weekdays=['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
+    const offset=new Date(vY,vM-1,1).getDay();
+    let calendar=weekdays.map(x=>'<div class="calendar-weekday">'+x+'</div>').join('');
+    for(let i=0;i<offset;i++)calendar+='<span class="calendar-empty"></span>';
+    for(let d=1;d<=dim;d++){
+      const saved=byDay[d],active=d===selected;
+      calendar+='<button type="button" class="calendar-day'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ নির্বাচন"><b>'+bn(d)+'</b><i>'+(saved?'✓':'')+'</i></button>';
+    }
+    const selectedEntry=byDay[selected];
+    const rows=entries.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>{
+      const day=Number(e.d.slice(8)),c=dayCalc(e,perDay,rate),wd=weekdays[new Date(vY,vM-1,day).getDay()];
+      return '<article class="daily-entry-row">'+
+        '<div class="daily-entry-date"><strong>'+bn(day)+' '+MONTHS[vM-1]+'</strong><small>'+wd+' · '+String(e.st||'কাজ')+'</small></div>'+
+        '<div class="daily-entry-meta"><span>শিফট '+String(e.sh||'—')+'</span><span>ওটি '+bn(e.oh||0)+' ঘণ্টা</span><b>'+tk(+c.tot.toFixed(2))+'</b></div>'+
+        '<div class="daily-entry-actions"><button type="button" class="input-icon-action" data-edit-date="'+e.d+'" aria-label="সম্পাদনা" title="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" data-delete-date="'+e.d+'" aria-label="মুছুন" title="মুছুন">⌫</button></div>'+
+      '</article>';
+    }).join('');
+    return '<section class="input-modern-page">'+
+      '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>প্রতিদিনের ডিউটি ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটি ও ওভারটাইম লিখুন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(entries.length)+' / '+bn(dim)+'</b></div></div>'+
+      '<div class="card calendar-card"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন করুন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত দিন</span><span><i class="legend-saved"></i>তথ্য সংরক্ষিত</span></div></div>'+
+      '<div class="card input-form-card"><div class="input-form-heading"><div><small>SELECTED DATE</small><h4>'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><span class="input-date-state">'+(selectedEntry?'তথ্য সম্পাদনা':'নতুন ইনপুট')+'</span></div>'+
+      '<select id="iD" class="hidden" aria-hidden="true">'+opt(Array.from({length:dim},(_,i)=>i+1),selected)+'</select>'+
+      '<div class="grid2"><div><span class="lbl">ডিউটির অবস্থা</span><select id="iSt" onchange="preview()">'+opt(DAY_ST,selectedEntry?.st||'কাজ')+'</select></div><div><span class="lbl">শিফট</span><select id="iS" onchange="preview()">'+opt(DAY_SH,selectedEntry?.sh||'A')+'</select></div><div style="grid-column:1/3"><span class="lbl">ওভারটাইম (ঘণ্টা)</span><select id="iH" onchange="preview()">'+opt(DAY_HR,selectedEntry?.oh||0)+'</select></div></div>'+
+      '<div id="prev" class="input-live-preview" role="status" aria-live="polite"></div><button class="loginbtn input-save-btn" type="button" onclick="saveDay2()">প্রতিদিনের তথ্য আপডেট করুন</button></div>'+
+      '<div class="card input-record-card"><div class="input-record-head"><h4>'+MONTHS[vM-1]+' '+bn(vY)+' — দিনের তালিকা</h4><span>'+bn(entries.length)+' দিন</span></div>'+
+      (entries.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো দিনের তথ্য নেই।</p>')+'</div></section>';
+  };
+  window.selectInputDay=function(day){window.inputSelectedDay=Number(day);show('input')};
+  window.moveInputMonth=function(delta){const d=new Date(vY,vM-1+delta,1);vY=d.getFullYear();vM=d.getMonth()+1;window.inputSelectedDay=1;show('input')};
+
+  /* Notification controls live only behind the header bell. No notification card/link in Settings. */
+  const _settingsBase=_settingsViewFinal;
+  settingsView=function(u){
+    let html=_settingsBase(u);
+    const start=html.indexOf('<div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4>');
+    const end=html.indexOf('<div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4>',start);
+    if(start>=0&&end>start)html=html.slice(0,start)+html.slice(end);
+    html=html.replace('আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।','আপনার অ্যাকাউন্ট ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।');
+    html=html.replace(/<div class="card"><h4>🔔 নোটিফিকেশন<\/h4>[\s\S]*?<\/div>/,'');
+    return html;
+  };
+  window.openNotificationCenter=function(){show('notifications')};
+})();
+</script>
+<style>
+.home-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.home-kpi{min-width:0;padding:12px 11px;border:1px solid rgba(98,230,153,.22);border-radius:15px;background:linear-gradient(145deg,rgba(53,208,118,.10),rgba(255,255,255,.025))}
+.home-kpi small{display:block;color:var(--mt);font-size:.72rem;line-height:1.45;overflow-wrap:anywhere}
+.home-kpi strong{display:block;margin-top:5px;font-size:1.03rem;line-height:1.4;overflow-wrap:anywhere}
+.daily-entry-list{display:grid;gap:8px}
+.daily-entry-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:11px 10px;border:1px solid rgba(98,230,153,.2);border-radius:14px;background:rgba(53,208,118,.045);min-width:0}
+.daily-entry-date{min-width:0;display:flex;flex-direction:column;gap:3px}
+.daily-entry-date strong{font-size:.9rem;white-space:nowrap}
+.daily-entry-date small{font-size:.7rem;color:var(--mt);white-space:normal;overflow-wrap:anywhere}
+.daily-entry-meta{grid-column:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:.73rem;color:var(--mt)}
+.daily-entry-meta b{color:var(--tx);font-size:.82rem;white-space:nowrap}
+.daily-entry-actions{grid-column:2;grid-row:1 / span 2;display:flex;gap:5px;align-items:center}
+.daily-entry-actions .input-icon-action{width:34px;height:34px;flex:0 0 34px}
+@media(min-width:430px){.daily-entry-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.daily-entry-meta{grid-column:2;grid-row:1;justify-content:flex-end}.daily-entry-actions{grid-column:3;grid-row:1}}
+@media(max-width:360px){.home-kpi-grid{gap:7px}.home-kpi{padding:10px 9px}.home-kpi strong{font-size:.92rem}.daily-entry-row{padding:9px 8px;gap:6px}.daily-entry-actions .input-icon-action{width:31px;height:31px;flex-basis:31px}}
+</style>
+
+</body>
 </html>
