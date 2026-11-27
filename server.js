@@ -482,6 +482,7 @@ app.put('/api/admin/salary-calculator', bearer, adminOnly, asyncRoute(async (req
     await client.query("INSERT INTO app_settings(setting_key,setting_value,updated_by,updated_at) VALUES('rmg_salary_calculator',$1::jsonb,$2,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()",[JSON.stringify(clean),req.claims.sub]);
     await client.query('COMMIT');
   }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
+  await logAdminActivity(req,'salary_formula_updated','salary_formula',null,{effectiveDate:clean.effectiveDate,status:clean.status,version:clean.version});
   return res.json({ok:true,config:clean,message:'বেতন সূত্র সংরক্ষণ হয়েছে'});
 }));
 
