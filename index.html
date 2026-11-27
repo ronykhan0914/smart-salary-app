@@ -916,7 +916,7 @@ function slip(u,S){
   if(!yearRows.some(x=>Number(x.m)===Number(slipMonth)))slipMonth=yearRows[yearRows.length-1]?.m;
   const selected=yearRows.find(x=>Number(x.m)===Number(slipMonth))||yearRows[yearRows.length-1];
   selIdx=selected._index;const r=selected;
-  const detailed=r.bonus!==undefined||r.v===2||r.compactHistory||r.sal!==undefined;
+  const detailed=!r.manualFields&&(r.bonus!==undefined||r.v===2||!!r.compactHistory||r.sal!==undefined);
   const pv=(l,v,c='')=>`<div class="pv-row ${c}"><span>${l}</span><b>${v}</b></div>`;
   const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
   const slipAdjustment=r.adj??u.adj??0;
@@ -1074,7 +1074,7 @@ function saveDay(){
   put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e]);
   show('hist');
 }
-function delDay(d){const k=cur;put('day_'+k,dayStore(k).filter(x=>x.d!==d));show('hist')}
+function delDay(d){const k=cur;if(put('day_'+k,dayStore(k).filter(x=>x.d!==d)))cloudSync(k).catch(()=>{});show('hist')}
 function useOT(v){const el=$('#fo');if(el){el.value=v;const r=$('#fbd');if(r)r.classList.remove('hidden');$('#fmode').value='full';$('#fbd').scrollIntoView({behavior:'smooth'});$('#fMsg').style.color='var(--mint)';$('#fMsg').textContent='ওভারটাইম ফর্মে বসানো হয়েছে। মাস সংরক্ষণ করুন।'}}
 
 /* ===== CHARTS ===== */
@@ -1543,7 +1543,7 @@ function preview(){
 function saveDay2(){
   const k=cur,day=+$('#iD').value,d=`${vY}-${pad(vM)}-${pad(day)}`;
   const e={d,...calcPrev()};
-  if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){note('দিনের হিসাব যোগ হয়েছে');show('input')}
+  if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){cloudSync(k).catch(()=>{});note('দিনের হিসাব যোগ হয়েছে');show('input')}
   else note('সংরক্ষণ করা যায়নি');
 }
 
@@ -2137,7 +2137,7 @@ let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSe
 const LEAVE_TYPES=[['family','পারিবারিক প্রয়োজন'],['illness','অসুস্থতা'],['other','অন্যান্য'],['leave','ছুটি'],['absence','অনুপস্থিতি']];
 const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'অনুপস্থিতি';
 function leaveRows(){const a=store('leave_'+cur);return Array.isArray(a)?a:[]}
-function autoDayLeaveEntries(){return dayStore(cur).filter(e=>['ছুটি','অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).map(e=>({date:e.d,type:e.st==='ছুটি'?'leave':'absence'})).filter(x=>x.date)}
+function autoDayLeaveEntries(){\n return dayStore(cur).flatMap(e=>{\n  const status=String(e.st||'').trim().replace(/\\s+/g,' ');\n  const type=status==='ছুটি'?'leave':(['অনুপস্থিত','অনুপস্থিতি'].includes(status)?'absence':null);\n  return type&&/^\\d{4}-\\d{2}-\\d{2}$/.test(e.d)?[{date:e.d,type}]:[];\n });\n}
 function leaveAllDates(){
  const rows=leaveRows(),manual=rows.flatMap(r=>(r.dates||[]).map(d=>({date:d,type:r.type,reason:r.reason||'',id:r.id,source:'manual'})));
  const auto=autoDayLeaveEntries().map(x=>({...x,reason:'ইনপুট সেকশন থেকে স্বয়ংক্রিয়',source:'auto'}));
