@@ -905,6 +905,10 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     if(p==='dash')h=homeView(u,R);
     else if(p==='leave')h=leaveView();
     else if(p==='reports')h=reportsView(u,R);
+    else if(p==='salaryhub')h=salaryHubView(u);
+    else if(p==='salary')h=salaryCard(u);
+    else if(p==='backup')h=backupView();
+    else if(p==='themes')h=themeStudioView();
     else if(p==='guide')h=guideView();
     else if(p==='salarycalc')h=salaryCalculatorView();
     else if(p==='input')h=inputView(u)+totalsCard(u);
@@ -919,6 +923,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
+  if(p==='themes')setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
   if(p==='hist')calcHistPreview();
@@ -1552,19 +1557,44 @@ function guideView(){
  return '<style>.guide-item{display:block;width:100%;text-align:left;margin:7px 0;padding:13px;border-radius:14px;background:#142219;color:#f3f4ef;border:1px solid #486b50;font:inherit}.guide-item.active{border-color:#e7c65b;background:#202719}.guide-content{line-height:1.85;color:#e5e9e4}</style><div class="card hero"><h4>Smart Salary ব্যবহার নির্দেশিকা</h4><p class="muted">আটটি অধ্যায়ে অ্যাপ ব্যবহার শিখুন।</p><input class="f" value="'+search+'" placeholder="নির্দেশিকা খুঁজুন" onchange="window.guideSearch=this.value;show(\'guide\',true)"></div><div class="card"><h4>শেখার অধ্যায়</h4>'+items.map(function(o){return '<button class="guide-item '+(idx===o.i?'active':'')+'" onclick="window.guideLesson='+o.i+';show(\'guide\')"><b>'+bn(o.i+1)+'. '+o.x[0]+'</b><div class="muted">পড়তে চাপ দিন</div></button>'}).join('')+'</div><div class="card"><div class="muted">অধ্যায় '+bn(idx+1)+' / '+bn(GUIDE_CONTENT.length)+'</div><h4>'+chosen[0]+'</h4><div class="guide-content">'+chosen[1]+'</div><div class="grid2"><button class="btn2" onclick="window.guideLesson=Math.max(0,window.guideLesson-1);show(\'guide\')">আগের</button><button class="loginbtn" onclick="window.guideLesson=Math.min(GUIDE_CONTENT.length-1,window.guideLesson+1);show(\'guide\')">পরের</button></div></div><div class="card"><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button></div>';
 }
 
+function salaryHubView(u){
+ const e=u.e||{},total=Object.values(e).reduce((a,b)=>a+(Number(b)||0),0)+(Number(u.adj)||0);
+ const actions=[['salary','বেতন কাঠামো','মূল বেতন ও ভাতা সম্পাদনা'],['hist','বেতন ইতিহাস','মাসভিত্তিক সংরক্ষিত বেতন রেকর্ড'],['slip','বেতন পে স্লিপ','থিমসহ পে স্লিপ দেখুন ও প্রিন্ট করুন'],['salarycalc','বেতন হিসাব','গ্রেড অনুযায়ী বেতন বিভাজন']];
+ return '<div class="card hero"><h4>বেতন ব্যবস্থাপনা</h4><p class="muted">বেতন কাঠামো, মাসিক হিসাব, ইতিহাস, পে স্লিপ ও ক্যালকুলেটর—সব বিভাগ আলাদা করে খুলুন।</p><div class="row"><span>বর্তমান মাসিক মোট বেতন</span><b>'+tk(total)+'</b></div></div><div class="salary-hub-grid">'+actions.map(function(a){return '<button class="card salary-hub-tile" onclick="show(\\''+a[0]+'\\')"><span class="salary-hub-mark">৳</span><b>'+a[1]+'</b><small>'+a[2]+'</small><span class="salary-hub-open">খুলুন →</span></button>'}).join('')+'</div><style>.salary-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.salary-hub-tile{text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:9px;min-height:150px;background:linear-gradient(145deg,#15251c,#101a14);border:1px solid var(--line)}.salary-hub-tile b{font-size:1rem}.salary-hub-tile small{color:var(--mt);line-height:1.5}.salary-hub-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#e7c65b22;color:var(--gold);font-weight:900;font-size:20px}.salary-hub-open{color:var(--mint);font-size:12px;margin-top:auto}@media(max-width:420px){.salary-hub-grid{grid-template-columns:1fr}}</style>';
+}
+function backupView(){
+ const at=localStorage.getItem('bk_at_'+cur)||'এখনও নেওয়া হয়নি';
+ const count=dayStore(cur).length,recCount=saved(cur).length,leaveCount=store('leave_'+cur).length;
+ return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\\'dash\\')">হোমে ফিরুন</button>';
+}
+function setAppTheme(name){
+ const themes={
+ emerald:['#070b09','#101a14','#294b36','#e7c65b','#45d68b','#f5f8f4','#a9b9ad'],
+ blackgold:['#08090c','#17130e','#594326','#e9bd59','#c49b4c','#fff7e8','#b9aa91'],
+ silver:['#0b1014','#172128','#43525d','#d9e2e8','#79c9ad','#f4f8fa','#aebbc4'],
+ navy:['#07101f','#101f35','#2b4568','#e4bd69','#5ebbd4','#f2f6ff','#a7b7d0'],
+ pearl:['#111318','#20232a','#555c68','#e5d2ad','#9bc6ba','#fffdf8','#c3c5ca'],
+ teal:['#061315','#102326','#28575a','#e8c86d','#54d9c3','#f0fffc','#a6c5c2']
+ };
+ const t=themes[name]||themes.emerald,root=document.documentElement;
+ ['--bg','--card','--line','--gold','--mint','--tx','--mt'].forEach(function(k,i){root.style.setProperty(k,t[i])});
+ localStorage.setItem('smart_salary_theme',name);
+ document.querySelectorAll('[data-theme-choice]').forEach(function(b){b.classList.toggle('theme-selected',b.dataset.themeChoice===name)});
+}
+function themeStudioView(){
+ const choices=[['emerald','Emerald Premium'],['blackgold','Black Gold Luxury'],['silver','Silver Emerald'],['navy','Royal Navy'],['pearl','Pearl Elegant'],['teal','Teal Prestige']];
+ const active=localStorage.getItem('smart_salary_theme')||'emerald';
+ return '<div class="card hero"><h4>Theme Studio</h4><p class="muted">থিম পরিবর্তনে শুধু রং বদলাবে—পেজের গঠন, মাপ, হিসাবের সূত্র ও মেন্যু অপরিবর্তিত থাকবে।</p><div class="theme-grid">'+choices.map(function(t){return '<button class="theme-choice '+(active===t[0]?'theme-selected':'')+'" data-theme-choice="'+t[0]+'" onclick="setAppTheme(\\''+t[0]+'\\')"><span class="theme-swatch theme-'+t[0]+'"></span><b>'+t[1]+'</b><small>'+(active===t[0]?'বর্তমান থিম':'এই থিম ব্যবহার করুন')+'</small></button>'}).join('')+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px}.theme-choice small{color:var(--mt)}.theme-selected{outline:2px solid var(--gold);box-shadow:0 0 18px #e7c65b22}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;background:linear-gradient(90deg,#070b09 50%,#e7c65b 50%)}.theme-blackgold{background:linear-gradient(90deg,#08090c 50%,#e9bd59 50%)}.theme-silver{background:linear-gradient(90deg,#0b1014 50%,#d9e2e8 50%)}.theme-navy{background:linear-gradient(90deg,#07101f 50%,#5ebbd4 50%)}.theme-pearl{background:linear-gradient(90deg,#111318 50%,#e5d2ad 50%)}.theme-teal{background:linear-gradient(90deg,#061315 50%,#54d9c3 50%)}</style>';
+}
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
-  if(key==='salary'){show('salarycalc');return}
+  if(key==='salary'){show('salaryhub');return}
   if(key==='settings'){show('settings');return}
   if(key==='admin'){window.location.href='admin.html';return}
   if(key==='leave'){show('leave');return}
   if(key==='reports'){show('reports');return}
   if(key==='guide'){show('guide');return}
-  if(key==='backup'){
-    const target=document.getElementById('backup-center');
-    if(target){target.scrollIntoView({behavior:'smooth',block:'center'});return}
-    note('ব্যাকআপ বিভাগটি নিচে খুঁজে দেখুন।');return
-  }
+  if(key==='backup'){show('backup');return}
   const labels={leave:'ছুটির হিসাব',reports:'রিপোর্ট',guide:'অ্যাপ ব্যবহার নির্দেশিকা'};
   note(labels[key]+' বিভাগটির পূর্ণ কার্যকর পৃষ্ঠা পরবর্তী ফিচার আপডেটে যুক্ত হবে।');
 }
