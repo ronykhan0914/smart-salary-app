@@ -2585,7 +2585,7 @@ function editInputDay(date){
 const _inputViewFinal=inputView;
 inputView=function(u){
  let html=_inputViewFinal(u);
- html=html.replace(/<button class="sb d" data-date="([^"]+)" onclick="delDay\(this\.dataset\.date\)">মুছুন<\/button>/g,
+ html=html.replace('দিনের হিসাব সংরক্ষণ করুন','প্রতিদিনের তথ্য আপডেট করুন').replace(/<button class="sb d" data-date="([^"]+)" onclick="delDay\(this\.dataset\.date\)">মুছুন<\/button>/g,
   '<span class="input-row-actions"><button class="input-icon-action" type="button" data-edit-date="$1" aria-label="সম্পাদনা" title="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-delete-date="$1" aria-label="মুছুন" title="মুছুন">🗑</button></span>');
  return html;
 };
@@ -2628,6 +2628,8 @@ profileView=function(u){
  let html=_profileViewFinal(u);
  const a=html.indexOf('<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4>');
  if(a>=0){const b=html.indexOf('</div>',a);if(b>=0)html=html.slice(0,a)+html.slice(b+6)}
+ const photo=localStorage.getItem('photo_'+cur),uName=String(u.name||u.ename||'আমার প্রোফাইল');
+ html=html.replace('<div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div>','<div class="card hero identity-profile-hero">'+(photo?'<img src="'+photo+'" alt="প্রোফাইল ছবি" style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:3px solid #83e6ac;box-shadow:0 0 22px #35d07655;margin-bottom:10px">':'<div style="font-size:2.8rem;margin-bottom:8px">👤</div>')+'<h4>'+uName+'</h4><p class="muted">'+String(u.desig||'ব্যক্তিগত ও চাকরির তথ্য')+' · প্রোফাইল</p></div>');
  return html;
 };
 function notificationArchiveKey(){return 'islamic_notification_archive_'+cur}
