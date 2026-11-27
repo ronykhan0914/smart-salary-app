@@ -32,6 +32,9 @@ jobs:
           echo
           curl --fail --silent --show-error --retry 3 --retry-delay 3 https://smart-salary-app.onrender.com/api/push/public-key
           echo
+          NATIVE_STATUS="$(curl --fail --silent --show-error --retry 3 --retry-delay 3 https://smart-salary-app.onrender.com/api/push/native-status)"
+          echo "Android FCM status: $NATIVE_STATUS"
+          python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("native") is True, "Android native push endpoint is unavailable"; print("FCM service-account configured:", bool(d.get("configured")))' "$NATIVE_STATUS"
           node --check server.js
 
       - name: Setup Node.js
