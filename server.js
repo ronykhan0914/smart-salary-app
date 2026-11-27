@@ -782,7 +782,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
       [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName]);
     result=inserted.rowCount?inserted:await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   }
-  const item=result.rows[0], subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
+  const item=result.rows[0], subs=await pool.query("SELECT ps.endpoint,ps.subscription FROM push_subscriptions ps LEFT JOIN notification_preferences np ON np.user_id=ps.user_id WHERE CASE WHEN $1='quran' THEN COALESCE(np.quran_enabled,TRUE) ELSE COALESCE(np.hadith_enabled,TRUE) END",[kind]);
   let sent=0,failed=0,skipped=0;
   for(const row of subs.rows){
     const claim=await pool.query('INSERT INTO push_delivery_log(daily_id,endpoint) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING daily_id',[item.id,row.endpoint]);
@@ -806,6 +806,20 @@ app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
   return res.json(q.rows[0]);
 }));
 
+
+
+app.get('/api/notifications/preferences',bearer,asyncRoute(async(req,res)=>{
+ if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+ const q=await pool.query('SELECT quran_enabled,hadith_enabled FROM notification_preferences WHERE user_id=$1',[req.claims.sub]);
+ return res.json(q.rowCount?q.rows[0]:{quran_enabled:true,hadith_enabled:true});
+}));
+app.put('/api/notifications/preferences',bearer,asyncRoute(async(req,res)=>{
+ if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+ const quran=typeof req.body?.quran_enabled==='boolean'?req.body.quran_enabled:true;
+ const hadith=typeof req.body?.hadith_enabled==='boolean'?req.body.hadith_enabled:true;
+ const q=await pool.query('INSERT INTO notification_preferences(user_id,quran_enabled,hadith_enabled,updated_at) VALUES($1,$2,$3,NOW()) ON CONFLICT(user_id) DO UPDATE SET quran_enabled=EXCLUDED.quran_enabled,hadith_enabled=EXCLUDED.hadith_enabled,updated_at=NOW() RETURNING quran_enabled,hadith_enabled',[req.claims.sub,quran,hadith]);
+ return res.json({ok:true,...q.rows[0]});
+}));
 
 // Authenticated in-app notification inbox: recent Quran/Hadith entries + latest APK release.
 app.get('/api/notifications/inbox', bearer, asyncRoute(async(req,res)=>{
