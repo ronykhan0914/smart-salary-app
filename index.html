@@ -2620,7 +2620,7 @@ settingsView=function(u){
  const end=html.indexOf('<div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4>',start);
  if(start>=0&&end>start)html=html.slice(0,start)+html.slice(end);
  html=html.replace(/<div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য<\/h4>[\s\S]*?<\/div>\s*<div class="card"><h4>☁️ ব্যাকআপ ও পুনরুদ্ধার<\/h4>[\s\S]*?<\/div>/,'');
- html=html.replace('<div class="card"><h4>🎨 Theme Studio</h4>','<div class="card"><h4>🔔 নোটিফিকেশন</h4><p class="muted">কোরআনের আয়াত, হাদিস ও নোটিফিকেশন অনুমতি আলাদা পেজে নিয়ন্ত্রণ করুন।</p><button class="loginbtn" type="button" onclick="show(\\'notifications\\')">নোটিফিকেশন মেনু খুলুন</button></div><div class="card"><h4>🎨 Theme Studio</h4>');
+ html=html.replace('<div class="card"><h4>🎨 Theme Studio</h4>','<div class="card"><h4>🔔 নোটিফিকেশন</h4><p class="muted">কোরআনের আয়াত, হাদিস ও নোটিফিকেশন অনুমতি আলাদা পেজে নিয়ন্ত্রণ করুন।</p><button class="loginbtn" type="button" onclick="show(\'notifications\')">নোটিফিকেশন মেনু খুলুন</button></div><div class="card"><h4>🎨 Theme Studio</h4>');
  return html;
 };
 const _profileViewFinal=profileView;
@@ -2644,16 +2644,16 @@ function saveNotificationArchive(item){
 function notificationCenterView(){
  return '<div class="card hero"><h4>🔔 নোটিফিকেশন</h4><p class="muted">নোটিফিকেশন সেটিংস এবং সংরক্ষিত ইসলামিক পাঠ আলাদা পেজে দেখুন।</p></div>'+
  '<div class="notification-menu-grid">'+
- '<button class="notification-menu-tile" onclick="show(\\'notificationsettings\\')"><span>⚙️</span><b>নোটিফিকেশন সেটিংস</b><small>সময়, অনুমতি ও চালু/বন্ধ</small></button>'+
- '<button class="notification-menu-tile" onclick="show(\\'quran\\')"><span>📖</span><b>কুরআনের আয়াত</b><small>সকালের আয়াত ও অর্থ</small></button>'+
- '<button class="notification-menu-tile" onclick="show(\\'hadith\\')"><span>☪️</span><b>হাদিস</b><small>সহিহ বুখারি ও মুসলিম</small></button></div>';
+ '<button class="notification-menu-tile" onclick="show(\'notificationsettings\')"><span>⚙️</span><b>নোটিফিকেশন সেটিংস</b><small>সময়, অনুমতি ও চালু/বন্ধ</small></button>'+
+ '<button class="notification-menu-tile" onclick="show(\'quran\')"><span>📖</span><b>কুরআনের আয়াত</b><small>সকালের আয়াত ও অর্থ</small></button>'+
+ '<button class="notification-menu-tile" onclick="show(\'hadith\')"><span>☪️</span><b>হাদিস</b><small>সহিহ বুখারি ও মুসলিম</small></button></div>';
 }
 function notificationSettingsView(){
  const u=getU(cur),native=!!window.Capacitor?.isNativePlatform?.();
  const permission=native?'Android App Notifications (Settings থেকে যাচাই করুন)':(typeof Notification==='undefined'?'সমর্থিত নয়':Notification.permission);
  return '<div class="card hero"><h4>⚙️ নোটিফিকেশন সেটিংস</h4><p class="muted">প্রতিদিন সকাল ৯টায় কুরআনের আয়াত এবং রাত ৯টায় সহিহ হাদিস পাওয়ার সেটিংস।</p><div class="row"><span>ফোনের অনুমতি</span><b>'+permission+'</b></div><div class="row"><span>অ্যাকাউন্ট</span><b>'+String(u?.name||u?.ename||'ব্যবহারকারী')+'</b></div></div>'+
  '<div class="card"><h4>📖 কুরআনের আয়াত</h4><p class="muted">প্রতিদিন সকাল ৯টা (বাংলাদেশ সময়)</p><button class="loginbtn" onclick="enableDailyNotifications()">নোটিফিকেশন চালু / নিবন্ধন</button></div>'+
- '<div class="card"><h4>☪️ হাদিস</h4><p class="muted">প্রতিদিন রাত ৯টা (বাংলাদেশ সময়) · সহিহ বুখারি ও সহিহ মুসলিম</p><button class="btn2" onclick="show(\\'hadith\\')">হাদিসের পাতা খুলুন</button></div>'+
+ '<div class="card"><h4>☪️ হাদিস</h4><p class="muted">প্রতিদিন রাত ৯টা (বাংলাদেশ সময়) · সহিহ বুখারি ও সহিহ মুসলিম</p><button class="btn2" onclick="show(\'hadith\')">হাদিসের পাতা খুলুন</button></div>'+
  '<div class="card"><button class="btn2" onclick="disableDailyNotifications()">এই ফোনে নোটিফিকেশন বন্ধ করুন</button><button class="btn2" onclick="openNotificationSettings()">ফোনের নোটিফিকেশন অনুমতি পরীক্ষা করুন</button><p id="pushStatus" class="muted">Android 13+ এ অনুমতি Allow করুন।</p></div>';
 }
 function notificationArchivePage(type){
@@ -2661,7 +2661,7 @@ function notificationArchivePage(type){
  const title=type==='quran'?'কুরআনের আয়াত':'হাদিস';
  const intro=type==='quran'?'প্রতিদিনের আয়াত ও বাংলা অর্থ':'সহিহ বুখারি ও সহিহ মুসলিমের হাদিস';
  return '<div class="card hero"><h4>'+(type==='quran'?'📖 ':'☪️ ')+title+'</h4><p class="muted">'+intro+'</p><p class="muted">এই ডিভাইসে অ্যাপ খোলা থাকা অবস্থায় পাওয়া ও সংরক্ষিত পাঠ এখানে দেখা যাবে।</p></div>'+
- (list.length?list.map(x=>'<article class="card"><small class="muted">'+new Date(x.at).toLocaleString('bn-BD')+'</small>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.3rem;line-height:2;margin:10px 0">'+x.arabic+'</div>':'')+'<p>'+x.body+'</p>'+(x.meaning?'<p class="muted">'+x.meaning+'</p>':'')+(x.source?'<small class="muted">সূত্র: '+x.source+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">এখনো কোনো পাঠ এই ডিভাইসে সংরক্ষিত হয়নি। নোটিফিকেশন সেটিংস থেকে অনুমতি চালু রাখুন। আগে আসা কিন্তু ফোনে দেখানো হয়নি এমন সার্ভার-সংরক্ষিত পাঠ এখানে পাওয়া যাবে—এমন API বর্তমানে অ্যাপে যুক্ত নেই।</p><button class="loginbtn" onclick="show(\\'notificationsettings\\')">নোটিফিকেশন সেটিংস</button></div>');
+ (list.length?list.map(x=>'<article class="card"><small class="muted">'+new Date(x.at).toLocaleString('bn-BD')+'</small>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.3rem;line-height:2;margin:10px 0">'+x.arabic+'</div>':'')+'<p>'+x.body+'</p>'+(x.meaning?'<p class="muted">'+x.meaning+'</p>':'')+(x.source?'<small class="muted">সূত্র: '+x.source+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">এখনো কোনো পাঠ এই ডিভাইসে সংরক্ষিত হয়নি। নোটিফিকেশন সেটিংস থেকে অনুমতি চালু রাখুন। আগে আসা কিন্তু ফোনে দেখানো হয়নি এমন সার্ভার-সংরক্ষিত পাঠ এখানে পাওয়া যাবে—এমন API বর্তমানে অ্যাপে যুক্ত নেই।</p><button class="loginbtn" onclick="show(\'notificationsettings\')">নোটিফিকেশন সেটিংস</button></div>');
 }
 const _showFinal=show;
 
@@ -2676,13 +2676,13 @@ async function loadNotificationInbox(page){
   window.notificationInboxItems=Array.isArray(data.items)?data.items:[];
   const node=$('#main .page');if(node)node.innerHTML=notificationArchivePage(target);
  }catch(e){
-  const node=$('#main .page');if(node)node.innerHTML=notificationArchivePage(target)+'<div class="card"><p class="muted">সার্ভার থেকে পাঠ আনা যায়নি: '+String(e.message||e)+'</p><button class="btn2" onclick="loadNotificationInbox(\\''+target+'\\')">আবার চেষ্টা করুন</button></div>';
+  const node=$('#main .page');if(node)node.innerHTML=notificationArchivePage(target)+'<div class="card"><p class="muted">সার্ভার থেকে পাঠ আনা যায়নি: '+String(e.message||e)+'</p><button class="btn2" onclick="loadNotificationInbox(\''+target+'\')">আবার চেষ্টা করুন</button></div>';
  }
 }
 notificationArchivePage=function(type){
  const list=(window.notificationInboxItems||[]).filter(x=>String(x.kind||'').toLowerCase()===type);
  const title=type==='quran'?'কুরআনের আয়াত':'হাদিস',intro=type==='quran'?'প্রতিদিনের কুরআনের আয়াত ও বাংলা অর্থ':'সহিহ বুখারি ও সহিহ মুসলিমের হাদিস';
- return '<div class="card hero"><h4>'+(type==='quran'?'📖 ':'☪️ ')+title+'</h4><p class="muted">'+intro+'</p><p class="muted">ফোনে নোটিফিকেশন মিস হলেও সার্ভারে সংরক্ষিত পাঠ এখানে পাওয়া যাবে।</p><button class="btn2" onclick="loadNotificationInbox(\\''+type+'\\')">↻ পাঠ রিফ্রেশ</button></div>'+
+ return '<div class="card hero"><h4>'+(type==='quran'?'📖 ':'☪️ ')+title+'</h4><p class="muted">'+intro+'</p><p class="muted">ফোনে নোটিফিকেশন মিস হলেও সার্ভারে সংরক্ষিত পাঠ এখানে পাওয়া যাবে।</p><button class="btn2" onclick="loadNotificationInbox(\''+type+'\')">↻ পাঠ রিফ্রেশ</button></div>'+
  (list.length?list.map(x=>'<article class="card"><small class="muted">'+String(x.content_date||'')+'</small><h4 style="margin-top:7px">'+String(x.title||title)+'</h4>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.35rem;line-height:2;margin:12px 0">'+String(x.arabic)+'</div>':'')+'<p style="line-height:1.9">'+String(x.translation||'')+'</p>'+(x.reference?'<p class="muted">'+String(x.reference)+'</p>':'')+(x.source_name?'<small class="muted">সূত্র: '+String(x.source_name)+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">সার্ভারে এখনো এই ধরনের কোনো পাঠ পাওয়া যায়নি।</p></div>');
 };
 show=function(p,restorePosition=false,fromPop=false,popScrollY=0){
