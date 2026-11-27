@@ -903,6 +903,9 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     const u=getU(cur),R=recs(cur);
     if(!u)throw new Error('অ্যাকাউন্টের প্রোফাইল পাওয়া যায়নি');
     if(p==='dash')h=homeView(u,R);
+    else if(p==='leave')h=leaveView();
+    else if(p==='reports')h=reportsView(u,R);
+    else if(p==='guide')h=guideView();
     else if(p==='salarycalc')h=salaryCalculatorView();
     else if(p==='input')h=inputView(u)+totalsCard(u);
     else if(p==='hist')h=hist(u,R);
@@ -1498,6 +1501,9 @@ function openHomeMenu(key){
   if(key==='salary'){show('salarycalc');return}
   if(key==='settings'){show('settings');return}
   if(key==='admin'){window.location.href='admin.html';return}
+  if(key==='leave'){show('leave');return}
+  if(key==='reports'){show('reports');return}
+  if(key==='guide'){show('guide');return}
   if(key==='backup'){
     const target=document.getElementById('backup-center');
     if(target){target.scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -2259,13 +2265,13 @@ function leaveView(){
  .leave-input{width:100%;background:#101512;color:#fff;border:1px solid #665a36;border-radius:12px;padding:12px;font:inherit;margin:6px 0 12px}
  </style>
  <div class="leave-wrap"><h4>✦ ছুটির হিসাব</h4><p class="muted" style="color:#c7b77e">তারিখভিত্তিক ছুটি ও অনুপস্থিতির সম্পূর্ণ রেকর্ড</p>
- <div class="leave-grid">${cards.map(([t,ic,l,c])=>`<button class="leave-tile ${leaveDetailType===t?'active':''}" onclick="leaveDetailType='${t}';show('hist')"><span>${ic} ${l}</span><b>${bn(c)} দিন</b></button>`).join('')}</div>
- <button class="leave-tile ${leaveDetailType==='all'?'active':''}" style="width:100%" onclick="leaveDetailType='all';show('hist')">সর্বমোট ছুটি ও অনুপস্থিতি <b>${bn(all.length)} দিন</b></button>
+ <div class="leave-grid">${cards.map(([t,ic,l,c])=>`<button class="leave-tile ${leaveDetailType===t?'active':''}" onclick="leaveDetailType='${t}';show('leave')"><span>${ic} ${l}</span><b>${bn(c)} দিন</b></button>`).join('')}</div>
+ <button class="leave-tile ${leaveDetailType==='all'?'active':''}" style="width:100%" onclick="leaveDetailType='all';show('leave')">সর্বমোট ছুটি ও অনুপস্থিতি <b>${bn(all.length)} দিন</b></button>
  </div>
  <div class="leave-wrap"><h4>＋ ছুটি / অনুপস্থিতি যোগ করুন</h4>
  <label class="lbl">ছুটির ধরন</label><select class="leave-input" id="leaveType" onchange="document.getElementById('leaveReasonWrap').classList.toggle('hidden',this.value!=='other')">${LEAVE_TYPES.map(([v,l])=>`<option value="${v}" ${(edit?.type||'family')===v?'selected':''}>${l}</option>`).join('')}</select>
  <div id="leaveReasonWrap" class="${edit?.type==='other'?'':'hidden'}"><label class="lbl">অন্যান্য কারণ</label><input class="leave-input" id="leaveReason" value="${String(edit?.reason||'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}" placeholder="কারণ লিখুন"></div>
- <label class="lbl">ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন</label><button type="button" class="btn2" style="width:100%;margin:6px 0 10px" onclick="leaveCalendarOpen=!leaveCalendarOpen;show('hist')">${leaveCalendarOpen?'▴ ক্যালেন্ডার বন্ধ করুন':'▦ ক্যালেন্ডার খুলুন'}</button>${leaveCalendarOpen?leaveCalendarHtml():''}
+ <label class="lbl">ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন</label><button type="button" class="btn2" style="width:100%;margin:6px 0 10px" onclick="leaveCalendarOpen=!leaveCalendarOpen;show('leave')">${leaveCalendarOpen?'▴ ক্যালেন্ডার বন্ধ করুন':'▦ ক্যালেন্ডার খুলুন'}</button>${leaveCalendarOpen?leaveCalendarHtml():''}
  <p class="muted" style="margin-top:10px">নির্বাচিত তারিখ: <b style="color:#b9e8a6">${bn(leaveSelectedDates.length)} দিন</b></p>
  <div class="grid2"><button class="btn2" onclick="clearLeaveDates()">তারিখ পরিষ্কার</button><button class="loginbtn" onclick="saveLeave()">${edit?'সংশোধন সংরক্ষণ':'ছুটি সংরক্ষণ'}</button></div>
  ${edit?'<button class="btn2" onclick="cancelLeaveEdit()">সম্পাদনা বাতিল</button>':''}
@@ -2275,9 +2281,9 @@ function leaveView(){
  ${details.length?`<div class="scroll"><table><tr><th>সিরিয়াল</th><th>তারিখ</th><th>ধরন</th><th>দিন</th><th>কাজ</th></tr>${detailRows}</table></div>`:'<p class="muted">এই ধরনের কোনো রেকর্ড নেই।</p>'}
  </div>`;
 }
-function toggleLeaveDate(date){leaveSelectedDates=leaveSelectedDates.includes(date)?leaveSelectedDates.filter(x=>x!==date):[...leaveSelectedDates,date].sort();show('hist')}
-function shiftLeaveMonth(delta){const d=new Date(leaveCalY,leaveCalM-1+delta,1);leaveCalY=d.getFullYear();leaveCalM=d.getMonth()+1;show('hist')}
-function clearLeaveDates(){leaveSelectedDates=[];show('hist')}
+function toggleLeaveDate(date){leaveSelectedDates=leaveSelectedDates.includes(date)?leaveSelectedDates.filter(x=>x!==date):[...leaveSelectedDates,date].sort();show('leave')}
+function shiftLeaveMonth(delta){const d=new Date(leaveCalY,leaveCalM-1+delta,1);leaveCalY=d.getFullYear();leaveCalM=d.getMonth()+1;show('leave')}
+function clearLeaveDates(){leaveSelectedDates=[];show('leave')}
 function saveLeave(){
  const type=$('#leaveType')?.value,dates=[...new Set(leaveSelectedDates)].sort(),reason=$('#leaveReason')?.value.trim()||'';
  if(!dates.length){note('ক্যালেন্ডার থেকে অন্তত একটি তারিখ নির্বাচন করুন');return}
@@ -2286,11 +2292,11 @@ function saveLeave(){
  const rec={id,serial:leaveEditId?(rows.find(x=>x.id===leaveEditId)?.serial||rows.length+1):rows.reduce((m,x)=>Math.max(m,+x.serial||0),0)+1,type,dates,reason,updatedAt:new Date().toISOString()};
  const next=leaveEditId?rows.map(x=>x.id===leaveEditId?rec:x):[...rows,rec];
  if(!put('leave_'+cur,next)){note('ছুটির তথ্য সংরক্ষণ করা যায়নি');return}
- leaveSelectedDates=[];leaveEditId=null;leaveCalendarOpen=false;leaveDetailType=type;cloudSync(cur).catch(()=>{});note('ছুটির হিসাব সংরক্ষিত হয়েছে');show('hist');
+ leaveSelectedDates=[];leaveEditId=null;leaveCalendarOpen=false;leaveDetailType=type;cloudSync(cur).catch(()=>{});note('ছুটির হিসাব সংরক্ষিত হয়েছে');show('leave');
 }
 function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leaveEditId=id;leaveCalendarOpen=true;leaveSelectedDates=[...(r.dates||[])];if(leaveSelectedDates.length){const d=leaveSelectedDates[0].split('-');leaveCalY=+d[0];leaveCalM=+d[1]}show('hist')}
 function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('hist')}
-function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('hist')}
+function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
 function hist(u,R){const tabs=`<div class="card"><div class="grid2"><button class="${window.histTab==='leave'?'loginbtn':'btn2'}" onclick="window.histTab='salary';show('hist')">বেতনের ইতিহাস</button><button class="${window.histTab==='leave'?'btn2':'loginbtn'}" onclick="window.histTab='leave';show('hist')">ছুটির হিসাব</button></div></div>`;return tabs+(window.histTab==='leave'?leaveView():salaryHistoryView(u,R))}
 function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m);
