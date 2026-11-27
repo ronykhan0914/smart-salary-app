@@ -2601,5 +2601,106 @@ function saveMonth(){
 (function(){if(window.Capacitor?.isNativePlatform?.())return;if(!('serviceWorker' in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js');if(reg.waiting)showUpdate(reg);reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(reg)})});setInterval(()=>reg.update().catch(()=>{}),60*60*1000)}catch(e){}});function showUpdate(reg){if(document.getElementById('appUpdate'))return;const b=document.createElement('button');b.id='appUpdate';b.textContent='নতুন আপডেট এসেছে — আপডেট করুন';b.style.cssText='position:fixed;z-index:9999;left:12px;right:12px;bottom:16px;padding:14px;border:0;border-radius:16px;background:linear-gradient(110deg,#6ee7a0,#62e699);color:#081e11;font-weight:800;box-shadow:0 8px 28px #0008';b.onclick=()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload()};document.body.appendChild(b)}})();
 </script>
 
+
+<script>
+/* ===== Final navigation, calendar and notification UI ===== */
+function editInputDay(date){
+ const p=String(date||'').split('-').map(Number);
+ if(p.length!==3||!p.every(Number.isFinite))return;
+ vY=p[0];vM=p[1];window.inputSelectedDay=p[2];show('input');
+}
+const _inputViewFinal=inputView;
+inputView=function(u){
+ let html=_inputViewFinal(u);
+ html=html.replace(/<button class="sb d" data-date="([^"]+)" onclick="delDay\(this\.dataset\.date\)">মুছুন<\/button>/g,
+  '<span class="input-row-actions"><button class="input-icon-action" type="button" data-edit-date="$1" aria-label="সম্পাদনা" title="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-delete-date="$1" aria-label="মুছুন" title="মুছুন">♜</button></span>');
+ return html;
+};
+function delDay(d){
+ const k=cur;
+ if(!confirm('এই দিনের তথ্য মুছে ফেলবেন?'))return;
+ if(put('day_'+k,dayStore(k).filter(x=>x.d!==d))){cloudSync(k).catch(()=>{});note('দৈনিক তথ্য মুছে ফেলা হয়েছে');show('input')}
+}
+function preview(){
+ const u=getU(cur);if(!u||!$('#iH'))return;
+ const {perDay,rate}=ratesOf(u),e=calcPrev(),c=dayCalc(e,perDay,rate),d=+$('#iD').value,wd=weekday(vY,vM,d);
+ $('#prev').innerHTML='<div class="input-preview-title">আজকের সম্ভাব্য আয়</div>'+
+ '<div class="input-preview-grid">'+
+ '<div><small>মূল মজুরি</small><b>'+tk(+c.wage.toFixed(2))+'</b></div>'+
+ '<div><small>ওভারটাইম</small><b>'+tk(+c.ot.toFixed(2))+'</b></div>'+
+ '<div><small>টিফিন বিল</small><b>'+tk(c.ti)+'</b></div>'+
+ '<div><small>নাইট বিল</small><b>'+tk(c.ni)+'</b></div></div>'+
+ '<div class="input-preview-total"><span>'+bn(d)+' '+MONTHS[vM-1]+' · '+wd+'</span><b>মোট '+tk(+c.tot.toFixed(2))+'</b></div>';
+}
+const _settingsViewFinal=settingsView;
+settingsView=function(u){
+ let html=_settingsViewFinal(u);
+ const start=html.indexOf('<div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4>');
+ const end=html.indexOf('<div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4>',start);
+ if(start>=0&&end>start)html=html.slice(0,start)+html.slice(end);
+ html=html.replace(/<div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য<\/h4>[\s\S]*?<\/div>\s*<div class="card"><h4>☁️ ব্যাকআপ ও পুনরুদ্ধার<\/h4>[\s\S]*?<\/div>/,'');
+ html=html.replace('<div class="card"><h4>🎨 Theme Studio</h4>','<div class="card"><h4>🔔 নোটিফিকেশন</h4><p class="muted">কোরআনের আয়াত, হাদিস ও নোটিফিকেশন অনুমতি আলাদা পেজে নিয়ন্ত্রণ করুন।</p><button class="loginbtn" type="button" onclick="show(\\'notifications\\')">নোটিফিকেশন মেনু খুলুন</button></div><div class="card"><h4>🎨 Theme Studio</h4>');
+ return html;
+};
+const _profileViewFinal=profileView;
+profileView=function(u){
+ let html=_profileViewFinal(u);
+ const a=html.indexOf('<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4>');
+ if(a>=0){const b=html.indexOf('</div>',a);if(b>=0)html=html.slice(0,a)+html.slice(b+6)}
+ return html;
+};
+function notificationArchiveKey(){return 'islamic_notification_archive_'+cur}
+function notificationArchive(){
+ try{return JSON.parse(localStorage.getItem(notificationArchiveKey())||'[]')}catch(e){return []}
+}
+function saveNotificationArchive(item){
+ if(!cur||!item)return;
+ const a=notificationArchive(),type=String(item.type||item.kind||item.category||'').toLowerCase();
+ const record={type:type.includes('hadith')?'hadith':(type.includes('quran')||type.includes('ayah')?'quran':'other'),title:String(item.title||item.notification?.title||''),body:String(item.body||item.message||item.notification?.body||''),arabic:String(item.arabic||item.data?.arabic||''),meaning:String(item.meaning||item.data?.meaning||''),source:String(item.source||item.data?.source||''),at:new Date().toISOString()};
+ if(record.type==='other'&&!record.title&&!record.body)return;
+ a.unshift(record);try{localStorage.setItem(notificationArchiveKey(),JSON.stringify(a.slice(0,120)))}catch(e){}
+}
+function notificationCenterView(){
+ return '<div class="card hero"><h4>🔔 নোটিফিকেশন</h4><p class="muted">নোটিফিকেশন সেটিংস এবং সংরক্ষিত ইসলামিক পাঠ আলাদা পেজে দেখুন।</p></div>'+
+ '<div class="notification-menu-grid">'+
+ '<button class="notification-menu-tile" onclick="show(\\'notificationsettings\\')"><span>⚙️</span><b>নোটিফিকেশন সেটিংস</b><small>সময়, অনুমতি ও চালু/বন্ধ</small></button>'+
+ '<button class="notification-menu-tile" onclick="show(\\'quran\\')"><span>📖</span><b>কুরআনের আয়াত</b><small>সকালের আয়াত ও অর্থ</small></button>'+
+ '<button class="notification-menu-tile" onclick="show(\\'hadith\\')"><span>☪️</span><b>হাদিস</b><small>সহিহ বুখারি ও মুসলিম</small></button></div>';
+}
+function notificationSettingsView(){
+ const u=getU(cur),native=!!window.Capacitor?.isNativePlatform?.();
+ const permission=native?'Android App Notifications (Settings থেকে যাচাই করুন)':(typeof Notification==='undefined'?'সমর্থিত নয়':Notification.permission);
+ return '<div class="card hero"><h4>⚙️ নোটিফিকেশন সেটিংস</h4><p class="muted">প্রতিদিন সকাল ৯টায় কুরআনের আয়াত এবং রাত ৯টায় সহিহ হাদিস পাওয়ার সেটিংস।</p><div class="row"><span>ফোনের অনুমতি</span><b>'+permission+'</b></div><div class="row"><span>অ্যাকাউন্ট</span><b>'+String(u?.name||u?.ename||'ব্যবহারকারী')+'</b></div></div>'+
+ '<div class="card"><h4>📖 কুরআনের আয়াত</h4><p class="muted">প্রতিদিন সকাল ৯টা (বাংলাদেশ সময়)</p><button class="loginbtn" onclick="enableDailyNotifications()">নোটিফিকেশন চালু / নিবন্ধন</button></div>'+
+ '<div class="card"><h4>☪️ হাদিস</h4><p class="muted">প্রতিদিন রাত ৯টা (বাংলাদেশ সময়) · সহিহ বুখারি ও সহিহ মুসলিম</p><button class="btn2" onclick="show(\\'hadith\\')">হাদিসের পাতা খুলুন</button></div>'+
+ '<div class="card"><button class="btn2" onclick="disableDailyNotifications()">এই ফোনে নোটিফিকেশন বন্ধ করুন</button><button class="btn2" onclick="openNotificationSettings()">ফোনের নোটিফিকেশন অনুমতি পরীক্ষা করুন</button><p id="pushStatus" class="muted">Android 13+ এ অনুমতি Allow করুন।</p></div>';
+}
+function notificationArchivePage(type){
+ const list=notificationArchive().filter(x=>x.type===type);
+ const title=type==='quran'?'কুরআনের আয়াত':'হাদিস';
+ const intro=type==='quran'?'প্রতিদিনের আয়াত ও বাংলা অর্থ':'সহিহ বুখারি ও সহিহ মুসলিমের হাদিস';
+ return '<div class="card hero"><h4>'+(type==='quran'?'📖 ':'☪️ ')+title+'</h4><p class="muted">'+intro+'</p><p class="muted">এই ডিভাইসে অ্যাপ খোলা থাকা অবস্থায় পাওয়া ও সংরক্ষিত পাঠ এখানে দেখা যাবে।</p></div>'+
+ (list.length?list.map(x=>'<article class="card"><small class="muted">'+new Date(x.at).toLocaleString('bn-BD')+'</small>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.3rem;line-height:2;margin:10px 0">'+x.arabic+'</div>':'')+'<p>'+x.body+'</p>'+(x.meaning?'<p class="muted">'+x.meaning+'</p>':'')+(x.source?'<small class="muted">সূত্র: '+x.source+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">এখনো কোনো পাঠ এই ডিভাইসে সংরক্ষিত হয়নি। নোটিফিকেশন সেটিংস থেকে অনুমতি চালু রাখুন। আগে আসা কিন্তু ফোনে দেখানো হয়নি এমন সার্ভার-সংরক্ষিত পাঠ এখানে পাওয়া যাবে—এমন API বর্তমানে অ্যাপে যুক্ত নেই।</p><button class="loginbtn" onclick="show(\\'notificationsettings\\')">নোটিফিকেশন সেটিংস</button></div>');
+}
+const _showFinal=show;
+show=function(p,restorePosition=false,fromPop=false,popScrollY=0){
+ if(p==='notifications')return _showFinal('notifications',restorePosition,fromPop,popScrollY);
+ return _showFinal(p,restorePosition,fromPop,popScrollY);
+};
+</script>
+<style>
+.input-row-actions{display:inline-flex;gap:6px;align-items:center}
+.input-icon-action{width:34px;height:34px;border:1px solid #3c8c5c;border-radius:10px;background:#153c25;color:#a9f0c7;font-size:1.1rem;font-weight:900}
+.input-icon-action.delete{color:#ffaaa0;border-color:#96574f;background:#3b211d}
+.input-preview-title{font-size:.8rem;font-weight:900;color:#8cebb2;margin-bottom:8px}
+.input-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.input-preview-grid>div{padding:9px;border:1px solid #2b6040;border-radius:11px;background:#10291a}
+.input-preview-grid small{display:block;color:var(--mt);font-size:.7rem}.input-preview-grid b{display:block;margin-top:3px}
+.input-preview-total{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #39744f;margin-top:10px;padding-top:10px}
+.notification-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.notification-menu-tile{min-height:126px;padding:15px 12px;border:1px solid #326c49;border-radius:18px;background:linear-gradient(145deg,#153c25,#0d2115);color:var(--tx);text-align:left;display:flex;flex-direction:column;gap:7px;font:inherit}
+.notification-menu-tile span{font-size:1.5rem}.notification-menu-tile small{font-size:.72rem;color:var(--mt)}
+@media(max-width:360px){.notification-menu-grid{grid-template-columns:1fr}}
+</style>
 </body>
 </html>
