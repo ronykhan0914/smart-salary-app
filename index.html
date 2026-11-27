@@ -1467,9 +1467,21 @@ function homeView(u,R){
   for(let d=1;d<=dim;d++){const c=calcs.find(x=>x.d===d);vals.push(c?c.tot:0);labs.push(d%5===1?bn(d):'')}
   const tile=(l,v)=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:14px"><div class="muted">${l}</div><div style="font-size:1.25rem;font-weight:800;margin-top:4px">${v}</div></div>`;
   return `
-  <button class="card hero identity-card" onclick="show('profile')" aria-label="প্রোফাইল খুলুন">
-    ${av}
-    <span style="flex:1;min-width:0"><strong style="display:block;font-size:1.12rem">${u.name}</strong><span class="muted">${u.desig} · ID ${u.id}</span><span class="muted" style="display:block;margin-top:5px">প্রোফাইল ও ব্যক্তিগত তথ্য দেখতে স্পর্শ করুন →</span></span>
+  <button class="card hero identity-card" onclick="show('profile')" aria-label="প্রোফাইল খুলুন" style="width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;padding:22px 16px;border:1px solid rgba(246,200,95,.48);border-radius:24px;background:radial-gradient(ellipse at 50% 0%,rgba(246,200,95,.16),transparent 62%),linear-gradient(145deg,#171b25,#101827 58%,#17140f);box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.06)">
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:5px">
+      <div lang="ar" dir="rtl" style="font-family:'Noto Serif Bengali',serif;font-size:clamp(1.12rem,4.5vw,1.42rem);font-weight:700;line-height:1.8;color:#f6d88e;text-shadow:0 2px 14px rgba(246,200,95,.22)">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <div style="font-family:'Noto Serif Bengali',serif;font-size:clamp(.92rem,3.8vw,1.08rem);font-weight:700;line-height:1.7;color:#e9c878">বিসমিল্লাহির রাহমানির রাহিম</div>
+    </div>
+    <div style="width:82%;height:1px;background:linear-gradient(90deg,transparent,rgba(246,200,95,.62),transparent)"></div>
+    <div style="font-family:'Noto Serif Bengali',serif;font-size:clamp(1rem,4.1vw,1.22rem);font-weight:700;line-height:1.9;color:#f0d89d;text-align:center;text-shadow:0 2px 12px rgba(246,200,95,.14)">আসসালামুআলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহ</div>
+    <div style="padding:4px;border-radius:50%;border:2px solid #d9b15c;background:linear-gradient(145deg,#f6d88e,#80602c);box-shadow:0 0 0 5px rgba(217,177,92,.10),0 0 26px rgba(217,177,92,.18)">
+      ${av.replace('width:76px;height:76px','width:92px;height:92px').replace('font-size:1.7rem','font-size:2rem')}
+    </div>
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <strong style="display:block;max-width:100%;font-family:'Noto Serif Bengali','Noto Sans Bengali',serif;font-size:clamp(1.55rem,6.2vw,2.05rem);font-weight:800;line-height:1.55;letter-spacing:.01em;background:linear-gradient(100deg,#fff1c2 0%,#e9bd59 48%,#fff0bd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 22px rgba(217,177,92,.12);overflow-wrap:anywhere">${u.name}</strong>
+      <span style="font-size:.82rem;color:#c8b58b">${u.desig} · ID ${u.id}</span>
+      <span style="font-size:.76rem;color:#a99a7a;margin-top:2px">প্রোফাইল ও ব্যক্তিগত তথ্য দেখতে স্পর্শ করুন →</span>
+    </div>
   </button>
   <div class="muted" style="text-align:right;margin:-6px 4px 12px"><label style="cursor:pointer">📷 প্রোফাইল ছবি পরিবর্তন<input type="file" accept="image/*" onchange="setPhoto(event)" style="display:none"></label></div>
   <div class="card">
