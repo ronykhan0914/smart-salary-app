@@ -487,6 +487,20 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(26,126,75,.30),transpar
 #login input[type=checkbox]{accent-color:#45d68b}
 @media(max-width:380px){#login{padding-inline:14px}#login .lbox{padding:13px 15px}}
 </style>
+
+<style id="home-menu-large-final">
+.home-menu-section{margin:18px 0 20px;padding:16px 13px 14px;border:1px solid rgba(69,214,139,.22);border-radius:23px;background:linear-gradient(145deg,rgba(12,25,17,.98),rgba(8,14,11,.98));box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)}
+.home-menu-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 14px;color:#f3d36a;font-size:1.12rem;font-weight:900}
+.home-menu-heading small{color:#a8bcae;font-size:.72rem;font-weight:600}
+.home-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.home-menu-tile{min-width:0;min-height:116px;padding:15px 9px 13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid rgba(82,173,111,.38);border-radius:19px;background:linear-gradient(145deg,#1b3526 0%,#112219 58%,#101711 100%);color:#f8fbf8;box-shadow:0 7px 17px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.055);font:inherit;text-align:center;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.home-menu-tile:active{transform:scale(.97);border-color:#e7c65b;box-shadow:0 0 0 2px rgba(231,198,91,.12),0 8px 20px rgba(0,0,0,.3)}
+.home-menu-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,rgba(231,198,91,.19),rgba(69,214,139,.12));border:1px solid rgba(231,198,91,.42);color:#f0d16b}
+.home-menu-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.home-menu-tile strong{font-size:clamp(.88rem,3.6vw,1rem);line-height:1.35;font-weight:800;overflow-wrap:anywhere}
+@media(min-width:520px){.home-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-menu-tile{min-height:124px}}
+@media(max-width:350px){.home-menu-grid{gap:9px}.home-menu-tile{min-height:108px;padding:12px 6px}.home-menu-icon{width:43px;height:43px}}
+</style>
 </head>
 <body>
 
@@ -1197,7 +1211,7 @@ async function gRestore(){
 }
 function backupCard(){
   const at=localStorage.getItem('bk_at_'+cur)||'এখনও নেওয়া হয়নি';
-  return `<div class="card"><h4>ব্যাকআপ</h4>
+  return `<div class="card" id="backup-center"><h4>ব্যাকআপ</h4>
     <p class="muted" style="margin-bottom:10px">সর্বশেষ ব্যাকআপ: ${at}</p><div class="drive-status">প্রোফাইল ইমেইল: ${String(getU(cur).email||'যোগ করা হয়নি').replaceAll('<','&lt;')}<br>Drive-এ ব্যাকআপ হবে এই ইমেইলের যাচাইকৃত Google অ্যাকাউন্টে।</div>
     <div class="grid2">
       <button class="loginbtn" onclick="gBackup()">☁ Google Drive Backup</button>
@@ -1479,6 +1493,19 @@ function otOf(r){
   const e=monthEntries(cur,r.y,r.m);
   return e.length?bn(e.reduce((a,x)=>a+(x.oh||0),0)):'—';
 }
+function openHomeMenu(key){
+  if(key==='input'){show('input');return}
+  if(key==='salary'){show('salarycalc');return}
+  if(key==='settings'){show('settings');return}
+  if(key==='admin'){window.location.href='admin.html';return}
+  if(key==='backup'){
+    const target=document.getElementById('backup-center');
+    if(target){target.scrollIntoView({behavior:'smooth',block:'center'});return}
+    note('ব্যাকআপ বিভাগটি নিচে খুঁজে দেখুন।');return
+  }
+  const labels={leave:'ছুটির হিসাব',reports:'রিপোর্ট',guide:'অ্যাপ ব্যবহার নির্দেশিকা'};
+  note(labels[key]+' বিভাগটির পূর্ণ কার্যকর পৃষ্ঠা পরবর্তী ফিচার আপডেটে যুক্ত হবে।');
+}
 function homeView(u,R){
   const t=new Date(),y=t.getFullYear(),m=t.getMonth()+1,td=t.getDate(),dim=days(y,m);
   const {sal,perDay,rate}=ratesOf(u);
@@ -1511,6 +1538,20 @@ function homeView(u,R){
     </div>
   </button>
   <div class="muted" style="text-align:right;margin:-6px 4px 12px"><label style="cursor:pointer">📷 প্রোফাইল ছবি পরিবর্তন<input type="file" accept="image/*" onchange="setPhoto(event)" style="display:none"></label></div>
+
+  <section class="home-menu-section" aria-label="প্রধান মেন্যু">
+    <div class="home-menu-heading"><span>প্রধান মেন্যু</span><small>আপনার প্রয়োজনীয় বিভাগ</small></div>
+    <div class="home-menu-grid">
+      <button class="home-menu-tile" onclick="openHomeMenu('input')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 4h3"/></svg></span><strong>দৈনিক ইনপুট</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('salary')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-13 5h4"/></svg></span><strong>বেতন ব্যবস্থাপনা</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('leave')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m4 4-3 3-2-2"/></svg></span><strong>ছুটির হিসাব</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('reports')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M4 20V5m0 15h17M8 16v-4m5 4V8m5 8V4"/></svg></span><strong>রিপোর্ট</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('backup')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M4 16.5A4.5 4.5 0 0 1 5.5 8a6.5 6.5 0 0 1 12.6 1.2A3.8 3.8 0 0 1 19 16.5H14m-2-7v11m-4-4 4 4 4-4"/></svg></span><strong>ব্যাকআপ</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('settings')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="m12 3 1.5 1 2-.1 1 1.8 1.8.8.1 2 1.2 1.5-.7 1.8.7 1.8-1.2 1.5-.1 2-1.8.8-1 1.8-2-.1L12 21l-1.5-1-2 .1-1-1.8-1.8-.8-.1-2-1.2-1.5.7-1.8-.7-1.8 1.2-1.5.1-2 1.8-.8 1-1.8 2 .1Z"/><circle cx="12" cy="12" r="3"/></svg></span><strong>সেটিংস</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('admin')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><strong>অ্যাডমিন প্যানেল</strong></button>
+      <button class="home-menu-tile" onclick="openHomeMenu('guide')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A3.5 3.5 0 0 1 8.5 4H20v16H8.5A3.5 3.5 0 0 0 5 21V4.5Z"/><path d="M5 5v16m4-12h7m-7 4h7"/></svg></span><strong>অ্যাপ ব্যবহার নির্দেশিকা</strong></button>
+    </div>
+  </section>
   <div class="card">
     <h4>${MONTHS[m-1]} ${bn(y)} — এক নজরে</h4>
     <div class="grid2" style="gap:10px">
