@@ -1090,35 +1090,8 @@ function dayStore(k){
   }
   return fixed;
 }
-function dailyCard(u){
-  const k=cur,pfx=`${vY}-${pad(vM)}`,list=dayStore(k).filter(e=>e.d.startsWith(pfx)).sort((a,b)=>a.d.localeCompare(b.d));
-  const rate=otRate(k,{}),tot=list.reduce((a,e)=>({oh:a.oh+e.oh,ti:a.ti+e.ti,ni:a.ni+e.ni,w:a.w+(e.st==='কাজ'?1:0),ab:a.ab+(['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)?1:0),lv:a.lv+(e.st==='ছুটি'?1:0),hol:a.hol+(e.st==='সরকারি ছুটি'?1:0),weekly:a.weekly+(e.st==='সাপ্তাহিক ছুটি'?1:0)}),{oh:0,ti:0,ni:0,w:0,ab:0,lv:0,hol:0,weekly:0});
-  const otAmt=tot.oh*rate;
-  const dOpts=[];for(let d=1;d<=days(vY,vM);d++)dOpts.push(d);
-  const rows=list.map(e=>`<tr><td>${bn(+e.d.slice(8))}</td><td>${e.st}</td><td>${e.sh}</td><td>${e.ot}</td><td>${bn(e.oh)}</td><td>${bn(e.ti)}</td><td>${bn(e.ni)}</td><td><button class="sb d" onclick="delDay('${e.d}')">মুছুন</button></td></tr>`).join('');
-  return `
-  <div class="card"><h4>দৈনিক কাজের রেকর্ড</h4>
-    <div class="grid2">
-      <div><span class="lbl">বছর</span><select onchange="vY=+this.value;show('hist')">${opt([2023,2024,2025,2026,2027,2028],vY)}</select></div>
-      <div><span class="lbl">মাস</span><select onchange="vM=+this.value;show('hist')">${opt([1,2,3,4,5,6,7,8,9,10,11,12],vM,x=>MONTHS[x-1])}</select></div>
-      <div><span class="lbl">তারিখ</span><select id="dd">${opt(dOpts,new Date().getDate())}</select></div>
-      <div><span class="lbl">অবস্থা</span><select id="dst">${opt(DAY_ST,'কাজ')}</select></div>
-      <div><span class="lbl">শিফট</span><select id="dsh">${opt(DAY_SH,'A',x=>x==='General'?'General Duty':x==='Off'?'Off':x)}</select></div>
-      <div><span class="lbl">ওভারটাইমের ধরন</span><select id="dot">${opt(DAY_OT,'নেই')}</select></div>
-      <div><span class="lbl">ওভারটাইম ঘণ্টা</span><select id="doh">${opt(DAY_HR,0)}</select></div>
-      <div><span class="lbl">টিফিন</span><select id="dti">${opt([0,22],0)}</select></div>
-      <div><span class="lbl">নাইট বিল</span><select id="dni">${opt([0,45],0)}</select></div>
-    </div>
-    <button class="loginbtn" style="margin-top:14px" onclick="saveDay()">দিনের তথ্য সংরক্ষণ</button>
-    <div class="err" id="dMsg"></div>
-    <div class="sub">${MONTHS[vM-1]} ${bn(vY)} — সারাংশ</div>
-    ${rw('প্রকৃত কাজের দিন',bn(tot.w))+rw('Leave',bn(tot.lv))+rw('সরকারি Holiday',bn(tot.hol))+rw('Friday / সাপ্তাহিক ছুটি',bn(tot.weekly))+rw('অনুপস্থিত',bn(tot.ab))}
-    ${rw('মোট ওভারটাইম ঘণ্টা',bn(tot.oh))+rw(`ওভারটাইম টাকা (ঘণ্টা × ${bn(+rate.toFixed(2))})`,tk(otAmt),'mint')}
-    ${rw('মোট টিফিন',tk(tot.ti))+rw('মোট নাইট বিল',tk(tot.ni))}
-    <button class="btn2" onclick="useOT(${Math.round(otAmt)})">ওভারটাইম টাকা মাসের ফর্মে বসান</button>
-    ${list.length?`<div class="scroll" style="margin-top:12px"><table><tr><th>তারিখ</th><th>অবস্থা</th><th>শিফট</th><th>ওটি</th><th>ঘণ্টা</th><th>টিফিন</th><th>নাইট</th><th></th></tr>${rows}</table></div>`:'<p class="muted" style="margin-top:10px">এই মাসে এখনও কোনো দিনের তথ্য নেই।</p>'}
-  </div>`;
-}
+function dailyCard(u){return '<div class="card"><h4>দৈনিক ইনপুট</h4><p class="muted">পুরোনো ড্রপডাউন ইনপুট বন্ধ করা হয়েছে। নতুন ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন।</p><button class="loginbtn" onclick="show(\'input\')">ক্যালেন্ডার খুলুন</button></div>;}
+
 function saveDay(){
   const k=cur,d=`${vY}-${pad(vM)}-${pad(+$('#dd').value)}`;
   const e={d,st:$('#dst').value,sh:$('#dsh').value,ot:$('#dot').value,oh:+$('#doh').value};
@@ -2719,7 +2692,7 @@ show=function(p,restorePosition=false,fromPop=false,popScrollY=0){
   $('#main').innerHTML='<div class="page">'+special[p]()+'</div>';
   window.scrollTo(0,0);saveResumeState();if(p==='quran'||p==='hadith')loadNotificationInbox(p);return;
  }
- return _showFinal(p,restorePosition,fromPop,popScrollY);
+ const result=_showFinal(p,restorePosition,fromPop,popScrollY);if(p==='dash')document.getElementById('backup-center')?.remove();return result;
 };
 function openNotificationCenter(){show('notifications')}
 function editInputDayFromButton(button){const d=button?.dataset?.editDate;if(d)editInputDay(d)}
@@ -2752,5 +2725,9 @@ document.addEventListener('click',event=>{
 #splash .enterbtn{display:flex!important;align-items:center;justify-content:center;gap:11px;min-width:176px;background:rgba(92,217,144,.10)!important;color:#d9ffe8!important;border:1px solid rgba(145,245,183,.72)!important;backdrop-filter:blur(12px);box-shadow:0 0 0 5px rgba(92,217,144,.08),0 0 28px rgba(92,217,144,.2)!important;animation:playGlow 2.2s ease-in-out infinite}
 #splash .enterbtn:before{content:"▶";display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#a8f3c6,#35d076);color:#082313;font-size:13px;box-shadow:0 0 16px #62e69988}
 @keyframes playGlow{0%,100%{box-shadow:0 0 0 4px rgba(92,217,144,.05),0 0 15px rgba(92,217,144,.12)}50%{box-shadow:0 0 0 7px rgba(92,217,144,.13),0 0 30px rgba(92,217,144,.34)}}
+</style><style>
+/* Profile page visual hierarchy */
+#main .page .identity-profile-hero{border:1px solid #3c8b5b;border-radius:24px;background:radial-gradient(circle at 90% 0%,#35d07626,transparent 42%),linear-gradient(145deg,#173d27,#0b1d12);padding:20px;box-shadow:0 14px 32px #0005}
+#main .page .profileField{background:rgba(53,208,118,.045);border:1px solid rgba(98,230,153,.13);border-radius:13px;padding:10px}
 </style></body>
 </html>
