@@ -2165,8 +2165,8 @@ async function enableDailyNotifications(){
    if(!nativePushListenersAdded){
    await push.addListener('registration',async result=>{try{await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:result.value})},token);localStorage.setItem('native_push_token_'+cur,result.value);const ready=await apiCall('/api/push/native-status');if(!ready.configured)throw new Error('ফোনের অনুমতি হয়েছে, তবে সার্ভারে Firebase Admin service account এখনো কনফিগার করা হয়নি। দৈনিক Push পাঠাতে এটি প্রয়োজন।');if(status)status.textContent='Native নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';}catch(e){if(status)status.textContent=e.message||'Push নিবন্ধন ব্যর্থ'}});
    await push.addListener('registrationError',err=>{if(status)status.textContent='FCM নিবন্ধন ব্যর্থ: '+(err?.error||'অজানা সমস্যা')});
-   await push.addListener('pushNotificationActionPerformed',action=>{const path=action?.notification?.data?.url;if(path)location.href=new URL(path,location.href).href});
-   await push.addListener('pushNotificationReceived',notification=>console.info('Native notification received',notification?.title||''));
+   await push.addListener('pushNotificationActionPerformed',action=>{const data=action?.notification?.data||{};saveNotificationArchive({...action?.notification,...data});const type=String(data.type||data.kind||'').toLowerCase();if(type.includes('hadith'))show('hadith');else if(type.includes('quran')||type.includes('ayah'))show('quran');else if(data.url)location.href=new URL(data.url,location.href).href;});
+   await push.addListener('pushNotificationReceived',notification=>{saveNotificationArchive(notification);console.info('Native notification received',notification?.title||'')});
     nativePushListenersAdded=true;
    }
    await push.register();if(status)status.textContent='Android Native Push নিবন্ধন চলছে…';return;
@@ -2613,7 +2613,7 @@ const _inputViewFinal=inputView;
 inputView=function(u){
  let html=_inputViewFinal(u);
  html=html.replace(/<button class="sb d" data-date="([^"]+)" onclick="delDay\(this\.dataset\.date\)">মুছুন<\/button>/g,
-  '<span class="input-row-actions"><button class="input-icon-action" type="button" data-edit-date="$1" aria-label="সম্পাদনা" title="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-delete-date="$1" aria-label="মুছুন" title="মুছুন">♜</button></span>');
+  '<span class="input-row-actions"><button class="input-icon-action" type="button" data-edit-date="$1" aria-label="সম্পাদনা" title="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-delete-date="$1" aria-label="মুছুন" title="মুছুন">🗑</button></span>');
  return html;
 };
 function delDay(d){
@@ -2684,9 +2684,26 @@ function notificationArchivePage(type){
 }
 const _showFinal=show;
 show=function(p,restorePosition=false,fromPop=false,popScrollY=0){
- if(p==='notifications')return _showFinal('notifications',restorePosition,fromPop,popScrollY);
+ const special={notifications:notificationCenterView,notificationsettings:notificationSettingsView,quran:()=>notificationArchivePage('quran'),hadith:()=>notificationArchivePage('hadith')};
+ if(special[p]){
+  currentPage=p;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',false));
+  $('#main').innerHTML='<div class="page">'+special[p]()+'</div>';
+  window.scrollTo(0,0);saveResumeState();return;
+ }
  return _showFinal(p,restorePosition,fromPop,popScrollY);
 };
+function openNotificationCenter(){show('notifications')}
+function editInputDayFromButton(button){const d=button?.dataset?.editDate;if(d)editInputDay(d)}
+document.addEventListener('click',event=>{
+ const edit=event.target.closest('[data-edit-date]');if(edit){editInputDay(edit.dataset.editDate);return}
+ const del=event.target.closest('[data-delete-date]');if(del){delDay(del.dataset.deleteDate);return}
+ const action=event.target.closest('button,a');
+ if(action&&/প্রিন্ট|PDF|পিডিএফ/i.test(action.innerText||action.textContent||'')){
+  if(action.dataset.printHandled)return;action.dataset.printHandled='1';
+  event.preventDefault();event.stopPropagation();
+  setTimeout(()=>window.print(),0);
+ }
+},true);
 </script>
 <style>
 .input-row-actions{display:inline-flex;gap:6px;align-items:center}
