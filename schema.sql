@@ -64,6 +64,12 @@ CREATE TABLE IF NOT EXISTS daily_notifications (
  UNIQUE(kind,content_date),
  UNIQUE(kind,content_key)
 );
+CREATE TABLE IF NOT EXISTS notification_preferences (
+ user_id BIGINT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
+ quran_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ hadith_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 CREATE TABLE IF NOT EXISTS push_delivery_log (
  daily_id BIGINT NOT NULL REFERENCES daily_notifications(id) ON DELETE CASCADE,
  endpoint TEXT NOT NULL,
