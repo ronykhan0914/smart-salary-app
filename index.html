@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
-<meta name="app-version" content="9.18">
-<title>স্মার্ট স্যালারি — 9.18</title>
+<meta name="app-version" content="1.0.224">
+<title>স্মার্ট স্যালারি — 1.0.224</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
@@ -524,6 +524,13 @@ header{background:rgba(7,18,12,.94)!important;border-color:#285139!important}
 @keyframes emeraldPageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#main .page{animation:none!important}}
 </style>
+<style id="modern-start-screen">
+#splash:not(.intro-started) .iline,#splash:not(.intro-started) .owner-credit,#splash:not(.intro-started) #splashPortrait,#splash:not(.intro-started) #preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important}
+#splash:not(.intro-started) .starthint{position:absolute!important;left:50%!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(76vw,310px)!important;min-height:78px!important}
+#splash:not(.intro-started) .starthint:active{transform:translate(-50%,-50%) scale(.97)!important}
+#splash.intro-started .starthint{display:none!important}
+#splash:not(.intro-started){background:radial-gradient(circle at 50% 35%,#17452b 0%,#07120c 72%)!important}
+</style>
 </head>
 <body>
 
@@ -585,8 +592,7 @@ window.addEventListener('load',bindNavScroll);
    detail: অক্টোবর ২০২৬ পে স্লিপের চূড়ান্ত বিস্তারিত */
 const USERS={};
 const LBL={basic:'মূল বেতন',house:'বাড়ি ভাড়া ভাতা',medical:'চিকিৎসা ভাতা',travel:'যাতায়াত ভাতা',food:'খাদ্য ভাতা'};
-const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'9.18';
-document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('appVerBadge');if(b)b.textContent='ভার্সন '+APP_VERSION.replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);});
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'1.0.224';
 const MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const DAY_ST=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
 const DAY_SH=['A','B','Off','General'];
