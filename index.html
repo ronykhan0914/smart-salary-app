@@ -520,9 +520,9 @@ a{color:#83e6ac!important}
 header{background:rgba(7,18,12,.94)!important;border-color:#285139!important}
 .home-menu-tile{background:linear-gradient(145deg,#173b26,#0e1c14)!important;color:#eaf8f0!important;border-color:#2c6945!important}
 .home-menu-icon{background:#35d07f22!important;color:#83e6ac!important}
-#main .page{animation:emeraldPageIn .28s ease both}
-@keyframes emeraldPageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#main .page{animation:none!important}}
+
+to{opacity:1;transform:none}}
+
 </style>
 <style id="modern-start-screen">
 #splash:not(.intro-started) .iline,#splash:not(.intro-started) .owner-credit,#splash:not(.intro-started) #splashPortrait,#splash:not(.intro-started) #preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important}
@@ -531,17 +531,7 @@ header{background:rgba(7,18,12,.94)!important;border-color:#285139!important}
 #splash.intro-started .starthint{display:none!important}
 #splash:not(.intro-started){background:radial-gradient(circle at 50% 35%,#17452b 0%,#07120c 72%)!important}
 </style>
-<style id="main-motion-system">
-#main .card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
-#main .card:focus-within{border-color:#35d07f!important;box-shadow:0 12px 30px #35d07f18}
-.home-menu-tile{transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
-.home-menu-tile:active,button.loginbtn:active,button.btn2:active,button.sb:active{transform:scale(.98)}
-.home-menu-tile:hover{transform:translateY(-3px);box-shadow:0 14px 28px #35d07f24}
-.calendar-day{transition:background .16s ease,border-color .16s ease,transform .16s ease}
-.calendar-day:active{transform:scale(.94)}
-#main .page{will-change:opacity,transform}
-@media(prefers-reduced-motion:reduce){#main .card,.home-menu-tile,.calendar-day{transition:none!important}#main .page{will-change:auto}}
-</style>
+
 </head>
 <body>
 
