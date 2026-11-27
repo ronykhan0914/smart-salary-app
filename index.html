@@ -2665,6 +2665,31 @@ function notificationArchivePage(type){
 }
 const _showFinal=show;
 
+
+async function loadNotificationPreferences(){
+ try{
+  const token=await ensurePushAuthToken(cur),p=await apiCall('/api/notifications/preferences',{},token);
+  const q=$('#quranNotifEnabled'),h=$('#hadithNotifEnabled');if(q)q.checked=!!p.quran_enabled;if(h)h.checked=!!p.hadith_enabled;
+ }catch(e){const status=$('#notificationPreferenceStatus');if(status)status.textContent=e.message||'সেটিংস লোড হয়নি'}
+}
+async function saveNotificationPreferences(){
+ const status=$('#notificationPreferenceStatus');
+ try{
+  const token=await ensurePushAuthToken(cur);
+  const data=await apiCall('/api/notifications/preferences',{method:'PUT',body:JSON.stringify({quran_enabled:!!$('#quranNotifEnabled')?.checked,hadith_enabled:!!$('#hadithNotifEnabled')?.checked})},token);
+  if(status)status.textContent='আলাদা নোটিফিকেশন সেটিংস সংরক্ষিত হয়েছে।';
+  note('নোটিফিকেশন সেটিংস সংরক্ষিত');
+ }catch(e){if(status)status.textContent=e.message||'সেটিংস সংরক্ষণ হয়নি';note(e.message||'সেটিংস সংরক্ষণ হয়নি')}
+}
+notificationSettingsView=function(){
+ const native=!!window.Capacitor?.isNativePlatform?.();
+ const permission=native?'Android App Notifications (Settings থেকে যাচাই করুন)':(typeof Notification==='undefined'?'সমর্থিত নয়':Notification.permission);
+ return '<div class="card hero"><h4>⚙️ নোটিফিকেশন সেটিংস</h4><p class="muted">কুরআনের আয়াত ও হাদিসের নোটিফিকেশন আলাদাভাবে নিয়ন্ত্রণ করুন।</p><div class="row"><span>ফোনের অনুমতি</span><b>'+permission+'</b></div></div>'+
+ '<div class="card"><h4>📖 কুরআনের আয়াত</h4><p class="muted">প্রতিদিন সকাল ৯টা · বাংলাদেশ সময়</p><label class="notification-switch"><input id="quranNotifEnabled" type="checkbox" checked> কুরআনের আয়াতের নোটিফিকেশন চালু</label></div>'+
+ '<div class="card"><h4>☪️ হাদিস</h4><p class="muted">প্রতিদিন রাত ৯টা · সহিহ বুখারি ও সহিহ মুসলিম</p><label class="notification-switch"><input id="hadithNotifEnabled" type="checkbox" checked> হাদিসের নোটিফিকেশন চালু</label></div>'+
+ '<div class="card"><button class="loginbtn" onclick="saveNotificationPreferences()">সেটিংস সংরক্ষণ করুন</button><button class="btn2" onclick="enableDailyNotifications()">এই ফোনে নোটিফিকেশন অনুমতি চালু করুন</button><button class="btn2" onclick="openNotificationSettings()">ফোনের অনুমতি পরীক্ষা করুন</button><button class="btn2" onclick="disableDailyNotifications()">এই ফোনে সব নোটিফিকেশন বন্ধ করুন</button><p id="notificationPreferenceStatus" class="muted"></p><p id="pushStatus" class="muted">Android 13+ এ অনুমতি Allow করুন।</p></div>';
+};
+
 /* Restore missed daily items from the authenticated server inbox */
 window.notificationInboxItems=window.notificationInboxItems||[];
 async function loadNotificationInbox(page){
@@ -2690,7 +2715,7 @@ show=function(p,restorePosition=false,fromPop=false,popScrollY=0){
  if(special[p]){
   currentPage=p;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',false));
   $('#main').innerHTML='<div class="page">'+special[p]()+'</div>';
-  window.scrollTo(0,0);saveResumeState();if(p==='quran'||p==='hadith')loadNotificationInbox(p);return;
+  window.scrollTo(0,0);saveResumeState();if(p==='quran'||p==='hadith')loadNotificationInbox(p);if(p==='notificationsettings')loadNotificationPreferences();return;
  }
  const result=_showFinal(p,restorePosition,fromPop,popScrollY);if(p==='dash')document.getElementById('backup-center')?.remove();return result;
 };
@@ -2729,5 +2754,5 @@ document.addEventListener('click',event=>{
 /* Profile page visual hierarchy */
 #main .page .identity-profile-hero{border:1px solid #3c8b5b;border-radius:24px;background:radial-gradient(circle at 90% 0%,#35d07626,transparent 42%),linear-gradient(145deg,#173d27,#0b1d12);padding:20px;box-shadow:0 14px 32px #0005}
 #main .page .profileField{background:rgba(53,208,118,.045);border:1px solid rgba(98,230,153,.13);border-radius:13px;padding:10px}
-</style></body>
+</style><style>.notification-switch{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #326c49;border-radius:14px;background:#10291a;font-weight:800}.notification-switch input{width:22px;height:22px;accent-color:#35d076}</style></body>
 </html>
