@@ -1496,6 +1496,27 @@ function otOf(r){
   const e=monthEntries(cur,r.y,r.m);
   return e.length?bn(e.reduce((a,x)=>a+(x.oh||0),0)):'—';
 }
+function reportsView(u,R){
+ var y=Number(window.reportYear||new Date().getFullYear());
+ var m=Number(window.reportMonth===undefined?new Date().getMonth()+1:window.reportMonth);
+ var kind=window.reportKind||'ot';
+ var data=dayStore(cur).filter(function(e){var p=String(e.d||'').split('-').map(Number);return p.length===3&&p[0]===y&&(m===0||p[1]===m)});
+ var rates=ratesOf(u);
+ var rows=data.map(function(e){return {e:e,c:dayCalc(e,rates.perDay,rates.rate)}});
+ var total=function(k){return rows.reduce(function(a,x){return a+(Number(x.c[k])||0)},0)};
+ var hours=rows.reduce(function(a,x){return a+(Number(x.e.oh)||0)},0);
+ var count=function(v){return rows.filter(function(x){return x.e.st===v}).length};
+ var detail=rows.length?'<div class="scroll"><table><tr><th>তারিখ</th><th>শিফট</th><th>OT</th><th>অবস্থা</th><th>আয়</th></tr>'+rows.map(function(x){return '<tr><td>'+x.e.d+'</td><td>'+(x.e.sh||'—')+'</td><td>'+bn(x.e.oh||0)+'</td><td>'+(x.e.st||'কাজ')+'</td><td>'+tk(x.c.tot)+'</td></tr>'}).join('')+'</table></div>':'<p class="muted">এই সময়ের কোনো দৈনিক ইনপুট নেই।</p>';
+ var tabs=[['ot','ওভারটাইম'],['monthly','মাসিক'],['annual','বার্ষিক'],['attendance','উপস্থিতি'],['finance','আয়-ব্যয়']];
+ var body='';
+ if(kind==='ot'){body='<div class="report-kpis">'+reportKpi('মোট OT ঘণ্টা',bn(hours))+reportKpi('OT বিল',tk(total('ot')))+reportKpi('OT দিন',bn(rows.filter(function(x){return Number(x.e.oh)>0}).length))+'</div><div class="card"><h4>দিনভিত্তিক OT তালিকা</h4>'+detail+'</div>'}
+ else if(kind==='attendance'){body='<div class="report-kpis">'+reportKpi('উপস্থিতি',bn(count('কাজ')+count('উপস্থিত')))+reportKpi('ছুটি',bn(count('ছুটি')))+reportKpi('শুক্রবার / হলিডে',bn(count('শুক্রবার')+count('হলিডে')))+reportKpi('অনুপস্থিতি',bn(count('অনুপস্থিত')) )+'</div><div class="card">'+detail+'</div>'}
+ else if(kind==='monthly'||kind==='annual'){var sums={};rows.forEach(function(x){var k=kind==='annual'?Number(x.e.d.slice(5,7)):Number(x.e.d.slice(8,10));sums[k]=(sums[k]||0)+x.c.tot});body='<div class="report-kpis">'+reportKpi('মোট আয়',tk(total('tot')))+reportKpi('কার্য দিবস',bn(rows.filter(function(x){return x.e.st!=='অনুপস্থিত'}).length))+reportKpi('OT ঘণ্টা',bn(hours))+'</div><div class="card"><h4>সময়ভিত্তিক আয়</h4>'+Object.keys(sums).sort(function(a,b){return Number(a)-Number(b)}).map(function(k){return '<div class="row"><span>'+(kind==='annual'?MONTHS[Number(k)-1]:'তারিখ '+bn(k))+'</span><b>'+tk(sums[k])+'</b></div>'}).join('')+'</div><div class="card">'+detail+'</div>'}
+ else {body='<div class="report-kpis">'+reportKpi('দৈনিক ইনপুট আয়',tk(total('tot')))+reportKpi('মূল মজুরি',tk(total('wage')))+reportKpi('OT আয়',tk(total('ot')))+reportKpi('টিফিন ও নাইট',tk(total('ti')+total('ni')))+'</div><div class="card"><h4>সংরক্ষিত মাসিক বেতন</h4><p class="muted">দৈনিক ইনপুটের সঙ্গে যোগ করা হয়নি, যাতে দ্বৈত গণনা না হয়।</p>'+R.filter(function(x){return Number(x.y)===y&&(m===0||Number(x.m)===m)}).map(function(x){return '<div class="row"><span>'+MONTHS[Number(x.m)-1]+' '+bn(x.y)+'</span><b>'+tk(x.pay)+'</b></div>'}).join('')+'</div>'}
+ return '<style>.report-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.report-kpi{padding:13px;border:1px solid #536c48;border-radius:16px;background:#142219}.report-kpi small{display:block;color:#aebfb2}.report-kpi b{display:block;color:#f0d16b;font-size:1.05rem;margin-top:5px}.report-tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 12px}.report-tabs button{white-space:nowrap}</style><div class="card hero"><h4>রিপোর্ট সেন্টার</h4><p class="muted">সংরক্ষিত দৈনিক ইনপুট থেকে রিপোর্ট তৈরি হয়।</p><div class="grid2"><div><label class="lbl">বছর</label><select onchange="window.reportYear=+this.value;show(\\'reports\\')">'+opt([2024,2025,2026,2027,y].filter(function(v,i,a){return a.indexOf(v)===i).sort(),y)+'</select></div><div><label class="lbl">মাস</label><select onchange="window.reportMonth=+this.value;show(\\'reports\\')">'+opt([0,1,2,3,4,5,6,7,8,9,10,11,12],m,function(v){return v===0?'সারা বছর':MONTHS[v-1]})+'</select></div></div></div><div class="report-tabs">'+tabs.map(function(t){return '<button class="'+(kind===t[0]?'loginbtn':'btn2')+'" onclick="window.reportKind=\\''+t[0]+'\\';show(\\'reports\\')">'+t[1]+'</button>'}).join('')+'</div>'+body+'<div class="card"><button class="btn2" onclick="show(\\'dash\\')">হোমে ফিরুন</button></div>';
+}
+function reportKpi(label,value){return '<div class="report-kpi"><small>'+label+'</small><b>'+value+'</b></div>'}
+
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
   if(key==='salary'){show('salarycalc');return}
