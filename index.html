@@ -501,6 +501,29 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(26,126,75,.30),transpar
 @media(min-width:520px){.home-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-menu-tile{min-height:124px}}
 @media(max-width:350px){.home-menu-grid{gap:9px}.home-menu-tile{min-height:108px;padding:12px 6px}.home-menu-icon{width:43px;height:43px}}
 </style>
+<style id="unified-emerald-system">
+:root{--bg:#07120c!important;--card:#101d16!important;--line:#28513a!important;--gold:#35d07f!important;--mint:#83e6a9!important;--rose:#a8b9ad!important;--tx:#f1f7f3!important;--mt:#a8b9ad!important;color-scheme:dark}
+html,body{background:#07120c!important;color:#f1f7f3!important}
+body{background:radial-gradient(ellipse at 50% -12%,#17452b 0%,transparent 58%),#07120c!important}
+.card,.hero,.salary-hub-tile,.theme-choice,.identity-card{background:linear-gradient(145deg,#14271c,#0c1710)!important;border-color:#28513a!important;color:#f1f7f3!important}
+button.loginbtn,button.btn2,button.sb,button.notification-btn,button.share-app-btn,.home-menu-tile,.starthint,.play-disc{background:linear-gradient(120deg,#35d07f,#83e6a9)!important;color:#06130b!important;border:1px solid #83e6a9!important;box-shadow:0 8px 24px #35d07f24!important}
+button.btn2,button.sb.d{background:linear-gradient(120deg,#173b28,#225c3a)!important;color:#e8f8ee!important;border-color:#35d07f!important}
+button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #83e6a9!important;border-color:#35d07f!important}
+input,select,textarea{background:#0b1710!important;color:#f1f7f3!important;border-color:#28513a!important}
+a{color:#83e6a9!important}
+#splash{background:radial-gradient(circle at 50% 30%,#17452b 0%,#07120c 70%)!important}
+#splash .starthint{border-radius:22px!important;min-height:72px!important;background:linear-gradient(125deg,#35d07f,#83e6a9)!important;color:#06130b!important;border-color:#83e6a9!important}
+#splash .play-disc{background:#07120c!important;color:#83e6a9!important;box-shadow:0 0 0 6px #35d07f24,0 0 26px #35d07f66!important}
+#splash .iline,#splash .owner-credit{color:#e6f5eb!important}
+#appClosing .ac-title{color:#83e6a9!important}
+#appClosing .ac-back{background:linear-gradient(110deg,#35d07f,#83e6a9)!important;color:#06130b!important}
+header{background:rgba(7,18,12,.94)!important;border-color:#28513a!important}
+.home-menu-tile{background:linear-gradient(145deg,#173b28,#0e1c13)!important;color:#eaf8ef!important;border-color:#2c6944!important}
+.home-menu-icon{background:#35d07f22!important;color:#83e6a9!important}
+#main .page{animation:emeraldPageIn .28s ease both}
+@keyframes emeraldPageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#main .page{animation:none!important}}
+</style>
 </head>
 <body>
 
@@ -1017,7 +1040,7 @@ function hist(u,R){
   const rows=R.slice().reverse().map(r=>`<tr><td>${lab(r)}</td><td>${r.sal?bn(r.sal):'—'}</td><td>${r.add!==undefined?bn(r.add):'—'}</td><td>${r.ded!==undefined?bn(r.ded):'—'}</td><td><b>${bn(r.pay)}</b></td><td>${otOf(r)}</td><td style="white-space:nowrap"><button class="sb" onclick="editRec(${r.y},${r.m})">সম্পাদনা</button>${r.src==='saved'?`<button class="sb d" onclick="delRec(${r.y},${r.m})">মুছুন</button>`:''}</td></tr>`).join('');
   const last12=R.slice(-12);
   return `
-  ${salaryCard(u)}
+  <div class="card hero history-hero"><div class="input-hero-kicker">SALARY RECORDS</div><h4>বেতন ইতিহাস</h4><p class="muted">মাসিক প্রাপ্য সংরক্ষণ, সংশোধন ও আগের রেকর্ড দেখুন। বেতন কাঠামো আলাদা মেনুতে রয়েছে।</p></div>
   <div class="card"><h4>মাসের বেতন ইনপুট ও সংশোধন</h4>
     <div class="grid2">
       <div><span class="lbl">বছর</span><select id="fy">${opt(yOpts,cy)}</select></div>
@@ -1042,8 +1065,7 @@ function hist(u,R){
   </div>
   <div class="card"><h4>আয়ের ইতিহাস</h4><div class="scroll"><table>
     <tr><th>মাস</th><th>বেতন</th><th>সংযোজন</th><th>কর্তন</th><th>প্রাপ্য</th><th>ওটি (ঘণ্টা)</th><th></th></tr>${rows}</table></div></div>
-  <div class="card"><h4>মাসিক প্রাপ্য — বার চার্ট (সর্বশেষ ১২ মাস)</h4>${bar(last12.map(r=>r.pay),last12.map(r=>`${bn(r.m)}/${bn(r.y%100)}`))}</div>
-  <div class="card"><h4>প্রবণতা — লাইন চার্ট</h4>${line(last12.map(r=>r.pay),last12.map(r=>`${bn(r.m)}/${bn(r.y%100)}`))}</div>`;
+
 }
 function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
 function saveMonth(){
@@ -1563,23 +1585,14 @@ function backupView(){
  return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
 }
 function setAppTheme(name){
- const themes={
- emerald:['#070b09','#101a14','#294b36','#e7c65b','#45d68b','#f5f8f4','#a9b9ad'],
- blackgold:['#08090c','#17130e','#594326','#e9bd59','#c49b4c','#fff7e8','#b9aa91'],
- silver:['#0b1014','#172128','#43525d','#d9e2e8','#79c9ad','#f4f8fa','#aebbc4'],
- navy:['#07101f','#101f35','#2b4568','#e4bd69','#5ebbd4','#f2f6ff','#a7b7d0'],
- pearl:['#111318','#20232a','#555c68','#e5d2ad','#9bc6ba','#fffdf8','#c3c5ca'],
- teal:['#061315','#102326','#28575a','#e8c86d','#54d9c3','#f0fffc','#a6c5c2']
- };
- const t=themes[name]||themes.emerald,root=document.documentElement;
- ['--bg','--card','--line','--gold','--mint','--tx','--mt'].forEach(function(k,i){root.style.setProperty(k,t[i])});
- localStorage.setItem('smart_salary_theme',name);
- document.querySelectorAll('[data-theme-choice]').forEach(function(b){b.classList.toggle('theme-selected',b.dataset.themeChoice===name)});
+ const root=document.documentElement;
+ const palette={'--bg':'#07120c','--card':'#101d16','--line':'#28513a','--gold':'#35d07f','--mint':'#83e6a9','--rose':'#a8b9ad','--tx':'#f1f7f3','--mt':'#a8b9ad'};
+ Object.entries(palette).forEach(([k,v])=>root.style.setProperty(k,v));
+ localStorage.setItem('smart_salary_theme','emerald');
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice==='emerald'));
 }
 function themeStudioView(){
- const choices=[['emerald','Emerald Premium'],['blackgold','Black Gold Luxury'],['silver','Silver Emerald'],['navy','Royal Navy'],['pearl','Pearl Elegant'],['teal','Teal Prestige']];
- const active=localStorage.getItem('smart_salary_theme')||'emerald';
- return '<div class="card hero"><h4>Theme Studio</h4><p class="muted">থিম পরিবর্তনে শুধু রং বদলাবে—পেজের গঠন, মাপ, হিসাবের সূত্র ও মেন্যু অপরিবর্তিত থাকবে।</p><div class="theme-grid">'+choices.map(function(t){return '<button class="theme-choice '+(active===t[0]?'theme-selected':'')+'" data-theme-choice="'+t[0]+'" onclick="setAppTheme(\''+t[0]+'\')"><span class="theme-swatch theme-'+t[0]+'"></span><b>'+t[1]+'</b><small>'+(active===t[0]?'বর্তমান থিম':'এই থিম ব্যবহার করুন')+'</small></button>'}).join('')+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px}.theme-choice small{color:var(--mt)}.theme-selected{outline:2px solid var(--gold);box-shadow:0 0 18px #e7c65b22}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;background:linear-gradient(90deg,#070b09 50%,#e7c65b 50%)}.theme-blackgold{background:linear-gradient(90deg,#08090c 50%,#e9bd59 50%)}.theme-silver{background:linear-gradient(90deg,#0b1014 50%,#d9e2e8 50%)}.theme-navy{background:linear-gradient(90deg,#07101f 50%,#5ebbd4 50%)}.theme-pearl{background:linear-gradient(90deg,#111318 50%,#e5d2ad 50%)}.theme-teal{background:linear-gradient(90deg,#061315 50%,#54d9c3 50%)}</style>';
+ return '<div class="card hero"><div class="input-hero-kicker">UNIFIED DESIGN SYSTEM</div><h4>নতুন Emerald ডিজাইন</h4><p class="muted">পুরোনো হলুদ, সোনালি, সায়ান ও মিশ্র রঙ বাদ দিয়ে পুরো অ্যাপে একই চারকোল-সবুজ ও নিরপেক্ষ রঙের কাঠামো সক্রিয়।</p><div class="theme-grid"><div class="theme-choice theme-selected"><span class="theme-swatch" style="background:linear-gradient(90deg,#07120c 50%,#35d07f 50%)"></span><b>Emerald Motion</b><small>বর্তমান একক অ্যাপ থিম</small></div></div></div><style>.theme-grid{display:grid;grid-template-columns:1fr;gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:7px}.theme-choice small{color:var(--mt)}.theme-selected{outline:2px solid #35d07f;box-shadow:0 0 18px #35d07f22}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30}</style>';
 }
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
@@ -2197,7 +2210,7 @@ function settingsView(u){
  <div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস।</p><div class="row"><span>ফোনের অনুমতি</span><b>${permission}</b></div><div class="row"><span>${native?'Android Native Push':'এই ব্রাউজারের Push সুবিধা'}</span><b>${sw}</b></div><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:10px">Android 13+ এ চালু করার সময় অনুমতি চাইবে। Android 12 বা পুরোনো সংস্করণে App Notifications Settings খুলে Allow করুন।</p><button class="btn2" type="button" onclick="openNotificationSettings()">নোটিফিকেশন অনুমতি পরীক্ষা করুন</button></div>
  <div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4><p class="muted">আপনার প্রোফাইল, বেতন কাঠামো ও অফিস আইডি কার্ড।</p><button class="loginbtn" type="button" onclick="show('profile')">প্রোফাইল সেটিংস খুলুন</button></div>
  <div class="card"><h4>☁️ ব্যাকআপ ও পুনরুদ্ধার</h4><p class="muted">Google Drive এবং ব্যক্তিগত JSON ব্যাকআপ/রিস্টোরের সুবিধা হোম পেজের ব্যাকআপ অংশে রয়েছে।</p><button class="btn2" type="button" onclick="show('dash')">ব্যাকআপ অংশে যান</button></div>
- <div class="card"><h4>🛡️ নিরাপত্তা</h4><p class="muted">নিজের অ্যাকাউন্টের পাসওয়ার্ড কাউকে দেবেন না। অ্যাপের অনুমতি ও লগইন তথ্য নিজের নিয়ন্ত্রণে রাখুন।</p></div><div class="card"><h4>👑 Admin Panel</h4><p class="muted">শুধু অনুমোদিত Admin-এর জন্য। Admin Login ও যাচাই ছাড়া ব্যবস্থাপনা প্যানেল খোলা যাবে না।</p><button class="loginbtn" type="button" onclick="window.location.href='admin.html'">Admin Panel</button></div>`;
+ <div class="card"><h4>🛡️ নিরাপত্তা</h4><p class="muted">নিজের অ্যাকাউন্টের পাসওয়ার্ড কাউকে দেবেন না। অ্যাপের অনুমতি ও লগইন তথ্য নিজের নিয়ন্ত্রণে রাখুন।</p></div>`;
 }
 function togglePasswordPanel(){const panel=document.getElementById('passwordPanel');if(panel)panel.classList.toggle('hidden')}
 async function changeLoginPassword(){
