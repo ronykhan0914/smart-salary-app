@@ -460,6 +460,33 @@ nav button{min-width:0}
 #appClosing .ac-title,#appClosing .ac-text{overflow-wrap:anywhere}
 
 </style>
+
+<style id="login-carbon-emerald-final">
+:root{--bg:#070b09;--card:#101a14;--line:#294b36;--gold:#e7c65b;--mint:#45d68b;--rose:#ff718d;--tx:#f5f8f4;--mt:#a9b9ad}
+body{background:radial-gradient(ellipse at 50% -12%,rgba(26,126,75,.30),transparent 48%),radial-gradient(circle at 100% 100%,rgba(190,151,43,.09),transparent 38%),#070b09}
+#login{position:relative;isolation:isolate;min-height:100svh;padding:34px 20px 28px;gap:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,rgba(24,102,62,.20),transparent 62%)}
+#login:before,#login:after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;filter:blur(2px)}
+#login:before{width:230px;height:230px;top:8%;right:-120px;border:1px solid rgba(231,198,91,.16);box-shadow:0 0 70px rgba(35,185,104,.13)}
+#login:after{width:190px;height:190px;bottom:5%;left:-115px;border:1px solid rgba(69,214,139,.18);box-shadow:0 0 70px rgba(231,198,91,.10)}
+#login .brand{font-size:clamp(1.7rem,7vw,2.25rem);font-weight:900;letter-spacing:.13em;margin:0;background:linear-gradient(100deg,#fff0b6 4%,#e7c65b 42%,#62e6a1 78%,#fff0b6);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:loginBrandGlow 5s linear infinite;text-shadow:0 10px 36px rgba(36,174,101,.10)}
+@keyframes loginBrandGlow{to{background-position:220% center}}
+#login .tabs{max-width:390px;padding:5px;border:1px solid rgba(69,214,139,.24);border-radius:18px;background:rgba(7,18,12,.82);box-shadow:0 12px 36px rgba(0,0,0,.24)}
+#login .tabs .tab{flex:1;border:0;border-radius:13px;background:transparent;color:#a8b9ad;padding:12px 10px;font:inherit;font-weight:700;transition:all .25s}
+#login .tabs .tab.on{color:#07110b;background:linear-gradient(110deg,#e7c65b,#74e6a4);box-shadow:0 5px 20px rgba(69,214,139,.18)}
+#login .lbox{border:1px solid rgba(69,214,139,.27);border-radius:20px;padding:15px 18px;background:linear-gradient(145deg,rgba(20,49,33,.97),rgba(9,23,15,.98));color:#f5f8f4;box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)}
+#login .lbox label{color:#c9d9ce;opacity:1;font-size:.84rem;font-weight:700}
+#login .lbox input,#login .lbox select{color:#fff;border-bottom:1px solid rgba(231,198,91,.28);background:transparent;padding:12px 0}
+#login .lbox input::placeholder{color:#82988a}
+#login .lbox input:focus{border-color:#e7c65b;box-shadow:0 2px 0 rgba(231,198,91,.12)}
+#login .lbox select{background:#10271a}
+#login .pwrow .eye{color:#e7c65b}
+#login .loginbtn{max-width:390px;min-height:54px;border:1px solid rgba(231,198,91,.65);border-radius:16px;color:#07110b;background:linear-gradient(105deg,#e7c65b 0%,#77e5a2 52%,#35c77b 100%);box-shadow:0 10px 30px rgba(31,181,103,.22),inset 0 1px rgba(255,255,255,.42);font-weight:900;letter-spacing:.02em}
+#login .loginbtn:active{transform:translateY(1px) scale(.985)}
+#login .forgot{color:#e7c65b;background:transparent;border:0;font:inherit;font-size:.88rem;font-weight:700;padding:8px}
+#login .err{color:#ffb4a9}
+#login input[type=checkbox]{accent-color:#45d68b}
+@media(max-width:380px){#login{padding-inline:14px}#login .lbox{padding:13px 15px}}
+</style>
 </head>
 <body>
 
@@ -481,7 +508,7 @@ nav button{min-width:0}
 </div>
 
 <section id="login" class="hidden">
-  <div class="brand">EMPLOYEE LOG IN</div>
+  <div class="brand">SMART SALARY</div>
   <div class="tabs"><button id="tL" class="tab" onclick="authTab('l')">লগইন</button><button id="tR" class="tab" onclick="authTab('r')">নতুন হিসাব খুলুন</button></div>
   <div id="authBox" style="width:100%;display:flex;flex-direction:column;gap:14px;align-items:center"></div>
 </section>
