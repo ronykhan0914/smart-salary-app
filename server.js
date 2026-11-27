@@ -149,6 +149,14 @@ function adminOnly(req, res, next) {
   if (req.claims?.role !== 'admin') return res.status(403).json({ error: 'অনুমতি নেই' });
   return next();
 }
+async function logAdminActivity(req, action, targetType, targetId, details = {}) {
+  try {
+    await pool.query(
+      "INSERT INTO app_settings_audit(setting_key,setting_value,changed_by) VALUES('admin_activity',$1::jsonb,$2)",
+      [JSON.stringify({action:String(action).slice(0,80),targetType:String(targetType||'system').slice(0,40),targetId:targetId==null?null:String(targetId).slice(0,80),details,ip:String(req.headers['x-forwarded-for']||req.ip||'').slice(0,120),at:new Date().toISOString()}),req.claims?.sub||null]
+    );
+  } catch (err) { logDbError('ADMIN_ACTIVITY_LOG',err); }
+}
 function logDbError(label, err) {
   // Do not log passwords, tokens, SQL parameters, or DATABASE_URL.
   console.error(`${label}:`, {
@@ -400,6 +408,7 @@ app.post('/api/admin/admins', bearer, adminOnly, asyncRoute(async (req,res)=>{
   try{
     const hash=await bcrypt.hash(password,12);
     const q=await pool.query('INSERT INTO admin_accounts(username,password_hash,is_active,is_superadmin) VALUES($1,$2,TRUE,FALSE) RETURNING id,username,is_active,created_at',[username,hash]);
+    await logAdminActivity(req,'admin_created','admin',q.rows[0].id,{username:q.rows[0].username});
     return res.status(201).json({admin:q.rows[0]});
   }catch(err){if(err.code==='23505')return res.status(409).json({error:'এই Admin ইউজারনেম আগে থেকেই আছে'});throw err;}
 }));
@@ -409,6 +418,7 @@ app.patch('/api/admin/admins/:id/status', bearer, adminOnly, asyncRoute(async (r
   if(String(req.claims.sub)===req.params.id&&req.body.active===false)return res.status(400).json({error:'নিজের Admin অ্যাকাউন্ট বন্ধ করা যাবে না'});
   const q=await pool.query('UPDATE admin_accounts SET is_active=$1,updated_at=NOW() WHERE id=$2 AND is_superadmin=FALSE RETURNING id,username,is_active',[req.body.active,req.params.id]);
   if(!q.rowCount)return res.status(404).json({error:'সাধারণ Admin পাওয়া যায়নি'});
+  await logAdminActivity(req,'admin_status_changed','admin',q.rows[0].id,{active:q.rows[0].is_active,username:q.rows[0].username});
   return res.json({admin:q.rows[0]});
 }));
 // Super Admin can reset another ordinary Admin's password.
@@ -422,6 +432,7 @@ app.post('/api/admin/admins/:id/password', bearer, adminOnly, asyncRoute(async (
   const hash = await bcrypt.hash(password, 12);
   const q = await pool.query('UPDATE admin_accounts SET password_hash=$1,updated_at=NOW() WHERE id=$2 AND is_superadmin=FALSE RETURNING id,username', [hash, req.params.id]);
   if (!q.rowCount) return res.status(404).json({ error: 'সাধারণ Admin পাওয়া যায়নি' });
+  await logAdminActivity(req,'admin_password_reset','admin',q.rows[0].id,{username:q.rows[0].username});
   return res.json({ ok: true, message: 'Admin পাসওয়ার্ড রিসেট হয়েছে', admin: q.rows[0] });
 }));
 
@@ -433,6 +444,7 @@ app.post('/api/admin/change-password', bearer, adminOnly, authLimit, asyncRoute(
   if(!q.rowCount||!(await bcrypt.compare(current,q.rows[0].password_hash)))return res.status(401).json({error:'বর্তমান পাসওয়ার্ড সঠিক নয়'});
   const hash=await bcrypt.hash(next,12);
   await pool.query('UPDATE admin_accounts SET password_hash=$1,updated_at=NOW() WHERE id=$2',[hash,req.claims.sub]);
+  await logAdminActivity(req,'admin_own_password_changed','admin',req.claims.sub,{});
   return res.json({ok:true,message:'Admin পাসওয়ার্ড পরিবর্তন হয়েছে; আবার লগইন করুন'});
 }));
 
@@ -473,6 +485,15 @@ app.put('/api/admin/salary-calculator', bearer, adminOnly, asyncRoute(async (req
   return res.json({ok:true,config:clean,message:'বেতন সূত্র সংরক্ষণ হয়েছে'});
 }));
 
+app.get('/api/admin/activity', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  const limit=Math.max(1,Math.min(100,Number.parseInt(req.query.limit,10)||50));
+  const q=await pool.query(
+    "SELECT a.id,a.setting_value,a.changed_at,ad.username AS admin_username FROM app_settings_audit a LEFT JOIN admin_accounts ad ON ad.id=a.changed_by WHERE a.setting_key='admin_activity' ORDER BY a.changed_at DESC LIMIT $1",
+    [limit]
+  );
+  return res.json({events:q.rows});
+}));
+
 app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {
   const counts = await pool.query(
     `SELECT COUNT(*)::int AS total,
@@ -490,6 +511,7 @@ app.patch('/api/admin/users/:id/status', bearer, adminOnly, asyncRoute(async (re
   if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'active true/false দিতে হবে' });
   const q = await pool.query('UPDATE app_users SET is_active = $1, updated_at = NOW() WHERE id = $2 RETURNING id, is_active', [req.body.active, req.params.id]);
   if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  await logAdminActivity(req,'user_status_changed','user',q.rows[0].id,{active:q.rows[0].is_active});
   return res.json({ ok: true, user: q.rows[0] });
 }));
 
@@ -502,6 +524,7 @@ app.post('/api/admin/users/:id/password', bearer, adminOnly, asyncRoute(async (r
   const hash = await bcrypt.hash(password, 12);
   const q = await pool.query('UPDATE app_users SET password_hash=$1,updated_at=NOW() WHERE id=$2 RETURNING id,username', [hash, req.params.id]);
   if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  await logAdminActivity(req,'user_password_reset','user',q.rows[0].id,{username:q.rows[0].username});
   return res.json({ ok: true, message: 'ব্যবহারকারীর পাসওয়ার্ড রিসেট হয়েছে', user: q.rows[0] });
 }));
 
@@ -517,6 +540,7 @@ app.post('/api/admin/users/:id/delete', bearer, adminOnly, asyncRoute(async (req
   if (req.body?.confirm !== 'DELETE_USER_ACCOUNT') return res.status(400).json({ error: 'নিশ্চিতকরণ টোকেন মেলেনি' });
   const q = await pool.query('DELETE FROM app_users WHERE id = $1 RETURNING id', [req.params.id]);
   if (!q.rowCount) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  await logAdminActivity(req,'user_account_deleted','user',q.rows[0].id,{});
   return res.json({ ok: true, message: 'সার্ভার অ্যাকাউন্ট ও তার ডেটা মুছে দেওয়া হয়েছে' });
 }));
 
