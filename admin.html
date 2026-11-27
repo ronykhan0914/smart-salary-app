@@ -211,21 +211,7 @@ a{color:#83e6a9!important}
 #users .sectionhead h3{color:#f1f7f3!important}
 #users .notice{border-color:#35d07f55!important;background:#35d07f12!important}
 </style>
-<style id="admin-motion-system">
-.loginbox{animation:adminRise .55s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 28px 90px #0008,inset 0 1px #ffffff12!important}
-.brand .mark{background:linear-gradient(145deg,#35d07f,#83e6a9)!important;color:#06130b!important;box-shadow:0 8px 24px #35d07f35}
-.section.active{animation:adminRise .3s ease both}
-.cards .card{transition:transform .22s ease,box-shadow .22s ease}
-.cards .card:hover{transform:translateY(-3px);box-shadow:0 16px 36px #0006}
-.nav{transition:background .2s ease,transform .2s ease,border-color .2s ease}
-.nav.active{box-shadow:inset 3px 0 #35d07f,0 8px 20px #35d07f20!important}
-.tablewrap{border-radius:18px;box-shadow:0 12px 30px #0003}
-.review-video-card{background:radial-gradient(circle at 90% 0%,#35d07f24,transparent 45%),linear-gradient(145deg,#14271c,#0c1710)!important}
-.review-video-link{display:inline-flex;align-items:center;gap:9px;margin-top:8px;padding:12px 18px;border-radius:14px;background:linear-gradient(120deg,#35d07f,#83e6a9);color:#06130b!important;font-weight:850;text-decoration:none;box-shadow:0 10px 28px #35d07f28}
-.review-video-link:active{transform:scale(.98)}
-@keyframes adminRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.loginbox,.section.active{animation:none!important}.cards .card,.nav{transition:none!important}}
-</style>
+
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
 <div id="recoveryView" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#092a17">
