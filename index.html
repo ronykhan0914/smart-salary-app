@@ -2937,7 +2937,7 @@ document.addEventListener('click',event=>{
   };
   window.editInputDay=function(dateText){
     const parts=String(dateText||'').split('-');
-    if(parts.length!==3||parts.some(x=>!/^\\d+$/.test(x)))return;
+    if(parts.length!==3||parts.some(x=>!x.length||![...x].every(ch=>ch>='0'&&ch<='9')))return;
     const y=Number(parts[0]),m=Number(parts[1]),d=Number(parts[2]);
     if(!y||m<1||m>12||d<1||d>days(y,m))return;
     vY=y;vM=m;window.inputSelectedDay=d;
