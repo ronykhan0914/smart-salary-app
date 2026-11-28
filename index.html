@@ -1558,6 +1558,7 @@ const APP_THEMES={
  luxury:{label:'Glorious Luxury',colors:['#0b0a08','#191611','#5a4828','#e6c36b','#ffe9a8','#c9b98f','#fffaf0','#c9b98f']}
 };
 try{setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald')}catch(e){}
+try{const v=document.querySelector('meta[name="app-version"]')?.content;if(v&&document.getElementById('splashVersionText'))document.getElementById('splashVersionText').textContent='v'+v}catch(e){}
 function setAppTheme(name){
  const key=APP_THEMES[name]?name:'emerald',c=APP_THEMES[key].colors,root=document.documentElement;
  ['--bg','--card','--line','--gold','--mint','--rose','--tx','--mt'].forEach((k,i)=>root.style.setProperty(k,c[i]));
@@ -1565,7 +1566,7 @@ function setAppTheme(name){
  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice===key));
 }
 function themeStudioView(){
- const cards=Object.entries(APP_THEMES).map(([key,t])=>'<button type="button" class="theme-choice" data-theme-choice="'+key+'" onclick="setAppTheme(\\''+key+'\\')"><span class="theme-swatch" style="background:linear-gradient(90deg,'+t.colors[0]+' 0%, '+t.colors[0]+' 50%, '+t.colors[3]+' 50%, '+t.colors[3]+' 100%)"></span><b>'+t.label+'</b><small>'+(key==='luxury'?'নতুন প্রিমিয়াম ডাইনামিক থিম':'রঙের প্রিভিউ — স্পর্শ করে প্রয়োগ করুন')+'</small></button>').join('');
+ const cards=Object.entries(APP_THEMES).map(([key,t])=>'<button type="button" class="theme-choice" data-theme-choice="'+key+'" onclick="setAppTheme(\''+key+'\')"><span class="theme-swatch" style="background:linear-gradient(90deg,'+t.colors[0]+' 0%, '+t.colors[0]+' 50%, '+t.colors[3]+' 50%, '+t.colors[3]+' 100%)"></span><b>'+t.label+'</b><small>'+(key==='luxury'?'নতুন প্রিমিয়াম ডাইনামিক থিম':'রঙের প্রিভিউ — স্পর্শ করে প্রয়োগ করুন')+'</small></button>').join('');
  return '<div class="card hero"><div class="input-hero-kicker">THEME STUDIO · 11 DESIGNS</div><h4>আপনার পছন্দের থিম নির্বাচন করুন</h4><p class="muted">থিম নির্বাচন করলে পুরো অ্যাপের মূল রঙ পরিবর্তিত হবে।</p><div class="theme-grid">'+cards+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{min-width:0;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:7px;font:inherit}.theme-choice small{color:var(--mt);font-size:.72rem}.theme-selected{outline:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 28%,transparent)}.theme-swatch{height:42px;border-radius:10px;border:1px solid #ffffff30}@media(max-width:340px){.theme-grid{grid-template-columns:1fr}}</style>';
 }
 function openHomeMenu(key){
