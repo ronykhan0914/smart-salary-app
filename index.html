@@ -2987,3 +2987,147 @@ document.addEventListener('click',event=>{
 .calendar-day:active{transform:scale(.92)}
 @keyframes shiftSelectPop{0%{transform:scale(.94)}70%{transform:scale(1.035)}100%{transform:scale(1)}}
 </style>
+
+
+<!-- FINAL: calendar-only daily input; no dropdown controls in this page -->
+<style>
+.input-modern-page{display:grid;gap:12px}
+.input-hero{padding:16px}
+.input-hero-kicker{font-size:.65rem;letter-spacing:.16em;color:#83e6ac;font-weight:800}
+.input-month-total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 12px;border-radius:13px;background:#35d07f14;border:1px solid #35d07f40;font-size:.82rem}
+.calendar-card{padding:13px}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;text-align:center;margin-bottom:12px}
+.calendar-head strong{display:block;font-size:1.05rem}
+.calendar-head small{display:block;color:var(--mt);font-size:.72rem;margin-top:2px}
+.calendar-nav{width:38px;height:38px;border-radius:12px;border:1px solid #35d07655;background:#173b26;color:#a9f0c7;font-size:1.65rem;line-height:1}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekday{text-align:center;color:var(--mt);font-size:.65rem;font-weight:800;padding:4px 0}
+.calendar-empty{min-height:42px}
+.calendar-day{min-width:0;min-height:44px;border:1px solid #274d37;border-radius:11px;background:#0f1e15;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 1px}
+.calendar-day b{font-size:.86rem}.calendar-day i{font-size:.58rem;font-style:normal;color:#72e99d;height:9px}
+.calendar-day.has-entry{border-color:#35d076;background:#153c25}
+.calendar-day.selected{border:2px solid #a5f3c5;background:linear-gradient(145deg,#236b40,#12351f);box-shadow:0 0 0 3px #35d07620}
+.calendar-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px;color:var(--mt);font-size:.65rem}
+.calendar-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#a5f3c5}
+.calendar-legend .legend-saved{background:#153c25;border:1px solid #35d076}
+.input-form-heading,.input-record-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.input-form-heading small{font-size:.62rem;letter-spacing:.15em;color:#83e6ac;font-weight:800}
+.input-form-heading h4{margin-top:3px;font-size:1rem}
+.input-date-state,.input-record-head span{font-size:.65rem;color:#83e6ac;background:#35d07f18;border:1px solid #35d07f42;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.input-field-block{display:grid;gap:7px;margin-top:13px}
+.choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.choice-grid.status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.input-choice{min-width:0;min-height:43px;padding:7px 4px;border:1px solid #35d07645;border-radius:11px;background:#35d0760b;color:var(--tx);font:inherit;font-size:.75rem;font-weight:700;transition:all .16s}
+.input-choice.selected{border:2px solid #63e99a;background:linear-gradient(145deg,#236b40,#12351f);box-shadow:0 0 0 2px #35d07618}
+.shift-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.shift-choice{min-height:53px;padding:6px 3px;border-radius:11px;gap:2px}
+.shift-choice strong{font-size:.77rem}.shift-choice small{font-size:.58rem}
+.ot-choice-grid{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:thin}
+.ot-choice-grid .input-choice{flex:0 0 48px;min-height:40px}
+.input-live-preview{display:block;margin-top:13px;padding:12px;border-radius:13px;background:#35d07f12;border:1px solid #35d07f45;line-height:1.8;font-size:.82rem}
+.input-save-btn{margin-top:12px}
+.daily-entry-list{display:grid;gap:7px}
+.daily-entry-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;padding:10px;border:1px solid #62e69933;border-radius:13px;background:#35d0760b;min-width:0}
+.daily-entry-date{display:flex;flex-direction:column;gap:2px}.daily-entry-date strong{font-size:.86rem}.daily-entry-date small{font-size:.68rem;color:var(--mt)}
+.daily-entry-meta{grid-column:1;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.7rem;color:var(--mt)}
+.daily-entry-meta b{color:var(--tx);font-size:.8rem}
+.daily-entry-actions{grid-column:2;grid-row:1 / span 2;display:flex;gap:4px}
+.daily-entry-actions .input-icon-action{width:32px;height:32px;border:1px solid #35d07655;border-radius:9px;background:#35d07612;color:#bdf4d0}
+.daily-entry-actions .input-icon-action.delete{color:#ff9b9b;border-color:#ff777755;background:#ff777710}
+@media(max-width:360px){.calendar-grid{gap:3px}.calendar-day{min-height:40px;border-radius:8px}.calendar-weekday{font-size:.58rem}.choice-grid.status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+(function(){
+  const weekdays=['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
+  const shifts=[{v:'A',name:'A Shift',sub:'এ শিফট'},{v:'B',name:'B Shift',sub:'বি শিফট'},{v:'General',name:'General',sub:'জেনারেল'}];
+  const statuses=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
+  const hours=DAY_HR.slice();
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function hiddenValue(id,value){return '<input type="hidden" id="'+id+'" value="'+esc(value)+'">'}
+  function choiceButtons(items,value,kind){
+    return items.map(x=>{const v=typeof x==='object'?x.v:x,label=typeof x==='object'?x.label:String(x);
+      return '<button type="button" class="input-choice'+(String(v)===String(value)?' selected':'')+'" data-choice-kind="'+kind+'" data-choice-value="'+esc(v)+'" onclick="setDailyChoice(\''+kind+'\',\''+String(v).replace(/'/g,"\\'")+'\')">'+label+'</button>';
+    }).join('');
+  }
+  inputView=function(u){
+    const dim=days(vY,vM),now=new Date();
+    let selected=Number(window.inputSelectedDay||((now.getFullYear()===vY&&now.getMonth()+1===vM)?now.getDate():1));
+    if(!Number.isInteger(selected)||selected<1||selected>dim)selected=1;
+    window.inputSelectedDay=selected;
+    const entries=monthEntries(cur,vY,vM),byDay={};entries.forEach(e=>byDay[Number(e.d.slice(8))]=e);
+    const selectedEntry=byDay[selected]||null;
+    const currentShift=selectedEntry&&['A','B','General'].includes(String(selectedEntry.sh))?String(selectedEntry.sh):'A';
+    const currentStatus=selectedEntry?.st||'কাজ',currentHours=Number(selectedEntry?.oh||0);
+    let calendar=weekdays.map(x=>'<div class="calendar-weekday">'+x+'</div>').join('');
+    const offset=new Date(vY,vM-1,1).getDay();
+    for(let i=0;i<offset;i++)calendar+='<span class="calendar-empty"></span>';
+    for(let d=1;d<=dim;d++){
+      const saved=!!byDay[d],active=d===selected;
+      calendar+='<button type="button" class="calendar-day'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ নির্বাচন"><b>'+bn(d)+'</b><i>'+(saved?'●':'')+'</i></button>';
+    }
+    const shiftCards=shifts.map(x=>'<button type="button" class="shift-choice'+(currentShift===x.v?' selected':'')+'" data-shift-choice="'+x.v+'" onclick="chooseInputShift(\''+x.v+'\')"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
+    const statusCards=choiceButtons(statuses.map(x=>({v:x,label:x})),currentStatus,'status');
+    const hourCards=choiceButtons(hours.map(x=>({v:x,label:x===0?'০':bn(x)})),currentHours,'hours');
+    const rows=entries.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>{
+      const day=Number(e.d.slice(8)),c=dayCalc(e,ratesOf(u).perDay,ratesOf(u).rate),wd=weekdays[new Date(vY,vM-1,day).getDay()];
+      const shiftLabel=e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':String(e.sh||'—');
+      return '<article class="daily-entry-row"><div class="daily-entry-date"><strong>'+bn(day)+' '+MONTHS[vM-1]+'</strong><small>'+wd+' · '+esc(e.st||'কাজ')+'</small></div><div class="daily-entry-meta"><span>'+shiftLabel+'</span><span>OT '+bn(e.oh||0)+' ঘণ্টা</span><b>'+tk(+c.tot.toFixed(2))+'</b></div><div class="daily-entry-actions"><button type="button" class="input-icon-action" onclick="editInputDay(\''+e.d+'\')" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" onclick="delDay(\''+e.d+'\')" aria-label="মুছুন">⌫</button></div></article>';
+    }).join('');
+    return '<section class="input-modern-page">'+
+      '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটির তথ্য দিন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(entries.length)+' / '+bn(dim)+'</b></div></div>'+
+      '<div class="card calendar-card"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন করুন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত তারিখ</span><span><i class="legend-saved"></i>তথ্য সংরক্ষিত</span></div></div>'+
+      '<div class="card input-form-card"><div class="input-form-heading"><div><small>SELECTED DATE</small><h4>'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><span class="input-date-state">'+(selectedEntry?'সংরক্ষিত তথ্য সম্পাদনা':'নতুন ইনপুট')+'</span></div>'+
+      hiddenValue('iD',selected)+
+      '<div class="input-field-block"><span class="lbl">ডিউটির অবস্থা</span><div class="choice-grid status-grid">'+statusCards+'</div>'+hiddenValue('iSt',currentStatus)+'</div>'+
+      '<div class="input-field-block"><span class="lbl">শিফট নির্বাচন</span><div class="shift-choice-grid">'+shiftCards+'</div>'+hiddenValue('iS',currentShift)+'</div>'+
+      '<div class="input-field-block"><span class="lbl">ওভারটাইম (ঘণ্টা)</span><div class="ot-choice-grid">'+hourCards+'</div>'+hiddenValue('iH',currentHours)+'</div>'+
+      '<div id="prev" class="input-live-preview" role="status" aria-live="polite"></div><button class="loginbtn input-save-btn" type="button" onclick="saveDay2()">'+(selectedEntry?'পরিবর্তন সংরক্ষণ করুন':'দিনের হিসাব সংরক্ষণ করুন')+'</button></div>'+
+      '<div class="card input-record-card"><div class="input-record-head"><h4>'+MONTHS[vM-1]+' '+bn(vY)+' — সংরক্ষিত হিসাব</h4><span>'+bn(entries.length)+' দিন</span></div>'+
+      (entries.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো দিনের তথ্য নেই।</p>')+'</div></section>';
+  };
+  window.setDailyChoice=function(kind,value){
+    const ids={status:'iSt',hours:'iH'};const id=ids[kind];if(!id)return;
+    const el=document.getElementById(id);if(!el)return;el.value=value;
+    document.querySelectorAll('[data-choice-kind="'+kind+'"]').forEach(b=>b.classList.toggle('selected',b.dataset.choiceValue===String(value)));
+    preview();
+  };
+  window.chooseInputShift=function(value){
+    if(!['A','B','General'].includes(value))return;
+    const el=document.getElementById('iS');if(!el)return;el.value=value;
+    document.querySelectorAll('[data-shift-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.shiftChoice===value));
+    preview();
+  };
+  window.selectInputDay=function(day){
+    const d=Number(day);if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;
+    window.inputSelectedDay=d;show('input');
+  };
+  window.moveInputMonth=function(delta){
+    const next=new Date(vY,vM-1+Number(delta),1);vY=next.getFullYear();vM=next.getMonth()+1;
+    window.inputSelectedDay=Math.min(Number(window.inputSelectedDay)||1,days(vY,vM));show('input');
+  };
+  window.editInputDay=function(dateText){
+    const p=String(dateText).split('-');if(p.length!==3)return;
+    const y=Number(p[0]),m=Number(p[1]),d=Number(p[2]);
+    if(!y||m<1||m>12||d<1||d>days(y,m))return;
+    vY=y;vM=m;window.inputSelectedDay=d;show('input');
+  };
+  calcPrev=function(){
+    const oh=Number(document.getElementById('iH')?.value||0),sh=document.getElementById('iS')?.value||'A',st=document.getElementById('iSt')?.value||'কাজ';
+    const {ti,ni}=dailyAllowances(sh,oh);return{st,oh,sh,ti,ni};
+  };
+  preview=function(){
+    const u=getU(cur);if(!u||!document.getElementById('iH'))return;
+    const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=Number(document.getElementById('iD')?.value||window.inputSelectedDay||1);
+    const prev=document.getElementById('prev');if(!prev)return;
+    prev.innerHTML='<b>সম্ভাব্য হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
+  };
+  saveDay2=function(){
+    const k=cur,day=Number(document.getElementById('iD')?.value||window.inputSelectedDay||0);
+    if(!k||!day||day<1||day>days(vY,vM)){note('সঠিক তারিখ নির্বাচন করুন');return}
+    const d=vY+'-'+pad(vM)+'-'+pad(day),e={d,...calcPrev()};
+    if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){
+      cloudSync(k).catch(()=>{});note('দিনের হিসাব সংরক্ষণ হয়েছে');show('input');
+    }else note('সংরক্ষণ করা যায়নি');
+  };
+})();
+</script>
