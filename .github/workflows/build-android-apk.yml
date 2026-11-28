@@ -139,44 +139,20 @@ jobs:
           test -s app/google-services.json
           echo "Firebase Android client config generated."
 
-      - name: Create the approved Smart Salary app icon and clean splash canvas
+      - name: Download app icon source and create splash canvas
         working-directory: android-wrapper
         run: |
           mkdir -p assets
+          cp ../Ronykhan_Salaryapp_launcher_1.png /tmp/app-icon-source.png
           python -m pip install --quiet pillow
           python - <<'PY'
-          from PIL import Image, ImageDraw, ImageFont, ImageFilter
-          N=1024
-          icon=Image.new('RGB',(N,N))
-          px=icon.load()
-          for y in range(N):
-              t=y/(N-1)
-              c=(int(5+7*t),int(25+28*t),int(15+17*t))
-              for x in range(N): px[x,y]=c
-          glow=Image.new('RGBA',(N,N),(0,0,0,0))
-          gd=ImageDraw.Draw(glow)
-          gd.ellipse((230,90,930,790),fill=(66,220,132,75))
-          glow=glow.filter(ImageFilter.GaussianBlur(95))
-          icon=Image.alpha_composite(icon.convert('RGBA'),glow)
-          d=ImageDraw.Draw(icon)
-          # A clean salary statement card, centered inside Android's adaptive-icon safe area.
-          d.rounded_rectangle((245,185,700,800),radius=72,fill=(239,250,243,255),outline=(129,235,174,255),width=12)
-          d.rounded_rectangle((295,245,650,330),radius=24,fill=(18,91,48,255))
-          d.rounded_rectangle((305,395,610,425),radius=14,fill=(46,137,82,255))
-          d.rounded_rectangle((305,465,575,495),radius=14,fill=(119,177,139,255))
-          d.rounded_rectangle((305,535,610,565),radius=14,fill=(119,177,139,255))
-          d.rounded_rectangle((305,605,500,635),radius=14,fill=(119,177,139,255))
-          # Gold salary coin with a crisp S mark.
-          d.ellipse((545,545,855,855),fill=(9,37,21,190))
-          d.ellipse((525,515,835,825),fill=(242,190,76,255),outline=(255,231,157,255),width=18)
-          d.ellipse((555,545,805,795),outline=(174,119,31,255),width=8)
-          try: font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',170)
-          except OSError: font=ImageFont.load_default()
-          box=d.textbbox((0,0),'S',font=font)
-          d.text((680-(box[2]-box[0])/2,650-(box[3]-box[1])/2-box[1]),'S',font=font,fill=(76,53,15,255))
-          icon.convert('RGB').save('assets/icon.png',quality=95)
-          # Keep the Android system splash plain: no square portrait or launcher photo.
-          Image.new('RGB',(2732,2732),(5,16,9)).save('assets/splash.png')
+          from PIL import Image, ImageOps
+          src = Image.open('/tmp/app-icon-source.png').convert('RGBA')
+          icon = ImageOps.contain(src, (1024, 1024))
+          canvas = Image.new('RGBA', (1024, 1024), (5, 5, 7, 255))
+          canvas.alpha_composite(icon, ((1024-icon.width)//2, (1024-icon.height)//2))
+          canvas.convert('RGB').save('assets/icon.png')
+          Image.new('RGB', (2732, 2732), (5, 5, 7)).save('assets/splash.png')
           PY
 
       - name: Generate Android icons and splash assets
