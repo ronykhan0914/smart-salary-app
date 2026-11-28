@@ -30,7 +30,13 @@ if (!html.includes('__SMART_SALARY_RELEASE_TAG__')) throw new Error('APK release
 const versionedHtml = html
   .replaceAll('__SMART_SALARY_RELEASE_TAG__', releaseTag)
   .replace(/(<meta name="app-version" content=")[^"]*(">)/, `$1${appVersion}$2`)
-  .replace(/<title>[^<]*<\/title>/, `<title>স্মার্ট স্যালারি — ${appVersion}</title>`);
+  .replace(/<title>[^<]*<\/title>/, `<title>স্মার্ট স্যালারি — ${appVersion}</title>`)
+  .replace(/(<span id="splashVersionText">)[^<]*(<\/span>)/, `$1v${appVersion}$2`);
+if (!versionedHtml.includes(`content="${releaseTag}"`) ||
+    !versionedHtml.includes(`content="${appVersion}"`) ||
+    !versionedHtml.includes(`<span id="splashVersionText">v${appVersion}</span>`)) {
+  throw new Error('The current release version was not fully embedded in the app UI.');
+}
 await writeFile(indexPath, versionedHtml, 'utf8');
 console.log(`Embedded app version ${appVersion} and native APK release tag ${releaseTag}`);
 console.log('Local Android web bundle is ready (no remote server URL is required for app shell).');
