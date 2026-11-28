@@ -1547,12 +1547,12 @@ const GENERAL_NIGHT_AMT=100;
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  const generalOrA=(shift==='General'||shift==='A');
-  if(generalOrA && hours===GENERAL_NIGHT_OT)
+  const general=(shift==='General');
+  if(general && hours===GENERAL_NIGHT_OT)
     return{ti:0,ni:GENERAL_NIGHT_AMT};
   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
     return{ti:0,ni:NIGHT_AMT};
-  if(generalOrA && hours===5)
+  if(general && hours===5)
     return{ti:TIFFIN_AMT,ni:0};
   return{ti:0,ni:0};
 }
