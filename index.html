@@ -1335,7 +1335,7 @@ function regForm(){
   '<div>'+fld('গ্রেড', '<select id="rGrade">'+gr.map(x=>'<option>'+x+'</option>').join('')+'</select>')+'</div>'+
   '<div class="reg-full">'+fld('চাকরিতে যোগদানের তারিখ',inp('rDoj','','date'))+'</div>'+
   '<div>'+fld('কার্য দিন (মাসে)','<select id="rDays">'+dy+'</select>')+'</div>'+
-  '<div class="reg-full"><label>অফিস আইডি কার্ডের ছবি</label><div class="reg-camera"><label>📷 ছবি তুলুন / আপলোড<input id="rIdCard" type="file" accept="image/*" capture="environment" onchange="handleRegIdCard(event)" style="display:none"></label><span class="muted">কার্ডের নম্বর OCR দিয়ে পড়া হবে</span></div><div id="regOcrStatus" class="reg-ocr-status">পরিষ্কারভাবে কার্ডের ছবি দিন।</div></div>'+
+  '<div class="reg-full"><label>অফিস আইডি কার্ডের ছবি</label><div class="reg-camera"><label>📷 ছবি তুলুন / আপলোড<input id="rIdCard" type="file" accept="image/*" onchange="handleRegIdCard(event)" style="display:none"></label><span class="muted">কার্ডের নম্বর OCR দিয়ে পড়া হবে</span></div><div id="regOcrStatus" class="reg-ocr-status">পরিষ্কারভাবে কার্ডের ছবি দিন।</div></div>'+
   '<div class="reg-full reg-id-number" id="rIdWrap">'+fld('OCR-এ পাওয়া Employee ID (কার্ডের সঙ্গে মিলিয়ে সংশোধন করুন)',inp('rId','কার্ডের নম্বর যাচাই করুন'))+'</div>'+
   '</div><div class="reg-actions"><button type="button" class="reg-secondary" onclick="resetRegDraft()">খসড়া মুছুন</button><button type="button" class="loginbtn" onclick="nextRegStep(2)">পরবর্তী ধাপ →</button></div></section>'+
   '<section class="reg-panel reg-step" data-step="2" hidden><div class="reg-step-head"><b>২. বেতন তথ্য</b><small>Salary details</small></div><div class="reg-grid">'+
