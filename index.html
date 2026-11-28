@@ -1241,7 +1241,7 @@ function regForm(){
   ${fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))}
   ${fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))}
   ${fld('ব্যক্তিগত ইমেইল (Google Drive Backup-এর জন্য)',inp('rEmail','আপনার Gmail / Google account email','email'))}
-  ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক, পরিষ্কার ছবি)',`<div class="idcard-pick-actions"><button type="button" class="idcard-pick-btn" onclick="document.getElementById('rIdCard').click()">🖼️ গ্যালারি থেকে ছবি নির্বাচন</button><button type="button" class="idcard-pick-btn secondary" onclick="document.getElementById('rIdCardCamera').click()">📷 ক্যামেরা দিয়ে ছবি তুলুন</button><input id="rIdCard" type="file" accept="image/*" onchange="showIdCardFileName(this)" style="display:none"><input id="rIdCardCamera" type="file" accept="image/*" capture="environment" onchange="copyCameraIdCard(event)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে ছবি নির্বাচন করুন অথবা ক্যামেরায় তুলুন।</small></div>`)}
+  ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক, পরিষ্কার ছবি)',`<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে ছবি নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="showIdCardFileName(this)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে একটি পরিষ্কার ছবি নির্বাচন করুন।</small></div>`)}
   ${fld('বিভাগ',sel('rDept',DEPTS))}
   ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
   ${fld('যোগদানের তারিখ',inp('rDoj','','date'))}
@@ -2915,9 +2915,9 @@ document.addEventListener('click',event=>{
 
 <style id="four-requested-ui-fixes">
 .idcard-pick-actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:8px}
-.idcard-pick-btn{width:100%;padding:13px 14px;border:1px solid rgba(110,231,160,.5);border-radius:14px;background:linear-gradient(110deg,#16452b,#102c1c);color:#dff9e9;font:inherit;font-weight:800;text-align:center}
+.idcard-pick-btn{display:block;width:100%;cursor:pointer;padding:13px 14px;border:1px solid rgba(110,231,160,.5);border-radius:14px;background:linear-gradient(110deg,#16452b,#102c1c);color:#dff9e9;font:inherit;font-weight:800;text-align:center}
 .idcard-pick-btn.secondary{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.16);color:#b9d9c5}
-.tenure-mini-grid{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tenure-mini-wrap{width:100%;margin-top:10px}.tenure-mini-title{font-size:.76rem;font-weight:800;color:#a5f0c1;text-align:center;letter-spacing:.02em;margin-bottom:7px}.tenure-mini-grid{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}
 .tenure-mini-box{min-width:0;padding:10px 5px 9px;border-radius:15px;border:1px solid rgba(110,231,160,.3);background:linear-gradient(145deg,rgba(110,231,160,.13),rgba(255,255,255,.025));box-shadow:inset 0 1px rgba(255,255,255,.06);animation:tenureGlow 3.2s ease-in-out infinite}
 .tenure-mini-box:nth-child(2){animation-delay:.35s}.tenure-mini-box:nth-child(3){animation-delay:.7s}
 .tenure-mini-box b{display:block;font-size:1.25rem;line-height:1.35;font-weight:900;color:#a5f0c1;font-variant-numeric:tabular-nums}
@@ -2995,10 +2995,10 @@ function jobTenureParts(joinDate,now){
 }
 function tenureBoxesHTML(joinDate){
   const p=jobTenureParts(joinDate,new Date());
-  return '<div class="tenure-mini-grid" aria-label="আমার চাকরির বয়স">'+
+  return '<div class="tenure-mini-wrap"><div class="tenure-mini-title">আমার চাকরির বয়স</div><div class="tenure-mini-grid" aria-label="আমার চাকরির বয়স">'+
     '<div class="tenure-mini-box"><b>'+bn(p.days)+'</b><small>দিন</small></div>'+
     '<div class="tenure-mini-box"><b>'+bn(p.months)+'</b><small>মাস</small></div>'+
-    '<div class="tenure-mini-box"><b>'+bn(p.years)+'</b><small>বছর</small></div></div>';
+    '<div class="tenure-mini-box"><b>'+bn(p.years)+'</b><small>বছর</small></div></div></div>';
 }
 const _homeViewBeforeFourFix=homeView;
 homeView=function(u,R){
@@ -3010,24 +3010,8 @@ homeView=function(u,R){
 };
 function showIdCardFileName(input){
   const file=input&&input.files&&input.files[0],label=document.getElementById('rIdCardFileName');
-  if(label)label.textContent=file?'নির্বাচিত ছবি: '+file.name:'গ্যালারি থেকে ছবি নির্বাচন করুন অথবা ক্যামেরায় তুলুন।';
+  if(label)label.textContent=file?'নির্বাচিত ছবি: '+file.name:'গ্যালারি থেকে একটি পরিষ্কার ছবি নির্বাচন করুন।';
 }
-function copyCameraIdCard(event){
-  const file=event&&event.target&&event.target.files&&event.target.files[0],gallery=document.getElementById('rIdCard');
-  if(!file||!gallery)return;
-  try{const transfer=new DataTransfer();transfer.items.add(file);gallery.files=transfer.files;showIdCardFileName(gallery)}
-  catch(e){const label=document.getElementById('rIdCardFileName');if(label)label.textContent='ক্যামেরার ছবি নির্বাচন হয়েছে।';window.regIdCardCameraFile=file}
-}
-const _regFormBeforeFourFix=regForm;
-regForm=function(){return _regFormBeforeFourFix()};
-const _regNowBeforeFourFix=regNow;
-regNow=async function(){
-  const cameraFile=window.regIdCardCameraFile;
-  if(cameraFile&&!document.getElementById('rIdCard')?.files?.length){
-    try{const transfer=new DataTransfer();transfer.items.add(cameraFile);document.getElementById('rIdCard').files=transfer.files}catch(e){}
-  }
-  return _regNowBeforeFourFix();
-};
 function renderDailyInput(u){
   const dim=days(vY,vM),now=new Date();
   let selected=Number(window.inputSelectedDay||((now.getFullYear()===vY&&now.getMonth()+1===vM)?now.getDate():1));
@@ -3271,7 +3255,7 @@ document.addEventListener('DOMContentLoaded',function(){
     let selected=Number(window.inputSelectedDay||((now.getFullYear()===vY&&now.getMonth()+1===vM)?now.getDate():1));
     if(!Number.isInteger(selected)||selected<1||selected>dim)selected=1;
     window.inputSelectedDay=selected;
-    const entries=monthEntries(cur,vY,vM),byDay={};entries.forEach(e=>byDay[Number(e.d.slice(8))]=e);
+    const entries=monthEntries(cur,vY,vM).slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))),byDay={};entries.forEach(e=>byDay[Number(e.d.slice(8))]=e);
     const selectedEntry=byDay[selected]||null;
     const currentShift=selectedEntry&&['A','B','General'].includes(String(selectedEntry.sh))?String(selectedEntry.sh):'A';
     const currentStatus=selectedEntry?.st||'কাজ',currentHours=Number(selectedEntry?.oh||0);
@@ -3285,14 +3269,14 @@ document.addEventListener('DOMContentLoaded',function(){
     const shiftCards=shifts.map(x=>'<button type="button" class="shift-choice'+(currentShift===x.v?' selected':'')+'" data-shift-choice="'+x.v+'" onclick="chooseInputShift(\''+x.v+'\')"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
     const statusCards=choiceButtons(statuses.map(x=>({v:x,label:x})),currentStatus,'status');
     const hourCards=choiceButtons(hours.map(x=>({v:x,label:x===0?'০':bn(x)})),currentHours,'hours');
-    const rows=entries.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>{
+    const rows=entries.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>{
       const day=Number(e.d.slice(8)),c=dayCalc(e,ratesOf(u).perDay,ratesOf(u).rate),wd=weekdays[new Date(vY,vM-1,day).getDay()];
       const shiftLabel=e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':String(e.sh||'—');
       return '<article class="daily-entry-row"><div class="daily-entry-date"><strong>'+bn(day)+' '+MONTHS[vM-1]+'</strong><small>'+wd+' · '+esc(e.st||'কাজ')+'</small></div><div class="daily-entry-meta"><span>'+shiftLabel+'</span><span>OT '+bn(e.oh||0)+' ঘণ্টা</span><b>'+tk(+c.tot.toFixed(2))+'</b></div><div class="daily-entry-actions"><button type="button" class="input-icon-action" onclick="editInputDay(\''+e.d+'\')" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" onclick="delDay(\''+e.d+'\')" aria-label="মুছুন">⌫</button></div></article>';
     }).join('');
     return '<section class="input-modern-page">'+
-      '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটির তথ্য দিন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(entries.length)+' / '+bn(dim)+'</b></div></div>'+
-      '<div class="card calendar-card"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন করুন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত তারিখ</span><span><i class="legend-saved"></i>তথ্য সংরক্ষিত</span></div></div>'+
+      '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটির তথ্য দিন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(entries.length)+' / '+bn(dim)+'</b></div></div>'+
+      '<div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><button type="button" onclick="toggleInputCalendar(this)" aria-expanded="false">▦ ক্যালেন্ডার</button></div><div id="inputCalendar" style="display:none;margin-top:14px"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন করুন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত তারিখ</span><span><i class="legend-saved"></i>তথ্য সংরক্ষিত</span></div></div></div>'+
       '<div class="card input-form-card"><div class="input-form-heading"><div><small>SELECTED DATE</small><h4>'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><span class="input-date-state">'+(selectedEntry?'সংরক্ষিত তথ্য সম্পাদনা':'নতুন ইনপুট')+'</span></div>'+
       hiddenValue('iD',selected)+
       '<div class="input-field-block"><span class="lbl">ডিউটির অবস্থা</span><div class="choice-grid status-grid">'+statusCards+'</div>'+hiddenValue('iSt',currentStatus)+'</div>'+
@@ -3301,6 +3285,11 @@ document.addEventListener('DOMContentLoaded',function(){
       '<div id="prev" class="input-live-preview" role="status" aria-live="polite"></div><button class="loginbtn input-save-btn" type="button" onclick="saveDay2()">'+(selectedEntry?'পরিবর্তন সংরক্ষণ করুন':'দিনের হিসাব সংরক্ষণ করুন')+'</button></div>'+
       '<div class="card input-record-card"><div class="input-record-head"><h4>'+MONTHS[vM-1]+' '+bn(vY)+' — সংরক্ষিত হিসাব</h4><span>'+bn(entries.length)+' দিন</span></div>'+
       (entries.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো দিনের তথ্য নেই।</p>')+'</div></section>';
+  };
+  window.toggleInputCalendar=function(button){
+    const el=document.getElementById('inputCalendar');if(!el)return;
+    const open=el.style.display==='none';el.style.display=open?'block':'none';
+    if(button)button.setAttribute('aria-expanded',String(open));
   };
   window.setDailyChoice=function(kind,value){
     const ids={status:'iSt',hours:'iH'};const id=ids[kind];if(!id)return;
@@ -3336,7 +3325,7 @@ document.addEventListener('DOMContentLoaded',function(){
     const u=getU(cur);if(!u||!document.getElementById('iH'))return;
     const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=Number(document.getElementById('iD')?.value||window.inputSelectedDay||1);
     const prev=document.getElementById('prev');if(!prev)return;
-    prev.innerHTML='<b>সম্ভাব্য হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
+    prev.innerHTML='<b>চূড়ান্ত হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
   };
   saveDay2=function(){
     const k=cur,day=Number(document.getElementById('iD')?.value||window.inputSelectedDay||0);
