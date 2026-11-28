@@ -1248,6 +1248,7 @@ function initRegWizard(){
     const d=JSON.parse(localStorage.getItem(draftKey)||'{}');
     Object.entries(d.fields||{}).forEach(([id,val])=>{const el=document.getElementById(id);if(el&&typeof val==='string')el.value=val});
     window.regIdCardData=d.idCardImage||'';
+    const wrap=document.getElementById('rIdWrap');if(wrap&&window.regIdCardData)wrap.classList.add('show');
   }catch(e){}
   document.querySelectorAll('#authBox input,#authBox select').forEach(el=>{
     if(['rPw','rPw2','rA'].includes(el.id))return;
@@ -1376,7 +1377,8 @@ function showErr(m){
 }
 async function regNow(){
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rBasic','মূল বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];
+  const req=[['rName','বাংলা পূর্ণ নাম'],['rNameEn','ইংরেজি পূর্ণ নাম'],['rId','আইডি কার্ডের নম্বর'],['rDoj','যোগদানের তারিখ'],['rBasic','মূল বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];
+  if(!window.regIdCardData)return E('অফিস আইডি কার্ডের ছবি আপলোড/ক্যামেরায় তুলুন');
   const miss=req.find(([i])=>!v(i));
   if(miss)return E(miss[1]+' লিখুন');
   const user=v('rUser').toLowerCase();
@@ -1392,7 +1394,7 @@ async function regNow(){
   try{
     // Every public signup must be stored centrally so the same account works on every device.
     // Never silently create a phone-only account when the shared server is unavailable.
-    const prof={name:v('rName'),ename:v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:$('#rDept').value,grade:$('#rGrade').value,doj:v('rDoj'),days:n('rDays'),present:n('rDays'),
+    const prof={name:v('rName'),nameBn:v('rName'),nameEn:v('rNameEn'),ename:v('rNameEn'),email:v('rEmail').toLowerCase(),id:v('rId'),employeeCode:v('rId'),idCardNumber:v('rId'),idCardImage:window.regIdCardData,idCardStatus:'pending',desig:v('rDesig')||'—',company:v('rCo')||'—',dept:$('#rDept').value,grade:$('#rGrade').value,doj:v('rDoj'),days:n('rDays'),present:n('rDays'),
       e:{basic:n('rBasic'),house:n('rHouse'),medical:n('rMed'),travel:n('rTr'),food:n('rFood')},adj:0,attB:n('rAtt'),shiftB:n('rShift'),busDed:n('rBus'),fundDed:n('rFund'),hist:[],user,pw:v('rPw')};
     const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
     const remoteAuth=await createCentralAccount({username:user,employeeCode:v('rId'),password:v('rPw'),email:v('rEmail').toLowerCase()||null,profile:serverProfile});
@@ -1405,13 +1407,14 @@ async function regNow(){
     localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
     const hA=await sha(v('rA').toLowerCase()),code=genCode(),hC=await sha(normCode(code));
     put('rq_'+key,{q:$('#rQ').value,h:hA,hc:hC});
-    const cardFile=$('#rIdCard')?.files?.[0];if(cardFile){try{const cardData=await imageFileData(cardFile,1400,.88);localStorage.setItem('idcard_'+key,cardData)}catch(err){note('অ্যাকাউন্ট তৈরি হয়েছে, তবে আইডি কার্ডের ছবি সংরক্ষণ হয়নি। প্রোফাইল থেকে পরে যোগ করুন।')}}
+    if(window.regIdCardData){try{localStorage.setItem('idcard_'+key,window.regIdCardData)}catch(err){note('অ্যাকাউন্ট তৈরি হয়েছে, তবে আইডি কার্ডের ছবি ফোনে সংরক্ষণ হয়নি।')}}
     await cloudSync(key).catch(()=>{});
     showCreated(user,code);
   }catch(e){showErr('কিছু একটা সমস্যা হয়েছে: '+(e.message||e))}
 }
 let pendingUser='';
 function showCreated(user,code){
+  clearRegDraft();window.regIdCardData='';
   pendingUser=user;
   $('#tL').classList.remove('on');$('#tR').classList.remove('on');
   $('#authBox').innerHTML=`<div class="lbox" style="text-align:center">
