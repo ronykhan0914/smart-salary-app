@@ -1241,7 +1241,7 @@ function regForm(){
   ${fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))}
   ${fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))}
   ${fld('ব্যক্তিগত ইমেইল (Google Drive Backup-এর জন্য)',inp('rEmail','আপনার Gmail / Google account email','email'))}
-  ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক, পরিষ্কার ছবি)',`<input id="rIdCard" type="file" accept="image/*" style="width:100%">`)}
+  ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক, পরিষ্কার ছবি)',`<div class="idcard-pick-actions"><button type="button" class="idcard-pick-btn" onclick="document.getElementById('rIdCard').click()">🖼️ গ্যালারি থেকে ছবি নির্বাচন</button><button type="button" class="idcard-pick-btn secondary" onclick="document.getElementById('rIdCardCamera').click()">📷 ক্যামেরা দিয়ে ছবি তুলুন</button><input id="rIdCard" type="file" accept="image/*" onchange="showIdCardFileName(this)" style="display:none"><input id="rIdCardCamera" type="file" accept="image/*" capture="environment" onchange="copyCameraIdCard(event)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে ছবি নির্বাচন করুন অথবা ক্যামেরায় তুলুন।</small></div>`)}
   ${fld('বিভাগ',sel('rDept',DEPTS))}
   ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
   ${fld('যোগদানের তারিখ',inp('rDoj','','date'))}
@@ -2911,6 +2911,223 @@ document.addEventListener('click',event=>{
 @keyframes otPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(53,208,118,.12)}50%{transform:scale(1.06);box-shadow:0 0 0 7px rgba(53,208,118,0)}}
 @media(prefers-reduced-motion:reduce){.home-live-summary,.home-ot-pulse{animation:none}.home-progress-track span{transition:none}}
 </style>
+
+
+<style id="four-requested-ui-fixes">
+.idcard-pick-actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:8px}
+.idcard-pick-btn{width:100%;padding:13px 14px;border:1px solid rgba(110,231,160,.5);border-radius:14px;background:linear-gradient(110deg,#16452b,#102c1c);color:#dff9e9;font:inherit;font-weight:800;text-align:center}
+.idcard-pick-btn.secondary{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.16);color:#b9d9c5}
+.tenure-mini-grid{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tenure-mini-box{min-width:0;padding:10px 5px 9px;border-radius:15px;border:1px solid rgba(110,231,160,.3);background:linear-gradient(145deg,rgba(110,231,160,.13),rgba(255,255,255,.025));box-shadow:inset 0 1px rgba(255,255,255,.06);animation:tenureGlow 3.2s ease-in-out infinite}
+.tenure-mini-box:nth-child(2){animation-delay:.35s}.tenure-mini-box:nth-child(3){animation-delay:.7s}
+.tenure-mini-box b{display:block;font-size:1.25rem;line-height:1.35;font-weight:900;color:#a5f0c1;font-variant-numeric:tabular-nums}
+.tenure-mini-box small{display:block;margin-top:3px;color:#9ac9aa;font-size:.72rem}
+@keyframes tenureGlow{50%{border-color:rgba(110,231,160,.65);box-shadow:0 0 16px rgba(72,211,126,.1),inset 0 1px rgba(255,255,255,.08)}}
+.input-modern-page{display:flex;flex-direction:column;gap:13px}
+.input-hero-kicker{font-size:.68rem;letter-spacing:.16em;color:#86dca7;font-weight:900}
+.input-month-total{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.input-month-total>div{padding:10px;border-radius:13px;background:rgba(110,231,160,.08);border:1px solid rgba(110,231,160,.18)}
+.input-month-total small{display:block;color:var(--mt);font-size:.72rem}
+.input-month-total b{display:block;margin-top:4px;color:#b5f3cb;font-size:1.05rem}
+.input-date-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.input-date-picker-head button{border:1px solid rgba(110,231,160,.36);border-radius:13px;background:#153923;color:#dff9e9;padding:10px 13px;font:inherit;font-weight:800}
+.calendar-card{padding:15px}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.calendar-head>div{text-align:center}.calendar-head strong{display:block}.calendar-head small{display:block;color:var(--mt);font-size:.72rem}
+.calendar-nav{width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:#153923;color:#b8f1cc;font-size:1.35rem}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-weekday{text-align:center;color:#8fc5a3;font-size:.7rem;padding:5px 0}
+.calendar-empty{min-height:38px}
+.calendar-day{min-height:42px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.035);color:#e8f7ed;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.calendar-day i{font-size:.48rem;color:#81e4a4;font-style:normal;height:6px}
+.calendar-day.has-entry{border-color:rgba(110,231,160,.38);background:rgba(110,231,160,.09)}
+.calendar-day.selected{background:linear-gradient(135deg,#6ee7a0,#b6f4cc);color:#092014;border-color:#b7f5ce;font-weight:900;box-shadow:0 0 18px rgba(110,231,160,.25)}
+.calendar-legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:10px;color:var(--mt);font-size:.7rem}
+.calendar-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#75e5a0;margin-right:4px}
+.input-form-card{display:flex;flex-direction:column;gap:13px}
+.input-form-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.input-form-heading small{font-size:.65rem;letter-spacing:.12em;color:#8fcca5}
+.input-form-heading h4{margin:3px 0 0}
+.input-date-state{font-size:.68rem;color:#a8e9bd;background:rgba(110,231,160,.1);padding:6px 9px;border-radius:99px}
+.input-field-block{display:flex;flex-direction:column;gap:8px}
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.input-choice,.shift-choice{min-height:42px;padding:9px 7px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.035);color:#d9eee0;font:inherit;font-size:.82rem;font-weight:700}
+.input-choice.selected,.shift-choice.selected{background:linear-gradient(120deg,rgba(110,231,160,.24),rgba(110,231,160,.09));border-color:#76e5a0;color:#c8f7d8;box-shadow:0 0 0 1px rgba(110,231,160,.13),0 0 14px rgba(110,231,160,.08)}
+.shift-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shift-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px}
+.shift-choice small{font-size:.67rem;color:var(--mt);font-weight:500}
+.ot-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ot-choice-grid .input-choice{min-height:42px;font-size:.9rem}
+.input-live-preview{padding:13px;border:1px solid rgba(110,231,160,.24);border-radius:16px;background:linear-gradient(145deg,rgba(110,231,160,.11),rgba(255,255,255,.025));line-height:1.65}
+.input-preview-title{font-size:.85rem;font-weight:900;color:#a8efc1;margin-bottom:8px}
+.input-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.input-preview-grid>div{padding:9px;border:1px solid rgba(110,231,160,.17);border-radius:11px;background:rgba(0,0,0,.13)}
+.input-preview-grid small{display:block;color:var(--mt);font-size:.7rem}
+.input-preview-grid b{display:block;margin-top:3px;color:#e7f9ed;font-size:.9rem}
+.input-preview-total{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid rgba(110,231,160,.22);margin-top:10px;padding-top:10px}
+.input-save-btn{margin-top:2px}
+.input-record-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.input-record-head span{font-size:.72rem;color:#9ce7b5}
+.daily-entry-list{display:flex;flex-direction:column;gap:8px}
+.daily-entry-row{display:grid;grid-template-columns:1fr auto;gap:7px;padding:11px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.025)}
+.daily-entry-date strong,.daily-entry-date small{display:block}.daily-entry-date small{font-size:.7rem;color:var(--mt);margin-top:3px}
+.daily-entry-meta{grid-column:1;display:flex;gap:10px;flex-wrap:wrap;font-size:.72rem;color:#a9d9b9}
+.daily-entry-meta b{color:#c4f4d4}
+.daily-entry-actions{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:5px}
+@media(max-width:360px){.ot-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tenure-mini-box b{font-size:1.1rem}}
+</style>
+<script id="four-requested-ui-logic">
+function jobTenureParts(joinDate,now){
+  now=now||new Date();
+  const m=String(joinDate||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m)return{years:0,months:0,days:0,valid:false};
+  const start=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
+  if(start.getFullYear()!==Number(m[1])||start.getMonth()!==Number(m[2])-1||start.getDate()!==Number(m[3]))return{years:0,months:0,days:0,valid:false};
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(start>today)return{years:0,months:0,days:0,valid:false};
+  const addMonths=function(date,count){const target=new Date(date.getFullYear(),date.getMonth()+count,1);const last=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();target.setDate(Math.min(date.getDate(),last));return target};
+  let years=0,months=0;
+  while(addMonths(start,(years+1)*12)<=today)years++;
+  while(addMonths(start,years*12+months+1)<=today)months++;
+  const anchor=addMonths(start,years*12+months);
+  const days=Math.max(0,Math.floor((today-anchor)/86400000));
+  return{years:years,months:months,days:days,valid:true};
+}
+function tenureBoxesHTML(joinDate){
+  const p=jobTenureParts(joinDate,new Date());
+  return '<div class="tenure-mini-grid" aria-label="আমার চাকরির বয়স">'+
+    '<div class="tenure-mini-box"><b>'+bn(p.days)+'</b><small>দিন</small></div>'+
+    '<div class="tenure-mini-box"><b>'+bn(p.months)+'</b><small>মাস</small></div>'+
+    '<div class="tenure-mini-box"><b>'+bn(p.years)+'</b><small>বছর</small></div></div>';
+}
+const _homeViewBeforeFourFix=homeView;
+homeView=function(u,R){
+  let html=_homeViewBeforeFourFix(u,R);
+  const marker='      <span style="font-size:.76rem;color:#6eb58c;margin-top:2px">প্রোফাইল ও ব্যক্তিগত তথ্য দেখতে স্পর্শ করুন →</span>\n    </div>\n  </button>';
+  const insert='      <span style="font-size:.76rem;color:#6eb58c;margin-top:2px">প্রোফাইল ও ব্যক্তিগত তথ্য দেখতে স্পর্শ করুন →</span>\n    </div>'+tenureBoxesHTML(u.doj)+'\n  </button>';
+  if(html.includes(marker))html=html.replace(marker,insert);
+  return html;
+};
+function showIdCardFileName(input){
+  const file=input&&input.files&&input.files[0],label=document.getElementById('rIdCardFileName');
+  if(label)label.textContent=file?'নির্বাচিত ছবি: '+file.name:'গ্যালারি থেকে ছবি নির্বাচন করুন অথবা ক্যামেরায় তুলুন।';
+}
+function copyCameraIdCard(event){
+  const file=event&&event.target&&event.target.files&&event.target.files[0],gallery=document.getElementById('rIdCard');
+  if(!file||!gallery)return;
+  try{const transfer=new DataTransfer();transfer.items.add(file);gallery.files=transfer.files;showIdCardFileName(gallery)}
+  catch(e){const label=document.getElementById('rIdCardFileName');if(label)label.textContent='ক্যামেরার ছবি নির্বাচন হয়েছে।';window.regIdCardCameraFile=file}
+}
+const _regFormBeforeFourFix=regForm;
+regForm=function(){return _regFormBeforeFourFix()};
+const _regNowBeforeFourFix=regNow;
+regNow=async function(){
+  const cameraFile=window.regIdCardCameraFile;
+  if(cameraFile&&!document.getElementById('rIdCard')?.files?.length){
+    try{const transfer=new DataTransfer();transfer.items.add(cameraFile);document.getElementById('rIdCard').files=transfer.files}catch(e){}
+  }
+  return _regNowBeforeFourFix();
+};
+function renderDailyInput(u){
+  const dim=days(vY,vM),now=new Date();
+  let selected=Number(window.inputSelectedDay||((now.getFullYear()===vY&&now.getMonth()+1===vM)?now.getDate():1));
+  if(!Number.isInteger(selected)||selected<1||selected>dim)selected=1;
+  window.inputSelectedDay=selected;
+  const entries=monthEntries(cur,vY,vM).slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+  const byDay={};entries.forEach(e=>byDay[Number(e.d.slice(8))]=e);
+  const selectedEntry=byDay[selected]||null;
+  const shift=selectedEntry&&['A','B','General'].includes(String(selectedEntry.sh))?String(selectedEntry.sh):'A';
+  const status=selectedEntry?.st||'কাজ',hours=Number(selectedEntry?.oh||0);
+  const week=['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
+  let calendar=week.map(x=>'<div class="calendar-weekday">'+x+'</div>').join('');
+  const offset=new Date(vY,vM-1,1).getDay();
+  for(let i=0;i<offset;i++)calendar+='<span class="calendar-empty"></span>';
+  for(let d=1;d<=dim;d++){
+    const saved=!!byDay[d],active=d===selected;
+    calendar+='<button type="button" class="calendar-day'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')"><b>'+bn(d)+'</b><i>'+(saved?'●':'')+'</i></button>';
+  }
+  const opts=[0,1,2,3,4,5,5.5,6,7,8,9,10,11,12];
+  const esc=function(v){return String(v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])})};
+  const choice=function(items,value,kind){return items.map(function(x){const v=typeof x==='object'?x.v:x,label=typeof x==='object'?x.label:String(x);return '<button type="button" class="input-choice'+(String(v)===String(value)?' selected':'')+'" data-choice-kind="'+kind+'" data-choice-value="'+esc(v)+'" onclick="setDailyChoice(this.dataset.kind,this.dataset.value)" data-kind="'+kind+'">'+label+'</button>'}).join('')};
+  const shifts=[{v:'A',name:'A Shift',sub:'এ শিফট'},{v:'B',name:'B Shift',sub:'বি শিফট'},{v:'General',name:'General',sub:'জেনারেল'}];
+  const shiftHTML=shifts.map(x=>'<button type="button" class="shift-choice'+(shift===x.v?' selected':'')+'" data-shift="'+x.v+'" onclick="chooseInputShift(this.dataset.shift)"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
+  const statusHTML=choice(['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'],status,'status');
+  const hoursHTML=choice(opts.map(x=>({v:x,label:x===0?'০':bn(x)})),hours,'hours');
+  let fridays=0;for(let d=1;d<=dim;d++)if(new Date(vY,vM-1,d).getDay()===5)fridays++;
+  const workdays=dim-fridays;
+  const currentMonth=now.getFullYear()===vY&&now.getMonth()+1===vM;
+  const pastMonth=new Date(vY,vM-1,1)<new Date(now.getFullYear(),now.getMonth(),1);
+  const remaining=currentMonth?Math.max(0,dim-now.getDate()+1):(pastMonth?0:dim);
+  const {perDay,rate}=ratesOf(u);
+  const rows=entries.map(function(e){const d=Number(e.d.slice(8)),c=dayCalc(e,perDay,rate),wd=week[new Date(vY,vM-1,d).getDay()];return '<article class="daily-entry-row"><div class="daily-entry-date"><strong>'+bn(d)+' '+MONTHS[vM-1]+'</strong><small>'+wd+' · '+(e.st||'কাজ')+'</small></div><div class="daily-entry-meta"><span>'+(e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':esc(e.sh||'—'))+'</span><span>OT '+bn(e.oh||0)+' ঘণ্টা</span><b>'+tk(+c.tot.toFixed(2))+'</b></div><div class="daily-entry-actions"><button type="button" class="input-icon-action" data-date="'+e.d+'" onclick="editInputDay(this.dataset.date)" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></div></article>'}).join('');
+  return '<section class="input-modern-page">'+
+    '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><div class="input-month-total"><div><small>মোট কর্মদিবস (মাসের দিন − শুক্রবার)</small><b>'+bn(workdays)+' দিন</b></div><div><small>আজ থেকে মাসশেষ</small><b>'+bn(remaining)+' দিন</b></div></div></div>'+
+    '<div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><button type="button" onclick="toggleInputCalendar(this)" aria-expanded="false">▦ ক্যালেন্ডার</button></div><div id="inputCalendar" style="display:none;margin-top:14px"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i></i>সংরক্ষিত দিন</span><span>সবুজ = নির্বাচিত</span></div></div></div>'+
+    '<div class="card input-form-card"><div class="input-form-heading"><div><small>DAILY ENTRY</small><h4>'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><span class="input-date-state">'+(selectedEntry?'সংরক্ষিত তথ্য সম্পাদনা':'নতুন ইনপুট')+'</span></div>'+
+    '<input type="hidden" id="iD" value="'+selected+'"><div class="input-field-block"><span class="lbl">ডিউটির অবস্থা</span><div class="choice-grid">'+statusHTML+'</div><input type="hidden" id="iSt" value="'+esc(status)+'"></div>'+
+    '<div class="input-field-block"><span class="lbl">শিফট নির্বাচন</span><div class="shift-choice-grid">'+shiftHTML+'</div><input type="hidden" id="iS" value="'+shift+'"></div>'+
+    '<div class="input-field-block"><span class="lbl">ওভারটাইম (ঘণ্টা)</span><div class="ot-choice-grid">'+hoursHTML+'</div><input type="hidden" id="iH" value="'+hours+'"></div>'+
+    '<div id="prev" class="input-live-preview" role="status" aria-live="polite"></div><button class="loginbtn input-save-btn" type="button" onclick="saveDay2()">'+(selectedEntry?'পরিবর্তন সংরক্ষণ করুন':'দিনের হিসাব সংরক্ষণ করুন')+'</button></div>'+
+    '<div class="card input-record-card"><div class="input-record-head"><h4>'+MONTHS[vM-1]+' '+bn(vY)+' — সংরক্ষিত হিসাব</h4><span>'+bn(entries.length)+' দিন</span></div>'+
+    (entries.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো দিনের তথ্য নেই।</p>')+'</div></section>';
+}
+inputView=renderDailyInput;
+window.toggleInputCalendar=function(button){
+  const el=document.getElementById('inputCalendar');if(!el)return;
+  const open=el.style.display==='none';el.style.display=open?'block':'none';
+  if(button)button.setAttribute('aria-expanded',String(open));
+};
+window.setDailyChoice=function(kind,value){
+  const ids={status:'iSt',hours:'iH'},el=document.getElementById(ids[kind]);if(!el)return;
+  el.value=String(value);
+  document.querySelectorAll('[data-choice-kind="'+kind+'"]').forEach(b=>b.classList.toggle('selected',b.dataset.choiceValue===String(value)));
+  preview();
+};
+window.chooseInputShift=function(value){
+  if(!['A','B','General'].includes(value))return;const el=document.getElementById('iS');if(!el)return;
+  el.value=value;document.querySelectorAll('[data-shift-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.shift===value));preview();
+};
+window.selectInputDay=function(day){
+  const d=Number(day);if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;
+  window.inputSelectedDay=d;show('input');
+};
+window.moveInputMonth=function(delta){
+  const next=new Date(vY,vM-1+Number(delta),1);vY=next.getFullYear();vM=next.getMonth()+1;window.inputSelectedDay=Math.min(Number(window.inputSelectedDay)||1,days(vY,vM));show('input');
+};
+window.editInputDay=function(dateText){
+  const p=String(dateText).split('-');if(p.length!==3)return;
+  const y=Number(p[0]),m=Number(p[1]),d=Number(p[2]);if(!y||m<1||m>12||d<1||d>days(y,m))return;
+  vY=y;vM=m;window.inputSelectedDay=d;show('input');
+};
+calcPrev=function(){
+  const oh=Number(document.getElementById('iH')?.value||0),sh=document.getElementById('iS')?.value||'A',st=document.getElementById('iSt')?.value||'কাজ';
+  const a=dailyAllowances(sh,oh);return{st:st,oh:oh,sh:sh,ti:a.ti,ni:a.ni};
+};
+preview=function(){
+  const u=getU(cur),hoursEl=document.getElementById('iH');if(!u||!hoursEl)return;
+  const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=Number(document.getElementById('iD')?.value||window.inputSelectedDay||1);
+  const prev=document.getElementById('prev');if(!prev)return;
+  prev.innerHTML='<div class="input-preview-title">আজকের চূড়ান্ত হিসাব</div><div class="input-preview-grid">'+
+    '<div><small>মূল মজুরি</small><b>'+tk(+c.wage.toFixed(2))+'</b></div>'+
+    '<div><small>ওভারটাইম আয়</small><b>'+tk(+c.ot.toFixed(2))+'</b></div>'+
+    '<div><small>টিফিন বিল</small><b>'+tk(c.ti)+'</b></div>'+
+    '<div><small>নাইট বিল</small><b>'+tk(c.ni)+'</b></div></div>'+
+    '<div class="input-preview-total"><span>'+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'</span><b>মোট '+tk(+c.tot.toFixed(2))+'</b></div>';
+};
+saveDay2=function(){
+  const k=cur,day=Number(document.getElementById('iD')?.value||window.inputSelectedDay||0);
+  if(!k||!day||day<1||day>days(vY,vM)){note('সঠিক তারিখ নির্বাচন করুন');return}
+  const d=vY+'-'+pad(vM)+'-'+pad(day),e={d,...calcPrev()};
+  if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){cloudSync(k).catch(()=>{});note('দিনের হিসাব সংরক্ষণ হয়েছে');show('input')}
+  else note('সংরক্ষণ করা যায়নি');
+};
+document.addEventListener('DOMContentLoaded',function(){
+  const watch=new MutationObserver(function(){
+    if(document.getElementById('prev')&&document.getElementById('iH')&&document.getElementById('iD')){preview();watch.disconnect()}
+  });
+  const main=document.getElementById('main');if(main)watch.observe(main,{childList:true,subtree:true});
+});
+</script>
 
 </body>
 </html>
