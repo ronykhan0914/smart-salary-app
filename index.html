@@ -530,6 +530,9 @@ to{opacity:1;transform:none}}
 #splash:not(.intro-started) .starthint:active{transform:translate(-50%,-50%) scale(.97)!important}
 #splash.intro-started .starthint{display:none!important}
 #splash:not(.intro-started){background:radial-gradient(circle at 50% 35%,#17452b 0%,#07120c 72%)!important}
+
+#splashVersionBadge{position:absolute;right:14px;bottom:12px;z-index:30;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,225,160,.8);background:linear-gradient(120deg,rgba(20,16,8,.94),rgba(93,67,22,.88),rgba(20,16,8,.94));color:#ffe5a1;font-size:clamp(1rem,4vw,1.28rem);font-weight:900;letter-spacing:.06em;text-shadow:0 0 12px rgba(255,205,95,.8);box-shadow:0 0 0 1px rgba(255,220,140,.16),0 0 22px rgba(255,193,74,.38);animation:versionGlow 2.4s ease-in-out infinite alternate}
+@keyframes versionGlow{from{transform:translateY(0);box-shadow:0 0 10px rgba(255,193,74,.25)}to{transform:translateY(-2px);box-shadow:0 0 25px rgba(255,193,74,.62)}}
 </style>
 
 </head>
@@ -537,6 +540,7 @@ to{opacity:1;transform:none}}
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
 <div id="splash">
+  <div id="splashVersionBadge" aria-label="অ্যাপ ভার্সন"></div>
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
@@ -1543,15 +1547,28 @@ function backupView(){
  const count=dayStore(cur).length,recCount=saved(cur).length,leaveCount=store('leave_'+cur).length;
  return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
 }
+const APP_THEMES={
+ emerald:{name:'Emerald Motion',p:['#07120c','#0f1e15','#285139','#35d076','#83e6ac','#a8b9ad','#f0f8f3','#a8b9ad']},
+ sapphire:{name:'Royal Sapphire',p:['#071225','#101f3a','#294c83','#579bff','#a8ceff','#a9b9d2','#f1f6ff','#a9b9d2']},
+ obsidian:{name:'Obsidian Gold',p:['#100e0b','#1d1912','#66512b','#d7ad55','#f1d99a','#b9ad96','#fffaf0','#b9ad96']},
+ aurora:{name:'Aurora Violet',p:['#100b1b','#211533','#573b79','#b18aff','#d7c0ff','#b9abc9','#fbf7ff','#b9abc9']},
+ crimson:{name:'Crimson Royale',p:['#1b090f','#2b111b','#713044','#e65d7d','#ffb2c4','#c9aeb6','#fff5f7','#c9aeb6']},
+ ocean:{name:'Ocean Teal',p:['#061719','#0d282b','#245b60','#35c6bd','#9aeee4','#a5c5c4','#efffff','#a5c5c4']},
+ rose:{name:'Rose Quartz',p:['#1b1019','#2b1b2a','#70425f','#e78ab8','#ffc6df','#c9b1c0','#fff7fb','#c9b1c0']},
+ arctic:{name:'Arctic Silver',p:['#101820','#1b2934','#465d70','#a9c8dc','#e1f4ff','#b6c5cf','#f7fbff','#b6c5cf']},
+ sunset:{name:'Sunset Amber',p:['#1a1008','#2b1b0e','#75431e','#f39a42','#ffd09b','#c9b49e','#fff8ef','#c9b49e']},
+ jade:{name:'Forest Jade',p:['#08150f','#11251a','#315b43','#65c78b','#b0efc5','#adc5b5','#f4fff7','#adc5b5']},
+ glorious:{name:'Glorious Luxury',p:['#090909','#171511','#6e5527','#e7c36b','#ffe7a4','#c9bea5','#fffdf5','#c9bea5']}
+};
 function setAppTheme(name){
- const root=document.documentElement;
- const palette={'--bg':'#07120c','--card':'#0f1e15','--line':'#285139','--gold':'#35d076','--mint':'#83e6ac','--rose':'#a8b9ad','--tx':'#f0f8f3','--mt':'#a8b9ad'};
- Object.entries(palette).forEach(([k,v])=>root.style.setProperty(k,v));
- localStorage.setItem('smart_salary_theme','emerald');
- document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice==='emerald'));
+ const key=APP_THEMES[name]?name:'emerald',p=APP_THEMES[key].p,root=document.documentElement;
+ ['--bg','--card','--line','--gold','--mint','--rose','--tx','--mt'].forEach((k,i)=>root.style.setProperty(k,p[i]));
+ localStorage.setItem('smart_salary_theme',key);
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice===key));
 }
 function themeStudioView(){
- return '<div class="card hero"><div class="input-hero-kicker">UNIFIED DESIGN SYSTEM</div><h4>নতুন Emerald ডিজাইন</h4><p class="muted">পুরোনো হলুদ, সোনালি, সায়ান ও মিশ্র রঙ বাদ দিয়ে পুরো অ্যাপে একই চারকোল-সবুজ ও নিরপেক্ষ রঙের কাঠামো সক্রিয়।</p><div class="theme-grid"><div class="theme-choice theme-selected"><span class="theme-swatch" style="background:linear-gradient(90deg,#07120c 50%,#35d076 50%)"></span><b>Emerald Motion</b><small>বর্তমান একক অ্যাপ থিম</small></div></div></div><style>.theme-grid{display:grid;grid-template-columns:1fr;gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:7px}.theme-choice small{color:var(--mt)}.theme-selected{outline:2px solid #35d076;box-shadow:0 0 18px #35d07f22}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30}</style>';
+ const current=localStorage.getItem('smart_salary_theme')||'emerald';
+ return '<div class="card hero"><div class="input-hero-kicker">PERSONAL THEME STUDIO</div><h4>আপনার পছন্দের অ্যাপ থিম</h4><p class="muted">যেকোনো থিম নির্বাচন করলে পুরো অ্যাপের রঙ সঙ্গে সঙ্গে পরিবর্তিত হবে। পছন্দ সংরক্ষিত থাকবে।</p><div class="theme-grid">'+Object.entries(APP_THEMES).map(([k,t])=>'<button type="button" class="theme-choice '+(k===current?'theme-selected':'')+'" data-theme-choice="'+k+'" onclick="setAppTheme(\''+k+'\')"><span class="theme-swatch" style="background:linear-gradient(110deg,'+t.p[0]+' 0%, '+t.p[2]+' 48%, '+t.p[3]+' 100%);box-shadow:inset 0 0 18px '+t.p[3]+'55"></span><b>'+t.name+'</b><small>'+(k==='glorious'?'নতুন · ডায়নামিক লাক্সারি গ্লো':'সম্পূর্ণ অ্যাপ কালার স্কিম')+'</small></button>').join('')+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;min-width:0}.theme-choice small{color:var(--mt);font-size:.72rem}.theme-selected{outline:2px solid var(--gold);box-shadow:0 0 20px color-mix(in srgb,var(--gold) 28%,transparent)}.theme-swatch{height:48px;border-radius:10px;border:1px solid #ffffff30;width:100%} @media(min-width:560px){.theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}} .theme-choice:active{transform:scale(.98)}</style>';
 }
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
@@ -1665,7 +1682,7 @@ function inputView(u){
     const entry=byDay[d],active=d===selected;
     cells+='<button type="button" class="calendar-day'+(active?' selected':'')+(entry?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+d+' তারিখ নির্বাচন করুন"><b>'+bn(d)+'</b><i>'+(entry?'✓':'')+'</i></button>';
   }
-  const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate);return '<tr><td>'+bn(+e.d.slice(8))+'</td><td>'+e.st+'</td><td>'+e.sh+'</td><td>'+bn(e.oh||0)+'</td><td>'+bn(e.ti||0)+'</td><td>'+bn(e.ni||0)+'</td><td><b>'+tk(+c.tot.toFixed(2))+'</b></td><td><button class="sb d" data-date="'+e.d+'" onclick="delDay(this.dataset.date)">মুছুন</button></td></tr>'}).join('');
+  const rows=[...ents].sort((a,b)=>a.d.localeCompare(b.d)).map(e=>{const c=dayCalc(e,perDay,rate);return '<tr><td>'+bn(+e.d.slice(8))+'</td><td>'+e.st+'</td><td>'+e.sh+'</td><td>'+bn(e.oh||0)+'</td><td>'+bn(e.ti||0)+'</td><td>'+bn(e.ni||0)+'</td><td><b>'+tk(+c.tot.toFixed(2))+'</b></td><td><button class="sb d" data-date="'+e.d+'" onclick="delDay(this.dataset.date)">মুছুন</button></td></tr>'}).join('');
   const selectedEntry=byDay[selected];
   return '<section class="input-modern-page">'+
     '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে দিন নির্বাচন করুন, ডিউটির তথ্য দিন এবং সঙ্গে সঙ্গে হিসাব দেখুন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(ents.length)+' / '+bn(dim)+'</b></div></div>'+
@@ -2912,6 +2929,9 @@ document.addEventListener('click',event=>{
 @media(prefers-reduced-motion:reduce){.home-live-summary,.home-ot-pulse{animation:none}.home-progress-track span{transition:none}}
 </style>
 
+<script>
+(function(){const el=document.getElementById('splashVersionBadge');const m=document.querySelector('meta[name="app-version"]');if(el)el.textContent='v'+(m?.content||'1.0.255');})();
+</script>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
@@ -3119,7 +3139,7 @@ document.addEventListener('click',event=>{
     const u=getU(cur);if(!u||!document.getElementById('iH'))return;
     const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=Number(document.getElementById('iD')?.value||window.inputSelectedDay||1);
     const prev=document.getElementById('prev');if(!prev)return;
-    prev.innerHTML='<b>সম্ভাব্য হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
+    prev.innerHTML='<b>চূড়ান্ত হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
   };
   saveDay2=function(){
     const k=cur,day=Number(document.getElementById('iD')?.value||window.inputSelectedDay||0);
