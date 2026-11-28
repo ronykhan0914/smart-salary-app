@@ -154,7 +154,7 @@ jobs:
           d.rounded_rectangle((66,66,958,958),radius=190,outline=(67,190,125,150),width=7)
           # Wallet body and secure clasp.
           d.rounded_rectangle((190,315,834,735),radius=92,fill=(16,83,55,255),outline=(234,198,111,255),width=24)
-          d.rounded_rectangle((560,420,850,625),radius=54,fill=(11, fifty if False else 50, 34,255),outline=(255,220,139,255),width=18)
+          d.rounded_rectangle((560,420,850,625),radius=54,fill=(11, 50, 34,255),outline=(255,220,139,255),width=18)
           d.ellipse((660,482,726,548),fill=(255,225,151,255))
           # Gold upward salary / growth mark above wallet.
           d.line((285,270,420,170,525,235,700,120),fill=(255,215,128,255),width=34,joint='curve')
