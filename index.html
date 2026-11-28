@@ -532,6 +532,10 @@ to{opacity:1;transform:none}}
 #splash:not(.intro-started){background:radial-gradient(circle at 50% 35%,#17452b 0%,#07120c 72%)!important}
 </style>
 
+
+<style id="registration-wizard-v1">
+.reg-wizard{width:100%;max-width:560px;margin:0 auto}.reg-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0 18px}.reg-progress span{height:6px;border-radius:99px;background:#31523e;transition:background .25s,box-shadow .25s}.reg-progress span.active,.reg-progress span.done{background:linear-gradient(90deg,#20b86a,#d9b65b);box-shadow:0 0 12px #47d88966}.reg-step-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.reg-step-head b{color:#8cebb3;font-size:1.05rem}.reg-step-head small{color:var(--mt)}.reg-panel{padding:16px;border:1px solid rgba(91,228,148,.25);border-radius:20px;background:linear-gradient(145deg,rgba(15,39,25,.96),rgba(7,20,12,.98));box-shadow:0 12px 28px #0003;margin-bottom:12px}.reg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.reg-grid>*{min-width:0}.reg-full{grid-column:1/-1}.reg-actions{display:flex;gap:9px;margin-top:15px}.reg-actions button{flex:1;min-width:0}.reg-secondary{background:#1b3927!important;color:#e9fff1!important;border:1px solid #4d805d!important}.reg-camera{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.reg-camera label{display:inline-flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:12px;background:linear-gradient(120deg,#1ca85e,#d2ad53);color:#071b0e;font-weight:800;cursor:pointer}.reg-ocr-status{font-size:.82rem;color:#9fe8b9;min-height:22px;margin-top:8px}.reg-preview{border:1px solid #c5a05255;border-radius:14px;padding:12px;background:#d1a94a0d;line-height:1.7}.reg-preview b{color:#f1d78f}.reg-save-note{font-size:.78rem;color:var(--mt);text-align:center;margin-top:9px}.reg-review-card{display:grid;grid-template-columns:1fr 1fr;gap:9px}.reg-review-card div{padding:10px;border:1px solid #ffffff15;border-radius:12px;background:#ffffff06;min-width:0}.reg-review-card small{display:block;color:var(--mt);font-size:.72rem}.reg-review-card b{display:block;overflow-wrap:anywhere;font-size:.9rem}.reg-id-number{display:none}.reg-id-number.show{display:block}.reg-wizard input,.reg-wizard select{max-width:100%}@media(max-width:420px){.reg-grid,.reg-review-card{grid-template-columns:1fr}.reg-full{grid-column:auto}.reg-panel{padding:12px}.reg-actions{gap:7px}.reg-actions button{padding:11px 7px;font-size:.88rem}}
+</style>
 </head>
 <body>
 
@@ -1223,6 +1227,7 @@ const errBox=()=>`<div class="err" id="err"></div>`;
 function authTab(t){
   $('#tL').classList.toggle('on',t==='l');$('#tR').classList.toggle('on',t==='r');
   $('#authBox').innerHTML=t==='l'?loginForm():regForm();
+  if(t==='r')initRegWizard();
 }
 function loginForm(){return `
   <form id="lform" autocomplete="on" onsubmit="event.preventDefault();doLogin()" style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;align-items:center">
@@ -1232,43 +1237,136 @@ function loginForm(){return `
     <button class="loginbtn" type="submit">Login</button>${errBox()}
     <button type="button" class="forgot" onclick="showRecover()">ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?</button>
   </form>`}
+
+
+let regWizardStep=1;
+window.regIdCardData='';
+function initRegWizard(){
+  regWizardStep=1;
+  const draftKey='smart_salary_registration_draft_v1';
+  try{
+    const d=JSON.parse(localStorage.getItem(draftKey)||'{}');
+    Object.entries(d.fields||{}).forEach(([id,val])=>{const el=document.getElementById(id);if(el&&typeof val==='string')el.value=val});
+    window.regIdCardData=d.idCardImage||'';
+  }catch(e){}
+  document.querySelectorAll('#authBox input,#authBox select').forEach(el=>{
+    if(['rPw','rPw2','rA'].includes(el.id))return;
+    el.addEventListener('input',saveRegDraft);el.addEventListener('change',saveRegDraft);
+  });
+  showRegStep(1);
+  updateRegReview();
+}
+function saveRegDraft(){
+  const fields={};
+  ['rName','rNameEn','rDesig','rCo','rDept','rGrade','rDoj','rDays','rId','rBasic','rHouse','rMed','rTr','rFood','rAtt','rShift','rBus','rFund','rEmail','rUser','rQ'].forEach(id=>{const el=document.getElementById(id);if(el)fields[id]=el.value});
+  try{localStorage.setItem('smart_salary_registration_draft_v1',JSON.stringify({fields,idCardImage:window.regIdCardData||''}));const n=document.getElementById('regDraftStatus');if(n)n.textContent='খসড়া স্বয়ংক্রিয়ভাবে সংরক্ষিত';}catch(e){const n=document.getElementById('regDraftStatus');if(n)n.textContent='খসড়া সংরক্ষণে জায়গার সমস্যা';}
+  updateRegReview();
+}
+function clearRegDraft(){try{localStorage.removeItem('smart_salary_registration_draft_v1')}catch(e){}}
+function showRegStep(step){
+  regWizardStep=Math.max(1,Math.min(4,Number(step)||1));
+  document.querySelectorAll('#authBox .reg-step').forEach(el=>el.hidden=Number(el.dataset.step)!==regWizardStep);
+  document.querySelectorAll('#authBox .reg-progress span').forEach((el,i)=>{el.classList.toggle('active',i+1===regWizardStep);el.classList.toggle('done',i+1<regWizardStep)});
+  const label=document.getElementById('regStepLabel');if(label)label.textContent='ধাপ '+regWizardStep+' / ৪';
+  if(regWizardStep===4)updateRegReview();
+  const box=document.getElementById('authBox');if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function updateRegReview(){
+  const pairs=[['নাম (বাংলা)','rName'],['Name (English)','rNameEn'],['Employee ID','rId'],['যোগদানের তারিখ','rDoj'],['পদবী','rDesig'],['বিভাগ','rDept'],['গ্রেড','rGrade'],['মূল বেতন','rBasic'],['ইউজারনেম','rUser']];
+  const target=document.getElementById('regReview');if(!target)return;
+  target.innerHTML=pairs.map(([label,id])=>{const el=document.getElementById(id);return '<div><small>'+label+'</small><b>'+String(el?.value||'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</b></div>'}).join('');
+}
+function nextRegStep(step){
+  if(step===2){
+    if(!document.getElementById('rName')?.value.trim())return showErr('বাংলা নাম লিখুন');
+    if(!document.getElementById('rNameEn')?.value.trim())return showErr('ইংরেজি নাম লিখুন');
+    if(!document.getElementById('rDoj')?.value)return showErr('চাকরিতে যোগদানের তারিখ নির্বাচন করুন');
+    if(!window.regIdCardData)return showErr('অফিস আইডি কার্ডের ছবি তুলুন বা আপলোড করুন');
+    if(!document.getElementById('rId')?.value.trim())return showErr('আইডি কার্ড থেকে পাওয়া নম্বর যাচাই/লিখুন');
+  }
+  if(step===3&&!document.getElementById('rBasic')?.value)return showErr('মূল বেতন লিখুন');
+  saveRegDraft();showRegStep(step);
+}
+let regTesseractPromise=null;
+function loadRegTesseract(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(regTesseractPromise)return regTesseractPromise;
+  regTesseractPromise=new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR চালু হয়নি'));sc.onerror=()=>reject(new Error('OCR লাইব্রেরি লোড হয়নি; ইন্টারনেট পরীক্ষা করুন'));document.head.appendChild(sc)});
+  return regTesseractPromise;
+}
+async function handleRegIdCard(ev){
+  const file=ev.target.files?.[0];if(!file)return;
+  const status=document.getElementById('regOcrStatus');if(status)status.textContent='ছবি প্রস্তুত হচ্ছে…';
+  try{
+    window.regIdCardData=await imageFileData(file,1000,.72);
+    try{localStorage.setItem('smart_salary_registration_idcard',window.regIdCardData)}catch(e){}
+    const wrap=document.getElementById('rIdWrap');if(wrap)wrap.classList.add('show');
+    if(status)status.textContent='কার্ডের ছবি প্রস্তুত। নম্বর শনাক্ত করা হচ্ছে…';
+    const T=await loadRegTesseract();
+    const result=await T.recognize(window.regIdCardData,'eng');
+    const lines=String(result.data?.text||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+    const candidates=lines.flatMap(line=>line.match(/[A-Z0-9][A-Z0-9\-\/]{3,19}/gi)||[]).filter(x=>/\d/.test(x));
+    const unique=[...new Set(candidates)].sort((a,b)=>b.length-a.length);
+    const id=document.getElementById('rId');
+    if(id&&unique.length&&!id.value)id.value=unique[0].toUpperCase();
+    if(status)status.textContent=unique.length?'সম্ভাব্য নম্বর পাওয়া গেছে। কার্ডের সঙ্গে মিলিয়ে নিচের ঘরে যাচাই করুন।':'নম্বর স্পষ্ট পাওয়া যায়নি। কার্ড দেখে নম্বরটি নিচে লিখুন।';
+    if(wrap)wrap.classList.add('show');saveRegDraft();
+  }catch(e){if(status)status.textContent=(e.message||'OCR ব্যর্থ')+'। নম্বরটি কার্ড দেখে লিখুন।';const wrap=document.getElementById('rIdWrap');if(wrap)wrap.classList.add('show');}
+}
+function resetRegDraft(){
+  if(!confirm('সংরক্ষিত খসড়া মুছে নতুন করে শুরু করবেন?'))return;
+  clearRegDraft();window.regIdCardData='';authTab('r');
+}
+
 function regForm(){
   const gr=Array.from({length:10},(_,i)=>i+1);
-  const dy=Array.from({length:31},(_,i)=>`<option ${i+1===26?'selected':''}>${i+1}</option>`).join('');
-  return `
-  <div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
-  ${fld('পূর্ণ নাম',inp('rName','যেমন: আব্দুর রহিম খান'))}
-  ${fld('কোড নং (Employee ID)',inp('rId','যেমন: 012345'))}
-  ${fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))}
-  ${fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))}
-  ${fld('ব্যক্তিগত ইমেইল (Google Drive Backup-এর জন্য)',inp('rEmail','আপনার Gmail / Google account email','email'))}
-  ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক, পরিষ্কার ছবি)',`<input id="rIdCard" type="file" accept="image/*" style="width:100%">`)}
-  ${fld('বিভাগ',sel('rDept',DEPTS))}
-  ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
-  ${fld('যোগদানের তারিখ',inp('rDoj','','date'))}
-  ${fld('কার্য দিন (মাসে)',`<select id="rDays">${dy}</select>`)}
-  ${fld('মূল বেতন (৳)',inp('rBasic','','number'))}
-  ${fld('বাড়ি ভাড়া ভাতা (৳)',inp('rHouse','','number'))}
-  ${fld('চিকিৎসা ভাতা (৳)',inp('rMed','','number'))}
-  ${fld('যাতায়াত ভাতা (৳)',inp('rTr','','number'))}
-  ${fld('খাদ্য ভাতা (৳)',inp('rFood','','number'))}
-  ${fld('মোট বেতন (স্বয়ংক্রিয়)',`<div id="rTot" style="padding:10px 0;font-weight:800;font-size:1.1rem;color:#122319">৳ ০</div>`)}
-  ${fld('হাজিরা বোনাস (৳)',inp('rAtt','','number'))}
-  ${fld('শিফটি বোনাস (৳)',inp('rShift','','number'))}
-  ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','','number'))}
-  ${fld('ভবিষ্যৎ তহবিল (৳)',inp('rFund','','number'))}
-  ${fld('ইউজারনেম (ইংরেজিতে)',inp('rUser','যেমন: rahim01'))}
-  ${fld('পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',inp('rPw','','password'))}
-  ${fld('পাসওয়ার্ড আবার',inp('rPw2','','password'))}
-  ${fld('পুনরুদ্ধার প্রশ্ন',sel('rQ',QS))}
-  ${fld('উত্তর (ভুলে গেলে লাগবে)',inp('rA','উত্তর লিখুন'))}
-  <button class="loginbtn" onclick="doRegister()">নতুন হিসাব খুলুন</button><p class="muted" style="max-width:360px;text-align:center">কেন্দ্রীয় সার্ভারে হিসাব তৈরি হবে, তাই একই ইউজারনেম ও পাসওয়ার্ড দিয়ে অন্য ফোন থেকেও লগইন করা যাবে। Google Drive Backup-এর জন্য ইমেইল ঐচ্ছিক।</p>`;
+  const dy=Array.from({length:31},(_,i)=>'<option '+(i+1===26?'selected':'')+'>'+(i+1)+'</option>').join('');
+  return '<div class="reg-wizard">'+
+  '<div class="err" id="err" style="max-width:560px;font-weight:700;min-height:0"></div>'+
+  '<div class="reg-step-head"><b>নতুন কর্মী হিসাব</b><small id="regStepLabel">ধাপ ১ / ৪</small></div>'+
+  '<div class="reg-progress"><span class="active"></span><span></span><span></span><span></span></div>'+
+  '<section class="reg-panel reg-step" data-step="1"><div class="reg-step-head"><b>১. কর্মীর পরিচিতি</b><small>Personal details</small></div><div class="reg-grid">'+
+  '<div>'+fld('পূর্ণ নাম (বাংলা)',inp('rName','যেমন: আব্দুর রহিম খান'))+'</div>'+
+  '<div>'+fld('পূর্ণ নাম (English)',inp('rNameEn','যেমন: Abdur Rahim Khan'))+'</div>'+
+  '<div>'+fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))+'</div>'+
+  '<div>'+fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))+'</div>'+
+  '<div>'+fld('বিভাগ',sel('rDept',DEPTS))+'</div>'+
+  '<div>'+fld('গ্রেড', '<select id="rGrade">'+gr.map(x=>'<option>'+x+'</option>').join('')+'</select>')+'</div>'+
+  '<div class="reg-full">'+fld('চাকরিতে যোগদানের তারিখ',inp('rDoj','','date'))+'</div>'+
+  '<div>'+fld('কার্য দিন (মাসে)','<select id="rDays">'+dy+'</select>')+'</div>'+
+  '<div class="reg-full"><label>অফিস আইডি কার্ডের ছবি</label><div class="reg-camera"><label>📷 ছবি তুলুন / আপলোড<input id="rIdCard" type="file" accept="image/*" capture="environment" onchange="handleRegIdCard(event)" style="display:none"></label><span class="muted">কার্ডের নম্বর OCR দিয়ে পড়া হবে</span></div><div id="regOcrStatus" class="reg-ocr-status">পরিষ্কারভাবে কার্ডের ছবি দিন।</div></div>'+
+  '<div class="reg-full reg-id-number" id="rIdWrap">'+fld('OCR-এ পাওয়া Employee ID (কার্ডের সঙ্গে মিলিয়ে সংশোধন করুন)',inp('rId','কার্ডের নম্বর যাচাই করুন'))+'</div>'+
+  '</div><div class="reg-actions"><button type="button" class="reg-secondary" onclick="resetRegDraft()">খসড়া মুছুন</button><button type="button" class="loginbtn" onclick="nextRegStep(2)">পরবর্তী ধাপ →</button></div></section>'+
+  '<section class="reg-panel reg-step" data-step="2" hidden><div class="reg-step-head"><b>২. বেতন তথ্য</b><small>Salary details</small></div><div class="reg-grid">'+
+  '<div>'+fld('মূল বেতন (৳)',inp('rBasic','','number'))+'</div>'+
+  '<div>'+fld('বাড়ি ভাড়া ভাতা (৳)',inp('rHouse','','number'))+'</div>'+
+  '<div>'+fld('চিকিৎসা ভাতা (৳)',inp('rMed','','number'))+'</div>'+
+  '<div>'+fld('যাতায়াত ভাতা (৳)',inp('rTr','','number'))+'</div>'+
+  '<div>'+fld('খাদ্য ভাতা (৳)',inp('rFood','','number'))+'</div>'+
+  '<div>'+fld('মোট বেতন (স্বয়ংক্রিয়)','<div id="rTot" style="padding:10px 0;font-weight:800;font-size:1.1rem;color:#a9efc4">৳ ০</div>')+'</div>'+
+  '<div>'+fld('হাজিরা বোনাস (৳)',inp('rAtt','','number'))+'</div>'+
+  '<div>'+fld('শিফটি বোনাস (৳)',inp('rShift','','number'))+'</div>'+
+  '<div>'+fld('বাস ভাড়া কর্তন (৳)',inp('rBus','','number'))+'</div>'+
+  '<div>'+fld('ভবিষ্যৎ তহবিল (৳)',inp('rFund','','number'))+'</div>'+
+  '</div><div class="reg-actions"><button type="button" class="reg-secondary" onclick="showRegStep(1)">← পেছনে</button><button type="button" class="loginbtn" onclick="nextRegStep(3)">পরবর্তী ধাপ →</button></div></section>'+
+  '<section class="reg-panel reg-step" data-step="3" hidden><div class="reg-step-head"><b>৩. লগইন ও নিরাপত্তা</b><small>Account security</small></div>'+
+  fld('ব্যক্তিগত ইমেইল (Google Drive Backup-এর জন্য, ঐচ্ছিক)',inp('rEmail','আপনার Gmail / Google account email','email'))+
+  fld('ইউজারনেম (ইংরেজিতে)',inp('rUser','যেমন: rahim01'))+
+  fld('পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',inp('rPw','','password'))+
+  fld('পাসওয়ার্ড আবার',inp('rPw2','','password'))+
+  fld('পুনরুদ্ধার প্রশ্ন',sel('rQ',QS))+
+  fld('উত্তর (ভুলে গেলে লাগবে)',inp('rA','উত্তর লিখুন'))+
+  '<div class="reg-actions"><button type="button" class="reg-secondary" onclick="showRegStep(2)">← পেছনে</button><button type="button" class="loginbtn" onclick="nextRegStep(4)">পর্যালোচনা →</button></div></section>'+
+  '<section class="reg-panel reg-step" data-step="4" hidden><div class="reg-step-head"><b>৪. তথ্য যাচাই ও নিশ্চিতকরণ</b><small>Review & submit</small></div><div id="regReview" class="reg-review-card"></div><div class="reg-preview" style="margin-top:12px">আইডি কার্ডের নম্বর Admin চূড়ান্তভাবে যাচাই করবেন। যাচাই না হওয়া পর্যন্ত অবস্থা থাকবে <b>Pending Verification</b>।</div><div class="reg-actions"><button type="button" class="reg-secondary" onclick="showRegStep(3)">← পেছনে</button><button type="button" class="loginbtn" id="regCreateBtn" onclick="doRegister()">নতুন হিসাব খুলুন ✓</button></div></section>'+
+  '<div class="reg-save-note" id="regDraftStatus">অসম্পূর্ণ তথ্য খসড়া হিসেবে স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে। পাসওয়ার্ড ও নিরাপত্তার উত্তর খসড়ায় রাখা হয় না।</div>'+
+  '<p class="muted" style="max-width:560px;text-align:center;font-size:.82rem">হিসাব কেন্দ্রীয় সার্ভারে তৈরি হবে। একই ইউজারনেম ও পাসওয়ার্ড দিয়ে অন্য ফোন থেকেও লগইন করা যাবে।</p></div>';
 }
+
 function doRegister(){
-  const b=document.querySelector('#authBox .loginbtn');
+  const b=document.getElementById('regCreateBtn');
   if(b){b.disabled=true;b.textContent='হিসাব তৈরি হচ্ছে…'}
   regNow().catch(e=>showErr('কিছু একটা সমস্যা হয়েছে: '+(e&&e.message||e))).finally(()=>{
-    if(b&&b.isConnected){b.disabled=false;b.textContent='নতুন হিসাব খুলুন'}
+    if(b&&b.isConnected){b.disabled=false;b.textContent='নতুন হিসাব খুলুন ✓'}
   });
 }
 function showErr(m){
