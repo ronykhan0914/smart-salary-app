@@ -2914,3 +2914,65 @@ document.addEventListener('click',event=>{
 
 </body>
 </html>
+<!-- Final daily calendar and settings cleanup -->
+<script>
+(function(){
+  const _calendarInputBase=inputView;
+  inputView=function(u){
+    let html=_calendarInputBase(u);
+    html=html.replace(/<select id="iD" class="hidden" aria-hidden="true">[\\s\\S]*?<\\/select>/,
+      '<input type="hidden" id="iD" value="'+String(window.inputSelectedDay||1)+'">');
+    html=html.replace(/<select id="iS" style="display:none" aria-hidden="true">[\\s\\S]*?<\\/select>/,
+      '<input type="hidden" id="iS" value="A">');
+    return html;
+  };
+  window.editInputDay=function(dateText){
+    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateText||''));
+    if(!match)return;
+    vY=Number(match[1]);vM=Number(match[2]);window.inputSelectedDay=Number(match[3]);
+    show('input');
+  };
+  window.selectInputDay=function(day){
+    const d=Number(day);
+    if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;
+    window.inputSelectedDay=d;
+    show('input');
+  };
+  window.moveInputMonth=function(delta){
+    const next=new Date(vY,vM-1+Number(delta),1);
+    vY=next.getFullYear();vM=next.getMonth()+1;window.inputSelectedDay=1;
+    show('input');
+  };
+  const _settingsWithoutRemovedCards=settingsView;
+  settingsView=function(u){
+    let html=_settingsWithoutRemovedCards(u);
+    const removeCard=(source,heading)=>{
+      const marker='<h4>'+heading+'</h4>';
+      const at=source.indexOf(marker);
+      if(at<0)return source;
+      const start=source.lastIndexOf('<div class="card"',at);
+      if(start<0)return source;
+      const next=source.indexOf('<div class="card"',at+marker.length);
+      return source.slice(0,start)+(next<0?'':source.slice(next));
+    };
+    html=removeCard(html,'👤 ব্যক্তিগত ও চাকরির তথ্য');
+    html=removeCard(html,'⬇️ অ্যাপ ডাউনলোড ও শেয়ার');
+    html=removeCard(html,'☁️ ব্যাকআপ ও পুনরুদ্ধার');
+    html=html.replace('আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।','আপনার অ্যাকাউন্ট ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।');
+    return html;
+  };
+})();
+</script>
+<style>
+/* Compact, animated shift selector for the calendar input */
+.shift-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shift-choice{min-height:58px;padding:7px 3px;border-radius:12px;gap:2px;position:relative;overflow:hidden;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.shift-choice strong{font-size:.78rem;line-height:1.15}
+.shift-choice small{font-size:.59rem;line-height:1.1}
+.shift-choice:active{transform:scale(.96)}
+.shift-choice.selected{border:1px solid #63e99a;background:linear-gradient(135deg,rgba(53,208,118,.28),rgba(53,208,118,.08));box-shadow:0 0 0 2px rgba(53,208,118,.12),0 0 17px rgba(53,208,118,.2);animation:shiftSelectPop .24s ease}
+.shift-choice.selected:after{content:"✓";position:absolute;right:5px;top:3px;font-size:.62rem;color:#a7f3c4}
+.calendar-day{position:relative;transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.calendar-day:active{transform:scale(.92)}
+@keyframes shiftSelectPop{0%{transform:scale(.94)}70%{transform:scale(1.035)}100%{transform:scale(1)}}
+</style>
