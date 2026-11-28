@@ -390,8 +390,37 @@ app.get('/api/admin/users', bearer, adminOnly, asyncRoute(async (req, res) => {
   const where = `WHERE ($1='' OR username ILIKE $2 OR employee_code ILIKE $2 OR COALESCE(email,'') ILIKE $2 OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
   const args=[qtext,pattern,status];
   const count=await pool.query(`SELECT COUNT(*)::int AS total FROM app_users ${where}`,args);
-  const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
+  const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at,profile->>'nameBn' AS name_bn,profile->>'nameEn' AS name_en,CASE WHEN profile ? 'idCardImage' THEN COALESCE(profile->>'idCardStatus','pending') ELSE 'not_uploaded' END AS id_card_status FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
   return res.json({users:rows.rows,total:count.rows[0].total,page,limit,totalPages:Math.max(1,Math.ceil(count.rows[0].total/limit))});
+}));
+
+
+// Admin-only employee ID card review. Card image is kept inside the user's profile JSON.
+app.get('/api/admin/users/:id/id-card', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  if(!/^\d+$/.test(req.params.id))return res.status(400).json({error:'সঠিক user ID প্রয়োজন'});
+  const q=await pool.query("SELECT id,username,employee_code,profile->>'nameBn' AS name_bn,profile->>'nameEn' AS name_en,profile->>'idCardNumber' AS id_card_number,profile->>'idCardImage' AS id_card_image,COALESCE(profile->>'idCardStatus','pending') AS id_card_status FROM app_users WHERE id=$1",[req.params.id]);
+  if(!q.rowCount)return res.status(404).json({error:'ব্যবহারকারী পাওয়া যায়নি'});
+  return res.json({user:q.rows[0]});
+}));
+app.patch('/api/admin/users/:id/id-card', bearer, adminOnly, asyncRoute(async (req,res)=>{
+  if(!/^\d+$/.test(req.params.id))return res.status(400).json({error:'সঠিক user ID প্রয়োজন'});
+  const status=String(req.body?.status||'');
+  if(!['verified','rejected'].includes(status))return res.status(400).json({error:'যাচাইয়ের অবস্থা সঠিক নয়'});
+  const employeeCode=String(req.body?.employeeCode||'').trim();
+  if(!employeeCode||employeeCode.length>80)return res.status(400).json({error:'যাচাইকৃত কর্মী কোড লিখুন'});
+  try{
+    const q=await pool.query(
+      "UPDATE app_users SET employee_code=$1, profile=profile || jsonb_build_object('idCardNumber',$1,'idCardStatus',$2,'idCardVerifiedAt',NOW()::text,'idCardVerifiedBy',$3), updated_at=NOW() WHERE id=$4 RETURNING id,username,employee_code,profile->>'idCardStatus' AS id_card_status",
+      [employeeCode,status,String(req.claims.username||req.claims.sub),req.params.id]
+    );
+    if(!q.rowCount)return res.status(404).json({error:'ব্যবহারকারী পাওয়া যায়নি'});
+    await logAdminActivity(req,'user_id_card_reviewed','user',q.rows[0].id,{status,employeeCode});
+    return res.json({ok:true,user:q.rows[0],message:status==='verified'?'আইডি কার্ড যাচাই সম্পন্ন':'আইডি কার্ড যাচাই বাতিল'});
+  }catch(err){
+    if(err.code==='23505')return res.status(409).json({error:'এই কর্মী কোড অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে'});
+    logDbError('ADMIN_ID_CARD_REVIEW_ERROR',err);
+    return dbErrorResponse(res,err,'আইডি কার্ড যাচাই সংরক্ষণ করা যায়নি');
+  }
 }));
 
 app.get('/api/admin/admins', bearer, adminOnly, asyncRoute(async (req,res)=>{
