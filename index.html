@@ -2922,8 +2922,9 @@ document.addEventListener('click',event=>{
     let html=_calendarInputBase(u);
     html=html.replace(/<select id="iD" class="hidden" aria-hidden="true">[\\s\\S]*?<\\/select>/,
       '<input type="hidden" id="iD" value="'+String(window.inputSelectedDay||1)+'">');
+    const selectedShift=(html.match(/class="shift-choice selected" data-shift-choice="(A|B|General)"/)||[])[1]||'A';
     html=html.replace(/<select id="iS" style="display:none" aria-hidden="true">[\\s\\S]*?<\\/select>/,
-      '<input type="hidden" id="iS" value="A">');
+      '<input type="hidden" id="iS" value="'+selectedShift+'">');
     return html;
   };
   window.editInputDay=function(dateText){
