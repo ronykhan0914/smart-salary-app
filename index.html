@@ -540,6 +540,7 @@ to{opacity:1;transform:none}}
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
+  <span id="splashVersion" class="splash-version" aria-label="অ্যাপ সংস্করণ"></span>
   <div class="owner-credit" id="ownerCredit" onclick="event.stopPropagation()" aria-label="সম্পাদক: আব্দুর রহিম খান (রনি)"><span class="owner-role">সম্পাদক</span><span class="owner-signature">আব্দুর রহিম খান (রনি)</span></div>
   <button id="startHint" class="starthint" type="button" onclick="event.stopPropagation();startIntro()" aria-label="Play — অ্যাপ চালু করতে চাপুন">
     <span class="play-disc" aria-hidden="true">▶</span>
@@ -2912,6 +2913,45 @@ document.addEventListener('click',event=>{
 @media(prefers-reduced-motion:reduce){.home-live-summary,.home-ot-pulse{animation:none}.home-progress-track span{transition:none}}
 </style>
 
+
+<style>
+/* Approved: discreet app version in the splash-screen lower corner */
+.splash-version{position:absolute;right:12px;bottom:calc(9px + env(safe-area-inset-bottom,0px));z-index:12;font:600 10px/1.2 system-ui,sans-serif;letter-spacing:.06em;color:rgba(220,245,229,.58);pointer-events:none;text-shadow:0 1px 5px #0008}
+/* Approved: calendar toggle only; the existing calendar card styling is preserved */
+.calendar-toggle-row{display:flex;align-items:center;gap:10px;min-height:38px;margin:0 2px 8px}
+.calendar-toggle-button{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(98,230,153,.35);border-radius:11px;background:rgba(53,208,118,.09);color:#a9f0c7;font:700 22px/1 system-ui,sans-serif;cursor:pointer}
+.calendar-toggle-date{font-size:.82rem;color:var(--mt)}
+</style>
+<script>
+/* Approved limited update: splash version and hide/show the existing calendar */
+(function(){
+  const versionNode=document.getElementById('splashVersion');
+  if(versionNode){
+    const meta=document.querySelector('meta[name="app-version"]');
+    versionNode.textContent='v'+(meta?.content||'1.0.255');
+  }
+  const originalInputView=window.inputView||inputView;
+  if(typeof originalInputView==='function'){
+    window.inputView=function(user){
+      let html=originalInputView(user);
+      const d=Number(window.inputSelectedDay||1);
+      const dateText=typeof MONTHS!=='undefined'&&typeof bn==='function'
+        ?bn(d)+' '+MONTHS[(Number(vM)||1)-1]+' '+bn(Number(vY)||new Date().getFullYear())
+        :String(d);
+      html=html.replace(
+        '<div class="card calendar-card">',
+        '<div class="calendar-toggle-row"><button type="button" class="calendar-toggle-button" onclick="toggleDailyCalendar()" aria-label="ক্যালেন্ডার দেখান" title="ক্যালেন্ডার">▦</button><span class="calendar-toggle-date">'+dateText+'</span></div><div class="card calendar-card hidden" id="dailyCalendarPanel">'
+      );
+      return html;
+    };
+    inputView=window.inputView;
+  }
+  window.toggleDailyCalendar=function(){
+    const panel=document.getElementById('dailyCalendarPanel');
+    if(panel)panel.classList.toggle('hidden');
+  };
+})();
+</script>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
@@ -3119,7 +3159,7 @@ document.addEventListener('click',event=>{
     const u=getU(cur);if(!u||!document.getElementById('iH'))return;
     const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=Number(document.getElementById('iD')?.value||window.inputSelectedDay||1);
     const prev=document.getElementById('prev');if(!prev)return;
-    prev.innerHTML='<b>সম্ভাব্য হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
+    prev.innerHTML='<b>চূড়ান্ত হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
   };
   saveDay2=function(){
     const k=cur,day=Number(document.getElementById('iD')?.value||window.inputSelectedDay||0);
