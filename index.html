@@ -1247,7 +1247,7 @@ function initRegWizard(){
   try{
     const d=JSON.parse(localStorage.getItem(draftKey)||'{}');
     Object.entries(d.fields||{}).forEach(([id,val])=>{const el=document.getElementById(id);if(el&&typeof val==='string')el.value=val});
-    window.regIdCardData=d.idCardImage||'';
+    window.regIdCardData=d.idCardImage||localStorage.getItem('smart_salary_registration_idcard')||'';
     const wrap=document.getElementById('rIdWrap');if(wrap&&window.regIdCardData)wrap.classList.add('show');
   }catch(e){}
   document.querySelectorAll('#authBox input,#authBox select').forEach(el=>{
@@ -1316,7 +1316,7 @@ async function handleRegIdCard(ev){
 }
 function resetRegDraft(){
   if(!confirm('সংরক্ষিত খসড়া মুছে নতুন করে শুরু করবেন?'))return;
-  clearRegDraft();window.regIdCardData='';authTab('r');
+  clearRegDraft();window.regIdCardData='';try{localStorage.removeItem('smart_salary_registration_idcard')}catch(e){}authTab('r');
 }
 
 function regForm(){
