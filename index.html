@@ -1586,11 +1586,17 @@ function jobTenureText(joinDate,now=new Date()){
   if(!m)return 'যোগদানের তারিখ যোগ করুন';
   const start=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
   if(Number.isNaN(start.getTime())||start>now)return 'যোগদানের তারিখ যাচাই করুন';
-  let years=now.getFullYear()-start.getFullYear();
-  let months=now.getMonth()-start.getMonth();
-  let days=now.getDate()-start.getDate();
-  if(days<0){months--;days+=new Date(now.getFullYear(),now.getMonth(),0).getDate();}
-  if(months<0){years--;months+=12;}
+  const addMonths=(date,count)=>{
+    const target=new Date(date.getFullYear(),date.getMonth()+count,1);
+    const last=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();
+    target.setDate(Math.min(date.getDate(),last));
+    return target;
+  };
+  let years=0,months=0;
+  while(addMonths(start,(years+1)*12)<=now)years++;
+  while(addMonths(start,years*12+months+1)<=now)months++;
+  const anchor=addMonths(start,years*12+months);
+  const days=Math.max(0,Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-anchor)/86400000));
   return (years?bn(years)+' বছর ':'')+(months?bn(months)+' মাস ':'')+bn(days)+' দিন';
 }
 function homeView(u,R){
