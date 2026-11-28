@@ -277,6 +277,34 @@ a{color:#83e6a9!important}
   .menu-foot{display:none!important}
 }
 </style>
+
+<style id="admin-main-menu-match">
+/* Match Admin navigation tiles to the main app menu; presentation only. */
+#appView .menu-shell{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;
+ padding:14px!important;border:1px solid rgba(69,214,129,.22)!important;border-radius:23px!important;
+ background:linear-gradient(145deg,#0c1911,#070f0a)!important;box-shadow:0 12px 32px #0004!important;
+}
+#appView .menu-heading{grid-column:1/-1;margin:0 0 2px!important;padding:0 2px 12px!important}
+#appView .menu-spark{width:34px!important;height:34px!important;font-size:16px!important;border-radius:12px!important}
+#appView .menu-shell .navgroup{
+ min-width:0!important;margin:0!important;padding:9px!important;display:flex;flex-direction:column;
+ justify-content:center;min-height:88px;border:1px solid rgba(82,173,120,.38)!important;
+ border-radius:17px!important;background:linear-gradient(145deg,#1b3526,#112218 58%,#0d1a12)!important;
+ box-shadow:0 7px 17px #0004!important;transform:none!important;
+}
+#appView .menu-shell .navgrouphead{display:flex;align-items:center;gap:5px;padding:0!important}
+#appView .menu-shell .navlabel{font-size:11px!important;line-height:1.35;white-space:normal}
+#appView .menu-shell .navlabel i{font-size:8px!important;padding:3px 4px!important}
+#appView .menu-shell .kebab{width:29px!important;height:29px!important;flex:0 0 29px!important;font-size:18px!important}
+#appView .menu-shell .navgroup.single .nav{min-height:62px!important;display:flex;align-items:center;justify-content:center;gap:7px;white-space:normal;text-align:center;font-size:12px!important}
+#appView .menu-shell .navicon{font-size:16px!important}
+#appView .menu-shell .subnav{padding:7px 2px 0!important;margin-top:7px!important}
+#appView .menu-shell .subnav .nav{white-space:normal!important;font-size:11px!important;padding:8px 6px!important}
+#appView .menu-foot{grid-column:1/-1}
+#appView .side .brand .mark,#loginView .brand .mark{width:36px!important;height:36px!important;min-width:36px!important;border-radius:12px!important;font-size:17px!important}
+@media(max-width:360px){#appView .menu-shell{gap:8px!important;padding:10px!important}#appView .menu-shell .navgroup{padding:7px!important;min-height:82px}}
+</style>
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
 <div id="recoveryView" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#092a17">
