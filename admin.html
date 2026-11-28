@@ -286,24 +286,25 @@ a{color:#83e6a9!important}
  background:linear-gradient(145deg,#0c1911,#070f0a)!important;box-shadow:0 12px 32px #0004!important;
 }
 #appView .menu-heading{grid-column:1/-1;margin:0 0 2px!important;padding:0 2px 12px!important}
-#appView .menu-spark{width:34px!important;height:34px!important;font-size:16px!important;border-radius:12px!important}
+#appView .menu-spark{width:30px!important;height:30px!important;font-size:14px!important;border-radius:10px!important}
 #appView .menu-shell .navgroup{
- min-width:0!important;margin:0!important;padding:9px!important;display:flex;flex-direction:column;
- justify-content:center;min-height:88px;border:1px solid rgba(82,173,120,.38)!important;
+ min-width:0!important;min-height:0!important;aspect-ratio:1/1!important;height:auto!important;
+ margin:0!important;padding:9px!important;display:flex;flex-direction:column;justify-content:center;
+ border:1px solid rgba(82,173,120,.38)!important;
  border-radius:17px!important;background:linear-gradient(145deg,#1b3526,#112218 58%,#0d1a12)!important;
  box-shadow:0 7px 17px #0004!important;transform:none!important;
 }
 #appView .menu-shell .navgrouphead{display:flex;align-items:center;gap:5px;padding:0!important}
-#appView .menu-shell .navlabel{font-size:11px!important;line-height:1.35;white-space:normal}
+#appView .menu-shell .navlabel{font-size:10px!important;line-height:1.35;white-space:normal}
 #appView .menu-shell .navlabel i{font-size:8px!important;padding:3px 4px!important}
 #appView .menu-shell .kebab{width:29px!important;height:29px!important;flex:0 0 29px!important;font-size:18px!important}
-#appView .menu-shell .navgroup.single .nav{min-height:62px!important;display:flex;align-items:center;justify-content:center;gap:7px;white-space:normal;text-align:center;font-size:12px!important}
-#appView .menu-shell .navicon{font-size:16px!important}
+#appView .menu-shell .navgroup.single .nav{min-height:0!important;height:100%!important;display:flex;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;font-size:11px!important}
+#appView .menu-shell .navicon{font-size:13px!important}
 #appView .menu-shell .subnav{padding:7px 2px 0!important;margin-top:7px!important}
-#appView .menu-shell .subnav .nav{white-space:normal!important;font-size:11px!important;padding:8px 6px!important}
+#appView .menu-shell .subnav .nav{white-space:normal!important;font-size:10px!important;padding:5px 4px!important}
 #appView .menu-foot{grid-column:1/-1}
 #appView .side .brand .mark,#loginView .brand .mark{width:36px!important;height:36px!important;min-width:36px!important;border-radius:12px!important;font-size:17px!important}
-@media(max-width:360px){#appView .menu-shell{gap:8px!important;padding:10px!important}#appView .menu-shell .navgroup{padding:7px!important;min-height:82px}}
+@media(max-width:360px){#appView .menu-shell{gap:8px!important;padding:10px!important}#appView .menu-shell .navgroup{padding:7px!important}}
 </style>
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
@@ -344,7 +345,7 @@ $('showPass').addEventListener('click',()=>{const p=$('password'),show=p.type===
 $('backToLogin').onclick=()=>{$('recoveryView').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showRecovery').classList.remove('hidden');$('recoveryCode').value='';$('recoveryNewPass').value='';$('recoveryConfirmPass').value='';};
 $('recoveryForm').addEventListener('submit',async e=>{e.preventDefault();$('recoveryMsg').textContent='যাচাই হচ্ছে…';const n=$('recoveryNewPass').value,c=$('recoveryConfirmPass').value;if(n!==c){$('recoveryMsg').textContent='নতুন পাসওয়ার্ড দুটি মিলছে না';return;}if(n.length<10){$('recoveryMsg').textContent='পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে';return;}try{const d=await api('/api/admin/recover',{method:'POST',body:JSON.stringify({username:$('recoveryUsername').value,recoveryCode:$('recoveryCode').value,newPassword:n})});$('recoveryMsg').textContent=d.message||'পাসওয়ার্ড পুনরুদ্ধার হয়েছে';$('recoveryForm').reset();setTimeout(()=>{$('backToLogin').click();$('loginMsg').textContent='পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে Login করুন。';},1200);}catch(err){$('recoveryMsg').textContent=err.message;}});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='';$('loginSubmit').disabled=true;$('loginButtonText').textContent='যাচাই হচ্ছে…';$('loginSpinner').classList.remove('hidden');try{const d=await api('/api/admin/login',{method:'POST',noAuth:true,body:JSON.stringify({username:$('username').value.trim().toLowerCase(),password:$('password').value})});token=d.token;sessionStorage.setItem('ssa_admin_token',token);$('password').value='';await boot()}catch(err){$('loginMsg').textContent=err.message}finally{$('loginSubmit').disabled=false;$('loginButtonText').textContent='নিরাপদে প্রবেশ করুন';$('loginSpinner').classList.add('hidden')}});
-async function boot(){try{me=(await api('/api/admin/me')).admin;$('who').textContent=me.username+(me.isSuperadmin?' · Super Admin':' · Admin');document.querySelectorAll('.superOnly').forEach(x=>x.classList.toggle('hidden',!me.isSuperadmin));showApp();await loadStats();await loadUsers();if(me.isSuperadmin)await loadAdmins();await loadSalaryFormula()}catch(e){$('loginMsg').textContent=e.message;logout(false)}}
+async function boot(){try{me=(await api('/api/admin/me')).admin;$('who').textContent='স্বাগতম, '+me.username+(me.isSuperadmin?' · Super Admin':' · Admin');document.querySelectorAll('.superOnly').forEach(x=>x.classList.toggle('hidden',!me.isSuperadmin));showApp();await loadStats();await loadUsers();if(me.isSuperadmin)await loadAdmins();await loadSalaryFormula()}catch(e){$('loginMsg').textContent=e.message;logout(false)}}
 const titles={overview:'Dashboard Overview',users:'ব্যবহারকারী ব্যবস্থাপনা',admins:'Admin Management',security:'Security Settings',salaryformula:'বেতন সূত্র সেটিংস',activity:'Admin Activity / Audit',notifications:'নোটিফিকেশন পরীক্ষা'};
 function go(name){if(name==='admins'&&!me?.isSuperadmin)return;setDrawer(false);document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===name));$('pageTitle').textContent=titles[name]||'Dashboard';if(name==='users')loadUsers();if(name==='admins')loadAdmins();if(name==='salaryformula')loadSalaryFormula();if(name==='activity')loadActivity()}
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
