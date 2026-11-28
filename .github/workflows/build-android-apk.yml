@@ -139,20 +139,33 @@ jobs:
           test -s app/google-services.json
           echo "Firebase Android client config generated."
 
-      - name: Download app icon source and create splash canvas
+      - name: Create Smart Salary app icon and preserve intro splash
         working-directory: android-wrapper
         run: |
           mkdir -p assets
-          cp ../Ronykhan_Salaryapp_launcher_1.png /tmp/app-icon-source.png
           python -m pip install --quiet pillow
           python - <<'PY'
-          from PIL import Image, ImageOps
-          src = Image.open('/tmp/app-icon-source.png').convert('RGBA')
-          icon = ImageOps.contain(src, (1024, 1024))
-          canvas = Image.new('RGBA', (1024, 1024), (5, 5, 7, 255))
-          canvas.alpha_composite(icon, ((1024-icon.width)//2, (1024-icon.height)//2))
-          canvas.convert('RGB').save('assets/icon.png')
-          Image.new('RGB', (2732, 2732), (5, 5, 7)).save('assets/splash.png')
+          from PIL import Image, ImageDraw, ImageFilter
+          S=1024
+          im=Image.new('RGBA',(S,S),(5,18,13,255))
+          d=ImageDraw.Draw(im)
+          # Deep emerald rounded-square field with a subtle gold perimeter.
+          d.rounded_rectangle((36,36,988,988),radius=218,fill=(8,39,27,255),outline=(207,170,82,255),width=18)
+          d.rounded_rectangle((66,66,958,958),radius=190,outline=(67,190,125,150),width=7)
+          # Wallet body and secure clasp.
+          d.rounded_rectangle((190,315,834,735),radius=92,fill=(16,83,55,255),outline=(234,198,111,255),width=24)
+          d.rounded_rectangle((560,420,850,625),radius=54,fill=(11, fifty if False else 50, 34,255),outline=(255,220,139,255),width=18)
+          d.ellipse((660,482,726,548),fill=(255,225,151,255))
+          # Gold upward salary / growth mark above wallet.
+          d.line((285,270,420,170,525,235,700,120),fill=(255,215,128,255),width=34,joint='curve')
+          d.polygon([(700,120),(610,128),(680,205)],fill=(255,215,128,255))
+          # Bright emerald check mark for verified salary records.
+          d.line((355,585,430,655,535,520),fill=(122,239,169,255),width=36,joint='curve')
+          # soft highlight ring
+          d.arc((115,115,909,909),205,330,fill=(105,229,158,180),width=12)
+          im.convert('RGB').save('assets/icon.png')
+          # Keep the existing intro/splash background untouched.
+          Image.new('RGB',(2732,2732),(5,5,7)).save('assets/splash.png')
           PY
 
       - name: Generate Android icons and splash assets
