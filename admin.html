@@ -212,6 +212,71 @@ a{color:#83e6a9!important}
 #users .notice{border-color:#35d07f55!important;background:#35d07f12!important}
 </style>
 
+
+<style id="admin-main-app-menu-match">
+/* Admin navigation follows the main app's emerald menu cards; labels and actions remain unchanged. */
+.menu-shell{
+  border:1px solid rgba(69,214,129,.28)!important;
+  border-radius:23px!important;
+  background:linear-gradient(145deg,rgba(12,25,17,.98),rgba(7,15,10,.98))!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.menu-shell:before{background:linear-gradient(90deg,transparent,#75e8a5,#35d076,transparent)!important}
+.menu-heading{color:#75e8a5!important;border-bottom-color:rgba(69,214,129,.22)!important}
+.menu-heading small{color:#a8bcae!important}
+.menu-spark{
+  width:48px!important;height:48px!important;border-radius:15px!important;
+  background:linear-gradient(145deg,rgba(93,229,150,.19),rgba(69,214,129,.12))!important;
+  border:1px solid rgba(93,229,150,.42)!important;color:#73e8a4!important;
+  box-shadow:none!important;
+}
+.menu-live{color:#9cebb9!important;background:#123c25!important;border-color:#286943!important}
+.menu-shell .navgroup{
+  margin:8px 0!important;padding:7px!important;
+  border:1px solid rgba(82,173,120,.38)!important;border-radius:19px!important;
+  background:linear-gradient(145deg,#1b3526 0%,#112218 58%,#0d1a12 100%)!important;
+  box-shadow:0 7px 17px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.055)!important;
+}
+.menu-shell .navgrouphead{padding:3px 4px 5px 8px!important}
+.menu-shell .navlabel{color:#a8cbb5!important}
+.menu-shell .navlabel i{color:#75e8a5!important}
+.menu-shell .kebab{
+  background:linear-gradient(145deg,rgba(93,229,150,.19),rgba(69,214,129,.12))!important;
+  color:#9cebb9!important;border:1px solid rgba(93,229,150,.35)!important;
+}
+.menu-shell .navgroup .nav{
+  min-height:46px!important;padding:11px 12px!important;margin-top:4px!important;
+  border:1px solid rgba(82,173,120,.28)!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#1b3526 0%,#112218 58%,#0d1a12 100%)!important;
+  color:#f0f8f3!important;font-weight:800!important;box-shadow:none!important;
+}
+.menu-shell .navgroup .nav:hover,
+.menu-shell .navgroup .nav.active{
+  background:linear-gradient(145deg,#24583a,#123c25)!important;
+  border-color:#5de596!important;color:#fff!important;
+  box-shadow:0 0 0 2px rgba(93,229,150,.12),0 8px 20px rgba(0,0,0,.3)!important;
+}
+.menu-shell .navicon{
+  width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;
+  border-radius:13px;background:linear-gradient(145deg,rgba(93,229,150,.19),rgba(69,214,129,.12));
+  border:1px solid rgba(93,229,150,.42);color:#73e8a4;font-size:20px;
+}
+.menu-shell .subnav{border-top-color:rgba(69,214,129,.22)!important}
+.menu-shell .subnav .nav{font-size:13px!important}
+.menu-shell .subdot{background:#73e8a4!important;box-shadow:0 0 9px #50dc8a!important}
+.menu-foot{color:#a8cbb5!important}
+@media(max-width:900px){
+  .side{background:linear-gradient(145deg,#0c1911,#07120c)!important}
+  .menu-shell{min-width:max-content!important;display:flex;align-items:center;gap:7px;overflow:visible!important}
+  .menu-heading{display:none!important}
+  .menu-shell .navgroup{margin:0 3px!important;min-width:max-content}
+  .menu-shell .navgrouphead{display:none!important}
+  .menu-shell .navgroup .nav{width:auto!important;white-space:nowrap}
+  .menu-shell .navgroup .subnav{display:flex!important;gap:5px;border:0!important;margin:0!important;padding:0!important}
+  .menu-shell .navgroup:not(.open) .subnav{display:none!important}
+  .menu-foot{display:none!important}
+}
+</style>
 </head><body>
 <div id="loginView" class="login"><div class="loginbox login-dynamic"><div class="login-glow"></div><div class="brand"><div class="mark">S</div><div><h1>SMART SALARY</h1><p>SECURE ADMINISTRATION PORTAL</p></div><span class="login-live">● SECURE</span></div><div class="login-kicker">নিরাপদ প্রশাসনিক প্রবেশ</div><h2>Admin Login</h2><p class="muted">অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন</p><form id="loginForm"><label>Admin Username</label><div class="field-wrap"><span class="field-icon">◉</span><input id="username" autocomplete="username" required maxlength="80" placeholder="Admin username"></div><label>Password</label><div class="field-wrap"><span class="field-icon">◇</span><input id="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password"><button type="button" id="showPass" class="pass-toggle" aria-label="পাসওয়ার্ড দেখুন">◉</button></div><button id="loginSubmit" class="login-submit" style="width:100%;margin-top:18px"><span id="loginButtonText">নিরাপদে প্রবেশ করুন</span><span id="loginSpinner" class="spinner hidden"></span></button></form><button type="button" id="showRecovery" class="ghost" style="width:100%;margin-top:10px">Admin Account Recovery</button>
 <div id="recoveryView" class="hidden" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#092a17">
