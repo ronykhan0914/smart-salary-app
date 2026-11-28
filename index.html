@@ -2920,17 +2920,27 @@ document.addEventListener('click',event=>{
   const _calendarInputBase=inputView;
   inputView=function(u){
     let html=_calendarInputBase(u);
-    html=html.replace(/<select id="iD" class="hidden" aria-hidden="true">[\\s\\S]*?<\\/select>/,
-      '<input type="hidden" id="iD" value="'+String(window.inputSelectedDay||1)+'">');
-    const selectedShift=(html.match(/class="shift-choice selected" data-shift-choice="(A|B|General)"/)||[])[1]||'A';
-    html=html.replace(/<select id="iS" style="display:none" aria-hidden="true">[\\s\\S]*?<\\/select>/,
-      '<input type="hidden" id="iS" value="'+selectedShift+'">');
+    const replaceSelect=(source,id,replacement)=>{
+      const start=source.indexOf('<select id="'+id+'"');
+      if(start<0)return source;
+      const close=source.indexOf('</select>',start);
+      if(close<0)return source;
+      return source.slice(0,start)+replacement+source.slice(close+9);
+    };
+    html=replaceSelect(html,'iD','<input type="hidden" id="iD" value="'+String(window.inputSelectedDay||1)+'">');
+    const marker='class="shift-choice selected" data-shift-choice="';
+    const pos=html.indexOf(marker);
+    let selectedShift='A';
+    if(pos>=0){const from=pos+marker.length,to=html.indexOf('"',from);if(to>from)selectedShift=html.slice(from,to)}
+    html=replaceSelect(html,'iS','<input type="hidden" id="iS" value="'+selectedShift+'">');
     return html;
   };
   window.editInputDay=function(dateText){
-    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateText||''));
-    if(!match)return;
-    vY=Number(match[1]);vM=Number(match[2]);window.inputSelectedDay=Number(match[3]);
+    const parts=String(dateText||'').split('-');
+    if(parts.length!==3||parts.some(x=>!/^\\d+$/.test(x)))return;
+    const y=Number(parts[0]),m=Number(parts[1]),d=Number(parts[2]);
+    if(!y||m<1||m>12||d<1||d>days(y,m))return;
+    vY=y;vM=m;window.inputSelectedDay=d;
     show('input');
   };
   window.selectInputDay=function(day){
@@ -2951,10 +2961,10 @@ document.addEventListener('click',event=>{
       const marker='<h4>'+heading+'</h4>';
       const at=source.indexOf(marker);
       if(at<0)return source;
-      const start=source.lastIndexOf('<div class="card"',at);
-      if(start<0)return source;
+      const cardStart=source.lastIndexOf('<div class="card"',at);
+      if(cardStart<0)return source;
       const next=source.indexOf('<div class="card"',at+marker.length);
-      return source.slice(0,start)+(next<0?'':source.slice(next));
+      return source.slice(0,cardStart)+(next<0?'':source.slice(next));
     };
     html=removeCard(html,'👤 ব্যক্তিগত ও চাকরির তথ্য');
     html=removeCard(html,'⬇️ অ্যাপ ডাউনলোড ও শেয়ার');
