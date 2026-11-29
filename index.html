@@ -2521,17 +2521,24 @@ function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m),dim=days(y,m),workingDates=[];
   for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()!==5)workingDates.push(`${y}-${pad(m)}-${pad(d)}`);
   const entryByDate=new Map(entries.map(e=>[e.d,e]));
+  const recordedDates=new Set(entries.map(e=>e.d).filter(d=>{
+    const p=String(d||'').split('-').map(Number);
+    return p.length===3&&p[0]===y&&p[1]===m&&p[2]>=1&&p[2]<=dim;
+  }));
   const recordedWorkdays=workingDates.filter(d=>entryByDate.has(d)).length;
-  const recordedCalendarDays=new Set(entries.map(e=>e.d)).size;
-  const isComplete=recordedCalendarDays>=dim;
+  const recordedCalendarDays=recordedDates.size;
+  const isComplete=recordedCalendarDays===dim&&Array.from({length:dim},(_,i)=>`${y}-${pad(m)}-${pad(i+1)}`).every(d=>recordedDates.has(d));
   const eligibleEntries=entries.filter(e=>workingDates.includes(e.d));
   const leaveDays=eligibleEntries.filter(e=>e.st==='ছুটি').length;
   const absentDays=eligibleEntries.filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).length;
   const dutyDays=eligibleEntries.filter(e=>e.st==='কাজ').length;
   const workingDays=workingDates.length;
-  const attendanceBonus=isComplete&&absentDays===0&&leaveDays<=1?500:0;
-  const shiftBonus=isComplete&&workingDays?Math.max(0,Math.round((3000-(3000/workingDays*(leaveDays+absentDays)))*100)/100):0;
-  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus};
+  const u=getU(k)||{};
+  const attendanceRate=Math.max(0,Number(u.attB)||0);
+  const shiftRate=Math.max(0,Number(u.shiftB)||0);
+  const attendanceBonus=isComplete&&attendanceRate>0&&absentDays===0&&leaveDays<=1?attendanceRate:0;
+  const shiftBonus=isComplete&&shiftRate>0&&workingDays?Math.max(0,Math.round((shiftRate-(shiftRate/workingDays*(leaveDays+absentDays)))*100)/100):0;
+  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus,attendanceRate,shiftRate};
 }
 
 
