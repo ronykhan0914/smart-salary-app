@@ -450,6 +450,35 @@ app.post('/api/admin/change-password', bearer, adminOnly, authLimit, asyncRoute(
 
 
 // Public read-only configuration for the provisional RMG salary calculator.
+// Shared fixed allowances for new employee registration. Existing profiles are not changed.
+const DEFAULT_SIGNUP_ALLOWANCES={version:1,medical:0,transport:0,food:0,houseRentRate:0.5};
+app.get('/api/public/signup-salary-allowances',asyncRoute(async(_req,res)=>{
+  const q=await pool.query("SELECT setting_value,updated_at FROM app_settings WHERE setting_key='signup_salary_allowances'");
+  return res.json({config:q.rows[0]?.setting_value||DEFAULT_SIGNUP_ALLOWANCES,updatedAt:q.rows[0]?.updated_at||null});
+}));
+app.get('/api/admin/signup-salary-allowances',bearer,adminOnly,asyncRoute(async(_req,res)=>{
+  const [current,history]=await Promise.all([
+    pool.query("SELECT setting_value,updated_at FROM app_settings WHERE setting_key='signup_salary_allowances'"),
+    pool.query("SELECT setting_value,changed_at FROM app_settings_audit WHERE setting_key='signup_salary_allowances' ORDER BY changed_at DESC LIMIT 10")
+  ]);
+  return res.json({config:current.rows[0]?.setting_value||DEFAULT_SIGNUP_ALLOWANCES,updatedAt:current.rows[0]?.updated_at||null,history:history.rows});
+}));
+app.put('/api/admin/signup-salary-allowances',bearer,adminOnly,asyncRoute(async(req,res)=>{
+  const c=req.body?.config,num=v=>Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000;
+  if(!c||!['medical','transport','food'].every(k=>num(c[k])))
+    return res.status(400).json({error:'চিকিৎসা, গাড়ি ও খাদ্য ভাতার সঠিক পরিমাণ লিখুন (০ থেকে ১০,০০,০০০)'});
+  const clean={version:1,medical:Number(c.medical),transport:Number(c.transport),food:Number(c.food),houseRentRate:0.5};
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    await client.query("INSERT INTO app_settings_audit(setting_key,setting_value,changed_by) SELECT 'signup_salary_allowances',setting_value,$1 FROM app_settings WHERE setting_key='signup_salary_allowances'",[req.claims.sub]);
+    await client.query("INSERT INTO app_settings(setting_key,setting_value,updated_by,updated_at) VALUES('signup_salary_allowances',$1::jsonb,$2,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_by=EXCLUDED.updated_by,updated_at=NOW()",[JSON.stringify(clean),req.claims.sub]);
+    await client.query('COMMIT');
+  }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
+  await logAdminActivity(req,'signup_allowances_updated','signup_salary_allowances',null,{medical:clean.medical,transport:clean.transport,food:clean.food});
+  return res.json({ok:true,config:clean,message:'নতুন হিসাবের জন্য সবার ভাতা সংরক্ষণ হয়েছে'});
+}));
+
 app.get('/api/public/salary-calculator', asyncRoute(async (_req,res)=>{
   const q=await pool.query("SELECT setting_value,updated_at FROM app_settings WHERE setting_key='rmg_salary_calculator'");
   if(!q.rowCount)return res.status(503).json({error:'বেতন সূত্র এখনো প্রস্তুত নয়'});
