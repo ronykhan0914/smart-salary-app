@@ -312,3 +312,4 @@ jobs:
 # Re-trigger release build after refreshed signing secret.
 
 # Release build re-triggered after app version and payslip fixes.
+# Rebuild requested to include the latest main-branch salary and calendar fixes.
