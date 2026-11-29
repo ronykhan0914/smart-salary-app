@@ -2522,7 +2522,8 @@ function monthlyAutoBonuses(k,y,m){
   for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()!==5)workingDates.push(`${y}-${pad(m)}-${pad(d)}`);
   const entryByDate=new Map(entries.map(e=>[e.d,e]));
   const recordedWorkdays=workingDates.filter(d=>entryByDate.has(d)).length;
-  const isComplete=recordedWorkdays>=workingDates.length;
+  const recordedCalendarDays=new Set(entries.map(e=>e.d)).size;
+  const isComplete=recordedCalendarDays>=dim;
   const eligibleEntries=entries.filter(e=>workingDates.includes(e.d));
   const leaveDays=eligibleEntries.filter(e=>e.st==='ছুটি').length;
   const absentDays=eligibleEntries.filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).length;
@@ -2530,7 +2531,7 @@ function monthlyAutoBonuses(k,y,m){
   const workingDays=workingDates.length;
   const attendanceBonus=isComplete&&absentDays===0&&leaveDays<=1?500:0;
   const shiftBonus=isComplete&&workingDays?Math.max(0,Math.round((3000-(3000/workingDays*(leaveDays+absentDays)))*100)/100):0;
-  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,isComplete,attendanceBonus,shiftBonus};
+  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus};
 }
 
 
@@ -2563,7 +2564,7 @@ function calcHistPreview(){
   const auto=$('#fauto')?.value!=='0';
   const fp=$('#fpay');if(fp&&auto)fp.value=c.total.toFixed(2);
   const info=$('#bonusFormulaInfo');
-  if(info)info.textContent=`Leave ${bn(c.leaveDays)} দিন · অনুপস্থিত ${bn(c.absentDays||0)} দিন · কার্যদিবস ${bn(c.workingDays||0)} · ইনপুট ${bn(c.recordedWorkdays||0)} দিন · ${c.isComplete?'মাসের তথ্য সম্পূর্ণ':'সব কর্মদিবসের ইনপুট হলে বোনাস যুক্ত হবে'} · হাজিরা বোনাস ${tk(c.att)} · শিফট বোনাস ${tk(+c.shift.toFixed(2))} · টিফিন/নাইট বিল ${tk(c.tn)} · ওভারটাইম ${tk(+c.ot.toFixed(2))} · সর্বমোট বেতন ${tk(+c.gross.toFixed(2))} · কর্তন ${tk(+(c.fund+c.bus).toFixed(2))}`;
+  if(info)info.textContent=`Leave ${bn(c.leaveDays)} দিন · অনুপস্থিত ${bn(c.absentDays||0)} দিন · কার্যদিবস ${bn(c.workingDays||0)} · ক্যালেন্ডার এন্ট্রি ${bn(c.recordedCalendarDays||0)}/${bn(days(y,m))} দিন · ${c.isComplete?'মাসের তথ্য সম্পূর্ণ':'সব দিনের ইনপুট সম্পূর্ণ হলে বোনাস যুক্ত হবে'} · হাজিরা বোনাস ${tk(c.att)} · শিফট বোনাস ${tk(+c.shift.toFixed(2))} · টিফিন/নাইট বিল ${tk(c.tn)} · ওভারটাইম ${tk(+c.ot.toFixed(2))} · সর্বমোট বেতন ${tk(+c.gross.toFixed(2))} · কর্তন ${tk(+(c.fund+c.bus).toFixed(2))}`;
   const mode=$('#fmode');
   if(mode)mode.textContent=auto?'হিসাব: স্বয়ংক্রিয় (সূত্র অনুযায়ী)':'হিসাব: ম্যানুয়াল — মোট বেতন আপনি নিজে লিখেছেন';
 }
@@ -2960,13 +2961,14 @@ document.addEventListener('click',event=>{
     const workingDays=Array.from({length:totalDays},(_,i)=>i+1).filter(d=>new Date(y,m-1,d).getDay()!==5).length;
     const allMonthEntries=monthEntries(cur,y,m);
     const completedWorkdays=new Set(allMonthEntries.filter(e=>{const d=Number(e.d.slice(8));return d>=1&&d<=totalDays&&new Date(y,m-1,d).getDay()!==5}).map(e=>e.d)).size;
-    const remainingDays=Math.max(0,workingDays-completedWorkdays);
+    const recordedCalendarDays=new Set(allMonthEntries.filter(e=>{const d=Number(e.d.slice(8));return d>=1&&d<=totalDays}).map(e=>e.d)).size;
+    const remainingDays=Math.max(0,totalDays-recordedCalendarDays);
     const monthBonuses=monthlyAutoBonuses(cur,y,m);
     const bonusEarned=remainingDays===0?monthBonuses.attendanceBonus+monthBonuses.shiftBonus:0;
     earned+=bonusEarned;
     const hidden=!!window.homeSalaryHidden;
     const amount=hidden?'••••••':tk(+earned.toFixed(2));
-    const progress=workingDays?Math.min(100,Math.round(completedWorkdays/workingDays*100)):0;
+    const progress=totalDays?Math.min(100,Math.round(recordedCalendarDays/totalDays*100)):0;
     const summary=
       '<section class="home-live-summary" aria-label="চলতি মাসের বেতন ও ডিউটির সারাংশ">'+
         '<div class="home-earned-card">'+
