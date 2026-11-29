@@ -1282,14 +1282,11 @@ async function loadSignupSalaryConfig(){
  })();
  try{return await signupSalaryConfigPromise}finally{signupSalaryConfigPromise=null}
 }
-function updateRegisterSalaryTotal(){
- const basic=Number(document.getElementById('rBasic')?.value)||0,c=signupSalaryConfig,house=basic*.5;
- for(const [id,value] of Object.entries({rHouse:house,rMed:c.medical,rTr:c.transport,rFood:c.food})){const el=document.getElementById(id);if(el)el.value=String(value)}
- const total=document.getElementById('rTot');if(total)total.textContent='৳ '+bn(basic+house+c.medical+c.transport+c.food);
-}
+function registrationCalendarInfo(value){const m=String(value||'').match(new RegExp('^(\\d{4})-(\\d{2})$'));if(!m)return{days:0,fridays:0,workingDays:0};const y=+m[1],mo=+m[2],dim=new Date(y,mo,0).getDate();let fridays=0;for(let d=1;d<=dim;d++)if(new Date(y,mo-1,d).getDay()===5)fridays++;return{days:dim,fridays,workingDays:dim-fridays}}
+function updateRegistrationWorkingDays(){const x=registrationCalendarInfo(document.getElementById('rSalaryMonth')?.value),el=document.getElementById('rDays'),hint=document.getElementById('rDaysHint');if(el)el.textContent=x.workingDays||'—';if(hint)hint.textContent=x.days?x.days+' দিন − শুক্রবার '+x.fridays+' দিন = '+x.workingDays+' কার্যদিবস':'মাস নির্বাচন করুন';return x}
+function updateRegisterSalaryTotal(){const total=Number(document.getElementById('rTotalSalary')?.value)||0,basic=total>2450?(total-2450)/1.5:0,house=basic*.5,pfRate=Number(document.getElementById('rPF')?.value??7),vals={rBasic:basic,rHouse:house,rMed:750,rTr:450,rFood:1250,rOtRate:basic/208*2};for(const [id,value] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.value=value?value.toFixed(2):'0.00'}}
 function regForm(){
-  const gr=Array.from({length:10},(_,i)=>i+1);
-  const dy=Array.from({length:31},(_,i)=>'<option '+(i+1===26?'selected':'')+'>'+(i+1)+'</option>').join('');
+  const gr=Array.from({length:5},(_,i)=>i+1);
   window.registrationStep=1;loadSignupSalaryConfig();
   return `<div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
   <div class="register-progress card" style="width:100%;max-width:420px;padding:14px;margin:0 auto 4px">
@@ -1308,19 +1305,14 @@ function regForm(){
     ${fld('বিভাগ',sel('rDept',DEPTS))}
     ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
     ${fld('যোগদানের তারিখ *',inp('rDoj','','date'))}
-    ${fld('কার্য দিন (মাসে)',`<select id="rDays">${dy}</select>`)}
+    ${fld('হিসাব শুরুর মাস *',`<input id="rSalaryMonth" type="month" value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}" onchange="updateRegistrationWorkingDays()">`)}<div class="register-auto-card"><b id="rDays">—</b><small id="rDaysHint">মাস নির্বাচন করলে শুক্রবার বাদ দিয়ে কার্যদিবস নির্ণয় হবে</small></div>
   </div>
   <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
-    ${fld('মূল মজুরি (৳) *',`<input id="rBasic" type="number" min="0" step="0.01" placeholder="মূল মজুরি লিখুন" oninput="updateRegisterSalaryTotal()">`)}
-    ${fld('বাড়ি ভাড়া (মূল মজুরির ৫০%)',`<input id="rHouse" type="number" readonly aria-readonly="true">`)}
-    ${fld('চিকিৎসা ভাতা (Admin নির্ধারিত)',`<input id="rMed" type="number" readonly aria-readonly="true">`)}
-    ${fld('যাতায়াত ভাতা (Admin নির্ধারিত)',`<input id="rTr" type="number" readonly aria-readonly="true">`)}
-    ${fld('খাদ্য ভাতা (Admin নির্ধারিত)',`<input id="rFood" type="number" readonly aria-readonly="true">`)}
-    ${fld('মোট বেতন',`<div id="rTot" style="padding:10px 0;font-weight:800;font-size:1.1rem;color:var(--gold)">৳ ০</div>`)}
-    ${fld('হাজিরা বোনাস (৳)',inp('rAtt','','number'))}
-    ${fld('শিফটি বোনাস (৳)',inp('rShift','','number'))}
-    ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','','number'))}
-    ${fld('ভবিষ্যৎ তহবিল (৳)',inp('rFund','','number'))}
+    ${fld('সর্বমোট মাসিক বেতন (৳) *',`<input id="rTotalSalary" type="number" min="2451" step="1" placeholder="যেমন: ১৪,৫৪৯" oninput="updateRegisterSalaryTotal()">`)}
+    <div class="register-data-grid">${[['মূল মজুরি','rBasic'],['বাড়ি ভাড়া','rHouse'],['চিকিৎসা ভাতা','rMed'],['যাতায়াত ভাতা','rTr'],['খাদ্য ভাতা','rFood'],['ওভারটাইম / ঘণ্টা','rOtRate']].map(([l,id])=>`<div class="register-data-cell"><small>${l}</small><b>৳ <input id="${id}" readonly></b></div>`).join('')}</div>
+    ${fld('PF কর্তনের হার (%) · ডিফল্ট ৭%',`<input id="rPF" type="number" min="0" max="100" step=".1" value="7" oninput="updateRegisterSalaryTotal()"><small>মূল মজুরি × ৭%; অফিসের নিয়ম আলাদা হলে হার পরিবর্তন করুন।</small>`)}
+    ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','0','number'))}
+    <div class="register-note">হাজিরা বোনাস ও শিফটি বোনাস আপনার নির্ধারিত সূত্র অনুযায়ী অ্যাপের মাসিক উপস্থিতির তথ্য থেকে স্বয়ংক্রিয়ভাবে হিসাব হবে।</div>
   </div>
   <div id="regStep4" class="reg-step" style="display:none;width:100%;max-width:420px">
     ${fld('ইউজারনেম (ইংরেজিতে) *',inp('rUser','যেমন: rahim01'))}
@@ -1362,7 +1354,7 @@ function showErr(m){
 async function regNow(){
   await loadSignupSalaryConfig();updateRegisterSalaryTotal();
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rBasic','মূল বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];
+  const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];
   const miss=req.find(([i])=>!v(i));
   if(miss)return E(miss[1]+' লিখুন');
   const user=v('rUser').toLowerCase();
@@ -1378,8 +1370,7 @@ async function regNow(){
   try{
     // Every public signup must be stored centrally so the same account works on every device.
     // Never silently create a phone-only account when the shared server is unavailable.
-    const prof={name:v('rName'),ename:v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:$('#rDept').value,grade:$('#rGrade').value,doj:v('rDoj'),days:n('rDays'),present:n('rDays'),
-      e:{basic:n('rBasic'),house:n('rHouse'),medical:n('rMed'),travel:n('rTr'),food:n('rFood')},adj:0,attB:n('rAtt'),shiftB:n('rShift'),busDed:n('rBus'),fundDed:n('rFund'),hist:[],user,pw:v('rPw')};
+    const cal=updateRegistrationWorkingDays(),total=n('rTotalSalary'),basic=(total-2450)/1.5,pf=basic*n('rPF')/100;const prof={name:v('rName'),ename:v('rEName')||v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:$('#rDept').value,grade:$('#rGrade').value,doj:v('rDoj'),salaryMonth:v('rSalaryMonth'),days:cal.workingDays,present:cal.workingDays,salaryTotal:total,pfRate:n('rPF'),pfDed:pf,otRate:basic/208*2,e:{basic,house:basic*.5,medical:750,travel:450,food:1250},adj:0,attB:0,shiftB:0,busDed:n('rBus'),fundDed:pf,hist:[],user,pw:v('rPw')};
     const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
     const remoteAuth=await createCentralAccount({username:user,employeeCode:v('rId'),password:v('rPw'),email:v('rEmail').toLowerCase()||null,profile:serverProfile});
     if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি। একই তথ্য দিয়ে আবার চেষ্টা করার আগে লগইন পরীক্ষা করুন।');
@@ -2467,14 +2458,7 @@ function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leave
 function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('leave')}
 function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
 function hist(u,R){const tabs=`<div class="card"><div class="grid2"><button class="${window.histTab==='leave'?'loginbtn':'btn2'}" onclick="window.histTab='salary';show('hist')">বেতনের ইতিহাস</button><button class="${window.histTab==='leave'?'btn2':'loginbtn'}" onclick="window.histTab='leave';show('hist')">ছুটির হিসাব</button></div></div>`;return tabs+(window.histTab==='leave'?leaveView():salaryHistoryView(u,R))}
-function monthlyAutoBonuses(k,y,m){
-  const entries=monthEntries(k,y,m);
-  const leaveDays=entries.filter(e=>e.st==='ছুটি').length;
-  const dutyDays=entries.filter(e=>e.st==='কাজ').length;
-  const attendanceBonus=leaveDays===1?500:0;
-  const shiftBonus=Math.round((3000/26)*Math.min(dutyDays,26)*100)/100;
-  return {leaveDays,dutyDays,attendanceBonus,shiftBonus};
-}
+function monthlyAutoBonuses(k,y,m){const entries=monthEntries(k,y,m),leaveDays=entries.filter(e=>e.st==='ছুটি').length,absentDays=entries.filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).length,dim=days(y,m);let fridays=0;for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()===5)fridays++;const workingDays=dim-fridays,bonusDeductibleDays=leaveDays+absentDays,dutyDays=entries.filter(e=>e.st==='কাজ').length,attendanceBonus=leaveDays===1?500:0,shiftBonus=workingDays?Math.max(0,Math.round((3000-(3000/workingDays*bonusDeductibleDays))*100)/100):0;return{leaveDays,absentDays,dutyDays,workingDays,attendanceBonus,shiftBonus}}
 
 function calcHistPreview(){
   const y=+($('#fy')?.value||vY),m=+($('#fm')?.value||vM);
