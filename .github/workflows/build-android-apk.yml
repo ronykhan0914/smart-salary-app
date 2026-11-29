@@ -71,7 +71,7 @@ jobs:
             exit 1
           fi
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-          echo "APP_RELEASE_TAG=v$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APP_RELEASE_TAG=v${APP_VERSION}-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
 
       - name: Bundle app frontend into local Android assets
