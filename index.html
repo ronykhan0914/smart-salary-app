@@ -1543,16 +1543,32 @@ function backupView(){
  const count=dayStore(cur).length,recCount=saved(cur).length,leaveCount=store('leave_'+cur).length;
  return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
 }
+const APP_THEMES={
+ bronze:{name:'Luxury Bronze',bg:'#17100d',card:'#30201b',line:'#72503a',gold:'#e8b98b',mint:'#f0d2ad',rose:'#e5a77d',tx:'#fff5ec',mt:'#cdb7a7'},
+ navy:{name:'Royal Navy',bg:'#091426',card:'#142744',line:'#31527d',gold:'#f0c879',mint:'#78c9f2',rose:'#e8a6c7',tx:'#f3f7ff',mt:'#a9bdd8'},
+ ocean:{name:'Ocean Cyan',bg:'#061b22',card:'#0d303a',line:'#176273',gold:'#6de4ef',mint:'#9af4e4',rose:'#8db9ff',tx:'#effeff',mt:'#a5d3d8'},
+ purple:{name:'Royal Purple',bg:'#190e29',card:'#2d1a43',line:'#624080',gold:'#e8bf75',mint:'#d9a7ff',rose:'#f3a9ce',tx:'#fff5ff',mt:'#c9b5dc'},
+ emerald:{name:'Emerald Motion',bg:'#071b12',card:'#112d1d',line:'#286343',gold:'#6ee7a0',mint:'#8cf0b6',rose:'#a8e5c0',tx:'#f2fff7',mt:'#a5cbb2'},
+ ruby:{name:'Ruby Red',bg:'#210d14',card:'#3a1723',line:'#793448',gold:'#ffc078',mint:'#ff9ca9',rose:'#f7b4c2',tx:'#fff5f7',mt:'#d9aeb9'},
+ rose:{name:'Rose Quartz',bg:'#21131c',card:'#3b2331',line:'#75465e',gold:'#f5c7a5',mint:'#f5a9c9',rose:'#e8badb',tx:'#fff5fa',mt:'#d5b6c8'},
+ slate:{name:'Silver Slate',bg:'#111820',card:'#222e3b',line:'#536477',gold:'#d9c18d',mint:'#b6d3e8',rose:'#c6cbd4',tx:'#f5f7fa',mt:'#b4c0ce'},
+ sunset:{name:'Sunset Amber',bg:'#21150b',card:'#3b2917',line:'#80582a',gold:'#ffc66d',mint:'#ffdf9b',rose:'#f0a46b',tx:'#fff8eb',mt:'#dbc29d'},
+ forest:{name:'Forest Green',bg:'#0d1b12',card:'#1b3020',line:'#456b49',gold:'#e6cf86',mint:'#a6d88e',rose:'#c5d69a',tx:'#f5fff1',mt:'#b7cbaa'},
+ mono:{name:'Midnight Mono',bg:'#101114',card:'#25272c',line:'#51545c',gold:'#f0f0f0',mint:'#c7cbd2',rose:'#aeb4bf',tx:'#fafafa',mt:'#b8bbc2'}
+};
 function setAppTheme(name){
- const root=document.documentElement;
- const palette={'--bg':'#07120c','--card':'#0f1e15','--line':'#285139','--gold':'#35d076','--mint':'#83e6ac','--rose':'#a8b9ad','--tx':'#f0f8f3','--mt':'#a8b9ad'};
- Object.entries(palette).forEach(([k,v])=>root.style.setProperty(k,v));
- localStorage.setItem('smart_salary_theme','emerald');
- document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice==='emerald'));
+ const key=APP_THEMES[name]?name:'bronze',p=APP_THEMES[key],root=document.documentElement;
+ Object.entries({'--bg':p.bg,'--card':p.card,'--line':p.line,'--gold':p.gold,'--mint':p.mint,'--rose':p.rose,'--tx':p.tx,'--mt':p.mt}).forEach(([k,v])=>root.style.setProperty(k,v));
+ document.body.dataset.appTheme=key;
+ try{localStorage.setItem('smart_salary_theme',key)}catch(e){}
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice===key));
 }
 function themeStudioView(){
- return '<div class="card hero"><div class="input-hero-kicker">UNIFIED DESIGN SYSTEM</div><h4>নতুন Emerald ডিজাইন</h4><p class="muted">পুরোনো হলুদ, সোনালি, সায়ান ও মিশ্র রঙ বাদ দিয়ে পুরো অ্যাপে একই চারকোল-সবুজ ও নিরপেক্ষ রঙের কাঠামো সক্রিয়।</p><div class="theme-grid"><div class="theme-choice theme-selected"><span class="theme-swatch" style="background:linear-gradient(90deg,#07120c 50%,#35d076 50%)"></span><b>Emerald Motion</b><small>বর্তমান একক অ্যাপ থিম</small></div></div></div><style>.theme-grid{display:grid;grid-template-columns:1fr;gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:7px}.theme-choice small{color:var(--mt)}.theme-selected{outline:2px solid #35d076;box-shadow:0 0 18px #35d07f22}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30}</style>';
+ const current=localStorage.getItem('smart_salary_theme')||'bronze';
+ const cards=Object.entries(APP_THEMES).map(([key,p])=>'<button type="button" class="theme-choice '+(key===current?'theme-selected':'')+'" data-theme-choice="'+key+'" onclick="setAppTheme(\''+key+'\')"><span class="theme-swatch" style="background:linear-gradient(90deg,'+p.bg+' 0 48%, '+p.gold+' 48% 72%, '+p.mint+' 72%)"></span><b>'+p.name+'</b><small>'+(key===current?'বর্তমানে নির্বাচিত':'এই থিম ব্যবহার করুন')+'</small></button>').join('');
+ return '<div class="card hero"><div class="input-hero-kicker">PERSONAL APP THEME</div><h4>আপনার পছন্দের থিম</h4><p class="muted">একবার নির্বাচন করলেই পুরো অ্যাপের রং বদলাবে। আপনার পছন্দ এই ফোনে সংরক্ষিত থাকবে।</p><div class="theme-grid">'+cards+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px;font:inherit;cursor:pointer;min-width:0}.theme-choice small{color:var(--mt);font-size:.75rem}.theme-selected{outline:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 25%,transparent)}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;width:100%}@media(max-width:360px){.theme-grid{grid-template-columns:1fr}}</style>';
 }
+setAppTheme(localStorage.getItem('smart_salary_theme')||'bronze');
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
   if(key==='salary'){show('salaryhub');return}
@@ -3236,6 +3252,23 @@ document.addEventListener('DOMContentLoaded',function(){
 .daily-entry-actions .input-icon-action{width:32px;height:32px;border:1px solid #35d07655;border-radius:9px;background:#35d07612;color:#bdf4d0}
 .daily-entry-actions .input-icon-action.delete{color:#ff9b9b;border-color:#ff777755;background:#ff777710}
 @media(max-width:360px){.calendar-grid{gap:3px}.calendar-day{min-height:40px;border-radius:8px}.calendar-weekday{font-size:.58rem}.choice-grid.status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* User-selectable full-app theme layer */
+body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 58%),var(--bg)!important;color:var(--tx)!important}
+body[data-app-theme]::before{background:conic-gradient(from 0deg,color-mix(in srgb,var(--gold) 18%,transparent),color-mix(in srgb,var(--mint) 14%,transparent),color-mix(in srgb,var(--rose) 12%,transparent),color-mix(in srgb,var(--gold) 18%,transparent))!important}
+body[data-app-theme] .card,body[data-app-theme] .salary-hub-tile,body[data-app-theme] .identity-card,body[data-app-theme] .acc,body[data-app-theme] .theme-choice{background:linear-gradient(145deg,color-mix(in srgb,var(--tx) 5%,var(--card)),var(--card))!important;border-color:var(--line)!important;color:var(--tx)!important}
+body[data-app-theme] .hero{background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--gold) 20%,transparent),transparent 48%),linear-gradient(145deg,var(--card),var(--bg))!important;border-color:var(--line)!important}
+body[data-app-theme] .big,body[data-app-theme] .brand,body[data-app-theme] .grad{color:var(--gold)!important}
+body[data-app-theme] .loginbtn,body[data-app-theme] nav button.on,body[data-app-theme] .tab.on,body[data-app-theme] .home-menu-tile{background:linear-gradient(110deg,var(--gold),var(--mint))!important;color:var(--bg)!important;border-color:var(--gold)!important}
+body[data-app-theme] .btn2,body[data-app-theme] .tab,body[data-app-theme] .sb{border-color:var(--line)!important;color:var(--gold)!important}
+body[data-app-theme] nav{background:color-mix(in srgb,var(--bg) 90%,transparent)!important;border-color:var(--line)!important}
+body[data-app-theme] nav button{color:var(--mt)!important}
+body[data-app-theme] nav button.on{color:var(--bg)!important}
+body[data-app-theme] select,body[data-app-theme] input.f,body[data-app-theme] textarea{background:color-mix(in srgb,var(--bg) 80%,var(--card))!important;color:var(--tx)!important;border-color:var(--line)!important}
+body[data-app-theme] .muted,body[data-app-theme] .lbl,body[data-app-theme] .sub{color:var(--mt)!important}
+body[data-app-theme] .card h4::before{background:linear-gradient(var(--gold),var(--mint))!important}
+body[data-app-theme] .home-menu-icon{color:var(--gold)!important}
+body[data-app-theme] .exit-dialog{background:linear-gradient(145deg,var(--card),var(--bg))!important;border-color:var(--line)!important}
 </style>
 <script>
 (function(){
