@@ -533,6 +533,18 @@ nav button.on{background:var(--gold)!important;color:#211b16!important}
 .card{transition:none}.card:hover{transform:none}.page{animation:none}
 @media(max-width:700px){.home-menu-section,.home-menu-tile,.card{box-shadow:none!important}.exit-overlay,.exit-dialog{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style><style id="approved-black-green-gold-theme">
+:root{color-scheme:dark;--bg:#050b07;--card:#102719;--line:#39734b;--gold:#f4d34f;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1}
+html,body{background:#050b07!important;color:#f7fff9!important}
+body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,rgba(40,216,120,.16),transparent 58%),#050b07!important;color:#f7fff9!important}
+.card,.hero,.identity-card,.salary-hub-tile,.theme-choice{background:linear-gradient(145deg,#142f20,#09150d)!important;border-color:#39734b!important;color:#f7fff9!important}
+.home-menu-section{border:1px solid rgba(244,211,79,.55)!important;background:linear-gradient(145deg,#07130b,#020603)!important;box-shadow:0 0 24px rgba(40,216,120,.10),inset 0 0 18px rgba(244,211,79,.05)!important}
+.home-menu-tile{background:linear-gradient(145deg,#17452a 0%,#0d2b19 58%,#06150c 100%)!important;border:1px solid rgba(244,211,79,.65)!important;color:#f7fff9!important}
+.home-menu-icon{background:linear-gradient(145deg,rgba(244,211,79,.22),rgba(40,216,120,.18))!important;border:1px solid rgba(244,211,79,.72)!important;color:#f4d34f!important}
+button.loginbtn,button.sb,button.notification-btn,button.share-app-btn,.starthint,.play-disc,nav button.on,.tab.on{background:linear-gradient(110deg,#f4d34f,#28d878)!important;color:#07130b!important;border-color:#f4d34f!important}
+button.btn2,button.sb.d,.tab{color:#f4d34f!important;border-color:#39734b!important}
+.home-menu-heading,.big,.brand,.grad{color:#f4d34f}
+.home-menu-tile strong{color:#f7fff9!important}
 </style></head>
 <body>
 
@@ -949,7 +961,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
-  if(p==='themes'){const savedTheme=localStorage.getItem('smart_salary_theme');setAppTheme(savedTheme==='emerald'?'blackgreen':(savedTheme||'blackgreen'));}
+  if(p==='themes'){setAppTheme('blackgreen');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
   if(p==='hist')calcHistPreview();
@@ -1591,33 +1603,22 @@ function backupView(){
  return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
 }
 const APP_THEMES={
- bronze:{name:'Luxury Bronze',bg:'#24201d',card:'#38302a',line:'#65564a',gold:'#c9a47d',mint:'#d5c2ad',rose:'#c99c82',tx:'#f6f0e9',mt:'#c7b9ab'},
- blackgreen:{name:'Black • Green • Gold (50/30/20)',bg:'#0b100d',card:'#173322',line:'#315b3d',gold:'#f2cf45',mint:'#83d99b',rose:'#e18a55',tx:'#f7fbf7',mt:'#b9cbbd'},
- navy:{name:'Royal Navy',bg:'#1b2532',card:'#2b394a',line:'#52657c',gold:'#d0b77d',mint:'#a9c5d8',rose:'#c3aebc',tx:'#f1f4f8',mt:'#b8c3d0'},
- ocean:{name:'Ocean Cyan',bg:'#1b2b30',card:'#2a4148',line:'#52727a',gold:'#b9c9c3',mint:'#9dc8c4',rose:'#a9beca',tx:'#eff5f4',mt:'#b3c6c6'},
- purple:{name:'Royal Purple',bg:'#292333',card:'#3b3248',line:'#675775',gold:'#cfb68b',mint:'#c3b1d0',rose:'#d0b2c3',tx:'#f5f0f6',mt:'#c8bdcf'},
- emerald:{name:'Emerald Motion',bg:'#202d26',card:'#304238',line:'#5a7564',gold:'#c3c69a',mint:'#a9c5b0',rose:'#bac9bd',tx:'#f0f5f1',mt:'#b9c8bd'},
- ruby:{name:'Ruby Red',bg:'#30252a',card:'#44333a',line:'#795762',gold:'#d0b28b',mint:'#c6a4a8',rose:'#d1b3b9',tx:'#f7f1f3',mt:'#cdbdc2'},
- rose:{name:'Rose Quartz',bg:'#30272e',card:'#443640',line:'#795d6b',gold:'#d2b49c',mint:'#c9aebd',rose:'#d3bcca',tx:'#f7f1f4',mt:'#cbbdc5'},
- slate:{name:'Silver Slate',bg:'#252c34',card:'#37414c',line:'#65727f',gold:'#c9bd9c',mint:'#b5c5d0',rose:'#c4c8cc',tx:'#f2f4f6',mt:'#bdc5cd'},
- sunset:{name:'Sunset Amber',bg:'#302a22',card:'#443b2e',line:'#78674e',gold:'#d2b27e',mint:'#d0c09a',rose:'#cba68a',tx:'#f7f3eb',mt:'#cfc2ae'},
- forest:{name:'Forest Green',bg:'#252f28',card:'#364438',line:'#627765',gold:'#c7bd91',mint:'#b5c6a8',rose:'#c2c9b1',tx:'#f2f5ef',mt:'#bec9b7'},
- mono:{name:'Midnight Mono',bg:'#25272b',card:'#383b41',line:'#666b73',gold:'#d0d0cb',mint:'#bfc4ca',rose:'#c4c5c8',tx:'#f3f3f2',mt:'#c0c2c5'}
+ blackgreen:{name:'রাতের কালো • সবুজ • সোনালি',bg:'#050b07',card:'#102719',line:'#39734b',gold:'#f4d34f',mint:'#28d878',rose:'#83e9a7',tx:'#f7fff9',mt:'#b7d5c1'}
 };
 function setAppTheme(name){
- const key=APP_THEMES[name]?name:'blackgreen',p=APP_THEMES[key],root=document.documentElement;
+ const key='blackgreen',p=APP_THEMES.blackgreen,root=document.documentElement;
  Object.entries({'--bg':p.bg,'--card':p.card,'--line':p.line,'--gold':p.gold,'--mint':p.mint,'--rose':p.rose,'--tx':p.tx,'--mt':p.mt}).forEach(([k,v])=>root.style.setProperty(k,v));
  document.body.dataset.appTheme=key;
- try{localStorage.setItem('smart_salary_theme',key)}catch(e){}
- document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',b.dataset.themeChoice===key));
+ try{localStorage.setItem('smart_salary_theme','blackgreen')}catch(e){}
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('theme-selected',true));
 }
 function themeStudioView(){
- const savedTheme=localStorage.getItem('smart_salary_theme');
- const current=savedTheme==='emerald'?'blackgreen':(APP_THEMES[savedTheme]?savedTheme:'blackgreen');
+ const current='blackgreen';
+ try{localStorage.setItem('smart_salary_theme','blackgreen')}catch(e){}
  const cards=Object.entries(APP_THEMES).map(([key,p])=>'<button type="button" class="theme-choice '+(key===current?'theme-selected':'')+'" data-theme-choice="'+key+'" onclick="setAppTheme(\''+key+'\')"><span class="theme-swatch" style="background:linear-gradient(90deg,'+p.bg+' 0 50%, '+p.mint+' 50% 80%, '+p.gold+' 80%)"></span><b>'+p.name+'</b><small>'+(key===current?'বর্তমানে নির্বাচিত':'এই থিম ব্যবহার করুন')+'</small></button>').join('');
  return '<div class="card hero"><div class="input-hero-kicker">PERSONAL APP THEME</div><h4>আপনার পছন্দের থিম</h4><p class="muted">একবার নির্বাচন করলেই পুরো অ্যাপের রং বদলাবে। আপনার পছন্দ এই ফোনে সংরক্ষিত থাকবে।</p><div class="theme-grid">'+cards+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px;font:inherit;cursor:pointer;min-width:0}.theme-choice small{color:var(--mt);font-size:.75rem}.theme-selected{outline:2px solid var(--gold);border-color:var(--gold);box-shadow:0 3px 12px rgba(0,0,0,.16)}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;width:100%}@media(max-width:360px){.theme-grid{grid-template-columns:1fr}}</style>';
 }
-setAppTheme(localStorage.getItem('smart_salary_theme')||'blackgreen');
+setAppTheme('blackgreen');
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
   if(key==='salary'){show('salaryhub');return}
