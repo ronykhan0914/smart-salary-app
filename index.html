@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
-:root{--bg:#08180f;--card:#112d1d;--line:#265238;--gold:#6ee7a0;--mint:#62e699;--rose:#85ebaf;--tx:#f6fdf9;--mt:#94c8aa;
+:root{--bg:#030806;--card:#0b1b11;--line:#245b39;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
@@ -2668,7 +2668,7 @@ function saveMonth(){
   finally{checking=false}
  }
  function start(){
-  try{const savedTheme=localStorage.getItem('smart_salary_theme');setAppTheme(savedTheme==='emerald'?'blackgreen':(savedTheme||'blackgreen'))}catch(e){}
+  try{const savedTheme=localStorage.getItem('smart_salary_theme');setAppTheme(savedTheme||'emerald')}catch(e){}
   checkForApkUpdate(true);
   setInterval(()=>checkForApkUpdate(false),4*60*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForApkUpdate(true)});
