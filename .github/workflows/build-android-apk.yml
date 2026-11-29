@@ -9,6 +9,7 @@ on:
       - '**/*.js'
       - '**/*.css'
       - 'manifest.webmanifest'
+      - 'VERSION'
       - 'Ronykhan_Salaryapp_launcher_*.png'
       - '.github/workflows/**'
 
