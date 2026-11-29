@@ -519,12 +519,14 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 
 <style id="smart-salary-visual-performance">
-.home-menu-section{border:1px solid var(--line);background:var(--card);box-shadow:none}
-.home-menu-heading{color:var(--gold)}
-.home-menu-tile{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--tx)!important;box-shadow:none!important;transition:background-color .12s,border-color .12s}
-.home-menu-tile:active{transform:scale(.985);border-color:var(--gold)!important;box-shadow:none!important}
-.home-menu-icon{background:var(--line);border:1px solid var(--line);color:var(--gold)}
-.home-menu-tile strong{color:var(--tx)}
+/* Keep the rest of the app theme-driven; restore the approved black/green/gold main-menu design. */
+.home-menu-section{margin:18px 0 20px;padding:16px 13px 14px;border:1px solid rgba(242,207,69,.28);border-radius:23px;background:linear-gradient(145deg,#101712 0%,#080d0a 100%);box-shadow:0 10px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.04)}
+.home-menu-heading{color:#f2cf45}
+.home-menu-heading small{color:#b9cbbd}
+.home-menu-tile{background:linear-gradient(145deg,#1b3b28 0%,#142b1d 58%,#0b1710 100%)!important;border:1px solid rgba(131,217,155,.4)!important;color:#f7fbf7!important;box-shadow:0 6px 15px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.05)!important;transition:transform .14s,border-color .14s}
+.home-menu-tile:active{transform:scale(.985);border-color:#f2cf45!important;box-shadow:0 0 0 2px rgba(242,207,69,.15),0 7px 17px rgba(0,0,0,.28)!important}
+.home-menu-icon{background:linear-gradient(145deg,rgba(242,207,69,.2),rgba(131,217,155,.12));border:1px solid rgba(242,207,69,.52);color:#f2cf45}
+.home-menu-tile strong{color:#f7fbf7}
 .identity-card{background:var(--card)!important;border-color:var(--line)!important;box-shadow:none!important}
 nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
 nav button.on{background:var(--gold)!important;color:#211b16!important}
@@ -1590,6 +1592,7 @@ function backupView(){
 }
 const APP_THEMES={
  bronze:{name:'Luxury Bronze',bg:'#24201d',card:'#38302a',line:'#65564a',gold:'#c9a47d',mint:'#d5c2ad',rose:'#c99c82',tx:'#f6f0e9',mt:'#c7b9ab'},
+ blackgreen:{name:'Black • Green • Gold (50/30/20)',bg:'#0b100d',card:'#173322',line:'#315b3d',gold:'#f2cf45',mint:'#83d99b',rose:'#e18a55',tx:'#f7fbf7',mt:'#b9cbbd'},
  navy:{name:'Royal Navy',bg:'#1b2532',card:'#2b394a',line:'#52657c',gold:'#d0b77d',mint:'#a9c5d8',rose:'#c3aebc',tx:'#f1f4f8',mt:'#b8c3d0'},
  ocean:{name:'Ocean Cyan',bg:'#1b2b30',card:'#2a4148',line:'#52727a',gold:'#b9c9c3',mint:'#9dc8c4',rose:'#a9beca',tx:'#eff5f4',mt:'#b3c6c6'},
  purple:{name:'Royal Purple',bg:'#292333',card:'#3b3248',line:'#675775',gold:'#cfb68b',mint:'#c3b1d0',rose:'#d0b2c3',tx:'#f5f0f6',mt:'#c8bdcf'},
