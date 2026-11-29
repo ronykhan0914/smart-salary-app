@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07070b",
-  "theme_color": "#07070b",
+  "background_color": "#030806",
+  "theme_color": "#030806",
   "icons": [
     {
       "src": "/Ronykhan_Salaryapp_launcher_1.png",
