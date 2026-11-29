@@ -571,6 +571,25 @@ body{background:radial-gradient(ellipse at 50% -15%,#17482c 0%,#07180e 42%,#0308
 .theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:15px;padding:12px;text-align:left}
 .theme-swatch{height:42px;display:block;border-radius:9px;margin-bottom:7px}
 .theme-selected{outline:2px solid var(--mint)}
+</style><style id="ss-registration-premium">
+.register-progress,.reg-step{background:linear-gradient(145deg,#102b1a,#06140c)!important;border:1px solid #245b39!important;border-radius:22px!important;box-shadow:0 12px 28px #0004,inset 0 1px #ffffff10}
+.reg-step{padding:16px!important}
+.register-auto-card,.register-note{display:block;padding:11px 13px;border:1px solid #245b39;border-radius:13px;background:#0a2113;color:#a9d8b8;margin:8px 0}
+.register-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.register-data-cell{padding:12px;border:1px solid #285b3b;border-radius:14px;background:linear-gradient(145deg,#0d2416,#07160d);min-width:0}
+.register-data-cell small{display:block;color:#a4cbb0;font-size:12px}
+.register-data-cell input{width:82%;min-width:0;border:0;background:transparent;color:#eafff0;font-weight:850;padding:5px 0}
+.register-nav{gap:9px!important}.register-nav button{flex:1;max-width:none}
+#authBox .lbox{width:100%;max-width:440px;border-radius:23px;background:linear-gradient(145deg,#102b1a,#06140c);border:1px solid #245b39;color:#f7fff9;box-shadow:0 18px 45px #0007}
+#authBox .lbox label{color:#b7d5c1}
+#authBox .f{background:#06140c;border:1px solid #285b3b;color:#f7fff9;border-radius:13px;padding:13px}
+#authBox .loginbtn{max-width:none;border-radius:14px;background:linear-gradient(105deg,#28d878,#83e9a7);color:#052313}
+.idcard-gallery-label{display:block;padding:13px;text-align:center;border:1px dashed #45b979;border-radius:13px;background:#e6f5eb;color:#174b2c;font-weight:850}
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:15px;padding:12px;text-align:left}
+.theme-swatch{height:42px;display:block;border-radius:9px;margin-bottom:7px}
+.theme-selected{outline:2px solid var(--mint)}
+@media(max-width:360px){.reg-step{padding:12px!important}.register-data-grid{gap:7px}.register-data-cell{padding:9px}}
 </style></head>
 <body>
 
@@ -1285,6 +1304,9 @@ async function loadSignupSalaryConfig(){
 function registrationCalendarInfo(value){const m=String(value||'').match(new RegExp('^(\\d{4})-(\\d{2})$'));if(!m)return{days:0,fridays:0,workingDays:0};const y=+m[1],mo=+m[2],dim=new Date(y,mo,0).getDate();let fridays=0;for(let d=1;d<=dim;d++)if(new Date(y,mo-1,d).getDay()===5)fridays++;return{days:dim,fridays,workingDays:dim-fridays}}
 function updateRegistrationWorkingDays(){const x=registrationCalendarInfo(document.getElementById('rSalaryMonth')?.value),el=document.getElementById('rDays'),hint=document.getElementById('rDaysHint');if(el)el.textContent=x.workingDays||'—';if(hint)hint.textContent=x.days?x.days+' দিন − শুক্রবার '+x.fridays+' দিন = '+x.workingDays+' কার্যদিবস':'মাস নির্বাচন করুন';return x}
 function updateRegisterSalaryTotal(){const total=Number(document.getElementById('rTotalSalary')?.value)||0,basic=total>2450?(total-2450)/1.5:0,house=basic*.5,pfRate=Number(document.getElementById('rPF')?.value??7),vals={rBasic:basic,rHouse:house,rMed:750,rTr:450,rFood:1250,rOtRate:basic/208*2};for(const [id,value] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.value=value?value.toFixed(2):'0.00'}}
+let registrationOcrResult=null;
+function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট দিয়ে আবার চেষ্টা করুন'));document.head.appendChild(x)});return window._tesseractLoad}
+async function processRegistrationIdCard(input){const file=input?.files?.[0],status=document.getElementById('rOcrStatus'),name=document.getElementById('rIdCardFileName');registrationOcrResult=null;if(!file)return;if(name)name.textContent=file.name;if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}if(status)status.textContent='আইডি কার্ড পড়া হচ্ছে… ছবিটি এই ডিভাইসেই বিশ্লেষণ করা হবে।';try{const T=await loadTesseract(),result=await T.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড পড়া হচ্ছে… '+Math.round((m.progress||0)*100)+'%'}}),text=String(result.data?.text||''),clean=text.replace(/\s+/g,' ').trim(),idMatch=clean.match(/(?:EMPLOYEE\s*ID|EMP\.?\s*ID|ID\s*NO\.?|ID\s*NUMBER|CARD\s*NO\.?|ID)\s*[:#-]?\s*([A-Z0-9][A-Z0-9\/-]{2,23})/i),pick=(re)=>{const m=clean.match(re);return m?m[1].trim():''},ename=pick(/(?:NAME)\s*[:#-]?\s*([A-Z][A-Z .'-]{3,50})/i),desig=pick(/(?:DESIGNATION|JOB\s*TITLE)\s*[:#-]?\s*([A-Z][A-Z &/-]{2,40})/i),company=pick(/(?:COMPANY|ORGANIZATION|WORKPLACE)\s*[:#-]?\s*([A-Z][A-Z &.,'-]{3,60})/i),joining=pick(/(?:JOINING\s*DATE|DATE\s*OF\s*JOINING|JOINED\s*ON)\s*[:#-]?\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|\d{4}-\d{2}-\d{2})/i);registrationOcrResult={employeeId:idMatch?idMatch[1].toUpperCase().replace(/\s/g,''):'' ,text:clean};if(ename&&document.getElementById('rEName'))document.getElementById('rEName').value=ename;if(desig&&document.getElementById('rDesig'))document.getElementById('rDesig').value=desig;if(company&&document.getElementById('rCo'))document.getElementById('rCo').value=company;if(joining&&document.getElementById('rDoj')){let d=joining.replace(/\//g,'-');const p=d.split('-');if(p.length===3){if(p[0].length===4)document.getElementById('rDoj').value=d;else{const day=p[0].padStart(2,'0'),month=p[1].padStart(2,'0'),year=p[2].length===2?'20'+p[2]:p[2];document.getElementById('rDoj').value=year+'-'+month+'-'+day}}}if(status)status.textContent=registrationOcrResult.employeeId?'আইডি কার্ড পড়া হয়েছে। কর্মী ID মিলিয়ে দেখা হবে; অন্যান্য তথ্য প্রয়োজনে ঠিক করুন।':'কার্ডের লেখা পড়া হয়েছে, কিন্তু কর্মী ID নিশ্চিতভাবে শনাক্ত হয়নি। পরিষ্কার ছবি দিন বা OCR-এ ID শনাক্ত না হওয়া পর্যন্ত হিসাব খোলা যাবে না।'}catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}}
 function regForm(){
   const gr=Array.from({length:5},(_,i)=>i+1);
   window.registrationStep=1;loadSignupSalaryConfig();
@@ -1301,7 +1323,8 @@ function regForm(){
     ${fld('ব্যক্তিগত ইমেইল (ঐচ্ছিক)',inp('rEmail','আপনার Gmail / Google account email','email'))}
   </div>
   <div id="regStep2" class="reg-step" style="display:none;width:100%;max-width:420px">
-    ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক)',`<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে ছবি নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="showIdCardFileName(this)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে একটি পরিষ্কার ছবি নির্বাচন করুন।</small></div>`)}
+    ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক)',`<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে ছবি নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে পরিষ্কার ছবি দিন; OCR এই ডিভাইসেই পড়বে।</small><div id="rOcrStatus" class="register-note" role="status">ছবি দিলে নাম, পদবী, প্রতিষ্ঠান, যোগদানের তারিখ ও কর্মী ID পড়ার চেষ্টা হবে।</div></div>`)}
+    ${fld('ইংরেজি নাম (আইডি কার্ড থেকে)',`<input id="rEName" readonly placeholder="ছবি থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে">`)}
     ${fld('বিভাগ',sel('rDept',DEPTS))}
     ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
     ${fld('যোগদানের তারিখ *',inp('rDoj','','date'))}
@@ -1330,7 +1353,7 @@ function regForm(){
   <p class="muted" style="max-width:420px;text-align:center">ধাপে ধাপে তথ্য দিন। আগের ধাপে ফিরে তথ্য সংশোধন করতে পারবেন। * চিহ্নিত ঘরগুলো আবশ্যক।</p>`;
 }
 function moveRegisterStep(delta){
- const total=4,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));
+ const total=4,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));if(next===2)updateRegistrationWorkingDays();
  window.registrationStep=next;
  const titles=['১. ব্যক্তিগত পরিচয়','২. চাকরির তথ্য','৩. বেতন ও ভাতা','৪. অ্যাকাউন্ট নিরাপত্তা'];
  for(let n=1;n<=total;n++){const el=document.getElementById('regStep'+n),bar=document.getElementById('regProgress'+n);if(el)el.style.display=n===next?'block':'none';if(bar)bar.style.background=n<=next?'var(--gold)':'var(--line)'}
@@ -1354,7 +1377,7 @@ function showErr(m){
 async function regNow(){
   await loadSignupSalaryConfig();updateRegisterSalaryTotal();
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];
+  const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length){if(!registrationOcrResult?.employeeId)return E('আইডি কার্ড থেকে কর্মী ID পড়া যায়নি। আরও পরিষ্কার ছবি দিন।');const cardId=registrationOcrResult.employeeId.replace(/[^A-Z0-9]/g,'').toUpperCase(),typedId=v('rId').replace(/[^A-Z0-9]/gi,'').toUpperCase();if(cardId!==typedId)return E('আইডি কার্ডের কর্মী ID এবং আপনার লেখা Employee ID মিলছে না। সঠিক ID লিখে আবার চেষ্টা করুন।')}
   const miss=req.find(([i])=>!v(i));
   if(miss)return E(miss[1]+' লিখুন');
   const user=v('rUser').toLowerCase();
