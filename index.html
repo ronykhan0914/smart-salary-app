@@ -1349,7 +1349,7 @@ function regForm(){
   </div>
   <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
     ${fld('সর্বমোট মাসিক বেতন (৳) *',`<input id="rTotalSalary" type="number" min="2451" step="1" placeholder="যেমন: ১৪,৫৪৯" oninput="updateRegisterSalaryTotal()">`)}
-    <div class="register-data-grid">${[['মূল মজুরি','rBasic'],['বাড়ি ভাড়া','rHouse'],['চিকিৎসা ভাতা','rMed'],['যাতায়াত ভাতা','rTr'],['খাদ্য ভাতা','rFood'],['ওভারটাইম / ঘণ্টা','rOtRate']].map(([l,id])=>`<div class="register-data-cell"><small>${l}</small><b>৳ <input id="${id}" readonly></b></div>`).join('')}</div>
+    <div class="register-auto-card register-salary-summary"><div class="register-auto-head"><b>আপনার বেতন কাঠামো</b><small id="rSalaryFormulaHint">মোট বেতন লিখলেই তথ্যগুলো পূরণ হবে</small></div><div class="register-data-grid">${[['মূল মজুরি','rBasic'],['বাড়ি ভাড়া','rHouse'],['চিকিৎসা ভাতা','rMed'],['যাতায়াত ভাতা','rTr'],['খাদ্য ভাতা','rFood'],['ওভারটাইম / ঘণ্টা','rOtRate']].map(([l,id])=>`<div class="register-data-cell"><small>${l}</small><b>৳ <input id="${id}" readonly></b></div>`).join('')}</div></div>
     ${fld('PF কর্তনের হার (%) · ডিফল্ট ৭%',`<input id="rPF" type="number" min="0" max="100" step=".1" value="7" oninput="updateRegisterSalaryTotal()"><small>মূল মজুরি × ৭%; অফিসের নিয়ম আলাদা হলে হার পরিবর্তন করুন।</small>`)}
     ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','0','number'))}
     <div class="register-note">হাজিরা বোনাস ও শিফটি বোনাস আপনার নির্ধারিত সূত্র অনুযায়ী অ্যাপের মাসিক উপস্থিতির তথ্য থেকে স্বয়ংক্রিয়ভাবে হিসাব হবে।</div>
