@@ -1617,7 +1617,7 @@ function themeStudioView(){
  const cards=Object.entries(APP_THEMES).map(([key,p])=>'<button type="button" class="theme-choice '+(key===current?'theme-selected':'')+'" data-theme-choice="'+key+'" onclick="setAppTheme(\''+key+'\')"><span class="theme-swatch" style="background:linear-gradient(90deg,'+p.bg+' 0 50%, '+p.mint+' 50% 80%, '+p.gold+' 80%)"></span><b>'+p.name+'</b><small>'+(key===current?'বর্তমানে নির্বাচিত':'এই থিম ব্যবহার করুন')+'</small></button>').join('');
  return '<div class="card hero"><div class="input-hero-kicker">PERSONAL APP THEME</div><h4>আপনার পছন্দের থিম</h4><p class="muted">একবার নির্বাচন করলেই পুরো অ্যাপের রং বদলাবে। আপনার পছন্দ এই ফোনে সংরক্ষিত থাকবে।</p><div class="theme-grid">'+cards+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px;font:inherit;cursor:pointer;min-width:0}.theme-choice small{color:var(--mt);font-size:.75rem}.theme-selected{outline:2px solid var(--gold);border-color:var(--gold);box-shadow:0 3px 12px rgba(0,0,0,.16)}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;width:100%}@media(max-width:360px){.theme-grid{grid-template-columns:1fr}}</style>';
 }
-setAppTheme(localStorage.getItem('smart_salary_theme')||'bronze');
+setAppTheme(localStorage.getItem('smart_salary_theme')||'blackgreen');
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
   if(key==='salary'){show('salaryhub');return}
