@@ -534,12 +534,12 @@ nav button.on{background:var(--gold)!important;color:#211b16!important}
 @media(max-width:700px){.home-menu-section,.home-menu-tile,.card{box-shadow:none!important}.exit-overlay,.exit-dialog{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style><style id="approved-black-green-gold-theme">
-:root{color-scheme:dark;--bg:#050b07;--card:#102719;--line:#39734b;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1}
-html,body{background:#050b07!important;color:#f7fff9!important}
-body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,rgba(40,216,120,.16),transparent 58%),#050b07!important;color:#f7fff9!important}
-.card,.hero,.identity-card,.salary-hub-tile,.theme-choice{background:linear-gradient(145deg,#142f20,#09150d)!important;border-color:#39734b!important;color:#f7fff9!important}
-.home-menu-section{border:1px solid rgba(57,233,139,.55)!important;background:linear-gradient(145deg,#07130b,#020603)!important;box-shadow:0 0 24px rgba(40,216,120,.10),inset 0 0 18px rgba(57,233,139,.05)!important}
-body[data-app-theme] .home-menu-tile{background:linear-gradient(145deg,#17452a 0%,#0d2b19 58%,#06150c 100%)!important;border:1px solid rgba(57,233,139,.65)!important;color:#f7fff9!important}
+:root{color-scheme:dark;--bg:#030806;--card:#0b1b11;--line:#245b39;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1}
+html,body{background:#030806!important;color:#f7fff9!important}
+body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,rgba(40,216,120,.10),transparent 58%),#030806!important;color:#f7fff9!important}
+.card,.hero,.identity-card,.salary-hub-tile,.theme-choice{background:linear-gradient(145deg,#0d2a19 0%,#030806 60%,#0b2114 100%)!important;border-color:#39734b!important;color:#f7fff9!important}
+.home-menu-section{border:1px solid rgba(57,233,139,.55)!important;background:linear-gradient(145deg,#06140b 0%,#020504 60%,#0a2415 100%)!important;box-shadow:0 0 24px rgba(40,216,120,.10),inset 0 0 18px rgba(57,233,139,.05)!important}
+body[data-app-theme] .home-menu-tile{background:linear-gradient(145deg,#030806 0%,#030806 60%,#104027 100%)!important;border:1px solid rgba(57,233,139,.65)!important;color:#f7fff9!important}
 .home-menu-icon{background:linear-gradient(145deg,rgba(57,233,139,.22),rgba(40,216,120,.18))!important;border:1px solid rgba(57,233,139,.72)!important;color:#39e98b!important}
 button.loginbtn,button.sb,button.notification-btn,button.share-app-btn,.starthint,.play-disc,nav button.on,.tab.on{background:linear-gradient(110deg,#39e98b,#28d878)!important;color:#07130b!important;border-color:#39e98b!important}
 button.btn2,button.sb.d,.tab{color:#39e98b!important;border-color:#39734b!important}
@@ -1603,7 +1603,7 @@ function backupView(){
  return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
 }
 const APP_THEMES={
- blackgreen:{name:'ডার্ক এমেরাল্ড • কালো • নিয়ন সবুজ',bg:'#050b07',card:'#102719',line:'#39734b',gold:'#39e98b',mint:'#28d878',rose:'#83e9a7',tx:'#f7fff9',mt:'#b7d5c1'}
+ blackgreen:{name:'ডার্ক এমেরাল্ড • ৬০% কালো • ৪০% সবুজ',bg:'#030806',card:'#0b1b11',line:'#245b39',gold:'#39e98b',mint:'#28d878',rose:'#83e9a7',tx:'#f7fff9',mt:'#b7d5c1'}
 };
 function setAppTheme(name){
  const key='blackgreen',p=APP_THEMES.blackgreen,root=document.documentElement;
