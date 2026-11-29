@@ -1230,15 +1230,17 @@ function loginForm(){return `
     <button class="loginbtn" type="submit">Login</button>${errBox()}
     <button type="button" class="forgot" onclick="showRecover()">ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?</button>
   </form>`}
-let signupSalaryConfig={medical:0,transport:0,food:0,houseRate:0.5},signupSalaryConfigPromise=null;
+let signupSalaryConfig={medical:0,transport:0,food:0,houseRate:0.5},signupSalaryConfigPromise=null,signupSalaryConfigLoaded=false;
 async function loadSignupSalaryConfig(){
+ if(signupSalaryConfigLoaded)return signupSalaryConfig;
  if(signupSalaryConfigPromise)return signupSalaryConfigPromise;
  signupSalaryConfigPromise=(async()=>{
   const base=String(window.API_BASE||'').trim().replace(/\/$/,'');
   if(!base)return signupSalaryConfig;
-  try{const response=await fetch(base+'/api/public/signup-salary-allowances',{cache:'no-store'});if(response.ok){const data=await response.json();if(data&&data.config)signupSalaryConfig={medical:Number(data.config.medical)||0,transport:Number(data.config.transport)||0,food:Number(data.config.food)||0,houseRate:0.5};}}catch(error){console.warn('Signup salary settings unavailable:',error.message||error)}
+  try{const response=await fetch(base+'/api/public/signup-salary-allowances',{cache:'no-store'});if(response.ok){const data=await response.json();if(data&&data.config){signupSalaryConfig={medical:Number(data.config.medical)||0,transport:Number(data.config.transport)||0,food:Number(data.config.food)||0,houseRate:0.5};signupSalaryConfigLoaded=true;}}}catch(error){console.warn('Signup salary settings unavailable:',error.message||error)}
   updateRegisterSalaryTotal();return signupSalaryConfig;
- })();return signupSalaryConfigPromise;
+ })();
+ try{return await signupSalaryConfigPromise}finally{signupSalaryConfigPromise=null}
 }
 function updateRegisterSalaryTotal(){
  const basic=Number(document.getElementById('rBasic')?.value)||0,c=signupSalaryConfig,house=basic*.5;
