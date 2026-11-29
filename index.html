@@ -1233,35 +1233,63 @@ function loginForm(){return `
   </form>`}
 function regForm(){
   const gr=Array.from({length:10},(_,i)=>i+1);
-  const dy=Array.from({length:31},(_,i)=>`<option ${i+1===26?'selected':''}>${i+1}</option>`).join('');
-  return `
-  <div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
-  ${fld('পূর্ণ নাম',inp('rName','যেমন: আব্দুর রহিম খান'))}
-  ${fld('কোড নং (Employee ID)',inp('rId','যেমন: 012345'))}
-  ${fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))}
-  ${fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))}
-  ${fld('ব্যক্তিগত ইমেইল (Google Drive Backup-এর জন্য)',inp('rEmail','আপনার Gmail / Google account email','email'))}
-  ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক, পরিষ্কার ছবি)',`<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে ছবি নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="showIdCardFileName(this)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে একটি পরিষ্কার ছবি নির্বাচন করুন।</small></div>`)}
-  ${fld('বিভাগ',sel('rDept',DEPTS))}
-  ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
-  ${fld('যোগদানের তারিখ',inp('rDoj','','date'))}
-  ${fld('কার্য দিন (মাসে)',`<select id="rDays">${dy}</select>`)}
-  ${fld('মূল বেতন (৳)',inp('rBasic','','number'))}
-  ${fld('বাড়ি ভাড়া ভাতা (৳)',inp('rHouse','','number'))}
-  ${fld('চিকিৎসা ভাতা (৳)',inp('rMed','','number'))}
-  ${fld('যাতায়াত ভাতা (৳)',inp('rTr','','number'))}
-  ${fld('খাদ্য ভাতা (৳)',inp('rFood','','number'))}
-  ${fld('মোট বেতন (স্বয়ংক্রিয়)',`<div id="rTot" style="padding:10px 0;font-weight:800;font-size:1.1rem;color:#122319">৳ ০</div>`)}
-  ${fld('হাজিরা বোনাস (৳)',inp('rAtt','','number'))}
-  ${fld('শিফটি বোনাস (৳)',inp('rShift','','number'))}
-  ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','','number'))}
-  ${fld('ভবিষ্যৎ তহবিল (৳)',inp('rFund','','number'))}
-  ${fld('ইউজারনেম (ইংরেজিতে)',inp('rUser','যেমন: rahim01'))}
-  ${fld('পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',inp('rPw','','password'))}
-  ${fld('পাসওয়ার্ড আবার',inp('rPw2','','password'))}
-  ${fld('পুনরুদ্ধার প্রশ্ন',sel('rQ',QS))}
-  ${fld('উত্তর (ভুলে গেলে লাগবে)',inp('rA','উত্তর লিখুন'))}
-  <button class="loginbtn" onclick="doRegister()">নতুন হিসাব খুলুন</button><p class="muted" style="max-width:360px;text-align:center">কেন্দ্রীয় সার্ভারে হিসাব তৈরি হবে, তাই একই ইউজারনেম ও পাসওয়ার্ড দিয়ে অন্য ফোন থেকেও লগইন করা যাবে। Google Drive Backup-এর জন্য ইমেইল ঐচ্ছিক।</p>`;
+  const dy=Array.from({length:31},(_,i)=>'<option '+(i+1===26?'selected':'')+'>'+(i+1)+'</option>').join('');
+  window.registrationStep=1;
+  return `<div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
+  <div class="register-progress card" style="width:100%;max-width:420px;padding:14px;margin:0 auto 4px">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b id="regStepTitle">১. ব্যক্তিগত পরিচয়</b><small id="regStepCount" class="muted">ধাপ ১ / ৪</small></div>
+    <div style="display:flex;gap:6px;margin-top:10px">${[1,2,3,4].map(n=>`<span id="regProgress${n}" style="height:6px;flex:1;border-radius:9px;background:${n===1?'var(--gold)':'var(--line)'}"></span>`).join('')}</div>
+  </div>
+  <div id="regStep1" class="reg-step" style="width:100%;max-width:420px">
+    ${fld('বাংলায় পূর্ণ নাম *',inp('rName','যেমন: আব্দুর রহিম খান'))}
+    ${fld('কোড নং (Employee ID) *',inp('rId','যেমন: 012345'))}
+    ${fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))}
+    ${fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))}
+    ${fld('ব্যক্তিগত ইমেইল (ঐচ্ছিক)',inp('rEmail','আপনার Gmail / Google account email','email'))}
+  </div>
+  <div id="regStep2" class="reg-step" style="display:none;width:100%;max-width:420px">
+    ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক)',`<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে ছবি নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="showIdCardFileName(this)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে একটি পরিষ্কার ছবি নির্বাচন করুন।</small></div>`)}
+    ${fld('বিভাগ',sel('rDept',DEPTS))}
+    ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
+    ${fld('যোগদানের তারিখ *',inp('rDoj','','date'))}
+    ${fld('কার্য দিন (মাসে)',`<select id="rDays">${dy}</select>`)}
+  </div>
+  <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
+    ${fld('মূল বেতন (৳) *',inp('rBasic','','number'))}
+    ${fld('বাড়ি ভাড়া ভাতা (৳)',inp('rHouse','','number'))}
+    ${fld('চিকিৎসা ভাতা (৳)',inp('rMed','','number'))}
+    ${fld('যাতায়াত ভাতা (৳)',inp('rTr','','number'))}
+    ${fld('খাদ্য ভাতা (৳)',inp('rFood','','number'))}
+    ${fld('মোট বেতন',`<div id="rTot" style="padding:10px 0;font-weight:800;font-size:1.1rem;color:var(--gold)">৳ ০</div>`)}
+    ${fld('হাজিরা বোনাস (৳)',inp('rAtt','','number'))}
+    ${fld('শিফটি বোনাস (৳)',inp('rShift','','number'))}
+    ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','','number'))}
+    ${fld('ভবিষ্যৎ তহবিল (৳)',inp('rFund','','number'))}
+  </div>
+  <div id="regStep4" class="reg-step" style="display:none;width:100%;max-width:420px">
+    ${fld('ইউজারনেম (ইংরেজিতে) *',inp('rUser','যেমন: rahim01'))}
+    ${fld('পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *',inp('rPw','','password'))}
+    ${fld('পাসওয়ার্ড আবার *',inp('rPw2','','password'))}
+    ${fld('পুনরুদ্ধার প্রশ্ন',sel('rQ',QS))}
+    ${fld('উত্তর (ভুলে গেলে লাগবে) *',inp('rA','উত্তর লিখুন'))}
+    <p class="muted" style="margin:12px 0">আপনার তথ্য যাচাই করে তারপর নতুন হিসাব তৈরি হবে। পাসওয়ার্ড কাউকে জানাবেন না।</p>
+    <button class="loginbtn" type="button" onclick="doRegister()">নতুন হিসাব খুলুন</button>
+  </div>
+  <div class="register-nav" style="width:100%;max-width:420px;display:flex;gap:10px;margin-top:6px">
+    <button id="regBack" class="btn2" type="button" onclick="moveRegisterStep(-1)" style="display:none;flex:1">← আগের ধাপ</button>
+    <button id="regNext" class="loginbtn" type="button" onclick="moveRegisterStep(1)" style="flex:1">পরবর্তী ধাপ →</button>
+  </div>
+  <p class="muted" style="max-width:420px;text-align:center">ধাপে ধাপে তথ্য দিন। আগের ধাপে ফিরে তথ্য সংশোধন করতে পারবেন। * চিহ্নিত ঘরগুলো আবশ্যক।</p>`;
+}
+function moveRegisterStep(delta){
+ const total=4,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));
+ window.registrationStep=next;
+ const titles=['১. ব্যক্তিগত পরিচয়','২. চাকরির তথ্য','৩. বেতন ও ভাতা','৪. অ্যাকাউন্ট নিরাপত্তা'];
+ for(let n=1;n<=total;n++){const el=document.getElementById('regStep'+n),bar=document.getElementById('regProgress'+n);if(el)el.style.display=n===next?'block':'none';if(bar)bar.style.background=n<=next?'var(--gold)':'var(--line)'}
+ const title=document.getElementById('regStepTitle'),count=document.getElementById('regStepCount'),back=document.getElementById('regBack'),forward=document.getElementById('regNext');
+ if(title)title.textContent=titles[next-1];if(count)count.textContent='ধাপ '+next+' / ৪';if(back)back.style.display=next===1?'none':'block';if(forward)forward.style.display=next===4?'none':'block';
+ const err=document.getElementById('err');if(err)err.textContent='';
+ const box=document.getElementById('authBox');if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function doRegister(){
   const b=document.querySelector('#authBox .loginbtn');
