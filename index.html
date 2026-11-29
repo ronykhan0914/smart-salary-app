@@ -376,7 +376,7 @@ nav button.on::after{content:"";position:absolute;z-index:2;inset:-7px;border-ra
 <meta name="apple-mobile-web-app-title" content="স্যালারি">
 <link rel="icon" type="image/png" href="/Ronykhan_Salaryapp_launcher_2.png">
 <link rel="apple-touch-icon" href="/Ronykhan_Salaryapp_launcher_2.png">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+
 <script src="./api-config.js" defer></script>
 <style id="splash-hide-fix">#splash.hidden{display:none!important;pointer-events:none!important}</style>
 <style id="v917-final">
@@ -848,7 +848,7 @@ function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('a
 async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;return await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token)}
 async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
-function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},60000));setTimeout(()=>{if(document.visibilityState==='visible')cloudPoll(k)},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
+function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));setTimeout(()=>{if(document.visibilityState==='visible')cloudPoll(k)},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);try{await cloudRestore(k)}catch(syncErr){console.warn('Login succeeded; cloud restore deferred:',syncErr);note('লগইন সফল হয়েছে। তবে ক্লাউডের তথ্য এখনো সিঙ্ক হয়নি; Dashboard ব্যবহার করতে পারবেন।')}if(cur===k&&currentPage!=='dash')show('dash');return}catch(e){
@@ -1220,10 +1220,17 @@ function bkImport(ev){
   rd.readAsText(f);
 }
 async function verifyDriveIdentity(token){const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('Google অ্যাকাউন্ট যাচাই করা যায়নি');const j=await r.json();if(!j.email||j.email_verified!==true)throw new Error('Google ইমেইল যাচাই করা যায়নি');const expected=String(getU(cur).email||'').trim().toLowerCase();if(!expected)throw new Error('প্রোফাইলে আগে ব্যক্তিগত Google ইমেইল যোগ করুন');if(j.email.toLowerCase()!==expected)throw new Error('এই ব্যবহারকারীর নির্ধারিত ইমেইল '+expected+'। Google-এ '+j.email+' নির্বাচিত হয়েছে। সঠিক অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন।');return j.email.toLowerCase()}
+let googleIdentityPromise=null;
+function loadGoogleIdentity(){
+ if(window.google?.accounts?.oauth2)return Promise.resolve(window.google);
+ if(googleIdentityPromise)return googleIdentityPromise;
+ googleIdentityPromise=new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;sc.onload=()=>window.google?.accounts?.oauth2?resolve(window.google):reject(new Error('Google sign-in library unavailable'));sc.onerror=()=>reject(new Error('Google sign-in library could not be loaded'));document.head.appendChild(sc)}).finally(()=>{googleIdentityPromise=null});
+ return googleIdentityPromise;
+}
 function gToken(){
-  return new Promise((res,rej)=>{
+  return new Promise(async (res,rej)=>{
     if(gTok&&gTokUser===cur&&Date.now()<gExp)return res(gTok);
-    if(!window.google||!google.accounts)return rej(new Error('Google লোড হয়নি। ইন্টারনেট সংযোগ দেখুন।'));
+    try{await loadGoogleIdentity()}catch(e){return rej(new Error('Google লোড হয়নি। ইন্টারনেট সংযোগ দেখুন।'))}
     const c=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GSCOPE,
       callback:async r=>{if(r.access_token){try{const em=await verifyDriveIdentity(r.access_token);gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;gTokUser=cur;gTokEmail=em;res(gTok)}catch(e){clearDriveSession();rej(e)}}else rej(new Error('লগইন সম্পন্ন হয়নি'))},
       error_callback:()=>rej(new Error('লগইন বাতিল হয়েছে'))});
