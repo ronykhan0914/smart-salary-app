@@ -502,27 +502,13 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(26,126,68,.30),transpar
 @media(max-width:350px){.home-menu-grid{gap:9px}.home-menu-tile{min-height:108px;padding:12px 6px}.home-menu-icon{width:43px;height:43px}}
 </style>
 <style id="unified-emerald-system">
-:root{--bg:#07120c!important;--card:#0f1e15!important;--line:#285139!important;--gold:#35d076!important;--mint:#83e6ac!important;--rose:#a8b9ad!important;--tx:#f0f8f3!important;--mt:#a8b9ad!important;color-scheme:dark}
-html,body{background:#07120c!important;color:#f0f8f3!important}
-body{background:radial-gradient(ellipse at 50% -12%,#17452a 0%,transparent 58%),#07120c!important}
-.card,.hero,.salary-hub-tile,.theme-choice,.identity-card{background:linear-gradient(145deg,#14271c,#0c1711)!important;border-color:#285139!important;color:#f0f8f3!important}
-button.loginbtn,button.btn2,button.sb,button.notification-btn,button.share-app-btn,.home-menu-tile,.starthint,.play-disc{background:linear-gradient(120deg,#35d076,#83e6ac)!important;color:#06130b!important;border:1px solid #83e6ac!important;box-shadow:0 8px 24px #35d07f24!important}
-button.btn2,button.sb.d{background:linear-gradient(120deg,#173b26,#225c3a)!important;color:#e8f8ef!important;border-color:#35d076!important}
-button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #83e6ac!important;border-color:#35d076!important}
-input,select,textarea{background:#0b1710!important;color:#f0f8f3!important;border-color:#285139!important}
-a{color:#83e6ac!important}
-#splash{background:radial-gradient(circle at 50% 30%,#17452a 0%,#07120c 70%)!important}
-#splash .starthint{border-radius:22px!important;min-height:72px!important;background:linear-gradient(125deg,#35d076,#83e6ac)!important;color:#06130b!important;border-color:#83e6ac!important}
-#splash .play-disc{background:#07120c!important;color:#83e6ac!important;box-shadow:0 0 0 6px #35d07f24,0 0 26px #35d07f66!important}
-#splash .iline,#splash .owner-credit{color:#e6f5ec!important}
-#appClosing .ac-title{color:#83e6ac!important}
-#appClosing .ac-back{background:linear-gradient(110deg,#35d076,#83e6ac)!important;color:#06130b!important}
-header{background:rgba(7,18,12,.94)!important;border-color:#285139!important}
-.home-menu-tile{background:linear-gradient(145deg,#173b26,#0e1c14)!important;color:#eaf8f0!important;border-color:#2c6945!important}
-.home-menu-icon{background:#35d07f22!important;color:#83e6ac!important}
-
-to{opacity:1;transform:none}}
-
+:root{color-scheme:dark}
+html,body{background:var(--bg);color:var(--tx)}
+body{background:radial-gradient(ellipse at 50% -12%,var(--card),transparent 58%),var(--bg)}
+.card,.hero,.salary-hub-tile,.theme-choice,.identity-card{background:var(--card);border-color:var(--line);color:var(--tx)}
+button.loginbtn,button.btn2,button.sb,button.notification-btn,button.share-app-btn,.starthint,.play-disc{background:var(--gold);color:#211b16;border:1px solid var(--gold);box-shadow:0 3px 10px rgba(0,0,0,.14)}
+button.btn2,button.sb.d{background:transparent;color:var(--gold);border-color:var(--line)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 <style id="modern-start-screen">
 #splash:not(.intro-started) .iline,#splash:not(.intro-started) .owner-credit,#splash:not(.intro-started) #splashPortrait,#splash:not(.intro-started) #preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important}
@@ -532,7 +518,20 @@ to{opacity:1;transform:none}}
 #splash:not(.intro-started){background:radial-gradient(circle at 50% 35%,#17452b 0%,#07120c 72%)!important}
 </style>
 
-</head>
+<style id="smart-salary-visual-performance">
+.home-menu-section{border:1px solid var(--line);background:var(--card);box-shadow:none}
+.home-menu-heading{color:var(--gold)}
+.home-menu-tile{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--tx)!important;box-shadow:none!important;transition:background-color .12s,border-color .12s}
+.home-menu-tile:active{transform:scale(.985);border-color:var(--gold)!important;box-shadow:none!important}
+.home-menu-icon{background:var(--line);border:1px solid var(--line);color:var(--gold)}
+.home-menu-tile strong{color:var(--tx)}
+.identity-card{background:var(--card)!important;border-color:var(--line)!important;box-shadow:none!important}
+nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+nav button.on{background:var(--gold)!important;color:#211b16!important}
+.card{transition:none}.card:hover{transform:none}.page{animation:none}
+@media(max-width:700px){.home-menu-section,.home-menu-tile,.card{box-shadow:none!important}.exit-overlay,.exit-dialog{backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style></head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -774,7 +773,7 @@ function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('a
 async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;return await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token)}
 async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
-function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>cloudPoll(k),15000));setTimeout(()=>cloudPoll(k),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
+function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},60000));setTimeout(()=>{if(document.visibilityState==='visible')cloudPoll(k)},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);try{await cloudRestore(k)}catch(syncErr){console.warn('Login succeeded; cloud restore deferred:',syncErr);note('লগইন সফল হয়েছে। তবে ক্লাউডের তথ্য এখনো সিঙ্ক হয়নি; Dashboard ব্যবহার করতে পারবেন।')}if(cur===k&&currentPage!=='dash')show('dash');return}catch(e){
@@ -948,7 +947,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
-  if(p==='themes')setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');
+  if(p==='themes')setAppTheme(localStorage.getItem('smart_salary_theme')||'bronze');
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
   if(p==='hist')calcHistPreview();
@@ -1231,10 +1230,25 @@ function loginForm(){return `
     <button class="loginbtn" type="submit">Login</button>${errBox()}
     <button type="button" class="forgot" onclick="showRecover()">ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?</button>
   </form>`}
+let signupSalaryConfig={medical:0,transport:0,food:0,houseRate:0.5},signupSalaryConfigPromise=null;
+async function loadSignupSalaryConfig(){
+ if(signupSalaryConfigPromise)return signupSalaryConfigPromise;
+ signupSalaryConfigPromise=(async()=>{
+  const base=String(window.API_BASE||'').trim().replace(/\/$/,'');
+  if(!base)return signupSalaryConfig;
+  try{const response=await fetch(base+'/api/public/signup-salary-allowances',{cache:'no-store'});if(response.ok){const data=await response.json();if(data&&data.config)signupSalaryConfig={medical:Number(data.config.medical)||0,transport:Number(data.config.transport)||0,food:Number(data.config.food)||0,houseRate:0.5};}}catch(error){console.warn('Signup salary settings unavailable:',error.message||error)}
+  updateRegisterSalaryTotal();return signupSalaryConfig;
+ })();return signupSalaryConfigPromise;
+}
+function updateRegisterSalaryTotal(){
+ const basic=Number(document.getElementById('rBasic')?.value)||0,c=signupSalaryConfig,house=basic*.5;
+ for(const [id,value] of Object.entries({rHouse:house,rMed:c.medical,rTr:c.transport,rFood:c.food})){const el=document.getElementById(id);if(el)el.value=String(value)}
+ const total=document.getElementById('rTot');if(total)total.textContent='৳ '+bn(basic+house+c.medical+c.transport+c.food);
+}
 function regForm(){
   const gr=Array.from({length:10},(_,i)=>i+1);
   const dy=Array.from({length:31},(_,i)=>'<option '+(i+1===26?'selected':'')+'>'+(i+1)+'</option>').join('');
-  window.registrationStep=1;
+  window.registrationStep=1;loadSignupSalaryConfig();
   return `<div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
   <div class="register-progress card" style="width:100%;max-width:420px;padding:14px;margin:0 auto 4px">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b id="regStepTitle">১. ব্যক্তিগত পরিচয়</b><small id="regStepCount" class="muted">ধাপ ১ / ৪</small></div>
@@ -1255,11 +1269,11 @@ function regForm(){
     ${fld('কার্য দিন (মাসে)',`<select id="rDays">${dy}</select>`)}
   </div>
   <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
-    ${fld('মূল বেতন (৳) *',inp('rBasic','','number'))}
-    ${fld('বাড়ি ভাড়া ভাতা (৳)',inp('rHouse','','number'))}
-    ${fld('চিকিৎসা ভাতা (৳)',inp('rMed','','number'))}
-    ${fld('যাতায়াত ভাতা (৳)',inp('rTr','','number'))}
-    ${fld('খাদ্য ভাতা (৳)',inp('rFood','','number'))}
+    ${fld('মূল মজুরি (৳) *',`<input id="rBasic" type="number" min="0" step="0.01" placeholder="মূল মজুরি লিখুন" oninput="updateRegisterSalaryTotal()">`)}
+    ${fld('বাড়ি ভাড়া (মূল মজুরির ৫০%)',`<input id="rHouse" type="number" readonly aria-readonly="true">`)}
+    ${fld('চিকিৎসা বিল (Admin নির্ধারিত)',`<input id="rMed" type="number" readonly aria-readonly="true">`)}
+    ${fld('গাড়ি ভাড়া (Admin নির্ধারিত)',`<input id="rTr" type="number" readonly aria-readonly="true">`)}
+    ${fld('খাদ্য ভাতা (Admin নির্ধারিত)',`<input id="rFood" type="number" readonly aria-readonly="true">`)}
     ${fld('মোট বেতন',`<div id="rTot" style="padding:10px 0;font-weight:800;font-size:1.1rem;color:var(--gold)">৳ ০</div>`)}
     ${fld('হাজিরা বোনাস (৳)',inp('rAtt','','number'))}
     ${fld('শিফটি বোনাস (৳)',inp('rShift','','number'))}
@@ -1304,6 +1318,7 @@ function showErr(m){
   note(m);
 }
 async function regNow(){
+  await loadSignupSalaryConfig();updateRegisterSalaryTotal();
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
   const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rBasic','মূল বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];
   const miss=req.find(([i])=>!v(i));
@@ -1572,17 +1587,17 @@ function backupView(){
  return '<div class="card hero"><h4>ব্যাকআপ সেন্টার</h4><p class="muted">আপনার দৈনিক ইনপুট, বেতন ইতিহাস, ছুটির হিসাব, প্রোফাইল ও প্রয়োজনীয় অ্যাপ তথ্য নিরাপদে সংরক্ষণ করুন।</p><div class="grid2"><div class="card"><small class="muted">দৈনিক ইনপুট</small><h3>'+bn(count)+'</h3></div><div class="card"><small class="muted">বেতন রেকর্ড</small><h3>'+bn(recCount)+'</h3></div><div class="card"><small class="muted">ছুটির রেকর্ড</small><h3>'+bn(leaveCount)+'</h3></div><div class="card"><small class="muted">সর্বশেষ ব্যাকআপ</small><b>'+at+'</b></div></div></div>'+backupCard()+'<div class="card"><h4>ব্যাকআপ ব্যবহারের নিয়ম</h4><ol class="muted"><li>ফোনে ব্যাকআপ নিলে JSON ফাইল ডাউনলোড হবে।</li><li>ফাইলটি Google Drive বা নিরাপদ স্থানে রাখুন।</li><li>Restore করার আগে সঠিক অ্যাকাউন্টের ব্যাকআপ নির্বাচন করুন।</li><li>Restore করলে বর্তমান সংরক্ষিত তথ্যের কিছু অংশ প্রতিস্থাপিত হতে পারে; আগে বর্তমান ডেটার আরেকটি ব্যাকআপ নিন।</li></ol></div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
 }
 const APP_THEMES={
- bronze:{name:'Luxury Bronze',bg:'#17100d',card:'#30201b',line:'#72503a',gold:'#e8b98b',mint:'#f0d2ad',rose:'#e5a77d',tx:'#fff5ec',mt:'#cdb7a7'},
- navy:{name:'Royal Navy',bg:'#091426',card:'#142744',line:'#31527d',gold:'#f0c879',mint:'#78c9f2',rose:'#e8a6c7',tx:'#f3f7ff',mt:'#a9bdd8'},
- ocean:{name:'Ocean Cyan',bg:'#061b22',card:'#0d303a',line:'#176273',gold:'#6de4ef',mint:'#9af4e4',rose:'#8db9ff',tx:'#effeff',mt:'#a5d3d8'},
- purple:{name:'Royal Purple',bg:'#190e29',card:'#2d1a43',line:'#624080',gold:'#e8bf75',mint:'#d9a7ff',rose:'#f3a9ce',tx:'#fff5ff',mt:'#c9b5dc'},
- emerald:{name:'Emerald Motion',bg:'#071b12',card:'#112d1d',line:'#286343',gold:'#6ee7a0',mint:'#8cf0b6',rose:'#a8e5c0',tx:'#f2fff7',mt:'#a5cbb2'},
- ruby:{name:'Ruby Red',bg:'#210d14',card:'#3a1723',line:'#793448',gold:'#ffc078',mint:'#ff9ca9',rose:'#f7b4c2',tx:'#fff5f7',mt:'#d9aeb9'},
- rose:{name:'Rose Quartz',bg:'#21131c',card:'#3b2331',line:'#75465e',gold:'#f5c7a5',mint:'#f5a9c9',rose:'#e8badb',tx:'#fff5fa',mt:'#d5b6c8'},
- slate:{name:'Silver Slate',bg:'#111820',card:'#222e3b',line:'#536477',gold:'#d9c18d',mint:'#b6d3e8',rose:'#c6cbd4',tx:'#f5f7fa',mt:'#b4c0ce'},
- sunset:{name:'Sunset Amber',bg:'#21150b',card:'#3b2917',line:'#80582a',gold:'#ffc66d',mint:'#ffdf9b',rose:'#f0a46b',tx:'#fff8eb',mt:'#dbc29d'},
- forest:{name:'Forest Green',bg:'#0d1b12',card:'#1b3020',line:'#456b49',gold:'#e6cf86',mint:'#a6d88e',rose:'#c5d69a',tx:'#f5fff1',mt:'#b7cbaa'},
- mono:{name:'Midnight Mono',bg:'#101114',card:'#25272c',line:'#51545c',gold:'#f0f0f0',mint:'#c7cbd2',rose:'#aeb4bf',tx:'#fafafa',mt:'#b8bbc2'}
+ bronze:{name:'Luxury Bronze',bg:'#24201d',card:'#38302a',line:'#65564a',gold:'#c9a47d',mint:'#d5c2ad',rose:'#c99c82',tx:'#f6f0e9',mt:'#c7b9ab'},
+ navy:{name:'Royal Navy',bg:'#1b2532',card:'#2b394a',line:'#52657c',gold:'#d0b77d',mint:'#a9c5d8',rose:'#c3aebc',tx:'#f1f4f8',mt:'#b8c3d0'},
+ ocean:{name:'Ocean Cyan',bg:'#1b2b30',card:'#2a4148',line:'#52727a',gold:'#b9c9c3',mint:'#9dc8c4',rose:'#a9beca',tx:'#eff5f4',mt:'#b3c6c6'},
+ purple:{name:'Royal Purple',bg:'#292333',card:'#3b3248',line:'#675775',gold:'#cfb68b',mint:'#c3b1d0',rose:'#d0b2c3',tx:'#f5f0f6',mt:'#c8bdcf'},
+ emerald:{name:'Emerald Motion',bg:'#202d26',card:'#304238',line:'#5a7564',gold:'#c3c69a',mint:'#a9c5b0',rose:'#bac9bd',tx:'#f0f5f1',mt:'#b9c8bd'},
+ ruby:{name:'Ruby Red',bg:'#30252a',card:'#44333a',line:'#795762',gold:'#d0b28b',mint:'#c6a4a8',rose:'#d1b3b9',tx:'#f7f1f3',mt:'#cdbdc2'},
+ rose:{name:'Rose Quartz',bg:'#30272e',card:'#443640',line:'#795d6b',gold:'#d2b49c',mint:'#c9aebd',rose:'#d3bcca',tx:'#f7f1f4',mt:'#cbbdc5'},
+ slate:{name:'Silver Slate',bg:'#252c34',card:'#37414c',line:'#65727f',gold:'#c9bd9c',mint:'#b5c5d0',rose:'#c4c8cc',tx:'#f2f4f6',mt:'#bdc5cd'},
+ sunset:{name:'Sunset Amber',bg:'#302a22',card:'#443b2e',line:'#78674e',gold:'#d2b27e',mint:'#d0c09a',rose:'#cba68a',tx:'#f7f3eb',mt:'#cfc2ae'},
+ forest:{name:'Forest Green',bg:'#252f28',card:'#364438',line:'#627765',gold:'#c7bd91',mint:'#b5c6a8',rose:'#c2c9b1',tx:'#f2f5ef',mt:'#bec9b7'},
+ mono:{name:'Midnight Mono',bg:'#25272b',card:'#383b41',line:'#666b73',gold:'#d0d0cb',mint:'#bfc4ca',rose:'#c4c5c8',tx:'#f3f3f2',mt:'#c0c2c5'}
 };
 function setAppTheme(name){
  const key=APP_THEMES[name]?name:'bronze',p=APP_THEMES[key],root=document.documentElement;
@@ -1594,7 +1609,7 @@ function setAppTheme(name){
 function themeStudioView(){
  const current=localStorage.getItem('smart_salary_theme')||'bronze';
  const cards=Object.entries(APP_THEMES).map(([key,p])=>'<button type="button" class="theme-choice '+(key===current?'theme-selected':'')+'" data-theme-choice="'+key+'" onclick="setAppTheme(\''+key+'\')"><span class="theme-swatch" style="background:linear-gradient(90deg,'+p.bg+' 0 48%, '+p.gold+' 48% 72%, '+p.mint+' 72%)"></span><b>'+p.name+'</b><small>'+(key===current?'বর্তমানে নির্বাচিত':'এই থিম ব্যবহার করুন')+'</small></button>').join('');
- return '<div class="card hero"><div class="input-hero-kicker">PERSONAL APP THEME</div><h4>আপনার পছন্দের থিম</h4><p class="muted">একবার নির্বাচন করলেই পুরো অ্যাপের রং বদলাবে। আপনার পছন্দ এই ফোনে সংরক্ষিত থাকবে।</p><div class="theme-grid">'+cards+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px;font:inherit;cursor:pointer;min-width:0}.theme-choice small{color:var(--mt);font-size:.75rem}.theme-selected{outline:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 25%,transparent)}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;width:100%}@media(max-width:360px){.theme-grid{grid-template-columns:1fr}}</style>';
+ return '<div class="card hero"><div class="input-hero-kicker">PERSONAL APP THEME</div><h4>আপনার পছন্দের থিম</h4><p class="muted">একবার নির্বাচন করলেই পুরো অ্যাপের রং বদলাবে। আপনার পছন্দ এই ফোনে সংরক্ষিত থাকবে।</p><div class="theme-grid">'+cards+'</div></div><style>.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-choice{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:13px;text-align:left;display:flex;flex-direction:column;gap:7px;font:inherit;cursor:pointer;min-width:0}.theme-choice small{color:var(--mt);font-size:.75rem}.theme-selected{outline:2px solid var(--gold);border-color:var(--gold);box-shadow:0 3px 12px rgba(0,0,0,.16)}.theme-swatch{height:46px;border-radius:10px;border:1px solid #ffffff30;width:100%}@media(max-width:360px){.theme-grid{grid-template-columns:1fr}}</style>';
 }
 setAppTheme(localStorage.getItem('smart_salary_theme')||'bronze');
 function openHomeMenu(key){
@@ -1613,7 +1628,7 @@ function homeView(u,R){
   const t=new Date(),y=t.getFullYear(),m=t.getMonth()+1,td=t.getDate(),dim=days(y,m);
   const {sal,perDay,rate}=ratesOf(u);
   const ents=monthEntries(cur,y,m);
-  const calcs=ents.map(e=>({d:+e.d.slice(8),e,...dayCalc(e,perDay,rate)}));
+  const calcs=ents.map(e=>({d:+e.d.slice(8),e,...dayCalc(e,perDay,rate)}));const calcByDay=new Map(calcs.map(c=>[c.d,c]));
   const earned=calcs.reduce((a,c)=>a+c.tot,0);
   const otH=ents.reduce((a,e)=>a+(e.oh||0),0);
   const wageSum=calcs.reduce((a,c)=>a+c.wage,0),otSum=calcs.reduce((a,c)=>a+c.ot,0),tnSum=calcs.reduce((a,c)=>a+c.ti+c.ni,0);
@@ -1621,7 +1636,7 @@ function homeView(u,R){
   const photo=localStorage.getItem('photo_'+cur);
   const av=photo?`<img src="${photo}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">`:`<div class="avatar" style="width:76px;height:76px;font-size:1.7rem">${u.ename[0]}</div>`;
   const vals=[],labs=[];
-  for(let d=1;d<=dim;d++){const c=calcs.find(x=>x.d===d);vals.push(c?c.tot:0);labs.push(d%5===1?bn(d):'')}
+  for(let d=1;d<=dim;d++){const c=calcByDay.get(d);vals.push(c?c.tot:0);labs.push(d%5===1?bn(d):'')}
   const tile=(l,v)=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:14px"><div class="muted">${l}</div><div style="font-size:1.25rem;font-weight:800;margin-top:4px">${v}</div></div>`;
   return `
   <button class="card hero identity-card" onclick="show('profile')" aria-label="প্রোফাইল খুলুন" style="width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;padding:22px 16px;border:1px solid rgba(110,231,160,.48);border-radius:24px;background:radial-gradient(ellipse at 50% 0%,rgba(110,231,160,.16),transparent 62%),linear-gradient(145deg,#14281c,#10271a 58%,#0d1912);box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.06)">
