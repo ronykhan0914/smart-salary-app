@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
-<meta name="app-version" content="1.0.224">
-<title>স্মার্ট স্যালারি — 1.0.224</title>
+<meta name="app-version" content="1.0.321">
+<title>স্মার্ট স্যালারি — 1.0.321</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
@@ -675,7 +675,7 @@ window.addEventListener('load',bindNavScroll);
    detail: অক্টোবর ২০২৬ পে স্লিপের চূড়ান্ত বিস্তারিত */
 const USERS={};
 const LBL={basic:'মূল বেতন',house:'বাড়ি ভাড়া ভাতা',medical:'চিকিৎসা ভাতা',travel:'যাতায়াত ভাতা',food:'খাদ্য ভাতা'};
-const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'1.0.224';
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'1.0.321';
 const MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const DAY_ST=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
 const DAY_SH=['A','B','Off','General'];
@@ -1338,7 +1338,7 @@ function updateRegistrationWorkingDays(){const x=registrationCalendarInfo(docume
 function updateRegisterSalaryTotal(){const total=Number(document.getElementById('rTotalSalary')?.value)||0,basic=total>2450?(total-2450)/1.5:0,vals={rBasic:basic,rHouse:basic*.5,rMed:750,rTr:450,rFood:1250,rOtRate:basic/208*2};for(const [id,value] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.value=value?value.toFixed(2):'0.00'}const hint=document.getElementById('rSalaryFormulaHint');if(hint)hint.textContent=total>2450?'বেতন কাঠামো স্বয়ংক্রিয়ভাবে আপডেট হয়েছে':'সর্বমোট বেতন ২,৪৫০ টাকার বেশি লিখুন';}
 let registrationOcrResult=null;
 function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট দিয়ে আবার চেষ্টা করুন'));document.head.appendChild(x)});return window._tesseractLoad}
-async function processRegistrationIdCard(input){const file=input?.files?.[0],status=document.getElementById('rOcrStatus'),name=document.getElementById('rIdCardFileName');registrationOcrResult=null;if(!file)return;if(name)name.textContent=file.name;if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}if(status)status.textContent='আইডি কার্ড পড়া হচ্ছে… ছবিটি এই ডিভাইসেই বিশ্লেষণ করা হবে।';try{const T=await loadTesseract(),result=await T.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড পড়া হচ্ছে… '+Math.round((m.progress||0)*100)+'%'}}),text=String(result.data?.text||''),clean=text.replace(/\s+/g,' ').trim(),idMatch=clean.match(/(?:EMPLOYEE\s*ID|EMP\.?\s*ID|ID\s*NO\.?|ID\s*NUMBER|CARD\s*NO\.?|ID)\s*[:#-]?\s*([A-Z0-9][A-Z0-9\/-]{2,23})/i),pick=(re)=>{const m=clean.match(re);return m?m[1].trim():''},ename=pick(/(?:NAME)\s*[:#-]?\s*([A-Z][A-Z .'-]{3,50})/i),desig=pick(/(?:DESIGNATION|JOB\s*TITLE)\s*[:#-]?\s*([A-Z][A-Z &/-]{2,40})/i),company=pick(/(?:COMPANY|ORGANIZATION|WORKPLACE)\s*[:#-]?\s*([A-Z][A-Z &.,'-]{3,60})/i),joining=pick(/(?:JOINING\s*DATE|DATE\s*OF\s*JOINING|JOINED\s*ON)\s*[:#-]?\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|\d{4}-\d{2}-\d{2})/i);registrationOcrResult={employeeId:idMatch?idMatch[1].toUpperCase().replace(/\s/g,''):'' ,text:clean};if(ename&&document.getElementById('rEName'))document.getElementById('rEName').value=ename;if(desig&&document.getElementById('rDesig'))document.getElementById('rDesig').value=desig;if(company&&document.getElementById('rCo'))document.getElementById('rCo').value=company;if(joining&&document.getElementById('rDoj')){let d=joining.replace(/\//g,'-');const p=d.split('-');if(p.length===3){if(p[0].length===4)document.getElementById('rDoj').value=d;else{const day=p[0].padStart(2,'0'),month=p[1].padStart(2,'0'),year=p[2].length===2?'20'+p[2]:p[2];document.getElementById('rDoj').value=year+'-'+month+'-'+day}}}if(status)status.textContent=registrationOcrResult.employeeId?'আইডি কার্ড পড়া হয়েছে। কর্মী ID মিলিয়ে দেখা হবে; অন্যান্য তথ্য প্রয়োজনে ঠিক করুন।':'কার্ডের লেখা পড়া হয়েছে, কিন্তু কর্মী ID নিশ্চিতভাবে শনাক্ত হয়নি। পরিষ্কার ছবি দিন বা OCR-এ ID শনাক্ত না হওয়া পর্যন্ত হিসাব খোলা যাবে না।'}catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}}
+async function processRegistrationIdCard(input){const file=input?.files?.[0],status=document.getElementById('rOcrStatus'),name=document.getElementById('rIdCardFileName');registrationOcrResult=null;if(!file)return;if(name)name.textContent=file.name;if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}if(status)status.textContent='আইডি কার্ড পড়া হচ্ছে… ছবিটি এই ডিভাইসেই বিশ্লেষণ করা হবে।';try{const T=await loadTesseract(),result=await T.recognize(file,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড পড়া হচ্ছে… '+Math.round((m.progress||0)*100)+'%'}}),text=String(result.data?.text||''),clean=text.replace(/\s+/g,' ').trim(),idMatch=clean.match(/(?:EMPLOYEE\s*ID|EMP\.?\s*ID|ID\s*NO\.?|ID\s*NUMBER|CARD\s*NO\.?|ID)\s*[:#-]?\s*([A-Z0-9][A-Z0-9\/-]{2,23})/i),pick=(re)=>{const m=clean.match(re);return m?m[1].trim():''},ename=pick(/(?:NAME)\s*[:#-]?\s*([A-Z][A-Z .'-]{3,50})/i),desig=pick(/(?:DESIGNATION|JOB\s*TITLE)\s*[:#-]?\s*([A-Z][A-Z &/-]{2,40})/i),company=pick(/(?:COMPANY|ORGANIZATION|WORKPLACE)\s*[:#-]?\s*([A-Z][A-Z &.,'-]{3,60})/i),joining=pick(/(?:JOINING\s*DATE|DATE\s*OF\s*JOINING|JOINED\s*ON)\s*[:#-]?\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|\d{4}-\d{2}-\d{2})/i);registrationOcrResult={employeeId:idMatch?idMatch[1].toUpperCase().replace(/\s/g,''):'' ,text:clean};if(ename&&document.getElementById('rEName'))document.getElementById('rEName').value=ename;if(desig&&document.getElementById('rDesig'))document.getElementById('rDesig').value=desig;if(company&&document.getElementById('rCo'))document.getElementById('rCo').value=company;if(joining&&document.getElementById('rDoj')){let d=joining.replace(/\//g,'-');const p=d.split('-');if(p.length===3){if(p[0].length===4)document.getElementById('rDoj').value=d;else{const day=p[0].padStart(2,'0'),month=p[1].padStart(2,'0'),year=p[2].length===2?'20'+p[2]:p[2];document.getElementById('rDoj').value=year+'-'+month+'-'+day}}}if(status)status.textContent=registrationOcrResult.employeeId?'আইডি কার্ড পড়া হয়েছে। কর্মী ID মিলিয়ে দেখা হবে; অন্যান্য তথ্য প্রয়োজনে ঠিক করুন।':'কার্ডের লেখা পড়া হয়েছে, কিন্তু কর্মী ID নিশ্চিতভাবে শনাক্ত হয়নি। পরিষ্কার ছবি দিন বা OCR-এ ID শনাক্ত না হওয়া পর্যন্ত হিসাব খোলা যাবে না।'}catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}}
 function regForm(){
   const gr=Array.from({length:5},(_,i)=>i+1);
   window.registrationStep=1;loadSignupSalaryConfig();
@@ -1579,12 +1579,12 @@ const GENERAL_NIGHT_AMT=100;
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  const general=(shift==='General');
-  if(general && hours===GENERAL_NIGHT_OT)
+  const generalOrA=(shift==='General'||shift==='A');
+  if(generalOrA && hours===GENERAL_NIGHT_OT)
     return{ti:0,ni:GENERAL_NIGHT_AMT};
   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
     return{ti:0,ni:NIGHT_AMT};
-  if(general && hours===5)
+  if(generalOrA && hours===5)
     return{ti:TIFFIN_AMT,ni:0};
   return{ti:0,ni:0};
 }
@@ -2532,6 +2532,29 @@ function monthlyAutoBonuses(k,y,m){
   return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,isComplete,attendanceBonus,shiftBonus};
 }
 
+
+function autoFinalizeCompletedMonths(k,now=new Date()){
+  if(!k)return 0;
+  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));
+  let created=0;
+  for(const key of groups){
+    const [ys,ms]=key.split('-'),y=Number(ys),m=Number(ms),lastDay=days(y,m);
+    const monthEnd=new Date(y,m-1,lastDay,23,59,59,999);
+    if(now<monthEnd)continue;
+    const bonus=monthlyAutoBonuses(k,y,m);
+    if(!bonus.isComplete)continue;
+    if(recs(k).some(r=>Number(r.y)===y&&Number(r.m)===m))continue;
+    const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m);
+    const hours=all.reduce((n,e)=>n+(Number(e.oh)||0),0);
+    const ot=hours*rate,tn=all.reduce((n,e)=>n+(Number(e.ti)||0)+(Number(e.ni)||0),0);
+    const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+    const sal=ratesOf(u).sal,add=bonus.attendanceBonus+bonus.shiftBonus+ot+tn,ded=fund+transport;
+    const record={y,m,v:2,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:bonus.attendanceBonus,shift:bonus.shiftBonus,ot,otRate:rate,oh:hours,tn,fund,transport,add,ded,pay:Math.round((sal+add-ded)*100)/100};
+    if(put('rec_'+k,[...saved(k),record]))created++;
+  }
+  return created;
+}
+
 function calcHistPreview(){
   const y=+($('#fy')?.value||vY),m=+($('#fm')?.value||vM);
   const oh=+($('#fh')?.value||0),fund=+($('#ff')?.value||0),rateRaw=+($('#frate')?.value||0);
@@ -2707,7 +2730,7 @@ function saveMonth(){
   if(!force&&Date.now()-lastCheck<30*60*1000)return;
   checking=true;lastCheck=Date.now();
   try{
-   const installed=document.querySelector('meta[name="app-release-tag"]')?.content||'v1.0.0';
+   const installed=document.querySelector('meta[name="app-release-tag"]')?.content||('v'+APP_VERSION);
    const response=await fetch(RELEASE_API,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
    if(!response.ok)throw new Error('release check HTTP '+response.status);
    const release=await response.json(),latest=String(release.tag_name||'');
@@ -2928,6 +2951,7 @@ document.addEventListener('click',event=>{
       if(cardStart>=0)html=html.slice(0,cardStart);
     }
     const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,today=now.getDate(),totalDays=days(y,m);
+    autoFinalizeCompletedMonths(cur,now);
     const {perDay,rate}=ratesOf(u);
     const entries=monthEntries(cur,y,m).filter(e=>Number(e.d.slice(8))<=today);
     let earned=0,overtime=0;
