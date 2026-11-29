@@ -535,16 +535,14 @@ nav button.on{background:var(--gold)!important;color:#211b16!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style><style id="approved-black-green-gold-theme">
 :root{color-scheme:dark;--bg:#030806;--card:#0b1b11;--line:#245b39;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1}
-html,body{background:#030806!important;color:#f7fff9!important}
-body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,rgba(40,216,120,.10),transparent 58%),#030806!important;color:#f7fff9!important}
-.card,.hero,.identity-card,.salary-hub-tile,.theme-choice{background:linear-gradient(145deg,#0d2a19 0%,#030806 60%,#0b2114 100%)!important;border-color:#39734b!important;color:#f7fff9!important}
-.home-menu-section{border:1px solid rgba(57,233,139,.55)!important;background:linear-gradient(145deg,#06140b 0%,#020504 60%,#0a2415 100%)!important;box-shadow:0 0 24px rgba(40,216,120,.10),inset 0 0 18px rgba(57,233,139,.05)!important}
-body[data-app-theme] .home-menu-tile{background:linear-gradient(145deg,#030806 0%,#030806 60%,#104027 100%)!important;border:1px solid rgba(57,233,139,.65)!important;color:#f7fff9!important}
-.home-menu-icon{background:linear-gradient(145deg,rgba(57,233,139,.22),rgba(40,216,120,.18))!important;border:1px solid rgba(57,233,139,.72)!important;color:#39e98b!important}
-button.loginbtn,button.sb,button.notification-btn,button.share-app-btn,.starthint,.play-disc,nav button.on,.tab.on{background:linear-gradient(110deg,#39e98b,#28d878)!important;color:#07130b!important;border-color:#39e98b!important}
-button.btn2,button.sb.d,.tab{color:#39e98b!important;border-color:#39734b!important}
-.home-menu-heading,.big,.brand,.grad{color:#39e98b}
-.home-menu-tile strong{color:#f7fff9!important}
+body[data-app-theme="emerald"]{background:radial-gradient(ellipse at 50% -12%,rgba(40,216,120,.10),transparent 58%),#030806!important;color:#f7fff9!important}
+body[data-app-theme="emerald"] .home-menu-section{border:1px solid rgba(57,233,139,.55)!important;background:linear-gradient(145deg,#06140b 0%,#020504 60%,#0a2415 100%)!important;box-shadow:0 0 24px rgba(40,216,120,.10),inset 0 0 18px rgba(57,233,139,.05)!important}
+body[data-app-theme="emerald"] .home-menu-tile{background:linear-gradient(145deg,#030806 0%,#030806 60%,#104027 100%)!important;border:1px solid rgba(57,233,139,.65)!important;color:#f7fff9!important}
+body[data-app-theme="emerald"] .home-menu-icon{background:linear-gradient(145deg,rgba(57,233,139,.22),rgba(40,216,120,.18))!important;border:1px solid rgba(57,233,139,.72)!important;color:#39e98b!important}
+body[data-app-theme="emerald"] button.loginbtn,body[data-app-theme="emerald"] button.sb,body[data-app-theme="emerald"] button.notification-btn,body[data-app-theme="emerald"] button.share-app-btn,body[data-app-theme="emerald"] .starthint,body[data-app-theme="emerald"] .play-disc,body[data-app-theme="emerald"] nav button.on,body[data-app-theme="emerald"] .tab.on{background:linear-gradient(110deg,#39e98b,#28d878)!important;color:#07130b!important;border-color:#39e98b!important}
+body[data-app-theme="emerald"] button.btn2,body[data-app-theme="emerald"] button.sb.d,body[data-app-theme="emerald"] .tab{color:#39e98b!important;border-color:#39734b!important}
+body[data-app-theme="emerald"] .home-menu-heading,body[data-app-theme="emerald"] .big,body[data-app-theme="emerald"] .brand,body[data-app-theme="emerald"] .grad{color:#39e98b}
+body[data-app-theme="emerald"] .home-menu-tile strong{color:#f7fff9!important}
 </style><style id="ss-login-register-final">
 :root{--bg:#030806;--card:#0b1b11;--line:#245b39;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1}
 body{background:radial-gradient(ellipse at 50% -15%,#17482c 0%,#07180e 42%,#030806 82%)!important}
@@ -1671,7 +1669,7 @@ function guideView(){
 function salaryHubView(u){
  const e=u.e||{},total=Object.values(e).reduce((a,b)=>a+(Number(b)||0),0)+(Number(u.adj)||0);
  const actions=[['salary','বেতন কাঠামো','মূল বেতন ও ভাতা সম্পাদনা'],['hist','বেতন ইতিহাস','মাসভিত্তিক সংরক্ষিত বেতন রেকর্ড'],['slip','বেতন পে স্লিপ','থিমসহ পে স্লিপ দেখুন ও প্রিন্ট করুন'],['salarycalc','বেতন হিসাব','গ্রেড অনুযায়ী বেতন বিভাজন']];
- return '<div class="card hero"><h4>বেতন ব্যবস্থাপনা</h4><p class="muted">বেতন কাঠামো, মাসিক হিসাব, ইতিহাস, পে স্লিপ ও ক্যালকুলেটর—সব বিভাগ আলাদা করে খুলুন।</p><div class="row"><span>বর্তমান মাসিক মোট বেতন</span><b>'+tk(total)+'</b></div></div><div class="salary-hub-grid">'+actions.map(function(a){return '<button class="card salary-hub-tile" onclick="show(\''+a[0]+'\')"><span class="salary-hub-mark">৳</span><b>'+a[1]+'</b><small>'+a[2]+'</small><span class="salary-hub-open">খুলুন →</span></button>'}).join('')+'</div><style>.salary-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.salary-hub-tile{text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:9px;min-height:150px;background:linear-gradient(145deg,#14261b,#0e1c14);border:1px solid var(--line)}.salary-hub-tile b{font-size:1rem}.salary-hub-tile small{color:var(--mt);line-height:1.5}.salary-hub-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#e7c65b22;color:var(--gold);font-weight:900;font-size:20px}.salary-hub-open{color:var(--mint);font-size:12px;margin-top:auto}@media(max-width:420px){.salary-hub-grid{grid-template-columns:1fr}}</style>';
+ return '<div class="card hero"><h4>বেতন ব্যবস্থাপনা</h4><p class="muted">বেতন কাঠামো, মাসিক হিসাব, ইতিহাস, পে স্লিপ ও ক্যালকুলেটর—সব বিভাগ আলাদা করে খুলুন।</p><div class="row"><span>বর্তমান মাসিক মোট বেতন</span><b>'+tk(total)+'</b></div></div><div class="salary-hub-grid">'+actions.map(function(a){return '<button class="card salary-hub-tile" onclick="show(\''+a[0]+'\')"><span class="salary-hub-mark">৳</span><b>'+a[1]+'</b><small>'+a[2]+'</small><span class="salary-hub-open">খুলুন →</span></button>'}).join('')+'</div><style>.salary-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.salary-hub-tile{text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:9px;min-height:150px;background:linear-gradient(145deg,#14261b,#0e1c14);border:1px solid var(--line)}.salary-hub-tile b{font-size:1rem}.salary-hub-tile small{color:var(--mt);line-height:1.5}.salary-hub-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(57,233,139,.13);color:var(--gold);font-weight:900;font-size:20px}.salary-hub-open{color:var(--mint);font-size:12px;margin-top:auto}@media(max-width:420px){.salary-hub-grid{grid-template-columns:1fr}}</style>';
 }
 function backupView(){
  const at=localStorage.getItem('bk_at_'+cur)||'এখনও নেওয়া হয়নি';
@@ -2401,7 +2399,7 @@ function salaryHistoryView(u,R){
   <div class="card" style="background:linear-gradient(145deg,#111512,#080A09);border:1px solid #50b97c;box-shadow:0 14px 34px #0008">
     <h4 style="color:#6ee7a0"><span style="color:#57d98d;margin-right:7px">♛</span>আপনার মোট অর্জিত টাকা</h4>
     <div style="font-size:1.9rem;font-weight:900;color:#6ee7a0;letter-spacing:-.02em">${tk(allEarned)}</div>
-    <div class="muted" style="color:#B9B5A6;margin:2px 0 12px">চাকরিতে যোগদানের পর থেকে সর্বমোট অর্জন</div>
+    <div class="muted" style="color:#b7d5c1;margin:2px 0 12px">চাকরিতে যোগদানের পর থেকে সর্বমোট অর্জন</div>
     <div style="background:#151916;border:1px solid #3a8057;border-radius:16px;padding:12px">
       <div class="row"><span><span style="color:#57d98d;margin-right:7px">◉</span>হাতে মোট প্রাপ্ত</span><b style="color:#fff">${tk(allReceived)}</b></div>
       <div class="row"><span><span style="color:#57d98d;margin-right:7px">▣</span>ভবিষ্যৎ তহবিলে মোট কর্তন</span><b style="color:#6ee7a0">${tk(allFund)}</b></div>
