@@ -64,7 +64,7 @@ jobs:
       - name: Read canonical app version
         id: app-version
         run: |
-          APP_VERSION="1.0.${GITHUB_RUN_NUMBER}"
+          APP_VERSION="$(cat VERSION | tr -d '[:space:]')"
           if ! [[ "$APP_VERSION" =~ ^[0-9]+[.][0-9]+([.][0-9]+)?$ ]]; then
             echo "Invalid generated app version: $APP_VERSION"
             exit 1
