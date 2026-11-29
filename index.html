@@ -2490,7 +2490,7 @@ function calcHistPreview(){
   const auto=$('#fauto')?.value!=='0';
   const fp=$('#fpay');if(fp&&auto)fp.value=c.total.toFixed(2);
   const info=$('#bonusFormulaInfo');
-  if(info)info.textContent=`এই মাসের হিসাব: Leave ${bn(c.leaveDays)} দিন · প্রকৃত কাজ ${bn(c.dutyDays)} / ২৬ দিন · হাজিরা বোনাস ${tk(c.att)} · শিফট বোনাস ${tk(+c.shift.toFixed(2))} · টিফিন/নাইট বিল ${tk(c.tn)} · ওভারটাইম ${tk(+c.ot.toFixed(2))} · সর্বমোট বেতন ${tk(+c.gross.toFixed(2))} · কর্তন ${tk(+(c.fund+c.bus).toFixed(2))} (তহবিল + বাস ভাড়া)`;
+  if(info)info.textContent=`এই মাসের হিসাব: Leave ${bn(c.leaveDays)} দিন · অনুপস্থিত ${bn(c.absentDays||0)} দিন · কার্যদিবস ${bn(c.workingDays||0)} · প্রকৃত কাজ ${bn(c.dutyDays)} দিন · হাজিরা বোনাস ${tk(c.att)} · শিফট বোনাস ${tk(+c.shift.toFixed(2))} · টিফিন/নাইট বিল ${tk(c.tn)} · ওভারটাইম ${tk(+c.ot.toFixed(2))} · সর্বমোট বেতন ${tk(+c.gross.toFixed(2))} · কর্তন ${tk(+(c.fund+c.bus).toFixed(2))} (তহবিল + বাস ভাড়া)`;
   const mode=$('#fmode');
   if(mode)mode.textContent=auto?'হিসাব: স্বয়ংক্রিয় (সূত্র অনুযায়ী)':'হিসাব: ম্যানুয়াল — মোট বেতন আপনি নিজে লিখেছেন';
 }
