@@ -606,7 +606,17 @@ body{background:radial-gradient(ellipse at 50% -15%,#17482c 0%,#07180e 42%,#0308
 #authBox .register-note{padding:11px 13px;border-radius:13px;background:rgba(20,75,42,.5);border:1px solid var(--line);color:var(--mt);line-height:1.55}
 @media(min-width:520px){#authBox .reg-step{grid-template-columns:1fr 1fr}#authBox .reg-step .register-auto-card,#authBox .reg-step .register-note{grid-column:1/-1}}
 </style>
-</head>
+<style id="ss-emerald-premium-lock-final">
+:root{color-scheme:dark;--bg:#030806;--card:#0b1b11;--line:#245b39;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1}
+body[data-app-theme="emerald"]{background:radial-gradient(ellipse at 50% -15%,#17482c 0%,#07180e 42%,#030806 82%)!important;color:#f7fff9!important}
+body[data-app-theme="emerald"] .card,body[data-app-theme="emerald"] .hero,body[data-app-theme="emerald"] .theme-choice,body[data-app-theme="emerald"] .home-earned-card,body[data-app-theme="emerald"] .home-day-box,body[data-app-theme="emerald"] .home-overtime-card,body[data-app-theme="emerald"] .home-menu-tile,body[data-app-theme="emerald"] .register-progress,body[data-app-theme="emerald"] .register-auto-card{background:linear-gradient(145deg,#102b1a 0%,#07170d 72%,#030806 100%)!important;border-color:#245b39!important;color:#f7fff9!important}
+body[data-app-theme="emerald"] input,body[data-app-theme="emerald"] select,body[data-app-theme="emerald"] textarea{background:#06140c!important;color:#f7fff9!important;border-color:#245b39!important}
+body[data-app-theme="emerald"] button.loginbtn,body[data-app-theme="emerald"] .loginbtn{background:linear-gradient(110deg,#28c86e,#83e9a7)!important;color:#052313!important;border:1px solid #39e98b!important}
+body[data-app-theme="emerald"] .btn2,body[data-app-theme="emerald"] .theme-choice:not(.theme-selected){border-color:#245b39!important}
+body[data-app-theme="emerald"] .theme-selected,body[data-app-theme="emerald"] .home-menu-icon{background:linear-gradient(145deg,#28c86e,#83e9a7)!important;color:#052313!important}
+body[data-app-theme="emerald"] .muted,body[data-app-theme="emerald"] small{color:#b7d5c1}
+body[data-app-theme="emerald"] .salary-calc,body[data-app-theme="emerald"] .input-modern-page .card{border-color:#245b39!important}
+</style></head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -1679,7 +1689,8 @@ const APP_THEMES={
  forest:{name:'Forest Noir',bg:'#030906',card:'#102016',line:'#31583c',gold:'#62b87a',mint:'#4b9c66',rose:'#b4d6b8',tx:'#f7fff8',mt:'#bfd0c1'},
  copper:{name:'Copper Flame',bg:'#0a0705',card:'#24170f',line:'#68442b',gold:'#c98250',mint:'#a9673c',rose:'#e8c4a2',tx:'#fffaf5',mt:'#d7c7b7'},
  glacier:{name:'Glacier Blue',bg:'#03080d',card:'#101e2a',line:'#31516b',gold:'#71b5dc',mint:'#4c91b9',rose:'#c1e0f2',tx:'#f7fbff',mt:'#c1ced8'},
- plum:{name:'Plum Royale',bg:'#09050c',card:'#211327',line:'#5c3b67',gold:'#b28bc8',mint:'#936ca8',rose:'#ddc5e7',tx:'#fff9ff',mt:'#d0c0d4'}
+ plum:{name:'Plum Royale',bg:'#09050c',card:'#211327',line:'#5c3b67',gold:'#b28bc8',mint:'#936ca8',rose:'#ddc5e7',tx:'#fff9ff',mt:'#d0c0d4'},
+ graphite:{name:'Graphite Mint',bg:'#050809',card:'#111a1b',line:'#344b49',gold:'#8bd8bd',mint:'#56b99b',rose:'#c0eadb',tx:'#f4fbf8',mt:'#b9d1c9'}
 };
 function setAppTheme(name){
  const key=APP_THEMES[name]?name:'emerald',p=APP_THEMES[key],root=document.documentElement;
@@ -1691,7 +1702,7 @@ function themeStudioView(){
  let current='emerald';try{current=localStorage.getItem('smart_salary_theme')||'emerald'}catch(e){}
  if(!APP_THEMES[current])current='emerald';
  const cards=Object.entries(APP_THEMES).map(([k,p])=>'<button class="theme-choice '+(k===current?'theme-selected':'')+'" data-theme-choice="'+k+'" onclick="setAppTheme(\''+k+'\')"><span class="theme-swatch" style="background:linear-gradient(110deg,'+p.bg+' 0 45%,'+p.mint+' 45% 100%)"></span><b>'+p.name+'</b><small>'+(k===current?'বর্তমানে নির্বাচিত':'এই থিম ব্যবহার করুন')+'</small></button>').join('');
- return '<div class="card hero"><h4>আপনার পছন্দের থিম</h4><p class="muted">১১টি থিম থেকে বেছে নিন। প্রতিটি থিমে কালো ভিত্তি ও হলুদবিহীন গ্রেডিয়েন্ট।</p><div class="theme-grid">'+cards+'</div></div>';
+ return '<div class="card hero"><h4>আপনার পছন্দের থিম</h4><p class="muted">১২টি থিম থেকে বেছে নিন। প্রতিটি থিমে নিজস্ব রঙের গ্রেডিয়েন্ট রয়েছে।</p><div class="theme-grid">'+cards+'</div></div>';
 }
 function openHomeMenu(key){
   if(key==='input'){show('input');return}
@@ -2362,7 +2373,7 @@ function histAutoTotal(k,y,m,oh,fund,rateOverride){
   const ot=(+oh||0)*rate,fd=+fund||0,bus=+(u.busDed||0);
   const gross=base+b.attendanceBonus+b.shiftBonus+tn+ot;
   const total=gross-fd-bus;
-  return{base,rate,ot,tn,gross,fund:fd,bus,att:b.attendanceBonus,shift:b.shiftBonus,leaveDays:b.leaveDays,dutyDays:b.dutyDays,total:Math.round(total*100)/100};
+  return{base,rate,ot,tn,gross,fund:fd,bus,att:b.attendanceBonus,shift:b.shiftBonus,leaveDays:b.leaveDays,absentDays:b.absentDays,dutyDays:b.dutyDays,workingDays:b.workingDays,recordedWorkdays:b.recordedWorkdays,isComplete:b.isComplete,total:Math.round(total*100)/100};
 }
 function salaryHistoryView(u,R){
   const years=[2023,2024,2025,2026,2027,2028],yr=window.histYear||2026;
@@ -2507,7 +2518,21 @@ function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leave
 function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('leave')}
 function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
 function hist(u,R){const tabs=`<div class="card"><div class="grid2"><button class="${window.histTab==='leave'?'loginbtn':'btn2'}" onclick="window.histTab='salary';show('hist')">বেতনের ইতিহাস</button><button class="${window.histTab==='leave'?'btn2':'loginbtn'}" onclick="window.histTab='leave';show('hist')">ছুটির হিসাব</button></div></div>`;return tabs+(window.histTab==='leave'?leaveView():salaryHistoryView(u,R))}
-function monthlyAutoBonuses(k,y,m){const entries=monthEntries(k,y,m),leaveDays=entries.filter(e=>e.st==='ছুটি').length,absentDays=entries.filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).length,dim=days(y,m);let fridays=0;for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()===5)fridays++;const workingDays=dim-fridays,bonusDeductibleDays=leaveDays+absentDays,dutyDays=entries.filter(e=>e.st==='কাজ').length,attendanceBonus=leaveDays===1?500:0,shiftBonus=workingDays?Math.max(0,Math.round((3000-(3000/workingDays*bonusDeductibleDays))*100)/100):0;return{leaveDays,absentDays,dutyDays,workingDays,attendanceBonus,shiftBonus}}
+function monthlyAutoBonuses(k,y,m){
+  const entries=monthEntries(k,y,m),dim=days(y,m),workingDates=[];
+  for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()!==5)workingDates.push(`${y}-${pad(m)}-${pad(d)}`);
+  const entryByDate=new Map(entries.map(e=>[e.d,e]));
+  const recordedWorkdays=workingDates.filter(d=>entryByDate.has(d)).length;
+  const isComplete=recordedWorkdays>=workingDates.length;
+  const eligibleEntries=entries.filter(e=>workingDates.includes(e.d));
+  const leaveDays=eligibleEntries.filter(e=>e.st==='ছুটি').length;
+  const absentDays=eligibleEntries.filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).length;
+  const dutyDays=eligibleEntries.filter(e=>e.st==='কাজ').length;
+  const workingDays=workingDates.length;
+  const attendanceBonus=isComplete&&absentDays===0&&leaveDays<=1?500:0;
+  const shiftBonus=isComplete&&workingDays?Math.max(0,Math.round((3000-(3000/workingDays*(leaveDays+absentDays)))*100)/100):0;
+  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,isComplete,attendanceBonus,shiftBonus};
+}
 
 function calcHistPreview(){
   const y=+($('#fy')?.value||vY),m=+($('#fm')?.value||vM);
@@ -2516,7 +2541,7 @@ function calcHistPreview(){
   const auto=$('#fauto')?.value!=='0';
   const fp=$('#fpay');if(fp&&auto)fp.value=c.total.toFixed(2);
   const info=$('#bonusFormulaInfo');
-  if(info)info.textContent=`এই মাসের হিসাব: Leave ${bn(c.leaveDays)} দিন · অনুপস্থিত ${bn(c.absentDays||0)} দিন · কার্যদিবস ${bn(c.workingDays||0)} · প্রকৃত কাজ ${bn(c.dutyDays)} দিন · হাজিরা বোনাস ${tk(c.att)} · শিফট বোনাস ${tk(+c.shift.toFixed(2))} · টিফিন/নাইট বিল ${tk(c.tn)} · ওভারটাইম ${tk(+c.ot.toFixed(2))} · সর্বমোট বেতন ${tk(+c.gross.toFixed(2))} · কর্তন ${tk(+(c.fund+c.bus).toFixed(2))} (তহবিল + বাস ভাড়া)`;
+  if(info)info.textContent=`Leave ${bn(c.leaveDays)} দিন · অনুপস্থিত ${bn(c.absentDays||0)} দিন · কার্যদিবস ${bn(c.workingDays||0)} · ইনপুট ${bn(c.recordedWorkdays||0)} দিন · ${c.isComplete?'মাসের তথ্য সম্পূর্ণ':'সব কর্মদিবসের ইনপুট হলে বোনাস যুক্ত হবে'} · হাজিরা বোনাস ${tk(c.att)} · শিফট বোনাস ${tk(+c.shift.toFixed(2))} · টিফিন/নাইট বিল ${tk(c.tn)} · ওভারটাইম ${tk(+c.ot.toFixed(2))} · সর্বমোট বেতন ${tk(+c.gross.toFixed(2))} · কর্তন ${tk(+(c.fund+c.bus).toFixed(2))}`;
   const mode=$('#fmode');
   if(mode)mode.textContent=auto?'হিসাব: স্বয়ংক্রিয় (সূত্র অনুযায়ী)':'হিসাব: ম্যানুয়াল — মোট বেতন আপনি নিজে লিখেছেন';
 }
@@ -2694,12 +2719,12 @@ function saveMonth(){
   finally{checking=false}
  }
  function start(){
-  try{const savedTheme=localStorage.getItem('smart_salary_theme');setAppTheme(savedTheme||'emerald')}catch(e){}
-  checkForApkUpdate(true);
-  setInterval(()=>checkForApkUpdate(false),4*60*60*1000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForApkUpdate(true)});
-  window.addEventListener('focus',()=>checkForApkUpdate(true));
-  window.addEventListener('online',()=>checkForApkUpdate(true));
+  try{const lock='SS-THEME-LOCK-2026-EMERALD12';if(localStorage.getItem('ss_theme_lock_applied')!==lock){localStorage.setItem('smart_salary_theme','emerald');localStorage.setItem('ss_theme_lock_applied',lock)}const savedTheme=localStorage.getItem('smart_salary_theme');setAppTheme(savedTheme||'emerald')}catch(e){setAppTheme('emerald')}
+  checkForApkUpdate(false);
+  setInterval(()=>checkForApkUpdate(false),8*60*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForApkUpdate(false)});
+  window.addEventListener('focus',()=>checkForApkUpdate(false));
+  window.addEventListener('online',()=>checkForApkUpdate(false));
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
@@ -2909,11 +2934,16 @@ document.addEventListener('click',event=>{
     const entries=monthEntries(cur,y,m).filter(e=>Number(e.d.slice(8))<=today);
     let earned=0,overtime=0;
     entries.forEach(e=>{const c=dayCalc(e,perDay,rate);earned+=c.tot;overtime+=Number(e.oh)||0});
-    const workingDays=Math.max(1,Number(u.days)||26);
-    const remainingDays=Math.max(0,totalDays-today);
+    const workingDays=Array.from({length:totalDays},(_,i)=>i+1).filter(d=>new Date(y,m-1,d).getDay()!==5).length;
+    const allMonthEntries=monthEntries(cur,y,m);
+    const completedWorkdays=new Set(allMonthEntries.filter(e=>{const d=Number(e.d.slice(8));return d>=1&&d<=totalDays&&new Date(y,m-1,d).getDay()!==5}).map(e=>e.d)).size;
+    const remainingDays=Math.max(0,workingDays-completedWorkdays);
+    const monthBonuses=monthlyAutoBonuses(cur,y,m);
+    const bonusEarned=remainingDays===0?monthBonuses.attendanceBonus+monthBonuses.shiftBonus:0;
+    earned+=bonusEarned;
     const hidden=!!window.homeSalaryHidden;
     const amount=hidden?'••••••':tk(+earned.toFixed(2));
-    const progress=Math.min(100,Math.round(today/totalDays*100));
+    const progress=workingDays?Math.min(100,Math.round(completedWorkdays/workingDays*100)):0;
     const summary=
       '<section class="home-live-summary" aria-label="চলতি মাসের বেতন ও ডিউটির সারাংশ">'+
         '<div class="home-earned-card">'+
