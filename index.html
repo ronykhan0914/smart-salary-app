@@ -615,8 +615,7 @@ body[data-app-theme="emerald"] .theme-selected,body[data-app-theme="emerald"] .h
 body[data-app-theme="emerald"] .muted,body[data-app-theme="emerald"] small{color:#b7d5c1}
 body[data-app-theme="emerald"] .salary-calc,body[data-app-theme="emerald"] .input-modern-page .card{border-color:#245b39!important}
 </style><style id="ssa-final-approved-changes">
-/* Hide privileged Admin entry from ordinary employee accounts. Authorized Admins use the protected admin.html login. */
-.home-menu-tile[onclick*="openHomeMenu('admin')"]{display:none!important}
+/* Admin entry is visible; the Admin portal and every privileged API remain server-authorized. */
 #slipBox.slip-v2 .pv-info{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
 #slipBox.slip-v2 .pv-kv{padding:2px 0!important}
 #slipBox.slip-v2 .pv-block{margin-top:6px!important}
@@ -1373,6 +1372,22 @@ function updateRegisterSalaryTotal(){const total=Number(document.getElementById(
 let registrationOcrResult=null;
 function normalizeEmployeeId(value){return String(value||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^A-Z0-9]/gi,'').toUpperCase()}
 function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট দিয়ে আবার চেষ্টা করুন'));document.head.appendChild(x)});return window._tesseractLoad}
+function preprocessIdCardImage(file){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+   try{
+    const scale=Math.min(2.5,Math.max(1,2200/Math.max(img.naturalWidth,img.naturalHeight)));
+    const canvas=document.createElement('canvas');canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const frame=ctx.getImageData(0,0,canvas.width,canvas.height),data=frame.data;
+    for(let i=0;i<data.length;i+=4){const gray=(data[i]*0.299+data[i+1]*0.587+data[i+2]*0.114);const contrast=Math.max(0,Math.min(255,(gray-128)*1.35+128));data[i]=data[i+1]=data[i+2]=contrast;}
+    ctx.putImageData(frame,0,0);URL.revokeObjectURL(url);resolve(canvas);
+   }catch(e){URL.revokeObjectURL(url);resolve(file)}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);resolve(file)};img.src=url;
+ });
+}
 function cleanOcrLine(value){return String(value||'').replace(/[|•·]+/g,' ').replace(/\s+/g,' ').replace(/^[:：#\-\s]+|[:：#\-\s]+$/g,'').trim()}
 function readOcrLabel(lines,labels){
  const re=new RegExp('^\\s*(?:'+labels+')\\s*[:#：-]?\\s*(.*)$','i');
@@ -1412,7 +1427,7 @@ async function processRegistrationIdCard(input){
  if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}
  if(status)status.textContent='বাংলা ও ইংরেজি লেখা যাচাই করা হচ্ছে…';
  try{
-  const T=await loadTesseract(),result=await T.recognize(file,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড যাচাই চলছে… '+Math.round((m.progress||0)*100)+'%'}});
+  const T=await loadTesseract(),prepared=await preprocessIdCardImage(file),result=await T.recognize(prepared,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড যাচাই চলছে… '+Math.round((m.progress||0)*100)+'%'}},{tessedit_pageseg_mode:6,preserve_interword_spaces:'1',user_defined_dpi:'300'});
   const raw=String(result.data?.text||''),lines=raw.split(/\r?\n/).map(cleanOcrLine).filter(Boolean),clean=lines.join(' ').replace(/\s+/g,' ').trim();
   const field=labels=>readOcrLabel(lines,labels);
   const id=field('EMPLOYEE\\s*ID|EMP\\.?\\s*ID|ID\\s*(?:NO|NUMBER)|CARD\\s*NO|কর্মী\\s*আইডি|আইডি\\s*(?:নং|নম্বর)|আইডি(?!\\s*কার্ড)|ID(?!\\s*CARD)');
@@ -1433,7 +1448,7 @@ async function processRegistrationIdCard(input){
   const count=[employeeId,ename,desig,dept,branch,sub,unit,joining,office].filter(Boolean).length;
   const hints=[];if(!ename)hints.push('ইংরেজি নাম পাওয়া যায়নি—ঘরটি ফাঁকা রাখা হয়েছে; প্রয়োজনে নিজে লিখুন।');else hints.push('ইংরেজি নামের বানান যাচাই করুন; প্রয়োজনে ম্যানুয়ালি সংশোধন করুন।');
   if(!office)hints.push('অফিসের নাম নিশ্চিতভাবে শনাক্ত হয়নি—কার্ড দেখে নিজে লিখুন।');
-  if(status)status.textContent=(employeeId?'আইডি কার্ড যাচাই সম্পন্ন: '+count+'টি তথ্য পাওয়া গেছে। ':'কার্ডের লেখা পড়া হয়েছে। ')+hints.join(' ');
+  if(status)status.textContent=(employeeId?'আইডি কার্ড যাচাই সম্পন্ন: '+count+'টি তথ্য পাওয়া গেছে। ':'কার্ডের লেখা পড়া হয়েছে, তবে কর্মী ID নিশ্চিতভাবে শনাক্ত হয়নি। ID ঘরে কার্ড দেখে নিজে লিখুন। ')+hints.join(' ');
  }catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}
 }
 function regForm(){
@@ -1507,7 +1522,7 @@ function showErr(m){
 async function regNow(){
   await loadSignupSalaryConfig();updateRegisterSalaryTotal();
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','বাংলা নাম'],['rId','আইডি নাম্বার'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length){if(!registrationOcrResult?.employeeId)return E('আইডি কার্ড থেকে কর্মী ID পড়া যায়নি। আরও পরিষ্কার ছবি দিন।');const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId!==typedId)return E('আইডি কার্ডের কর্মী ID এবং আপনার লেখা Employee ID মিলছে না। সঠিক ID লিখে আবার চেষ্টা করুন।')}
+  const req=[['rName','বাংলা নাম'],['rId','আইডি নাম্বার'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length&&registrationOcrResult?.employeeId){const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId&&typedId&&cardId!==typedId)return E('OCR-এ পড়া আইডি এবং আপনার লেখা আইডি মিলছে না। কার্ড দেখে সঠিক আইডি লিখুন অথবা ছবি আবার যাচাই করুন।')}
   if(!$('#rIdCard')?.files?.length)return E('অফিস আইডি কার্ডের ছবি নির্বাচন করুন');
   const miss=req.find(([i])=>!v(i));
   if(miss)return E(miss[1]+' লিখুন');
@@ -1678,12 +1693,12 @@ const GENERAL_NIGHT_AMT=100;
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  const general=(shift==='General');
-  if(general && hours===GENERAL_NIGHT_OT)
+  const generalOrA=(shift==='General'||shift==='A');
+  if(generalOrA && hours===GENERAL_NIGHT_OT)
     return{ti:0,ni:GENERAL_NIGHT_AMT};
   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
     return{ti:0,ni:NIGHT_AMT};
-  if(general && hours===5)
+  if(generalOrA && hours===5)
     return{ti:TIFFIN_AMT,ni:0};
   return{ti:0,ni:0};
 }
@@ -3361,7 +3376,12 @@ function renderDailyInput(u){
   const pastMonth=new Date(vY,vM-1,1)<new Date(now.getFullYear(),now.getMonth(),1);
   const remaining=currentMonth?Math.max(0,dim-now.getDate()+1):(pastMonth?0:dim);
   const {perDay,rate}=ratesOf(u);
-  const rows=entries.map(function(e){const d=Number(e.d.slice(8)),c=dayCalc(e,perDay,rate),wd=week[new Date(vY,vM-1,d).getDay()];return '<article class="daily-entry-row"><div class="daily-entry-date"><strong>'+bn(d)+' '+MONTHS[vM-1]+'</strong><small>'+wd+' · '+(e.st||'কাজ')+'</small></div><div class="daily-entry-meta"><span>'+(e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':esc(e.sh||'—'))+'</span><span>OT '+bn(e.oh||0)+' ঘণ্টা</span><b>'+tk(+c.tot.toFixed(2))+'</b></div><div class="daily-entry-actions"><button type="button" class="input-icon-action" data-date="'+e.d+'" onclick="editInputDay(this.dataset.date)" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></div></article>'}).join('');
+  const rows=entries.map(function(e){
+    const d=Number(e.d.slice(8)),c=dayCalc(e,perDay,rate),date=new Date(vY,vM-1,d),wd=week[date.getDay()],st=e.st||'কাজ';
+    const kind=st==='সরকারি ছুটি'?'holiday':(st==='অনুপস্থিত'||st==='অনুপস্থিতি')?'absent':(st==='ছুটি'||st==='অন্যান্য ছুটি')?'leave':(date.getDay()===5||st==='সাপ্তাহিক ছুটি')?'friday':'present';
+    const shiftName=e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':esc(e.sh||'—');
+    return '<article class="daily-entry-row '+kind+'"><div class="de-date">'+bn(d)+' '+MONTHS[vM-1]+'<small>'+wd+'</small></div><div class="de-status">'+esc(st)+'</div><div class="de-shift">'+shiftName+'</div><div class="de-ot">OT '+bn(e.oh||0)+' ঘণ্টা</div><div class="de-bill">টিফিন '+tk(c.ti)+'</div><div class="de-bill">নাইট '+tk(c.ni)+'</div><div class="de-total">'+tk(+c.tot.toFixed(2))+'</div><div class="de-actions"><button type="button" class="input-icon-action" data-date="'+e.d+'" onclick="editInputDay(this.dataset.date)" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></div></article>';
+  }).join('');
   return '<section class="input-modern-page">'+
     '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><div class="input-month-total"><div><small>মোট কর্মদিবস (মাসের দিন − শুক্রবার)</small><b>'+bn(workdays)+' দিন</b></div><div><small>আজ থেকে মাসশেষ</small><b>'+bn(remaining)+' দিন</b></div></div></div>'+
     '<div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><button type="button" onclick="toggleInputCalendar(this)" aria-expanded="false">▦ ক্যালেন্ডার</button></div><div id="inputCalendar" style="display:none;margin-top:14px"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i></i>সংরক্ষিত দিন</span><span>সবুজ = নির্বাচিত</span></div></div></div>'+
