@@ -1080,7 +1080,7 @@ function slip(u,S){
   const slipAdjustment=r.adj??u.adj??0;
   const earn=detailed?Object.entries(slipEarnings).map(([k,v])=>pv(LBL[k]||k,bn(v))).join('')+pv('সমন্বয় (মোট বেতন অনুযায়ী)',bn(slipAdjustment)):pv('হাতে প্রাপ্ত বেতন (CSV/Excel থেকে আমদানিকৃত)',tk(r.pay||0));
   const profile=[['নাম',u.ename],['কোড নং',u.id],['পদবী',u.desig],['বিভাগ',u.dept],['গ্রেড',u.grade],['যোগদান',u.doj],['কার্য দিন',u.days],['হাজিরা',u.present]];
-  if(u.div)profile.push(['Division',u.div],['সেকশন',u.sec],['সাব-সেকশন',u.sub],['ইউনিট/লাইন',u.unit]);
+  if(u.div)profile.push(['শাখা',u.div],['উপ-শাখা',u.sec],['ইউনিট',u.unit]);
   const info=profile.map(([l,v])=>`<div class="pv-kv"><span>${l}</span><b>${v??'—'}</b></div>`).join('');
   const otHint=r.otRate?` (হার ${bn(+(+r.otRate).toFixed(2))})`:'';
   const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}> ${bnYear(y)}</option>`).join('');
@@ -1355,12 +1355,12 @@ async function processRegistrationIdCard(input){
    for(let i=0;i<lines.length;i++){const m=lines[i].match(re);if(m){let v=(m[1]||'').trim();if(!v&&lines[i+1])v=lines[i+1].trim();if(v)return v.replace(/^[:：#-]+/,'').trim()}}
    const flat=new RegExp('(?:'+labels+')\\s*[:#：-]?\\s*([^,;|]{2,70})','i').exec(clean);return flat?flat[1].trim():'';
   };
-  const id=field('EMPLOYEE\\s*ID|EMP\\.?\\s*ID|ID\\s*(?:NO|NUMBER)|CARD\\s*NO|কর্মী\\s*আইডি|আইডি\\s*(?:নং|নম্বর)|আইডি');
+  const id=field('EMPLOYEE\\s*ID|EMP\\.?\\s*ID|ID\\s*(?:NO|NUMBER)|CARD\\s*NO|কর্মী\\s*আইডি|আইডি\\s*(?:নং|নম্বর)|আইডি(?!\\s*কার্ড)|ID(?!\\s*CARD)');
   const ename=field('ENGLISH\\s*NAME|EMPLOYEE\\s*NAME|NAME|ইংরেজি\\s*নাম');
   const desig=field('DESIGNATION|JOB\\s*TITLE|পদবি|পদবী');
   const dept=field('DEPARTMENT|DEPT|বিভাগ');
   const branch=field('BRANCH|শাখা');
-  const sub=field('SUB\\s*-?BRANCH|SUB\\s*DIVISION|উপ-?শাখা|উপশাখা');
+  const sub=field('SUB\\s*-?BRANCH|SUB\\s*-?SECTION|SUB\\s*DIVISION|উপ-?শাখা|উপশাখা');
   const unit=field('UNIT|ইউনিট');
   const office=field('OFFICE\\s*NAME|COMPANY|ORGANIZATION|WORKPLACE|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি|অফিসের\\s*নাম');
   const joining=field('JOINING\\s*DATE|DATE\\s*OF\\s*JOINING|JOINED\\s*ON|যোগদানের\\s*তারিখ|যোগদান\\s*তারিখ');
@@ -1373,6 +1373,7 @@ async function processRegistrationIdCard(input){
  }catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}
 }
 function regForm(){
+  const gr=Array.from({length:5},(_,i)=>i+1);
   window.registrationStep=1;loadSignupSalaryConfig();
   return `<div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
   <div class="register-progress card" style="width:100%;max-width:420px;padding:14px;margin:0 auto 4px">
@@ -1461,7 +1462,7 @@ async function regNow(){
   try{
     // Every public signup must be stored centrally so the same account works on every device.
     // Never silently create a phone-only account when the shared server is unavailable.
-    const cal=updateRegistrationWorkingDays(),total=n('rTotalSalary'),basic=(total-2450)/1.5,pf=basic*n('rPF')/100;const prof={name:v('rName'),ename:v('rEName')||v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:v('rDept'),div:v('rDiv'),sec:v('rSec'),sub:v('rSec'),unit:v('rUnit'),grade:$('#rGrade').value,doj:v('rDoj'),salaryMonth:v('rSalaryMonth'),days:cal.workingDays,present:cal.workingDays,salaryTotal:total,pfRate:n('rPF'),pfDed:pf,otRate:basic/208*2,e:{basic,house:basic*.5,medical:750,travel:450,food:1250},adj:0,attB:0,shiftB:0,busDed:n('rBus'),fundDed:pf,hist:[],user,pw:v('rPw')};
+    const cal=updateRegistrationWorkingDays(),total=n('rTotalSalary'),basic=(total-2450)/1.5,pf=basic*n('rPF')/100;const prof={name:v('rName'),ename:v('rEName')||v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:v('rDept'),div:v('rDiv'),sec:v('rSec'),sub:'',unit:v('rUnit'),grade:$('#rGrade').value,doj:v('rDoj'),salaryMonth:v('rSalaryMonth'),days:cal.workingDays,present:cal.workingDays,salaryTotal:total,pfRate:n('rPF'),pfDed:pf,otRate:basic/208*2,e:{basic,house:basic*.5,medical:750,travel:450,food:1250},adj:0,attB:0,shiftB:0,busDed:n('rBus'),fundDed:pf,hist:[],user,pw:v('rPw')};
     const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
     const remoteAuth=await createCentralAccount({username:user,employeeCode:v('rId'),password:v('rPw'),email:v('rEmail').toLowerCase()||null,profile:serverProfile});
     if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি। একই তথ্য দিয়ে আবার চেষ্টা করার আগে লগইন পরীক্ষা করুন।');
