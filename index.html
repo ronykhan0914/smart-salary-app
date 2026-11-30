@@ -1342,6 +1342,39 @@ function updateRegisterSalaryTotal(){const total=Number(document.getElementById(
 let registrationOcrResult=null;
 function normalizeEmployeeId(value){return String(value||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^A-Z0-9]/gi,'').toUpperCase()}
 function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট দিয়ে আবার চেষ্টা করুন'));document.head.appendChild(x)});return window._tesseractLoad}
+function cleanOcrLine(value){return String(value||'').replace(/[|•·]+/g,' ').replace(/\s+/g,' ').replace(/^[:：#\-\s]+|[:：#\-\s]+$/g,'').trim()}
+function readOcrLabel(lines,labels){
+ const re=new RegExp('^\\s*(?:'+labels+')\\s*[:#：-]?\\s*(.*)$','i');
+ for(let i=0;i<lines.length;i++){const m=lines[i].match(re);if(m){let v=cleanOcrLine(m[1]);if(!v&&lines[i+1])v=cleanOcrLine(lines[i+1]);if(v)return v}}
+ return '';
+}
+function inferEnglishIdName(lines){
+ const excluded=/\b(office|company|limited|ltd|factory|group|industry|industries|organization|organisation|department|division|branch|section|unit|designation|manager|officer|employee|card|identity|address|phone|mobile|email|website)\b/i;
+ const candidates=[];
+ lines.forEach((line,index)=>{const s=cleanOcrLine(line);if(!s||!/^[A-Za-z][A-Za-z .'-]*$/.test(s)||excluded.test(s))return;
+  const words=s.split(/\s+/);if(words.length<2||words.length>4||s.replace(/[^A-Za-z]/g,'').length<5)return;
+  let score=0;if(index<=3)score+=3;if(/^[A-Z][A-Z .'-]+$/.test(s))score+=2;
+  if(index<Math.max(4,Math.ceil(lines.length*.45)))score+=1;
+  candidates.push({s,score,index});
+ });
+ candidates.sort((a,b)=>b.score-a.score||a.index-b.index);
+ return candidates.length&&candidates[0].score>=4?candidates[0].s:'';
+}
+function inferOfficeIdName(lines,englishName){
+ const excluded=/^(office|office name|company|organization|organisation|workplace|employee|employee name|name|designation|department|dept|branch|sub.?branch|section|unit|id|id no|employee id|address|phone|mobile|email|joining date|date of joining|card|identity card)$/i;
+ const candidates=[];
+ lines.forEach((line,index)=>{const s=cleanOcrLine(line);if(!s||s.length<3||s.length>90||excluded.test(s)||/^[-_=*.:#]+$/.test(s)||/^\d+$/.test(s))return;
+  if(englishName&&s.toLowerCase()===englishName.toLowerCase())return;
+  if(!/[A-Za-z\u0980-\u09FF]/.test(s))return;
+  let score=0;if(index<=2)score+=4;else if(index<=4)score+=2;
+  if(s.split(/\s+/).length>=2)score+=2;
+  if(/\b(ltd|limited|company|corporation|factory|industries|group|mill|textile|garments)\b/i.test(s)||/লিমিটেড|কোম্পানি|কারখানা|গ্রুপ|ইন্ডাস্ট্রি|টেক্সটাইল|গার্মেন্টস/.test(s))score+=5;
+  if(/office\s*name|company|organization|organisation|workplace|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি|অফিস/i.test(s))score+=8;
+  candidates.push({s,score,index});
+ });
+ candidates.sort((a,b)=>b.score-a.score||a.index-b.index);
+ return candidates.length&&candidates[0].score>=5?candidates[0].s:'';
+}
 async function processRegistrationIdCard(input){
  const file=input?.files?.[0],status=document.getElementById('rOcrStatus'),name=document.getElementById('rIdCardFileName');
  registrationOcrResult=null;if(!file)return;if(name)name.textContent=file.name;
@@ -1349,20 +1382,8 @@ async function processRegistrationIdCard(input){
  if(status)status.textContent='বাংলা ও ইংরেজি লেখা যাচাই করা হচ্ছে…';
  try{
   const T=await loadTesseract(),result=await T.recognize(file,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড যাচাই চলছে… '+Math.round((m.progress||0)*100)+'%'}});
-  const raw=String(result.data?.text||''),lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),clean=lines.join(' ').replace(/\s+/g,' ').trim();
-  const layoutLines=(Array.isArray(result.data?.lines)?result.data.lines:[]).map((x,i)=>({text:String(x.text||'').trim(),confidence:Number(x.confidence)||0,bbox:x.bbox||{},index:i})).filter(x=>x.text);
-  const labelValue=(labels)=>{
-   const re=new RegExp('^\\s*(?:'+labels+')\\s*[:#：-]?\\s*(.*)$','i');
-   for(let i=0;i<lines.length;i++){
-    const m=lines[i].match(re);
-    if(m){let v=(m[1]||'').trim();if(!v&&lines[i+1]&&!/^(?:ID|EMPLOYEE|NAME|DESIGNATION|DEPARTMENT|BRANCH|UNIT|OFFICE|COMPANY|DATE|JOINING|বিভাগ|শাখা|পদবি|পদবী|নাম|আইডি|অফিস)\b/i.test(lines[i+1]))v=lines[i+1].trim();if(v)return v.replace(/^[:：#-]+/,'').trim()}
-   }
-   return '';
-  };
-  const field=(labels)=>{
-   const direct=labelValue(labels);if(direct)return direct;
-   const flat=new RegExp('(?:'+labels+')\\s*[:#：-]?\\s*([^,;|]{2,70})','i').exec(clean);return flat?flat[1].trim():'';
-  };
+  const raw=String(result.data?.text||''),lines=raw.split(/\r?\n/).map(cleanOcrLine).filter(Boolean),clean=lines.join(' ').replace(/\s+/g,' ').trim();
+  const field=labels=>readOcrLabel(lines,labels);
   const id=field('EMPLOYEE\\s*ID|EMP\\.?\\s*ID|ID\\s*(?:NO|NUMBER)|CARD\\s*NO|কর্মী\\s*আইডি|আইডি\\s*(?:নং|নম্বর)|আইডি(?!\\s*কার্ড)|ID(?!\\s*CARD)');
   const desig=field('DESIGNATION|JOB\\s*TITLE|পদবি|পদবী');
   const dept=field('DEPARTMENT|DEPT|বিভাগ');
@@ -1370,68 +1391,18 @@ async function processRegistrationIdCard(input){
   const sub=field('SUB\\s*-?BRANCH|SUB\\s*-?SECTION|SUB\\s*DIVISION|উপ-?শাখা|উপশাখা');
   const unit=field('UNIT|ইউনিট');
   const joining=field('JOINING\\s*DATE|DATE\\s*OF\\s*JOINING|JOINED\\s*ON|যোগদানের\\s*তারিখ|যোগদান\\s*তারিখ');
-
-  // English name: use an explicit name label first; otherwise score person-like
-  // Latin-script lines. Never transliterate the manually entered Bangla name.
-  const englishNameLabel=labelValue('ENGLISH\\s*NAME|EMPLOYEE\\s*NAME|NAME|ইংরেজি\\s*নাম');
-  const nonPerson=/\b(?:OFFICE|COMPANY|COMPANIES|LIMITED|LTD|INDUSTR(?:Y|IES)|GARMENTS|TEXTILE|GROUP|CORPORATION|CORP|FACTORY|ENTERPRISES|BANK|BRANCH|DEPARTMENT|DIVISION|UNIT|ADDRESS|ROAD|PHONE|MOBILE|EMAIL|WEBSITE|EMPLOYEE|DESIGNATION|DEPARTMENT|JOINING|DATE|ID|CARD|NUMBER|NAME|BANGLADESH|GOVERNMENT|AUTHORITY|MINISTRY|BOARD|UNIVERSITY|HOSPITAL|SCHOOL)\b/i;
-  const personCandidate=(s)=>{
-   const t=String(s||'').replace(/[|:;]+/g,' ').replace(/\s+/g,' ').trim();
-   if(!/[A-Za-z]/.test(t)||/[০-৯0-9@/]/.test(t)||nonPerson.test(t))return false;
-   const words=t.split(/\s+/).filter(Boolean);
-   return words.length>=2&&words.length<=4&&words.every(w=>/^[A-Za-z][A-Za-z.'’-]*$/.test(w))&&t.length<=48;
-  };
-  let ename='';
-  if(englishNameLabel&&/[A-Za-z]/.test(englishNameLabel)&&personCandidate(englishNameLabel))ename=englishNameLabel;
-  if(!ename){
-   const candidates=layoutLines.map(x=>({...x,top:Number(x.bbox?.y0)||0,score:0})).filter(x=>personCandidate(x.text));
-   candidates.forEach(x=>{
-    const t=x.text,words=t.split(/\s+/);
-    x.score+=(/^[A-Z][A-Z .'’-]+$/.test(t)?5:0)+(words.length===2?4:words.length===3?3:1);
-    if(/^[A-Z]/.test(t))x.score+=1;
-    if(x.confidence>=65)x.score+=2;
-    // A likely employee name is commonly near an employee/name label.
-    const before=lines.slice(Math.max(0,x.index-2),x.index).join(' ');
-    if(/\b(?:NAME|EMPLOYEE)\b|নাম/i.test(before))x.score+=8;
-   });
-   candidates.sort((a,b)=>b.score-a.score||a.top-b.top);
-   if(candidates[0]&&candidates[0].score>=7)ename=candidates[0].text;
-  }
-
-  // Office name: explicit Bangla/English labels have priority. If absent,
-  // inspect the upper card header using OCR bounding boxes and rank likely
-  // organization/title lines. This supports offices with different names and
-  // does not depend on a fixed organization vocabulary.
-  const officeLabel=labelValue('OFFICE\\s*NAME|OFFICE|COMPANY|ORGANIZATION|ORGANISATION|WORKPLACE|EMPLOYER|INSTITUTION|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি|অফিসের\\s*নাম|অফিস');
-  const officeNoise=/\b(?:ID|CARD|EMPLOYEE|NAME|DESIGNATION|DEPARTMENT|BRANCH|UNIT|ADDRESS|ROAD|HOUSE|PHONE|MOBILE|EMAIL|WEBSITE|JOINING|DATE|BLOOD|GROUP|EMERGENCY|SIGNATURE|VALID|EXPIRES|NUMBER)\b|(?:আইডি|কার্ড|কর্মচারী|কর্মী|নাম|পদবি|পদবী|বিভাগ|শাখা|ঠিকানা|মোবাইল|ফোন|রক্তের|যোগদান|তারিখ)/i;
-  const cleanOffice=(s)=>String(s||'').replace(/^[\s:：#|•·\-–—]+|[\s:：#|•·\-–—]+$/g,'').replace(/\s+/g,' ').trim();
-  let office=officeLabel?cleanOffice(officeLabel):'';
-  if(!office||officeNoise.test(office)){
-   const maxY=Math.max(1,...layoutLines.map(x=>Number(x.bbox?.y1)||0));
-   const header=layoutLines.map(x=>{
-    const t=cleanOffice(x.text),y=Number(x.bbox?.y0)||0,latin=(t.match(/[A-Za-z]/g)||[]).length,bengali=(t.match(/[\u0980-\u09FF]/g)||[]).length,words=t.split(/\s+/).length;
-    let score=0;
-    if(t.length>=4&&t.length<=90&&words>=1&&words<=10&&!officeNoise.test(t)){
-     score+=Math.max(0,12-(y/maxY)*20);
-     if(words>=2)score+=3;
-     if(latin>=3||bengali>=3)score+=3;
-     if(/^[A-Z0-9 .,&'()\-]+$/.test(t))score+=2;
-     if(/(?:LTD|LIMITED|GROUP|GARMENTS|TEXTILE|INDUSTR|CORPORATION|COMPANY|BANK|FACTORY|প্রতিষ্ঠান|কারখানা|কোম্পানি|অফিস|গ্রুপ|লিমিটেড)/i.test(t))score+=5;
-     if(t===ename)score-=8;
-    }
-    return {text:t,score,y};
-   }).filter(x=>x.score>=8).sort((a,b)=>b.score-a.score||a.y-b.y);
-   if(header[0])office=header[0].text;
-  }
+  const officeLabel=field('OFFICE\\s*NAME|COMPANY|ORGANIZATION|ORGANISATION|WORKPLACE|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি|অফিসের\\s*নাম');
+  const nameLabel=field('ENGLISH\\s*NAME|EMPLOYEE\\s*NAME|NAME|ইংরেজি\\s*নাম');
+  const ename=(nameLabel&&/[A-Za-z]/.test(nameLabel)&&!/[\\u0980-\\u09FF]/.test(nameLabel))?nameLabel:inferEnglishIdName(lines);
+  const office=officeLabel||inferOfficeIdName(lines,ename);
   const set=(id,value)=>{const el=document.getElementById(id);if(el&&value)el.value=value};
-  const employeeId=normalizeEmployeeId(id);registrationOcrResult={employeeId,text:clean,englishName:ename,officeName:office};
+  const employeeId=normalizeEmployeeId(id);registrationOcrResult={employeeId,text:clean};
   set('rEName',ename);set('rId',id);set('rDesig',desig);set('rDept',dept);set('rDiv',branch);set('rSec',sub);set('rUnit',unit);set('rCo',office);
   if(joining){const d=joining.replace(/[০-৯]/g,x=>'০১২৩৪৫৬৭৮৯'.indexOf(x)).replace(/[/.]/g,'-'),p=d.split('-');if(p.length===3){let y,m,day;if(p[0].length===4){y=p[0];m=p[1];day=p[2]}else{day=p[0];m=p[1];y=p[2].length===2?'20'+p[2]:p[2]}if(+y>1900&&+m>=1&&+m<=12&&+day>=1&&+day<=31)set('rDoj',y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0'))}}
   const count=[employeeId,ename,desig,dept,branch,sub,unit,joining,office].filter(Boolean).length;
-  if(status){
-   const missing=[!ename?'ইংরেজি নাম পাওয়া যায়নি':'',!office?'অফিসের নাম নিশ্চিতভাবে শনাক্ত হয়নি':''].filter(Boolean);
-   status.textContent=(employeeId?'আইডি কার্ড যাচাই সম্পন্ন: ':'কার্ডের লেখা পড়া হয়েছে: ')+count+'টি তথ্য পাওয়া গেছে।'+(missing.length?' '+missing.join(' এবং ')+'।':' সব তথ্য দেখে নিন।');
-  }
+  const hints=[];if(!ename)hints.push('ইংরেজি নাম পাওয়া যায়নি—ঘরটি ফাঁকা রাখা হয়েছে; প্রয়োজনে নিজে লিখুন।');else hints.push('ইংরেজি নামের বানান যাচাই করুন; প্রয়োজনে ম্যানুয়ালি সংশোধন করুন।');
+  if(!office)hints.push('অফিসের নাম নিশ্চিতভাবে শনাক্ত হয়নি—কার্ড দেখে নিজে লিখুন।');
+  if(status)status.textContent=(employeeId?'আইডি কার্ড যাচাই সম্পন্ন: '+count+'টি তথ্য পাওয়া গেছে। ':'কার্ডের লেখা পড়া হয়েছে। ')+hints.join(' ');
  }catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}
 }
 function regForm(){
