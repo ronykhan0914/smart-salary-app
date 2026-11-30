@@ -614,7 +614,32 @@ body[data-app-theme="emerald"] .btn2,body[data-app-theme="emerald"] .theme-choic
 body[data-app-theme="emerald"] .theme-selected,body[data-app-theme="emerald"] .home-menu-icon{background:linear-gradient(145deg,#28c86e,#83e9a7)!important;color:#052313!important}
 body[data-app-theme="emerald"] .muted,body[data-app-theme="emerald"] small{color:#b7d5c1}
 body[data-app-theme="emerald"] .salary-calc,body[data-app-theme="emerald"] .input-modern-page .card{border-color:#245b39!important}
-</style></head>
+</style><style id="ssa-final-approved-changes">
+#slipBox.slip-v2 .pv-info{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+#slipBox.slip-v2 .pv-kv{padding:2px 0!important}
+#slipBox.slip-v2 .pv-block{margin-top:6px!important}
+#slipBox.slip-v2 .pv-row{padding:1px 0!important}
+#slipBox.slip-v2 .pv-sign{margin-top:14px!important}
+.daily-entry-list{display:grid;gap:6px;overflow-x:auto;padding-bottom:3px}
+.daily-entry-row{display:grid;grid-template-columns:112px 82px 66px 82px 78px 72px 90px 64px;align-items:center;gap:6px;min-width:680px;padding:7px 8px;border:1px solid transparent;border-radius:12px;font-size:.76rem;line-height:1.2;white-space:nowrap}
+.daily-entry-row.present{background:#0b3c25;border-color:#1f9b60;color:#d8ffe8}
+.daily-entry-row.friday{background:#101f42;border-color:#34558e;color:#e2eaff}
+.daily-entry-row.holiday{background:#321c55;border-color:#7650a8;color:#f1e5ff}
+.daily-entry-row.absent{background:#4a1721;border-color:#a83b50;color:#ffe3e8}
+.daily-entry-row.leave{background:#493514;border-color:#a77b2e;color:#fff0c8}
+.daily-entry-row .de-date,.daily-entry-row .de-status,.daily-entry-row .de-shift,.daily-entry-row .de-ot,.daily-entry-row .de-bill,.daily-entry-row .de-total{overflow:hidden;text-overflow:ellipsis}
+.daily-entry-row .de-total{font-variant-numeric:tabular-nums;text-align:right}
+.daily-entry-row .de-actions{display:flex;gap:4px;justify-content:flex-end}
+.daily-entry-row .input-icon-action{width:27px;height:27px;padding:0;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:800}
+.daily-entry-row .input-icon-action.delete{color:#ff9aaa}
+.input-save-btn{background:linear-gradient(110deg,#12c878,#72f2b2)!important;color:#052516!important;border:1px solid #8af5c1!important;box-shadow:0 8px 24px rgba(18,200,120,.24)!important}
+#authBox .idcard-gallery-label{border:1px solid #c89a36!important;border-radius:14px!important;background:linear-gradient(135deg,#4b3510,#201707)!important;color:#ffe6a6!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.22)!important}
+.home-admin-support{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 14px;padding:15px;border:1px solid #a98135;border-radius:18px;background:linear-gradient(135deg,#100f0a,#251b0b 55%,#090b08);box-shadow:0 10px 26px #0005}
+.home-admin-support small,.home-admin-support strong,.home-admin-support span{display:block}.home-admin-support small{color:#c9a65c;font-size:.65rem;letter-spacing:.14em}.home-admin-support strong{color:#ffe1a0;font-size:1rem;margin:3px 0}.home-admin-support span{color:#d2c39d;font-size:.75rem}.home-admin-support button{flex:none;padding:10px 12px;border:1px solid #d1a64b;border-radius:12px;background:linear-gradient(110deg,#d5ad55,#f7df9b);color:#201704;font:inherit;font-size:.76rem;font-weight:800}
+.app-owner-footer{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px 8px;margin-top:8px;border-top:1px solid rgba(90,228,147,.18);color:#9db9a6;text-align:center;font-size:.72rem}.app-owner-footer span{color:#67d997;font-size:.64rem;letter-spacing:.14em;font-weight:800}
+@media(max-width:390px){.home-admin-support{align-items:flex-start;flex-direction:column}.home-admin-support button{width:100%}}
+</style>
+</head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -1083,6 +1108,7 @@ function slip(u,S){
   if(u.div)profile.push(['শাখা',u.div],['উপ-শাখা',u.sec],['ইউনিট',u.unit]);
   const info=profile.map(([l,v])=>`<div class="pv-kv"><span>${l}</span><b>${v??'—'}</b></div>`).join('');
   const otHint=r.otRate?` (হার ${bn(+(+r.otRate).toFixed(2))})`:'';
+  const totalOtHours=monthOtHours(cur,r.y,r.m,r);
   const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}> ${bnYear(y)}</option>`).join('');
   const months=yearRows.map(x=>`<option value="${x.m}" ${Number(x.m)===Number(slipMonth)?'selected':''}>${MONTHS[x.m-1]}</option>`).join('');
   return `
@@ -1093,7 +1119,7 @@ function slip(u,S){
     <select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">
       ${SLIP_THEMES.map(([key,label])=>`<option value="${key}" ${key===slipTheme?'selected':''}>${label}</option>`).join('')}
     </select>
-    <button class="loginbtn" style="margin-top:14px" onclick="window.print()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>
+    <button class="loginbtn" style="margin-top:14px" onclick="printPayslip()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>
   </div>
   <div class="slip slip-v2 t-${slipTheme}" id="slipBox">
     <div class="pv-head">
@@ -1109,7 +1135,8 @@ function slip(u,S){
     <div class="pv-block">
       <div class="pv-sec">সংযোজন ও কর্তন</div>
       ${pv('হাজিরা বোনাস',bn(r.bonus||0))}
-      ${pv(`ওভারটাইম${otHint}`,bn(r.ot||0))}
+      ${pv('মোট ওভারটাইম ঘণ্টা',bn(totalOtHours))}
+      ${pv(`ওভারটাইম বিল${otHint}`,bn(r.ot||0))}
       ${r.shift?pv('শিফট ভাতা',bn(r.shift)):''}
       ${r.tn?pv('টিফিন/নাইট বিল',bn(r.tn)):''}
       <div class="pv-row pv-sub"><span>মোট সংযোজন (ভাগ ২)</span><b>${bn(r.add||0)}</b></div>
@@ -1123,6 +1150,8 @@ function slip(u,S){
   </div>`;
 }
 
+async function printCurrentPage(documentName='Smart Salary'){const native=window.Capacitor?.Plugins?.NativePrint;if(window.Capacitor?.isNativePlatform?.()&&native?.print){try{await native.print({documentName});return}catch(err){note('Android Print Service চালু করা যায়নি: '+(err.message||err));return}}window.print();}
+function printPayslip(){return printCurrentPage('Smart Salary Payslip')}
 function selectSlipYear(y){slipYear=Number(y);slipMonth=null;show('slip')}
 function selectSlipMonth(m){slipMonth=Number(m);show('slip')}
 function hist(u,R){
@@ -1673,11 +1702,11 @@ function dayCalc(e,perDay,rate){
 function monthEntries(k,y,m){
   return dayStore(k).filter(e=>e.d.startsWith(`${y}-${pad(m)}`)).sort((a,b)=>a.d.localeCompare(b.d));
 }
-function otOf(r){
-  if(r.oh!==undefined)return bn(r.oh);
-  const e=monthEntries(cur,r.y,r.m);
-  return e.length?bn(e.reduce((a,x)=>a+(x.oh||0),0)):'—';
+function monthOtHours(k,y,m,r){
+  const entries=monthEntries(k,y,m);
+  return entries.length?entries.reduce((sum,e)=>sum+(Number(e.oh)||0),0):Math.max(0,Number(r?.oh)||0);
 }
+function otOf(r){const hours=monthOtHours(cur,r.y,r.m,r);return hours?bn(hours):'০';}
 function reportsView(u,R){
  var y=Number(window.reportYear||new Date().getFullYear());
  var m=Number(window.reportMonth===undefined?new Date().getMonth()+1:window.reportMonth);
@@ -1718,14 +1747,21 @@ function reportsView(u,R){
 function reportKpi(label,value){return '<div class="report-kpi"><small>'+label+'</small><b>'+value+'</b></div>'}
 
 var GUIDE_CONTENT=[
-['ড্যাশবোর্ড পরিচিতি','হোম স্ক্রিনে প্রোফাইল, আজ পর্যন্ত আয় এবং প্রধান মেন্যু দেখুন।'],
-['দৈনিক ইনপুট','তারিখ, ডিউটির অবস্থা, শিফট ও ওভারটাইম নির্বাচন করে দিনের হিসাব সংরক্ষণ করুন। একই তারিখে নতুন এন্ট্রি দিলে আগের এন্ট্রি প্রতিস্থাপিত হয়।'],
-['বেতন ব্যবস্থাপনা','বেতন হিসাব থেকে গ্রেডভিত্তিক বিভাজন দেখুন। বেতন ইতিহাসে মাসিক প্রাপ্য সংরক্ষণ ও সংশোধন করা যায়।'],
-['ছুটির হিসাব','ছুটির ধরন বেছে ক্যালেন্ডারে এক বা একাধিক তারিখ নির্বাচন করুন। সংরক্ষণের পর তালিকা থেকে সম্পাদনা বা মুছে ফেলুন।'],
-['রিপোর্ট','ওভারটাইম, মাসিক, বার্ষিক, উপস্থিতি ও আয়-ব্যয়ের রিপোর্টে সময় নির্বাচন করে দৈনিক ইনপুট বিশ্লেষণ করুন।'],
-['ব্যাকআপ ও Restore','ফোনে JSON ব্যাকআপ রাখুন। Restore করার আগে ফাইল যাচাই করুন। Google Drive ব্যবহারে অনুমতি ও সংযোগ প্রয়োজন।'],
-['সেটিংস ও পাসওয়ার্ড','সেটিংস থেকে প্রোফাইল, নোটিফিকেশন ও লগইন পাসওয়ার্ডের অপশন ব্যবহার করুন। পাসওয়ার্ড কাউকে দেবেন না।'],
-['অ্যাডমিন প্যানেল','শুধু অনুমোদিত অ্যাডমিনের জন্য। প্রশাসনিক পরিবর্তন অনুমতি ছাড়া করবেন না।']
+['ড্যাশবোর্ড ও প্রোফাইল','হোম স্ক্রিনে নিজের নাম, কর্মী আইডি, বিভাগ ও প্রোফাইল ছবি দেখুন। প্রোফাইল কার্ডে চাপলে ব্যক্তিগত তথ্য খুলবে। প্রধান মেনু থেকে প্রয়োজনীয় বিভাগ নির্বাচন করুন।'],
+['দৈনিক ইনপুট — নতুন হিসাব','দৈনিক ইনপুট খুলে ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন। ডিউটির অবস্থা, শিফট এবং ওভারটাইম ঘণ্টা দিন। নিচের লাইভ হিসাব যাচাই করে সংরক্ষণ বাটন চাপুন।'],
+['দৈনিক ইনপুট — সম্পাদনা ও মুছুন','সংরক্ষিত হিসাবের তালিকায় তারিখের পাশে সম্পাদনা চিহ্ন চাপলে সেই দিনের তথ্য ফর্মে আসবে। সংশোধন করে সংরক্ষণ করুন। মুছুন চিহ্ন চাপলে নিশ্চিতকরণের পর এন্ট্রি মুছে যাবে।'],
+['বেতন ব্যবস্থাপনা — বেতন কাঠামো','বেতন ব্যবস্থাপনা থেকে বেতন কাঠামো খুলে বর্তমান বেতন, ভাতা, দৈনিক মজুরি ও ওভারটাইমের হার দেখুন। অনুমোদিত হিসাব ছাড়া বেতন সূত্র পরিবর্তন করবেন না।'],
+['বেতন ইতিহাস — পূর্ববর্তী মাস','বেতন ইতিহাসে বছর ও মাস নির্বাচন করুন। পূর্ববর্তী মাসের হাতে পাওয়া বেতন এবং ভবিষ্যৎ তহবিলের কর্তন লিখুন। দৈনিক ইনপুট থাকলে মাসের ওভারটাইম ঘণ্টা যাচাই করে সংরক্ষণ করুন।'],
+['বেতন ইতিহাস — সংশোধন ও সংরক্ষণ','সংরক্ষিত বেতন রেকর্ডে সম্পাদনা চাপলে সংশ্লিষ্ট মাসের তথ্য খুলবে। পরিবর্তন যাচাই করে সংরক্ষণ করুন। পুরোনো হিসাব মুছলে আগে নিজের ব্যাকআপ রাখুন।'],
+['পে স্লিপ — মাস ও বছর নির্বাচন','পে স্লিপ খুলে বছর ও মাস নির্বাচন করুন। কর্মীর পরিচিতি, প্রাপ্য মজুরি, সংযোজন, কর্তন, মোট প্রদেয় এবং মোট ওভারটাইম ঘণ্টা যাচাই করুন।'],
+['পে স্লিপ — ডিজাইন ও PDF','পে স্লিপ ডিজাইন নির্বাচন তালিকা থেকে পছন্দের থিম বেছে নিন। PDF বাটন চাপলে ফোনের Print Service থেকে Save as PDF অথবা Printer নির্বাচন করুন।'],
+['ছুটির হিসাব — এন্ট্রি','ছুটির হিসাব খুলে ছুটির ধরন ও তারিখ নির্বাচন করুন। সংরক্ষণের আগে তারিখ ও ছুটির ধরন মিলিয়ে নিন।'],
+['রিপোর্ট — ওভারটাইম ও উপস্থিতি','রিপোর্টে বছর, মাস এবং প্রয়োজনীয় রিপোর্টের ধরন নির্বাচন করুন। মোট ওভারটাইম ঘণ্টা, শিফটভিত্তিক হিসাব ও উপস্থিতির সারাংশ দেখুন।'],
+['ব্যাকআপ — ফোনে সংরক্ষণ','ব্যাকআপ মেনু থেকে JSON ফাইল তৈরি করে ফোনের Downloads ফোল্ডারে রাখুন। ফাইলটি নিরাপদ স্থানে কপি করে রাখুন।'],
+['ব্যাকআপ — Restore ও Google Drive','Restore করার আগে সঠিক Smart Salary JSON ফাইল নির্বাচন করুন। Restore করলে বর্তমান তথ্যের সঙ্গে কী পরিবর্তন হবে তা যাচাই করুন। Google Drive ব্যবহারে অনুমতি ও সংযোগ প্রয়োজন।'],
+['সেটিংস — পাসওয়ার্ড পরিবর্তন','সেটিংসের নিরাপত্তা অংশে বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড দিন। শক্তিশালী পাসওয়ার্ড ব্যবহার করুন এবং কাউকে জানাবেন না।'],
+['সেটিংস — নোটিফিকেশন','সেটিংস থেকে নোটিফিকেশন চালু করুন। Android permission চাইলে অনুমতি দিন। কোরআনের আয়াত ও সহিহ হাদিসের নোটিফিকেশন পেতে ফোনের notification permission চালু থাকতে হবে।'],
+['Admin Panel — অনুমোদিত প্রবেশ','Admin Panel কেবল অনুমোদিত Admin account দিয়ে খোলা যায়। Admin login না হলে প্রবেশ সম্ভব নয়। ব্যবহারকারী বা বেতন সংক্রান্ত প্রশাসনিক পরিবর্তনের আগে তথ্য যাচাই করুন।']
 ];
 function guideView(){
  var q=String(window.guideSearch||'').toLowerCase(),idx=Number(window.guideLesson||0),chosen=GUIDE_CONTENT[idx]||GUIDE_CONTENT[0];
@@ -1782,6 +1818,7 @@ function openHomeMenu(key){
   const labels={leave:'ছুটির হিসাব',reports:'রিপোর্ট',guide:'অ্যাপ ব্যবহার নির্দেশিকা'};
   note(labels[key]+' বিভাগটির পূর্ণ কার্যকর পৃষ্ঠা পরবর্তী ফিচার আপডেটে যুক্ত হবে।');
 }
+function openAdminSupport(){const url='https://wa.me/8801705560914';const browser=window.Capacitor?.Plugins?.Browser;if(window.Capacitor?.isNativePlatform?.()&&browser?.open){browser.open({url}).catch(()=>{window.location.href=url});return}window.open(url,'_blank','noopener');}
 function homeView(u,R){
   const t=new Date(),y=t.getFullYear(),m=t.getMonth()+1,td=t.getDate(),dim=days(y,m);
   const {sal,perDay,rate}=ratesOf(u);
@@ -1828,6 +1865,7 @@ function homeView(u,R){
       <button class="home-menu-tile" onclick="openHomeMenu('guide')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A3.5 3.5 0 0 1 8.5 4H20v16H8.5A3.5 3.5 0 0 0 5 21V4.5Z"/><path d="M5 5v16m4-12h7m-7 4h7"/></svg></span><strong>অ্যাপ ব্যবহার নির্দেশিকা</strong></button>
     </div>
   </section>
+  <section class="home-admin-support" aria-label="Admin Support"><div><small>SMART SALARY SUPPORT</small><strong>Admin Support</strong><span>সরাসরি WhatsApp-এ যোগাযোগ করুন</span></div><button type="button" onclick="openAdminSupport()">WhatsApp Support ↗</button></section>
   <div class="card">
     <h4>${MONTHS[m-1]} ${bn(y)} — এক নজরে</h4>
     <div class="grid2" style="gap:10px">
@@ -1854,7 +1892,8 @@ function homeView(u,R){
     <div class="sub" style="margin-top:14px">দৈনিক আয় (এই মাস)</div>
     ${bar(vals,labs)}
   </div>
-  <div class="card"><button class="loginbtn" onclick="show('slip')">🧾 পে স্লিপ দেখুন</button></div>`;
+  <div class="card"><button class="loginbtn" onclick="show('slip')">🧾 পে স্লিপ দেখুন</button></div>
+  <footer class="app-owner-footer"><strong>© 2026 Abdur Rahim Khan</strong><span>SMART SALARY PREMIUM EDITION</span></footer>`;
 }
 function setPhoto(ev){
   const f=ev.target.files[0];if(!f)return;
@@ -1882,7 +1921,7 @@ function inputView(u){
     const entry=byDay[d],active=d===selected;
     cells+='<button type="button" class="calendar-day'+(active?' selected':'')+(entry?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+d+' তারিখ নির্বাচন করুন"><b>'+bn(d)+'</b><i>'+(entry?'✓':'')+'</i></button>';
   }
-  const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate);return '<tr><td>'+bn(+e.d.slice(8))+'</td><td>'+e.st+'</td><td>'+e.sh+'</td><td>'+bn(e.oh||0)+'</td><td>'+bn(e.ti||0)+'</td><td>'+bn(e.ni||0)+'</td><td><b>'+tk(+c.tot.toFixed(2))+'</b></td><td><button class="sb d" data-date="'+e.d+'" onclick="delDay(this.dataset.date)">মুছুন</button></td></tr>'}).join('');
+  const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate),day=Number(e.d.slice(8)),dateLabel=bn(day)+' '+MONTHS[vM-1],wd=weekday(vY,vM,day),status=e.st||'কাজ',statusClass=status==='কাজ'?'present':status==='সাপ্তাহিক ছুটি'?'friday':status==='সরকারি ছুটি'?'holiday':status==='অনুপস্থিত'?'absent':'leave',shift=e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':String(e.sh||'—');return '<article class="daily-entry-row '+statusClass+'"><span class="de-date">'+dateLabel+' · '+wd+'</span><span class="de-status">'+status+'</span><span class="de-shift">'+shift+'</span><span class="de-ot">OT '+bn(e.oh||0)+' ঘণ্টা</span><span class="de-bill">টিফিন '+tk(e.ti||0)+'</span><span class="de-bill">নাইট '+tk(e.ni||0)+'</span><b class="de-total">'+tk(+c.tot.toFixed(2))+'</b><span class="de-actions"><button class="input-icon-action" type="button" onclick="selectInputDay('+day+')" aria-label="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></span></article>'}).join('');
   const selectedEntry=byDay[selected];
   return '<section class="input-modern-page">'+
     '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে দিন নির্বাচন করুন, ডিউটির তথ্য দিন এবং সঙ্গে সঙ্গে হিসাব দেখুন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(ents.length)+' / '+bn(dim)+'</b></div></div>'+
@@ -1892,7 +1931,7 @@ function inputView(u){
     '<div class="grid2"><div><span class="lbl">ডিউটির অবস্থা</span><select id="iSt" onchange="preview()">'+opt(DAY_ST,selectedEntry?.st||'কাজ')+'</select></div><div><span class="lbl">শিফট</span><select id="iS" onchange="preview()">'+opt(DAY_SH,selectedEntry?.sh||'A')+'</select></div><div style="grid-column:1/3"><span class="lbl">ওভারটাইম (ঘণ্টা)</span><select id="iH" onchange="preview()">'+opt(DAY_HR,selectedEntry?.oh||0)+'</select></div></div>'+
     '<div id="prev" class="input-live-preview" role="status" aria-live="polite"></div><button class="loginbtn input-save-btn" type="button" onclick="saveDay2()">'+(selectedEntry?'পরিবর্তন সংরক্ষণ করুন':'দিনের হিসাব সংরক্ষণ করুন')+'</button></div>'+
     '<div class="card input-record-card"><div class="input-record-head"><h4>'+MONTHS[vM-1]+' — সংরক্ষিত হিসাব</h4><span>'+bn(ents.length)+' দিন</span></div>'+
-    (ents.length?'<div class="scroll"><table><tr><th>তারিখ</th><th>অবস্থা</th><th>শিফট</th><th>ওটি</th><th>টিফিন</th><th>নাইট</th><th>মোট</th><th></th></tr>'+rows+'</table></div>':'<p class="muted">এই মাসে এখনো কোনো ইনপুট সংরক্ষণ করা হয়নি।</p>')+'</div>'+
+    (ents.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো ইনপুট সংরক্ষণ করা হয়নি।</p>')+'</div>'+
     '</section><style>.input-modern-page{display:grid;gap:14px}.input-hero{background:radial-gradient(circle at 90% 0%,#35d07f25,transparent 48%),linear-gradient(145deg,#102519,#0b1710)}.input-hero-kicker,.input-form-heading small{font-size:.66rem;letter-spacing:.18em;color:#83e6ac;font-weight:800}.input-month-total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:14px;border-radius:14px;background:#35d07f14;border:1px solid #35d07f40}.calendar-card{padding:14px}.calendar-head{display:flex;align-items:center;justify-content:space-between;text-align:center;margin-bottom:14px}.calendar-head strong{display:block;font-size:1.12rem}.calendar-head small{display:block;color:var(--mt);font-size:.75rem;margin-top:3px}.calendar-nav{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:#173b26;color:#a9f0c7;font-size:1.7rem;line-height:1}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-weekday{text-align:center;color:var(--mt);font-size:.68rem;font-weight:800;padding:5px 0}.calendar-empty{min-height:43px}.calendar-day{min-width:0;min-height:47px;border:1px solid #274d37;border-radius:12px;background:#0f1e15;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px}.calendar-day b{font-size:.88rem}.calendar-day i{font-size:.55rem;font-style:normal;color:#83e6ac;min-height:8px}.calendar-day.has-entry{background:#153c25;border-color:#35d076}.calendar-day.selected{background:linear-gradient(145deg,#35d076,#83e6ac);color:#06130b;border-color:#a9f0c7;box-shadow:0 5px 16px #35d07f40}.calendar-day.selected i{color:#06130b}.calendar-legend{display:flex;justify-content:center;gap:18px;margin-top:12px;color:var(--mt);font-size:.7rem}.calendar-legend span{display:flex;align-items:center;gap:6px}.calendar-legend i{width:9px;height:9px;border-radius:50%;display:inline-block;background:#35d076}.calendar-legend .legend-saved{background:#153c25;border:1px solid #35d076}.input-form-heading,.input-record-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.input-form-heading h4{margin-top:3px}.input-date-state,.input-record-head span{font-size:.68rem;color:#83e6ac;background:#35d07f18;border:1px solid #35d07f42;padding:6px 9px;border-radius:999px}.input-live-preview{display:block;margin-top:14px;padding:13px;border-radius:14px;background:#35d07f12;border:1px solid #35d07f45;line-height:1.8}.input-save-btn{margin-top:12px}@media(max-width:380px){.calendar-grid{gap:3px}.calendar-day{min-height:42px;border-radius:9px}.calendar-weekday{font-size:.6rem}.input-date-state{font-size:.6rem}}</style>';
 }
 function moveInputMonth(delta){
@@ -1936,7 +1975,7 @@ function chime(){
 <script>
 /* ===== v7: স্থায়ী লগইন (সেশন), লগআউট, সাউন্ড, বেতন এডিট ===== */
 let soundDone=false,slipTheme='emerald';
-const SLIP_THEMES=[['emerald','এমেরাল্ড ইউনিফাইড']];
+const SLIP_THEMES=[['classic','ক্লাসিক'],['modern','মডার্ন'],['minimal','মিনিমাল'],['dark','ডার্ক'],['emerald','এমেরাল্ড'],['purple','পার্পল'],['orange','অরেঞ্জ'],['navy','নেভি'],['rose','রোজ'],['teal','টিল']];
 function loadSlipTheme(){try{const saved=localStorage.getItem('slip_theme_'+cur);if(SLIP_THEMES.some(([key])=>key===saved))slipTheme=saved}catch(e){slipTheme='emerald'}}
 function changeSlipTheme(value){if(!SLIP_THEMES.some(([key])=>key===value))return;slipTheme=value;try{localStorage.setItem('slip_theme_'+cur,value)}catch(e){}show('slip')}
 const SESSION_DAYS=30;
@@ -2376,7 +2415,7 @@ async function disableDailyNotifications(){
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub){if(status)status.textContent='এই ডিভাইসে নোটিফিকেশন চালু নেই।';return}await apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token);await sub.unsubscribe();if(status)status.textContent='এই ডিভাইসে দৈনিক নোটিফিকেশন বন্ধ করা হয়েছে।';note('এই ডিভাইসে নোটিফিকেশন বন্ধ হয়েছে');
  }catch(e){if(status)status.textContent=e.message||'নোটিফিকেশন বন্ধ করা যায়নি';note(e.message||'নোটিফিকেশন বন্ধ করা যায়নি')}
 }
-const DEFAULT_SALARY_CALC={version:1,effectiveDate:'2026-12-01',status:'provisional',grades:{'1':21500,'2':20000,'3':19200,'4':17000,'5':9875},allowances:{medical:750,food:1250,transport:450},houseRentRate:.5,otMultiplier:2,otDivisor:208,note:'প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য'};let salaryCalcConfig=JSON.parse(JSON.stringify(DEFAULT_SALARY_CALC));async function loadSalaryCalcConfig(){try{const d=await apiCall('/api/public/salary-calculator');if(d?.config?.grades)salaryCalcConfig=d.config}catch(e){console.warn('Using provisional salary calculator defaults',e)}}function salaryCalculatorView(){const c=salaryCalcConfig;return `<div class="card salary-calc"><h4>বেতন হিসাব · ২০২৬ প্রাথমিক মডেল</h4><p class="muted">গ্রেড ও সর্বমোট মাসিক বেতন লিখুন। সরকারি গেজেট প্রকাশিত হলে Admin Panel থেকে সূত্র হালনাগাদ হবে।</p><div class="grid2" style="margin-top:14px"><div><label class="lbl">গ্রেড</label><select id="calcGrade" onchange="setSalaryGrade(this.value)"><option value="1">গ্রেড ১</option><option value="2">গ্রেড ২</option><option value="3" selected>গ্রেড ৩</option><option value="4">গ্রেড ৪</option><option value="5">গ্রেড ৫ — শিক্ষানবিস</option></select></div><div><label class="lbl">সর্বমোট মাসিক বেতন (৳)</label><input id="calcTotal" class="f" type="number" min="2451" step="1" inputmode="numeric" value="${c.grades['3']}" oninput="calculateSalaryEstimate()"></div></div><div id="salaryCalcResult" style="margin-top:14px"><div class="calc-note" style="margin-bottom:10px">নির্বাচিত গ্রেড: <b id="calcGradeLabel">৩</b> · ইনপুট মোট বেতন: <b id="calcTotalLabel">৳ ১৯,২০০</b></div><div class="calc-grid">${[['মূল বেতন','basic'],['বাড়ি ভাড়া','house'],['চিকিৎসা ভাতা','medical'],['খাদ্য ভাতা','food'],['যাতায়াত ভাতা','transport'],['ওভারটাইম / ঘণ্টা','ot']].map(([l,k])=>`<div class="calc-cell"><small>${l}</small><b id="calc_${k}">—</b></div>`).join('')}</div><div class="calc-note" style="margin-top:12px" id="calcNote">${c.note}</div><p class="muted" id="calcCheck" style="margin-top:10px"></p></div><button class="loginbtn" style="margin-top:14px" onclick="printSalaryEstimate()">PDF / প্রিন্ট সংরক্ষণ</button><p class="muted" style="margin-top:9px">এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।</p></div>`}function setSalaryGrade(g){const input=document.getElementById('calcTotal');if(input)input.value=salaryCalcConfig.grades[g]??'';calculateSalaryEstimate()}function calculateSalaryEstimate(){const c=salaryCalcConfig,g=document.getElementById('calcGrade')?.value||'3',t=Number(document.getElementById('calcTotal')?.value),o={basic:0,house:0,medical:Number(c.allowances.medical),food:Number(c.allowances.food),transport:Number(c.allowances.transport),ot:0},fixed=o.medical+o.food+o.transport,den=1+Number(c.houseRentRate);if(Number.isFinite(t)&&t>fixed&&den>0){o.basic=(t-fixed)/den;o.house=o.basic*Number(c.houseRentRate);o.ot=o.basic*Number(c.otMultiplier)/Number(c.otDivisor)}for(const k of Object.keys(o)){const el=document.getElementById('calc_'+k);if(el)el.textContent=t>fixed?'৳ '+bn(o[k]):'—'}const n=document.getElementById('calcNote'),v=document.getElementById('calcCheck'),gl=document.getElementById('calcGradeLabel'),tl=document.getElementById('calcTotalLabel');if(gl)gl.textContent=bn(g);if(tl)tl.textContent='৳ '+bn(t);if(n)n.textContent=c.note||DEFAULT_SALARY_CALC.note;if(v)v.textContent=t>fixed?'মোট যাচাই: ৳ '+bn(o.basic+o.house+fixed)+' · গ্রেড '+bn(g)+' রেফারেন্স: ৳ '+bn(c.grades[g])+(t<c.grades[g]?' · রেফারেন্সের চেয়ে কম':''):'সর্বমোট বেতন ভাতার যোগফলের চেয়ে বেশি হতে হবে।';return o}function printSalaryEstimate(){calculateSalaryEstimate();document.body.classList.add('salary-calc-print');window.print();setTimeout(()=>document.body.classList.remove('salary-calc-print'),500)}
+const DEFAULT_SALARY_CALC={version:1,effectiveDate:'2026-12-01',status:'provisional',grades:{'1':21500,'2':20000,'3':19200,'4':17000,'5':9875},allowances:{medical:750,food:1250,transport:450},houseRentRate:.5,otMultiplier:2,otDivisor:208,note:'প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য'};let salaryCalcConfig=JSON.parse(JSON.stringify(DEFAULT_SALARY_CALC));async function loadSalaryCalcConfig(){try{const d=await apiCall('/api/public/salary-calculator');if(d?.config?.grades)salaryCalcConfig=d.config}catch(e){console.warn('Using provisional salary calculator defaults',e)}}function salaryCalculatorView(){const c=salaryCalcConfig;return `<div class="card salary-calc"><h4>বেতন হিসাব · ২০২৬ প্রাথমিক মডেল</h4><p class="muted">গ্রেড ও সর্বমোট মাসিক বেতন লিখুন। সরকারি গেজেট প্রকাশিত হলে Admin Panel থেকে সূত্র হালনাগাদ হবে।</p><div class="grid2" style="margin-top:14px"><div><label class="lbl">গ্রেড</label><select id="calcGrade" onchange="setSalaryGrade(this.value)"><option value="1">গ্রেড ১</option><option value="2">গ্রেড ২</option><option value="3" selected>গ্রেড ৩</option><option value="4">গ্রেড ৪</option><option value="5">গ্রেড ৫ — শিক্ষানবিস</option></select></div><div><label class="lbl">সর্বমোট মাসিক বেতন (৳)</label><input id="calcTotal" class="f" type="number" min="2451" step="1" inputmode="numeric" value="${c.grades['3']}" oninput="calculateSalaryEstimate()"></div></div><div id="salaryCalcResult" style="margin-top:14px"><div class="calc-note" style="margin-bottom:10px">নির্বাচিত গ্রেড: <b id="calcGradeLabel">৩</b> · ইনপুট মোট বেতন: <b id="calcTotalLabel">৳ ১৯,২০০</b></div><div class="calc-grid">${[['মূল বেতন','basic'],['বাড়ি ভাড়া','house'],['চিকিৎসা ভাতা','medical'],['খাদ্য ভাতা','food'],['যাতায়াত ভাতা','transport'],['ওভারটাইম / ঘণ্টা','ot']].map(([l,k])=>`<div class="calc-cell"><small>${l}</small><b id="calc_${k}">—</b></div>`).join('')}</div><div class="calc-note" style="margin-top:12px" id="calcNote">${c.note}</div><p class="muted" id="calcCheck" style="margin-top:10px"></p></div><button class="loginbtn" style="margin-top:14px" onclick="printSalaryEstimate()">PDF / প্রিন্ট সংরক্ষণ</button><p class="muted" style="margin-top:9px">এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।</p></div>`}function setSalaryGrade(g){const input=document.getElementById('calcTotal');if(input)input.value=salaryCalcConfig.grades[g]??'';calculateSalaryEstimate()}function calculateSalaryEstimate(){const c=salaryCalcConfig,g=document.getElementById('calcGrade')?.value||'3',t=Number(document.getElementById('calcTotal')?.value),o={basic:0,house:0,medical:Number(c.allowances.medical),food:Number(c.allowances.food),transport:Number(c.allowances.transport),ot:0},fixed=o.medical+o.food+o.transport,den=1+Number(c.houseRentRate);if(Number.isFinite(t)&&t>fixed&&den>0){o.basic=(t-fixed)/den;o.house=o.basic*Number(c.houseRentRate);o.ot=o.basic*Number(c.otMultiplier)/Number(c.otDivisor)}for(const k of Object.keys(o)){const el=document.getElementById('calc_'+k);if(el)el.textContent=t>fixed?'৳ '+bn(o[k]):'—'}const n=document.getElementById('calcNote'),v=document.getElementById('calcCheck'),gl=document.getElementById('calcGradeLabel'),tl=document.getElementById('calcTotalLabel');if(gl)gl.textContent=bn(g);if(tl)tl.textContent='৳ '+bn(t);if(n)n.textContent=c.note||DEFAULT_SALARY_CALC.note;if(v)v.textContent=t>fixed?'মোট যাচাই: ৳ '+bn(o.basic+o.house+fixed)+' · গ্রেড '+bn(g)+' রেফারেন্স: ৳ '+bn(c.grades[g])+(t<c.grades[g]?' · রেফারেন্সের চেয়ে কম':''):'সর্বমোট বেতন ভাতার যোগফলের চেয়ে বেশি হতে হবে।';return o}function printSalaryEstimate(){calculateSalaryEstimate();document.body.classList.add('salary-calc-print');printCurrentPage('Smart Salary Salary Estimate').finally(()=>setTimeout(()=>document.body.classList.remove('salary-calc-print'),500))}
 function settingsView(u){
  const native=!!window.Capacitor?.isNativePlatform?.(),permission=native?'Android App Notifications (Settings থেকে যাচাই করুন)':(typeof Notification==='undefined'?'এই ব্রাউজারে পাওয়া যায়নি':Notification.permission);
  const sw=native?(window.Capacitor?.Plugins?.PushNotifications?'Native FCM plugin':'Native plugin পাওয়া যায়নি'):(('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়');
@@ -2446,9 +2485,11 @@ function salaryHistoryView(u,R){
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
   const legacyFund=store('fund_hist_'+cur)||{};
   const fundFor=r=>r&&r.fund!==undefined&&r.fund!==null?Math.max(0,+r.fund||0):Math.max(0,+((legacyFund[r.y]||[])[r.m-1])||0);
+  const monthlyOT=Array.from({length:12},(_,i)=>monthOtHours(cur,yr,i+1,records.find(x=>x.m===i+1)));
+  const totalOT=monthlyOT.reduce((a,h)=>a+h,0);
   const rows=Array.from({length:12},(_,i)=>{
-    const r=records.find(x=>x.m===i+1),f=r?fundFor(r):Math.max(0,+((legacyFund[yr]||[])[i])||0);
-    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r?tk((+r.pay||0)+f):'—'}</td><td>${r&&r.oh?bn(r.oh):'—'}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`;
+    const r=records.find(x=>x.m===i+1),f=r?fundFor(r):Math.max(0,+((legacyFund[yr]||[])[i])||0),hours=monthlyOT[i];
+    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r?tk((+r.pay||0)+f):'—'}</td><td>${bn(hours)}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`;
   }).join('');
   const total=records.reduce((a,r)=>a+(+r.pay||0),0);
   const ft=records.reduce((a,r)=>a+fundFor(r),0)+Array.from({length:12},(_,i)=>records.some(r=>r.m===i+1)?0:Math.max(0,+((legacyFund[yr]||[])[i])||0)).reduce((a,x)=>a+x,0);
@@ -2492,7 +2533,7 @@ function salaryHistoryView(u,R){
     ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
     <div class="muted" style="margin-top:8px">সূত্র: সর্বমোট বেতন = মূল বেতন + হাজিরা বোনাস + শিফট বোনাস + টিফিন/নাইট বিল + ওভারটাইম। প্রাপ্য = সর্বমোট বেতন − ভবিষ্যৎ তহবিল − বাস ভাড়া। প্রাপ্য টাকা নিজে লিখলে সেটাই সংরক্ষিত হবে।</div>
   </div>
-  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওটি ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th colspan="2"></th></tr></table></div></div>
+  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওভারটাইম ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th>${bn(totalOT)}</th><th></th></tr></table></div></div>
   <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>Excel / CSV শীট থেকে বেতন আমদানি</h4>
