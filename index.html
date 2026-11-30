@@ -615,6 +615,8 @@ body[data-app-theme="emerald"] .theme-selected,body[data-app-theme="emerald"] .h
 body[data-app-theme="emerald"] .muted,body[data-app-theme="emerald"] small{color:#b7d5c1}
 body[data-app-theme="emerald"] .salary-calc,body[data-app-theme="emerald"] .input-modern-page .card{border-color:#245b39!important}
 </style><style id="ssa-final-approved-changes">
+/* Hide privileged Admin entry from ordinary employee accounts. Authorized Admins use the protected admin.html login. */
+.home-menu-tile[onclick*="openHomeMenu('admin')"]{display:none!important}
 #slipBox.slip-v2 .pv-info{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
 #slipBox.slip-v2 .pv-kv{padding:2px 0!important}
 #slipBox.slip-v2 .pv-block{margin-top:6px!important}
