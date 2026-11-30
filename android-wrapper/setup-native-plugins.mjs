@@ -109,6 +109,56 @@ if (!main.includes('NativeBackupPlugin.class')) {
   await writeFile(mainPath, main, 'utf8');
 }
 
+
+const printPlugin = `package com.ronykhan.smart.salary;
+
+import android.content.Context;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.WebView;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "NativePrint")
+public class NativePrintPlugin extends Plugin {
+    @PluginMethod
+    public void print(PluginCall call) {
+        try {
+            String name = call.getString("documentName");
+            if (name == null || name.trim().isEmpty()) name = "Smart Salary";
+            WebView webView = getBridge().getWebView();
+            if (webView == null) throw new IllegalStateException("App WebView is unavailable");
+            PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
+            if (manager == null) throw new IllegalStateException("Android Print Service is unavailable");
+            PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(name);
+            PrintAttributes attributes = new PrintAttributes.Builder()
+                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                .setResolution(new PrintAttributes.Resolution("smart_salary_print", "Smart Salary", 300, 300))
+                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                .build();
+            manager.print(name, adapter, attributes);
+            JSObject result = new JSObject();
+            result.put("started", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Android Print Service could not start: " + error.getMessage(), error);
+        }
+    }
+}
+`;
+await writeFile(resolve(javaDir, 'NativePrintPlugin.java'), printPlugin, 'utf8');
+
+
+if (!main.includes('NativePrintPlugin.class')) {
+  main = main.replace('registerPlugin(NativeBackupPlugin.class);', 'registerPlugin(NativeBackupPlugin.class);\n        registerPlugin(NativePrintPlugin.class);');
+  if (!main.includes('NativePrintPlugin.class')) throw new Error('Could not register NativePrintPlugin in MainActivity');
+  await writeFile(mainPath, main, 'utf8');
+}
+
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
 if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
