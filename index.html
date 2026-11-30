@@ -1342,38 +1342,67 @@ function updateRegisterSalaryTotal(){const total=Number(document.getElementById(
 let registrationOcrResult=null;
 function normalizeEmployeeId(value){return String(value||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^A-Z0-9]/gi,'').toUpperCase()}
 function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট দিয়ে আবার চেষ্টা করুন'));document.head.appendChild(x)});return window._tesseractLoad}
-async function processRegistrationIdCard(input){const file=input?.files?.[0],status=document.getElementById('rOcrStatus'),name=document.getElementById('rIdCardFileName');registrationOcrResult=null;if(!file)return;if(name)name.textContent=file.name;if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}if(status)status.textContent='আইডি কার্ড পড়া হচ্ছে… ছবিটি এই ডিভাইসেই বিশ্লেষণ করা হবে।';try{const T=await loadTesseract(),result=await T.recognize(file,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড পড়া হচ্ছে… '+Math.round((m.progress||0)*100)+'%'}}),text=String(result.data?.text||''),clean=text.replace(/\s+/g,' ').trim(),idMatch=clean.match(/(?:EMPLOYEE\s*ID|EMP\.?\s*ID|ID\s*NO\.?|ID\s*NUMBER|CARD\s*NO\.?|কর্মী\s*আইডি|আইডি\s*(?:নং|নম্বর)|আইডি|ID)\s*[:#-]?\s*([A-Z0-9০-৯][A-Z0-9০-৯\/-]{2,23})/i),pick=(re)=>{const m=clean.match(re);return m?m[1].trim().split(/\s+(?=(?:EMPLOYEE\s*ID|ID\s*NO\.?|NAME|DESIGNATION|JOB\s*TITLE|COMPANY|ORGANIZATION|WORKPLACE|JOINING\s*DATE|DATE\s*OF\s*JOINING|পদবী|পদবি|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি|যোগদানের\s*তারিখ|যোগদান\s*তারিখ)(?:$|\s|[:#-]))/i)[0]:''},ename=pick(/(?:ENGLISH\s*NAME|NAME|ইংরেজি\s*নাম|নাম)\s*[:#-]?\s*([A-Z][A-Z .'-]{2,50})/i),desig=pick(/(?:DESIGNATION|JOB\s*TITLE|পদবী|পদবি)\s*[:#-]?\s*([A-Z\u0980-\u09FF][A-Z\u0980-\u09FF &/-]{2,40})/i),company=pick(/(?:COMPANY|ORGANIZATION|WORKPLACE|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি)\s*[:#-]?\s*([A-Z\u0980-\u09FF][A-Z\u0980-\u09FF &.,'-]{3,60})/i),joining=pick(/(?:JOINING\s*DATE|DATE\s*OF\s*JOINING|JOINED\s*ON|যোগদানের\s*তারিখ|যোগদান\s*তারিখ)\s*[:#-]?\s*([০-৯\d]{1,4}[\/-][০-৯\d]{1,2}[\/-][০-৯\d]{1,4}|[০-৯\d]{4}-[০-৯\d]{2}-[০-৯\d]{2})/i);registrationOcrResult={employeeId:idMatch?normalizeEmployeeId(idMatch[1]):'',text:clean};if(ename&&document.getElementById('rEName'))document.getElementById('rEName').value=ename;if(desig&&document.getElementById('rDesig'))document.getElementById('rDesig').value=desig;if(company&&document.getElementById('rCo'))document.getElementById('rCo').value=company;if(joining&&document.getElementById('rDoj')){let d=joining.replace(/[০-৯]/g,x=>'০১২৩৪৫৬৭৮৯'.indexOf(x)).replace(/\//g,'-');const p=d.split('-');if(p.length===3){if(p[0].length===4)document.getElementById('rDoj').value=d;else{const day=p[0].padStart(2,'0'),month=p[1].padStart(2,'0'),year=p[2].length===2?'20'+p[2]:p[2];document.getElementById('rDoj').value=year+'-'+month+'-'+day}}}if(status)status.textContent=registrationOcrResult.employeeId?'আইডি কার্ড পড়া হয়েছে। কর্মী ID মিলিয়ে দেখা হবে; অন্যান্য তথ্য প্রয়োজনে ঠিক করুন।':'কার্ডের লেখা পড়া হয়েছে, কিন্তু কর্মী ID নিশ্চিতভাবে শনাক্ত হয়নি। পরিষ্কার ছবি দিন বা OCR-এ ID শনাক্ত না হওয়া পর্যন্ত হিসাব খোলা যাবে না।'}catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}}
+async function processRegistrationIdCard(input){
+ const file=input?.files?.[0],status=document.getElementById('rOcrStatus'),name=document.getElementById('rIdCardFileName');
+ registrationOcrResult=null;if(!file)return;if(name)name.textContent=file.name;
+ if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}
+ if(status)status.textContent='বাংলা ও ইংরেজি লেখা যাচাই করা হচ্ছে…';
+ try{
+  const T=await loadTesseract(),result=await T.recognize(file,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড যাচাই চলছে… '+Math.round((m.progress||0)*100)+'%'}});
+  const raw=String(result.data?.text||''),lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),clean=lines.join(' ').replace(/\s+/g,' ').trim();
+  const field=(labels)=>{
+   const re=new RegExp('^\\s*(?:'+labels+')\\s*[:#：-]?\\s*(.*)$','i');
+   for(let i=0;i<lines.length;i++){const m=lines[i].match(re);if(m){let v=(m[1]||'').trim();if(!v&&lines[i+1])v=lines[i+1].trim();if(v)return v.replace(/^[:：#-]+/,'').trim()}}
+   const flat=new RegExp('(?:'+labels+')\\s*[:#：-]?\\s*([^,;|]{2,70})','i').exec(clean);return flat?flat[1].trim():'';
+  };
+  const id=field('EMPLOYEE\\s*ID|EMP\\.?\\s*ID|ID\\s*(?:NO|NUMBER)|CARD\\s*NO|কর্মী\\s*আইডি|আইডি\\s*(?:নং|নম্বর)|আইডি');
+  const ename=field('ENGLISH\\s*NAME|EMPLOYEE\\s*NAME|NAME|ইংরেজি\\s*নাম');
+  const desig=field('DESIGNATION|JOB\\s*TITLE|পদবি|পদবী');
+  const dept=field('DEPARTMENT|DEPT|বিভাগ');
+  const branch=field('BRANCH|শাখা');
+  const sub=field('SUB\\s*-?BRANCH|SUB\\s*DIVISION|উপ-?শাখা|উপশাখা');
+  const unit=field('UNIT|ইউনিট');
+  const office=field('OFFICE\\s*NAME|COMPANY|ORGANIZATION|WORKPLACE|প্রতিষ্ঠান|কর্মস্থল|কোম্পানি|অফিসের\\s*নাম');
+  const joining=field('JOINING\\s*DATE|DATE\\s*OF\\s*JOINING|JOINED\\s*ON|যোগদানের\\s*তারিখ|যোগদান\\s*তারিখ');
+  const set=(id,value)=>{const el=document.getElementById(id);if(el&&value)el.value=value};
+  const employeeId=normalizeEmployeeId(id);registrationOcrResult={employeeId,text:clean};
+  set('rEName',ename);set('rId',id);set('rDesig',desig);set('rDept',dept);set('rDiv',branch);set('rSec',sub);set('rUnit',unit);set('rCo',office);
+  if(joining){const d=joining.replace(/[০-৯]/g,x=>'০১২৩৪৫৬৭৮৯'.indexOf(x)).replace(/[/.]/g,'-'),p=d.split('-');if(p.length===3){let y,m,day;if(p[0].length===4){y=p[0];m=p[1];day=p[2]}else{day=p[0];m=p[1];y=p[2].length===2?'20'+p[2]:p[2]}if(+y>1900&&+m>=1&&+m<=12&&+day>=1&&+day<=31)set('rDoj',y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0'))}}
+  const count=[employeeId,ename,desig,dept,branch,sub,unit,joining,office].filter(Boolean).length;
+  if(status)status.textContent=employeeId?'আইডি কার্ড যাচাই সম্পন্ন: '+count+'টি তথ্য পাওয়া গেছে। আইডি নাম্বার স্বয়ংক্রিয়ভাবে পূরণ হয়েছে; সব তথ্য দেখে নিন।':'কার্ডের লেখা পড়া হয়েছে, কিন্তু আইডি নাম্বার নিশ্চিত হয়নি। আরও পরিষ্কার ছবি নির্বাচন করুন।';
+ }catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}
+}
 function regForm(){
-  const gr=Array.from({length:5},(_,i)=>i+1);
   window.registrationStep=1;loadSignupSalaryConfig();
   return `<div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
   <div class="register-progress card" style="width:100%;max-width:420px;padding:14px;margin:0 auto 4px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b id="regStepTitle">১. ব্যক্তিগত পরিচয়</b><small id="regStepCount" class="muted">ধাপ ১ / ৪</small></div>
-    <div style="display:flex;gap:6px;margin-top:10px">${[1,2,3,4].map(n=>`<span id="regProgress${n}" style="height:6px;flex:1;border-radius:9px;background:${n===1?'var(--gold)':'var(--line)'}"></span>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b id="regStepTitle">১. ব্যক্তিগত ও অফিস পরিচয়</b><small id="regStepCount" class="muted">ধাপ ১ / ৩</small></div>
+    <div style="display:flex;gap:6px;margin-top:10px">${[1,2,3].map(n=>`<span id="regProgress${n}" style="height:6px;flex:1;border-radius:9px;background:${n===1?'var(--gold)':'var(--line)'}"></span>`).join('')}</div>
   </div>
   <div id="regStep1" class="reg-step" style="width:100%;max-width:420px">
-    ${fld('বাংলায় পূর্ণ নাম *',inp('rName','যেমন: আব্দুর রহিম খান'))}
-    ${fld('কোড নং (Employee ID) *',inp('rId','যেমন: 012345'))}
-    ${fld('পদবী',inp('rDesig','যেমন: Quality Inspector'))}
-    ${fld('কোম্পানি',inp('rCo','কোম্পানির নাম'))}
-    ${fld('ব্যক্তিগত ইমেইল (ঐচ্ছিক)',inp('rEmail','আপনার Gmail / Google account email','email'))}
+    ${fld('ব্যবহারকারীর বাংলা নাম *',inp('rName','নিজের বাংলা নাম লিখুন'))}
+    ${fld('অফিস আইডি কার্ড *','<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে অফিস আইডি কার্ড নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">কার্ডের সামনে অংশ পরিষ্কারভাবে নির্বাচন করুন।</small><div id="rOcrStatus" class="register-note" role="status">বাংলা ও ইংরেজি—দুই ভাষায় কার্ড যাচাই করে তথ্য পূরণ হবে।</div></div>')}
+    ${fld('ব্যবহারকারীর ইংরেজি নাম',inp('rEName','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
+    ${fld('আইডি নাম্বার *',inp('rId','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
+    ${fld('পদবি',inp('rDesig','আইডি কার্ড থেকে পূরণ হবে'))}
+    ${fld('বিভাগ',inp('rDept','আইডি কার্ড থেকে পূরণ হবে'))}
+    ${fld('শাখা',inp('rDiv','আইডি কার্ড থেকে পূরণ হবে'))}
+    ${fld('উপ-শাখা',inp('rSec','আইডি কার্ড থেকে পূরণ হবে'))}
+    ${fld('ইউনিট',inp('rUnit','আইডি কার্ড থেকে পূরণ হবে'))}
+    ${fld('যোগদানের তারিখ *',inp('rDoj','','date'))}
+    ${fld('অফিসের নাম',inp('rCo','আইডি কার্ড থেকে পূরণ হবে'))}
+    ${fld('ব্যক্তিগত ইমেইল (ঐচ্ছিক)',inp('rEmail','আপনার ইমেইল','email'))}
   </div>
   <div id="regStep2" class="reg-step" style="display:none;width:100%;max-width:420px">
-    ${fld('অফিস আইডি কার্ডের ছবি (ঐচ্ছিক)',`<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে ছবি নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">গ্যালারি থেকে পরিষ্কার ছবি দিন; OCR এই ডিভাইসেই পড়বে।</small><div id="rOcrStatus" class="register-note" role="status">বাংলা ও ইংরেজি লেখা থেকে নাম, পদবী, প্রতিষ্ঠান, যোগদানের তারিখ ও কর্মী ID পড়ার চেষ্টা হবে।</div></div>`)}
-    ${fld('ইংরেজি নাম (আইডি কার্ড থেকে)',`<input id="rEName" readonly placeholder="ছবি থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে">`)}
-    ${fld('বিভাগ',sel('rDept',DEPTS))}
+    ${fld('হিসাব শুরুর মাস *', `<input id="rSalaryMonth" type="month" value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}" onchange="updateRegistrationWorkingDays()">`)}<div class="register-auto-card"><b id="rDays">—</b><small id="rDaysHint">মাস নির্বাচন করলে কার্যদিবস নির্ণয় হবে</small></div>
     ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
-    ${fld('যোগদানের তারিখ *',inp('rDoj','','date'))}
-    ${fld('হিসাব শুরুর মাস *',`<input id="rSalaryMonth" type="month" value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}" onchange="updateRegistrationWorkingDays()">`)}<div class="register-auto-card"><b id="rDays">—</b><small id="rDaysHint">মাস নির্বাচন করলে শুক্রবার বাদ দিয়ে কার্যদিবস নির্ণয় হবে</small></div>
-  </div>
-  <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
     ${fld('সর্বমোট মাসিক বেতন (৳) *',`<input id="rTotalSalary" type="number" min="2451" step="1" placeholder="যেমন: ১৪,৫৪৯" oninput="updateRegisterSalaryTotal()">`)}
     <div class="register-auto-card register-salary-summary"><div class="register-auto-head"><b>আপনার বেতন কাঠামো</b><small id="rSalaryFormulaHint">মোট বেতন লিখলেই তথ্যগুলো পূরণ হবে</small></div><div class="register-data-grid">${[['মূল মজুরি','rBasic'],['বাড়ি ভাড়া','rHouse'],['চিকিৎসা ভাতা','rMed'],['যাতায়াত ভাতা','rTr'],['খাদ্য ভাতা','rFood'],['ওভারটাইম / ঘণ্টা','rOtRate']].map(([l,id])=>`<div class="register-data-cell"><small>${l}</small><b>৳ <input id="${id}" readonly></b></div>`).join('')}</div></div>
     ${fld('PF কর্তনের হার (%) · ডিফল্ট ৭%',`<input id="rPF" type="number" min="0" max="100" step=".1" value="7" oninput="updateRegisterSalaryTotal()"><small>মূল মজুরি × ৭%; অফিসের নিয়ম আলাদা হলে হার পরিবর্তন করুন।</small>`)}
     ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','0','number'))}
     <div class="register-note">হাজিরা বোনাস ও শিফটি বোনাস আপনার নির্ধারিত সূত্র অনুযায়ী অ্যাপের মাসিক উপস্থিতির তথ্য থেকে স্বয়ংক্রিয়ভাবে হিসাব হবে।</div>
   </div>
-  <div id="regStep4" class="reg-step" style="display:none;width:100%;max-width:420px">
+  <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
     ${fld('ইউজারনেম (ইংরেজিতে) *',inp('rUser','যেমন: rahim01'))}
     ${fld('পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *',inp('rPw','','password'))}
     ${fld('পাসওয়ার্ড আবার *',inp('rPw2','','password'))}
@@ -1386,15 +1415,15 @@ function regForm(){
     <button id="regBack" class="btn2" type="button" onclick="moveRegisterStep(-1)" style="display:none;flex:1">← আগের ধাপ</button>
     <button id="regNext" class="loginbtn" type="button" onclick="moveRegisterStep(1)" style="flex:1">পরবর্তী ধাপ →</button>
   </div>
-  <p class="muted" style="max-width:420px;text-align:center">ধাপে ধাপে তথ্য দিন। আগের ধাপে ফিরে তথ্য সংশোধন করতে পারবেন। * চিহ্নিত ঘরগুলো আবশ্যক।</p>`;
+  <p class="muted" style="max-width:420px;text-align:center">তিন ধাপে তথ্য দিন। আইডি কার্ডের তথ্য যাচাই করে প্রয়োজনে সংশোধন করতে পারবেন। * চিহ্নিত ঘরগুলো আবশ্যক।</p>`;
 }
 function moveRegisterStep(delta){
- const total=4,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));if(next===2)updateRegistrationWorkingDays();
+ const total=3,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));if(next===2)updateRegistrationWorkingDays();
  window.registrationStep=next;
- const titles=['১. ব্যক্তিগত পরিচয়','২. চাকরির তথ্য','৩. বেতন ও ভাতা','৪. অ্যাকাউন্ট নিরাপত্তা'];
+ const titles=['১. ব্যক্তিগত ও অফিস পরিচয়','২. বেতন কাঠামো','৩. নিরাপত্তা ও পুনরুদ্ধার'];
  for(let n=1;n<=total;n++){const el=document.getElementById('regStep'+n),bar=document.getElementById('regProgress'+n);if(el)el.style.display=n===next?'block':'none';if(bar)bar.style.background=n<=next?'var(--gold)':'var(--line)'}
  const title=document.getElementById('regStepTitle'),count=document.getElementById('regStepCount'),back=document.getElementById('regBack'),forward=document.getElementById('regNext');
- if(title)title.textContent=titles[next-1];if(count)count.textContent='ধাপ '+next+' / ৪';if(back)back.style.display=next===1?'none':'block';if(forward)forward.style.display=next===4?'none':'block';
+ if(title)title.textContent=titles[next-1];if(count)count.textContent='ধাপ '+next+' / ৩';if(back)back.style.display=next===1?'none':'block';if(forward)forward.style.display=next===total?'none':'block';
  const err=document.getElementById('err');if(err)err.textContent='';
  const box=document.getElementById('authBox');if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1413,7 +1442,8 @@ function showErr(m){
 async function regNow(){
   await loadSignupSalaryConfig();updateRegisterSalaryTotal();
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','পূর্ণ নাম'],['rId','কোড নং'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length){if(!registrationOcrResult?.employeeId)return E('আইডি কার্ড থেকে কর্মী ID পড়া যায়নি। আরও পরিষ্কার ছবি দিন।');const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId!==typedId)return E('আইডি কার্ডের কর্মী ID এবং আপনার লেখা Employee ID মিলছে না। সঠিক ID লিখে আবার চেষ্টা করুন।')}
+  const req=[['rName','বাংলা নাম'],['rId','আইডি নাম্বার'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length){if(!registrationOcrResult?.employeeId)return E('আইডি কার্ড থেকে কর্মী ID পড়া যায়নি। আরও পরিষ্কার ছবি দিন।');const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId!==typedId)return E('আইডি কার্ডের কর্মী ID এবং আপনার লেখা Employee ID মিলছে না। সঠিক ID লিখে আবার চেষ্টা করুন।')}
+  if(!$('#rIdCard')?.files?.length)return E('অফিস আইডি কার্ডের ছবি নির্বাচন করুন');
   const miss=req.find(([i])=>!v(i));
   if(miss)return E(miss[1]+' লিখুন');
   if(n('rTotalSalary')<=2450)return E('সর্বমোট মাসিক বেতন ২,৪৫০ টাকার বেশি লিখুন');
@@ -1431,7 +1461,7 @@ async function regNow(){
   try{
     // Every public signup must be stored centrally so the same account works on every device.
     // Never silently create a phone-only account when the shared server is unavailable.
-    const cal=updateRegistrationWorkingDays(),total=n('rTotalSalary'),basic=(total-2450)/1.5,pf=basic*n('rPF')/100;const prof={name:v('rName'),ename:v('rEName')||v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:$('#rDept').value,grade:$('#rGrade').value,doj:v('rDoj'),salaryMonth:v('rSalaryMonth'),days:cal.workingDays,present:cal.workingDays,salaryTotal:total,pfRate:n('rPF'),pfDed:pf,otRate:basic/208*2,e:{basic,house:basic*.5,medical:750,travel:450,food:1250},adj:0,attB:0,shiftB:0,busDed:n('rBus'),fundDed:pf,hist:[],user,pw:v('rPw')};
+    const cal=updateRegistrationWorkingDays(),total=n('rTotalSalary'),basic=(total-2450)/1.5,pf=basic*n('rPF')/100;const prof={name:v('rName'),ename:v('rEName')||v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:v('rDept'),div:v('rDiv'),sec:v('rSec'),sub:v('rSec'),unit:v('rUnit'),grade:$('#rGrade').value,doj:v('rDoj'),salaryMonth:v('rSalaryMonth'),days:cal.workingDays,present:cal.workingDays,salaryTotal:total,pfRate:n('rPF'),pfDed:pf,otRate:basic/208*2,e:{basic,house:basic*.5,medical:750,travel:450,food:1250},adj:0,attB:0,shiftB:0,busDed:n('rBus'),fundDed:pf,hist:[],user,pw:v('rPw')};
     const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
     const remoteAuth=await createCentralAccount({username:user,employeeCode:v('rId'),password:v('rPw'),email:v('rEmail').toLowerCase()||null,profile:serverProfile});
     if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি। একই তথ্য দিয়ে আবার চেষ্টা করার আগে লগইন পরীক্ষা করুন।');
@@ -2519,7 +2549,7 @@ function saveLeave(){
 function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leaveEditId=id;leaveCalendarOpen=true;leaveSelectedDates=[...(r.dates||[])];if(leaveSelectedDates.length){const d=leaveSelectedDates[0].split('-');leaveCalY=+d[0];leaveCalM=+d[1]}show('leave')}
 function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('leave')}
 function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
-function hist(u,R){const tabs=`<div class="card"><div class="grid2"><button class="${window.histTab==='leave'?'loginbtn':'btn2'}" onclick="window.histTab='salary';show('hist')">বেতনের ইতিহাস</button><button class="${window.histTab==='leave'?'btn2':'loginbtn'}" onclick="window.histTab='leave';show('hist')">ছুটির হিসাব</button></div></div>`;return tabs+(window.histTab==='leave'?leaveView():salaryHistoryView(u,R))}
+function hist(u,R){return salaryHistoryView(u,R)}
 function monthlyAutoBonuses(k,y,m){
   const entries=monthEntries(k,y,m),dim=days(y,m),workingDates=[];
   for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()!==5)workingDates.push(`${y}-${pad(m)}-${pad(d)}`);
@@ -2551,7 +2581,7 @@ function autoFinalizeCompletedMonths(k,now=new Date()){
   let created=0;
   for(const key of groups){
     const [ys,ms]=key.split('-'),y=Number(ys),m=Number(ms),lastDay=days(y,m);
-    const monthEnd=new Date(y,m-1,lastDay,23,59,59,999);
+    const monthEnd=new Date(y,m-1,lastDay,0,0,0,0);
     if(now<monthEnd)continue;
     const bonus=monthlyAutoBonuses(k,y,m);
     if(!bonus.isComplete)continue;
