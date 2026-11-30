@@ -1007,7 +1007,9 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p||(p==='slip'&&b.dataset.p==='dash')));
   let h='';
   try{
-    const u=getU(cur),R=recs(cur);
+    const u=getU(cur);
+    if(u&&cur)autoFinalizeCompletedMonths(cur);
+    const R=recs(cur);
     if(!u)throw new Error('অ্যাকাউন্টের প্রোফাইল পাওয়া যায়নি');
     if(p==='dash')h=homeView(u,R);
     else if(p==='leave')h=leaveView();
@@ -1065,7 +1067,7 @@ function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এ�
   </div>`:''}`;
 }
 function slip(u,S){
-  if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">পে স্লিপের জন্য ইতিহাস পেজে কোনো মাসের হিসাব সংরক্ষণ করুন।</p></div>`;
+  if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4>${autoMonthStatusHtml(cur)}<p class="muted">সম্পূর্ণ মাসের প্রতিদিনের ইনপুট থাকলে মাস শেষ হওয়ার পর পে স্লিপ স্বয়ংক্রিয়ভাবে তৈরি হবে।</p></div>`;
   const availableYears=[...new Set(S.map(x=>Number(x.y)))].sort((a,b)=>a-b);
   if(!availableYears.includes(Number(slipYear)))slipYear=availableYears[availableYears.length-1];
   const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
@@ -1084,6 +1086,7 @@ function slip(u,S){
   const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}> ${bnYear(y)}</option>`).join('');
   const months=yearRows.map(x=>`<option value="${x.m}" ${Number(x.m)===Number(slipMonth)?'selected':''}>${MONTHS[x.m-1]}</option>`).join('');
   return `
+  ${autoMonthStatusHtml(cur)}
   <div class="card noprint">
     <div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">${yearOptions}</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">${months}</select></div></div>
     <label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label>
@@ -3562,4 +3565,65 @@ body[data-app-theme] .exit-dialog{background:linear-gradient(145deg,var(--card),
     }else note('সংরক্ষণ করা যায়নি');
   };
 })();
+</script>
+
+<style id="smart-salary-menu-theme-sync">
+/* Keep the home menu in the exact same active theme as the rest of the app. */
+body[data-app-theme] .home-menu-section{background:linear-gradient(145deg,color-mix(in srgb,var(--card) 94%,var(--gold) 6%),var(--bg))!important;border:1px solid color-mix(in srgb,var(--line) 70%,var(--gold) 30%)!important;box-shadow:0 10px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.04)!important}
+body[data-app-theme] .home-menu-heading{color:var(--gold)!important}
+body[data-app-theme] .home-menu-heading small{color:var(--mt)!important}
+body[data-app-theme] .home-menu-tile{background:linear-gradient(145deg,color-mix(in srgb,var(--card) 88%,var(--gold) 12%),var(--bg))!important;border:1px solid color-mix(in srgb,var(--line) 72%,var(--gold) 28%)!important;color:var(--tx)!important;box-shadow:0 6px 15px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.05)!important}
+body[data-app-theme] .home-menu-tile:active{border-color:var(--gold)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 18%,transparent),0 7px 17px rgba(0,0,0,.28)!important}
+body[data-app-theme] .home-menu-icon{background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 22%,transparent),color-mix(in srgb,var(--mint) 16%,transparent))!important;border:1px solid color-mix(in srgb,var(--gold) 72%,var(--line) 28%)!important;color:var(--gold)!important}
+body[data-app-theme] .home-menu-tile strong{color:var(--tx)!important}
+</style>
+<script id="smart-salary-automatic-monthly-payslip">
+/* Finalize the most recently closed month only when every calendar date has an entry. */
+function autoSlipTarget(now=new Date()){
+  const y=now.getFullYear(),m=now.getMonth()+1;
+  if(now.getDate()===days(y,m))return{y,m};
+  const previous=new Date(y,m-2,1);
+  return{y:previous.getFullYear(),m:previous.getMonth()+1};
+}
+function autoMonthStatusHtml(k){
+  if(!k)return'';
+  const target=autoSlipTarget(),{y,m}=target;
+  const hasRecord=recs(k).some(r=>Number(r.y)===y&&Number(r.m)===m);
+  if(hasRecord)return'';
+  const entries=monthEntries(k,y,m),present=new Set(entries.map(e=>Number(String(e.d).slice(8))));
+  const missing=[];for(let d=1;d<=days(y,m);d++)if(!present.has(d))missing.push(d);
+  if(!missing.length)return'<div class="card"><h4>মাসিক পে স্লিপ</h4><p class="muted">সব দিনের তথ্য পাওয়া গেছে। পে স্লিপ তৈরি হচ্ছে—পৃষ্ঠাটি আবার খুলুন।</p></div>';
+  const shown=missing.slice(0,12).map(bn).join(', ')+(missing.length>12?' …':'');
+  return'<div class="card"><h4>'+MONTHS[m-1]+' '+bn(y)+' — পে স্লিপের অবস্থা</h4><p class="muted">সম্পূর্ণ ইনপুট: '+bn(present.size)+' / '+bn(days(y,m))+' দিন। বাকি তারিখ: '+shown+'. সব দিনের তথ্য সংরক্ষণ হলেই পে স্লিপ স্বয়ংক্রিয়ভাবে তৈরি হবে।</p></div>';
+}
+function autoFinalizeCompletedMonths(k){
+  if(!k)return false;
+  const {y,m}=autoSlipTarget(),dim=days(y,m),entries=monthEntries(k,y,m);
+  const byDay=new Map(entries.map(e=>[Number(String(e.d).slice(8)),e]));
+  if(byDay.size!==dim)return false;
+  const existing=saved(k).find(r=>Number(r.y)===y&&Number(r.m)===m);
+  if(existing&&!existing.autoGenerated)return false;
+  const u=getU(k);if(!u)return false;
+  const {sal,rate}=ratesOf(u);
+  const leaveDays=entries.filter(e=>e.st==='ছুটি').length;
+  const absentDays=entries.filter(e=>e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি').length;
+  const dutyDays=entries.filter(e=>e.st==='কাজ').length;
+  let fridays=0;for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()===5)fridays++;
+  const workingDays=Math.max(0,dim-fridays);
+  const attendanceRate=Math.max(0,Number(u.attB)||0);
+  const shiftRate=Math.max(0,Number(u.shiftB)||0);
+  const attendanceBonus=absentDays===0&&leaveDays<=1?attendanceRate:0;
+  const shiftBonus=workingDays?Math.round(shiftRate*Math.max(0,workingDays-leaveDays-absentDays)/workingDays*100)/100:0;
+  const oh=entries.reduce((sum,e)=>sum+(Number(e.oh)||0),0);
+  const tn=entries.reduce((sum,e)=>sum+(Number(e.ti)||0)+(Number(e.ni)||0),0);
+  const ot=Math.round(oh*rate*100)/100;
+  const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+  const add=attendanceBonus+shiftBonus+tn+ot,ded=fund+transport;
+  const pay=Math.round((sal+add-ded)*100)/100;
+  const record={v:2,y,m,sal,bonus:attendanceBonus,shift:shiftBonus,tn,otRate:rate,oh,ot,fund,transport,add,ded,pay,leaveDays,absentDays,dutyDays,recordedDays:dim,autoGenerated:true,tAuto:true};
+  const list=saved(k).filter(r=>!(Number(r.y)===y&&Number(r.m)===m));list.push(record);
+  if(!put('rec_'+k,list))return false;
+  cloudSync(k).catch(()=>{});
+  return true;
+}
 </script>
