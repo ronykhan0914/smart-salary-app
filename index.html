@@ -1378,13 +1378,13 @@ function updateRegistrationWorkingDays(){const x=registrationCalendarInfo(docume
 function updateRegisterSalaryTotal(){const total=Number(document.getElementById('rTotalSalary')?.value)||0,basic=total>2450?(total-2450)/1.5:0,vals={rBasic:basic,rHouse:basic*.5,rMed:750,rTr:450,rFood:1250,rOtRate:basic/208*2};for(const [id,value] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.value=value?value.toFixed(2):'0.00'}const hint=document.getElementById('rSalaryFormulaHint');if(hint)hint.textContent=total>2450?'বেতন কাঠামো স্বয়ংক্রিয়ভাবে আপডেট হয়েছে':'সর্বমোট বেতন ২,৪৫০ টাকার বেশি লিখুন';}
 let registrationOcrResult=null;
 function normalizeEmployeeId(value){return String(value||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^A-Z0-9]/gi,'').toUpperCase()}
-function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট দিয়ে আবার চেষ্টা করুন'));document.head.appendChild(x)});return window._tesseractLoad}
+function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>{window._tesseractLoad=null;reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন'))};document.head.appendChild(x)}).catch(err=>{window._tesseractLoad=null;throw err});return window._tesseractLoad}
 function preprocessIdCardImage(file){
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
    try{
-    const scale=Math.min(2.5,Math.max(1,2200/Math.max(img.naturalWidth,img.naturalHeight)));
+    const scale=Math.max(.5,Math.min(2.5,2200/Math.max(img.naturalWidth,img.naturalHeight)));
     const canvas=document.createElement('canvas');canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
     const frame=ctx.getImageData(0,0,canvas.width,canvas.height),data=frame.data;
