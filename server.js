@@ -145,9 +145,18 @@ async function bearer(req, res, next) {
     return res.status(503).json({ error: 'অনুমোদন যাচাই করা যাচ্ছে না' });
   }
 }
-function adminOnly(req, res, next) {
-  if (req.claims?.role !== 'admin') return res.status(403).json({ error: 'অনুমতি নেই' });
-  return next();
+async function adminOnly(req, res, next) {
+  const denied = 'দুঃখিত! এই বিভাগে প্রবেশের অনুমতি আপনার নেই। শুধুমাত্র অনুমোদিত অ্যাডমিন প্রবেশ করতে পারবেন।';
+  if (req.claims?.role !== 'admin' || !req.claims?.sub) return res.status(403).json({ error: denied });
+  try {
+    const active = await pool.query('SELECT id FROM admin_accounts WHERE id=$1 AND is_active=TRUE LIMIT 1', [req.claims.sub]);
+    if (!active.rowCount) return res.status(403).json({ error: denied });
+    req.adminId = active.rows[0].id;
+    return next();
+  } catch (err) {
+    logDbError('ADMIN_AUTHORIZATION_CHECK', err);
+    return res.status(503).json({ error: 'অ্যাডমিন অনুমতি যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।' });
+  }
 }
 async function logAdminActivity(req, action, targetType, targetId, details = {}) {
   try {
