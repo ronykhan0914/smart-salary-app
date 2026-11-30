@@ -1409,7 +1409,7 @@ async function processRegistrationIdCard(input){
   if(!office||officeNoise.test(office)){
    const maxY=Math.max(1,...layoutLines.map(x=>Number(x.bbox?.y1)||0));
    const header=layoutLines.map(x=>{
-    const t=cleanOffice(x.text),y=Number(x.bbox?.y0)||0,latin=(t.match(/[A-Za-z]/g)||[]).length,bengali=(t.match(/[\\u0980-\\u09FF]/g)||[]).length,words=t.split(/\s+/).length;
+    const t=cleanOffice(x.text),y=Number(x.bbox?.y0)||0,latin=(t.match(/[A-Za-z]/g)||[]).length,bengali=(t.match(/[\u0980-\u09FF]/g)||[]).length,words=t.split(/\s+/).length;
     let score=0;
     if(t.length>=4&&t.length<=90&&words>=1&&words<=10&&!officeNoise.test(t)){
      score+=Math.max(0,12-(y/maxY)*20);
