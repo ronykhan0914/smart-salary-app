@@ -1427,7 +1427,7 @@ async function processRegistrationIdCard(input){
  if(!/^image\//.test(file.type)){if(status)status.textContent='ছবির ফাইল নির্বাচন করুন।';return}
  if(status)status.textContent='বাংলা ও ইংরেজি লেখা যাচাই করা হচ্ছে…';
  try{
-  const T=await loadTesseract(),prepared=await preprocessIdCardImage(file),result=await T.recognize(prepared,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড যাচাই চলছে… '+Math.round((m.progress||0)*100)+'%'}},{tessedit_pageseg_mode:6,preserve_interword_spaces:'1',user_defined_dpi:'300'});
+  const T=await loadTesseract(),prepared=await preprocessIdCardImage(file),result=await T.recognize(prepared,'eng+ben',{logger:m=>{if(m.status==='recognizing text'&&status)status.textContent='আইডি কার্ড যাচাই চলছে… '+Math.round((m.progress||0)*100)+'%'},tessedit_pageseg_mode:6,preserve_interword_spaces:'1',user_defined_dpi:'300'});
   const raw=String(result.data?.text||''),lines=raw.split(/\r?\n/).map(cleanOcrLine).filter(Boolean),clean=lines.join(' ').replace(/\s+/g,' ').trim();
   const field=labels=>readOcrLabel(lines,labels);
   const id=field('EMPLOYEE\\s*ID|EMP\\.?\\s*ID|ID\\s*(?:NO|NUMBER)|CARD\\s*NO|কর্মী\\s*আইডি|আইডি\\s*(?:নং|নম্বর)|আইডি(?!\\s*কার্ড)|ID(?!\\s*CARD)');
