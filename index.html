@@ -2551,9 +2551,21 @@ function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leave
 function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('leave')}
 function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
 function hist(u,R){return salaryHistoryView(u,R)}
+function monthWorkCalendar(k,y,m){
+  const entries=monthEntries(k,y,m),dim=days(y,m);
+  const officialHolidays=new Set(entries.filter(e=>e.st==='সরকারি ছুটি'&&String(e.d||'').slice(0,7)===y+'-'+pad(m)).map(e=>e.d));
+  const workingDates=[];let fridays=0;
+  for(let d=1;d<=dim;d++){
+    const date=`${y}-${pad(m)}-${pad(d)}`,weekday=new Date(y,m-1,d).getDay();
+    if(weekday===5){fridays++;continue}
+    if(officialHolidays.has(date))continue;
+    workingDates.push(date);
+  }
+  const holidayDays=[...officialHolidays].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5).length;
+  return{entries,workingDates,workingDays:workingDates.length,fridays,holidayDays,calendarDays:dim};
+}
 function monthlyAutoBonuses(k,y,m){
-  const entries=monthEntries(k,y,m),dim=days(y,m),workingDates=[];
-  for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()!==5)workingDates.push(`${y}-${pad(m)}-${pad(d)}`);
+  const calendar=monthWorkCalendar(k,y,m),entries=calendar.entries,workingDates=calendar.workingDates,dim=calendar.calendarDays;
   const entryByDate=new Map(entries.map(e=>[e.d,e]));
   const recordedDates=new Set(entries.map(e=>e.d).filter(d=>{
     const p=String(d||'').split('-').map(Number);
@@ -2561,7 +2573,8 @@ function monthlyAutoBonuses(k,y,m){
   }));
   const recordedWorkdays=workingDates.filter(d=>entryByDate.has(d)).length;
   const recordedCalendarDays=recordedDates.size;
-  const isComplete=recordedCalendarDays===dim&&Array.from({length:dim},(_,i)=>`${y}-${pad(m)}-${pad(i+1)}`).every(d=>recordedDates.has(d));
+  const remainingWorkdays=Math.max(0,workingDates.length-recordedWorkdays);
+  const isComplete=remainingWorkdays===0;
   const eligibleEntries=entries.filter(e=>workingDates.includes(e.d));
   const leaveDays=eligibleEntries.filter(e=>e.st==='ছুটি').length;
   const absentDays=eligibleEntries.filter(e=>['অনুপস্থিত','অনুপস্থিতি'].includes(e.st)).length;
@@ -2572,7 +2585,7 @@ function monthlyAutoBonuses(k,y,m){
   const shiftRate=Math.max(0,Number(u.shiftB)||0);
   const attendanceBonus=isComplete&&attendanceRate>0&&absentDays===0&&leaveDays<=1?attendanceRate:0;
   const shiftBonus=isComplete&&shiftRate>0&&workingDays?Math.max(0,Math.round((shiftRate-(shiftRate/workingDays*(leaveDays+absentDays)))*100)/100):0;
-  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus,attendanceRate,shiftRate};
+  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,remainingWorkdays,holidayDays:calendar.holidayDays,fridays:calendar.fridays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus,attendanceRate,shiftRate};
 }
 
 
@@ -2999,17 +3012,15 @@ document.addEventListener('click',event=>{
     const entries=monthEntries(cur,y,m).filter(e=>Number(e.d.slice(8))<=today);
     let earned=0,overtime=0;
     entries.forEach(e=>{const c=dayCalc(e,perDay,rate);earned+=c.tot;overtime+=Number(e.oh)||0});
-    const workingDays=Array.from({length:totalDays},(_,i)=>i+1).filter(d=>new Date(y,m-1,d).getDay()!==5).length;
-    const allMonthEntries=monthEntries(cur,y,m);
-    const completedWorkdays=new Set(allMonthEntries.filter(e=>{const d=Number(e.d.slice(8));return d>=1&&d<=totalDays&&new Date(y,m-1,d).getDay()!==5}).map(e=>e.d)).size;
-    const recordedCalendarDays=new Set(allMonthEntries.filter(e=>{const d=Number(e.d.slice(8));return d>=1&&d<=totalDays}).map(e=>e.d)).size;
-    const remainingDays=Math.max(0,totalDays-recordedCalendarDays);
     const monthBonuses=monthlyAutoBonuses(cur,y,m);
+    const workingDays=monthBonuses.workingDays;
+    const completedWorkdays=monthBonuses.recordedWorkdays;
+    const remainingDays=monthBonuses.remainingWorkdays;
     const bonusEarned=remainingDays===0?monthBonuses.attendanceBonus+monthBonuses.shiftBonus:0;
     earned+=bonusEarned;
     const hidden=!!window.homeSalaryHidden;
     const amount=hidden?'••••••':tk(+earned.toFixed(2));
-    const progress=totalDays?Math.min(100,Math.round(recordedCalendarDays/totalDays*100)):0;
+    const progress=workingDays?Math.min(100,Math.round(completedWorkdays/workingDays*100)):100;
     const summary=
       '<section class="home-live-summary" aria-label="চলতি মাসের বেতন ও ডিউটির সারাংশ">'+
         '<div class="home-earned-card">'+
@@ -3621,11 +3632,12 @@ function autoMonthStatusHtml(k){
   const target=autoSlipTarget(),{y,m}=target;
   const hasRecord=recs(k).some(r=>Number(r.y)===y&&Number(r.m)===m);
   if(hasRecord)return'';
-  const entries=monthEntries(k,y,m),present=new Set(entries.map(e=>Number(String(e.d).slice(8))));
-  const missing=[];for(let d=1;d<=days(y,m);d++)if(!present.has(d))missing.push(d);
-  if(!missing.length)return'<div class="card"><h4>মাসিক পে স্লিপ</h4><p class="muted">সব দিনের তথ্য পাওয়া গেছে। পে স্লিপ তৈরি হচ্ছে—পৃষ্ঠাটি আবার খুলুন।</p></div>';
-  const shown=missing.slice(0,12).map(bn).join(', ')+(missing.length>12?' …':'');
-  return'<div class="card"><h4>'+MONTHS[m-1]+' '+bn(y)+' — পে স্লিপের অবস্থা</h4><p class="muted">সম্পূর্ণ ইনপুট: '+bn(present.size)+' / '+bn(days(y,m))+' দিন। বাকি তারিখ: '+shown+'. সব দিনের তথ্য সংরক্ষণ হলেই পে স্লিপ স্বয়ংক্রিয়ভাবে তৈরি হবে।</p></div>';
+  const bonus=monthlyAutoBonuses(k,y,m),calendar=monthWorkCalendar(k,y,m);
+  const entryDates=new Set(calendar.entries.map(e=>e.d));
+  const missing=calendar.workingDates.filter(date=>!entryDates.has(date));
+  if(!missing.length)return'<div class="card"><h4>মাসিক পে স্লিপ</h4><p class="muted">সব কার্যদিবসের তথ্য সম্পূর্ণ। মাস শেষ হলে পে স্লিপ স্বয়ংক্রিয়ভাবে তৈরি হয়ে ড্রপডাউনে যুক্ত হবে।</p></div>';
+  const shown=missing.slice(0,12).map(date=>bn(Number(date.slice(8)))).join(', ')+(missing.length>12?' …':'');
+  return'<div class="card"><h4>'+MONTHS[m-1]+' '+bn(y)+' — পে স্লিপের অবস্থা</h4><p class="muted">কার্যদিবসের এন্ট্রি: '+bn(bonus.recordedWorkdays)+' / '+bn(bonus.workingDays)+' দিন। শুক্রবার: '+bn(bonus.fridays)+' দিন · সরকারি/উৎসব ছুটি: '+bn(bonus.holidayDays)+' দিন। বাকি কার্যদিবস: '+shown+'. সব কার্যদিবস সম্পূর্ণ হলেই মাস শেষে পে স্লিপ তৈরি হবে।</p></div>';
 }
 
 </script>
