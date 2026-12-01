@@ -3006,20 +3006,17 @@ function saveMonth(){
  }
  function showUpdate(tag,releaseName){
   if(document.getElementById('apkUpdateNotice'))return;
-  const wrap=document.createElement('div');wrap.id='apkUpdateNotice';
-  wrap.style.cssText='position:fixed;z-index:10000;left:12px;right:12px;bottom:12px;padding:16px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:linear-gradient(145deg,#173a26,#10271a);color:#f6fdf9;box-shadow:0 14px 44px #000b;font-family:inherit';
-  const title=document.createElement('div');title.textContent='নতুন আপডেট এসেছে';
-  title.style.cssText='font-size:1.08rem;font-weight:800;color:#6ee7a0;margin-bottom:6px';
-  const detail=document.createElement('div');detail.textContent=(releaseName||'Smart Salary App')+' · '+tag+' — নতুন সংস্করণ ব্যবহার করতে আপডেট করুন।';
-  detail.style.cssText='font-size:.88rem;line-height:1.6;margin-bottom:12px;color:#dbf5e6';
-  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:9px';
-  const update=document.createElement('button');update.type='button';update.textContent='এখনই আপডেট করুন';
-  update.style.cssText='flex:1;padding:13px 10px;border:0;border-radius:13px;background:linear-gradient(110deg,#6ee7a0,#62e699);color:#081e11;font:inherit;font-weight:800';
-  update.onclick=()=>{try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open)browser.open({url:APK_URL});else window.open(APK_URL,'_system')}catch(e){window.location.href=APK_URL}};
-  const later=document.createElement('button');later.type='button';later.textContent='পরে';
-  later.style.cssText='padding:13px 16px;border:1px solid #ffffff35;border-radius:13px;background:#264e37;color:#f6fdf9;font:inherit;font-weight:700';
+  const wrap=document.createElement('section');wrap.id='apkUpdateNotice';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','নতুন আপডেট');
+  const panel=document.createElement('div');panel.className='update-panel';
+  const icon=document.createElement('div');icon.className='update-icon';icon.textContent='⚠';
+  const title=document.createElement('div');title.className='update-title';title.textContent='নতুন আপডেট এসেছে!';
+  const detail=document.createElement('div');detail.className='update-detail';detail.textContent=(releaseName||'Smart Salary App')+' · '+tag+' — নতুন ফিচার ও উন্নত অভিজ্ঞতার জন্য APK আপডেট করুন।';
+  const actions=document.createElement('div');actions.className='update-actions';
+  const update=document.createElement('button');update.type='button';update.className='update-now';update.textContent='এখনই আপডেট করুন';
+  update.onclick=()=>{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open)browser.open({url:APK_URL}).catch(()=>{window.location.href=APK_URL});else window.location.href=APK_URL};
+  const later=document.createElement('button');later.type='button';later.className='update-later';later.textContent='পরে';
   later.onclick=()=>wrap.remove();
-  actions.append(update,later);wrap.append(title,detail,actions);document.body.appendChild(wrap);
+  actions.append(update,later);panel.append(icon,title,detail,actions);wrap.append(panel);document.body.appendChild(wrap);
  }
  async function checkForApkUpdate(force){
   if(!window.Capacitor?.isNativePlatform?.()||checking)return;
@@ -3957,6 +3954,42 @@ table{max-width:100%}
 @keyframes enterButtonRise{from{opacity:0;transform:translate(-50%,14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(max-width:420px){#splash .enterbtn{min-width:78vw!important;bottom:2vh!important;font-size:1rem!important}}
 @media(prefers-reduced-motion:reduce){#splash #startHint.starthint,#startHint .play-disc,#splash .enterbtn{animation:none!important}}
+
+/* R1.0.327 — compact luxury-gold opening screen; keep editor credit clear of Play button */
+#splash{background:radial-gradient(ellipse at 50% 12%,#29200e 0%,#090909 48%,#030303 100%)!important;overflow:hidden!important}
+#splash .sal{top:12vh!important;bottom:auto!important;color:#f8e7b5!important}
+#splash .bis{top:25vh!important;bottom:auto!important;color:#f1d28a!important}
+#splash .nm{top:40vh!important;bottom:auto!important;color:#ffe6a6!important;font-size:clamp(1.25rem,5vw,2rem)!important;line-height:1.45!important}
+#splash .owner-credit{bottom:14vh!important;left:8px!important;right:8px!important;z-index:80!important}
+#splash .owner-role{color:#d8bd7c!important}
+#splash .owner-signature{font-size:clamp(1.05rem,4.5vw,1.55rem)!important;background:linear-gradient(100deg,#c99b3b,#fff0b9,#d6a94b)!important;background-clip:text!important;-webkit-background-clip:text!important}
+#splash .starthint,#splash #startHint{position:absolute!important;left:50%!important;right:auto!important;bottom:2.5vh!important;top:auto!important;transform:translateX(-50%)!important;width:min(82vw,330px)!important;min-height:58px!important;z-index:90!important;margin:0!important;border:1px solid #d9b65f!important;background:linear-gradient(110deg,#3b2a0d,#171006)!important;color:#ffe7a8!important;box-shadow:0 0 24px #c99b3b45!important}
+#splash .starthint .play-disc{background:linear-gradient(135deg,#f7df9b,#b8862b)!important;color:#171006!important}
+#splash .splash-portrait{top:1.5vh!important;width:clamp(74px,20vw,112px)!important;height:clamp(74px,20vw,112px)!important;border:2px solid #d7b45b!important;box-shadow:0 0 24px #c99b3b55!important}
+@media(max-height:700px){
+ #splash .sal{top:10vh!important}#splash .bis{top:22vh!important}#splash .nm{top:36vh!important}
+ #splash .owner-credit{bottom:13vh!important}#splash .starthint,#splash #startHint{bottom:1.5vh!important;min-height:52px!important}
+}
+@media(max-height:560px){
+ #splash .sal{top:8vh!important;font-size:1rem!important}#splash .bis{top:20vh!important;font-size:.95rem!important}
+ #splash .nm{top:33vh!important;font-size:1.1rem!important}#splash .owner-credit{bottom:12vh!important}
+ #splash .owner-signature{font-size:1rem!important}#splash .starthint,#splash #startHint{width:min(76vw,280px)!important;min-height:46px!important}
+}
+/* Premium animated update notice inspired by the supplied particle-alert reference */
+#apkUpdateNotice{position:fixed!important;inset:0!important;z-index:10000!important;display:grid!important;place-items:center!important;padding:22px!important;background:radial-gradient(circle at 50% 30%,#17233a 0%,#080914 55%,#03040a 100%)!important;border:2px solid #20dbe5!important;border-radius:24px!important;overflow:hidden!important}
+#apkUpdateNotice:before{content:"";position:absolute;inset:-30%;pointer-events:none;background-image:radial-gradient(circle,#d6faff 0 2px,transparent 3px),radial-gradient(circle,#d4b7ff 0 3px,transparent 4px),radial-gradient(circle,#7cecff 0 2px,transparent 3px);background-size:83px 91px,127px 113px,173px 139px;animation:updateParticles 16s linear infinite;opacity:.72}
+#apkUpdateNotice>*{position:relative;z-index:1}
+#apkUpdateNotice .update-panel{width:min(100%,480px);padding:28px 20px;border:1px solid #27dce8;border-radius:26px;background:linear-gradient(145deg,#111426ed,#0a0c19ed);box-shadow:0 0 34px #12d9e755;text-align:center}
+#apkUpdateNotice .update-icon{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 20px;border-radius:50%;background:linear-gradient(135deg,#00e7ed,#00a9d6);color:#06101a;font-size:3.3rem;box-shadow:0 0 35px #00ddeb88;animation:updatePulse 2s ease-in-out infinite}
+#apkUpdateNotice .update-title{font-size:clamp(1.45rem,6vw,2rem);font-weight:900;color:#35e8f1;text-shadow:0 0 22px #00dce8aa;margin-bottom:10px}
+#apkUpdateNotice .update-detail{font-size:.95rem;line-height:1.7;color:#f2f4ff;margin-bottom:22px}
+#apkUpdateNotice .update-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#apkUpdateNotice button{min-height:56px;border-radius:999px;font:inherit;font-weight:900;cursor:pointer}
+#apkUpdateNotice .update-now{border:2px solid #234bff;background:#fff;color:#080b18;box-shadow:0 0 18px #234bff88}
+#apkUpdateNotice .update-later{border:2px solid #ff1765;background:transparent;color:#ff4f89}
+@keyframes updateParticles{to{transform:translate3d(35px,-45px,0) rotate(8deg)}}
+@keyframes updatePulse{50%{transform:scale(1.06);box-shadow:0 0 48px #00ddebcc}}
+
 </style>
 <script id="smart-salary-native-notification-navigation">
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>attachNativePushActionListener().catch(()=>{}),{once:true});
