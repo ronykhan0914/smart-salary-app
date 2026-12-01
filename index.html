@@ -3840,6 +3840,20 @@ table{max-width:100%}
 .app-owner-footer-home span{display:block!important;font-size:.68rem!important;letter-spacing:.16em!important;color:#8ee9b1!important;font-weight:800!important}
 @media print{@page{size:A4;margin:12mm}#slipBox{box-shadow:none!important;max-width:100%!important;width:100%!important;margin:0!important;break-inside:avoid!important}.noprint{display:none!important}}
 @media(max-width:420px){#appVersionCorner{right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;padding:7px 10px!important;font-size:.75rem!important}.app-owner-footer-home{margin-bottom:44px!important}}
+
+/* Dual-stage welcome interaction: first Play prompt, then Enter button. */
+#splash{isolation:isolate}
+#splash #startHint.starthint{animation:playEmber 1.55s ease-in-out infinite alternate,startButtonFloat 2.8s ease-in-out infinite!important;transform:translateX(-50%)}
+#startHint .play-disc{animation:playDiscPulse 1.35s ease-in-out infinite!important}
+#startHint .start-copy>span{letter-spacing:.015em;text-shadow:0 0 12px rgba(255,255,255,.45),0 0 24px rgba(35,194,100,.5)}
+#splash .enterbtn{min-width:min(76vw,280px)!important;min-height:56px!important;padding:14px 30px!important;border:1px solid rgba(209,255,225,.9)!important;border-radius:20px!important;background:linear-gradient(110deg,#0d713b 0%,#25d46e 45%,#8af0b3 100%)!important;color:#fff!important;font-size:1.08rem!important;font-weight:900!important;letter-spacing:.035em!important;text-shadow:0 1px 5px rgba(0,0,0,.35)!important;box-shadow:0 0 16px rgba(52,225,122,.55),0 0 38px rgba(52,225,122,.28),inset 0 1px 0 rgba(255,255,255,.55)!important;animation:enterButtonGlow 1.45s ease-in-out infinite alternate,enterButtonRise .65s cubic-bezier(.2,.8,.2,1) both!important}
+#splash .enterbtn:active{transform:translateX(-50%) scale(.96)!important;filter:brightness(1.15)!important}
+@keyframes startButtonFloat{0%,100%{margin-top:0}50%{margin-top:-5px}}
+@keyframes playDiscPulse{0%,100%{transform:scale(1);box-shadow:0 0 10px rgba(141,236,181,.55)}50%{transform:scale(1.09);box-shadow:0 0 22px rgba(141,236,181,.95)}}
+@keyframes enterButtonGlow{from{filter:brightness(1);box-shadow:0 0 12px rgba(52,225,122,.35),inset 0 1px 0 rgba(255,255,255,.45)}to{filter:brightness(1.17);box-shadow:0 0 24px rgba(52,225,122,.75),0 0 48px rgba(52,225,122,.32),inset 0 1px 0 rgba(255,255,255,.7)}}
+@keyframes enterButtonRise{from{opacity:0;transform:translate(-50%,14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-width:420px){#splash .enterbtn{min-width:78vw!important;bottom:2vh!important;font-size:1rem!important}}
+@media(prefers-reduced-motion:reduce){#splash #startHint.starthint,#startHint .play-disc,#splash .enterbtn{animation:none!important}}
 </style>
 <script id="smart-salary-native-notification-navigation">
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>attachNativePushActionListener().catch(()=>{}),{once:true});
