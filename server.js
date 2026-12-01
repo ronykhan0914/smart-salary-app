@@ -225,6 +225,7 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
     const user = inserted.rows[0];
     await client.query('INSERT INTO user_data (user_id, payload) VALUES ($1, $2::jsonb)', [user.id, '{}']);
     await client.query('COMMIT');
+    notifyAdminsOfNewAccount(user).catch(err => console.warn('ADMIN_NEW_ACCOUNT_PUSH_ERROR:', err.message || String(err)));
     return res.status(201).json({
       token: sign({ sub: user.id, role: 'user' }),
       user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile }
@@ -597,6 +598,43 @@ try {
   console.error('FCM_CONFIG_ERROR:', err.message || 'Invalid Firebase service account JSON');
 }
 const fcmReady = Boolean(firebaseAdminApp);
+async function notifyAdminsOfNewAccount(user) {
+  const subs = await pool.query(
+    `SELECT aps.endpoint, aps.subscription
+     FROM admin_push_subscriptions aps
+     JOIN admin_accounts aa ON aa.id = aps.admin_id
+     WHERE aa.is_active = TRUE`
+  );
+  const profile = asObject(user.profile);
+  const displayName = String(profile.name || profile.ename || user.username).slice(0, 80);
+  const employeeCode = String(user.employee_code || '').slice(0, 80);
+  const payload = {
+    title: 'Smart Salary · নতুন হিসাব খোলা হয়েছে',
+    body: displayName + ' নামে নতুন ব্যবহারকারী নিবন্ধিত হয়েছেন' + (employeeCode ? ' · কার্ড/কর্মী নম্বর: ' + employeeCode : ''),
+    url: '/admin.html?page=users',
+    kind: 'new-user-registration',
+    tag: 'smart-salary-new-user-' + user.id
+  };
+  let sent = 0, failed = 0;
+  for (const row of subs.rows) {
+    try { await deliverPush(row, payload, 86400); sent++; }
+    catch (err) {
+      failed++;
+      if ([404, 410].includes(err.statusCode) || /registration-token-not-registered|invalid-registration-token/i.test(err.code || '')) {
+        await pool.query('DELETE FROM admin_push_subscriptions WHERE endpoint=$1', [row.endpoint]);
+      }
+      console.warn('ADMIN_REGISTRATION_PUSH_DELIVERY_FAILED:', {
+        endpointPrefix: String(row.endpoint).slice(0, 24),
+        code: err.code || err.errorInfo?.code || null,
+        status: err.statusCode || err.httpErrorCode || null,
+        message: err.message || String(err)
+      });
+    }
+  }
+  console.log('ADMIN_REGISTRATION_PUSH_RESULT:', { userId: user.id, subscribers: subs.rowCount, sent, failed });
+  return { subscribers: subs.rowCount, sent, failed };
+}
+
 async function deliverPush(row, payload, ttl = 86400) {
   if (String(row.endpoint).startsWith('fcm:')) {
     if (!fcmReady) throw new Error('FCM service account is not configured');
@@ -613,6 +651,43 @@ async function deliverPush(row, payload, ttl = 86400) {
   if (!vapidReady) throw new Error('Web Push is not configured');
   return webpush.sendNotification(row.subscription, JSON.stringify(payload), { TTL: ttl });
 }
+
+app.post('/api/admin/push/subscribe', bearer, adminOnly, asyncRoute(async(req,res)=>{
+  const sub = asObject(req.body?.subscription), keys = asObject(sub.keys), endpoint = String(sub.endpoint || '');
+  if (!vapidReady) return res.status(503).json({error:'Admin Web Push চালু করতে Render-এ VAPID key কনফিগার করতে হবে'});
+  if (!endpoint.startsWith('https://') || endpoint.length > 2048 ||
+      typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' ||
+      keys.p256dh.length > 256 || keys.auth.length > 256)
+    return res.status(400).json({error:'Admin Push subscription সঠিক নয়'});
+  await pool.query(
+    `INSERT INTO admin_push_subscriptions(admin_id,endpoint,subscription,updated_at)
+     VALUES($1,$2,$3::jsonb,NOW())
+     ON CONFLICT(endpoint) DO UPDATE SET admin_id=EXCLUDED.admin_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
+    [req.adminId, endpoint, JSON.stringify({endpoint,keys,expirationTime:sub.expirationTime ?? null})]
+  );
+  return res.status(201).json({ok:true});
+}));
+app.post('/api/admin/push/native-subscribe', bearer, adminOnly, asyncRoute(async(req,res)=>{
+  const token = String(req.body?.token || '').trim();
+  if (!fcmReady) return res.status(503).json({error:'Firebase Admin service account সার্ভারে কনফিগার করা নেই'});
+  if (token.length < 20 || token.length > 4096 || !/^[A-Za-z0-9:_-]+$/.test(token))
+    return res.status(400).json({error:'FCM token সঠিক নয়'});
+  const endpoint = 'fcm:' + token;
+  await pool.query(
+    `INSERT INTO admin_push_subscriptions(admin_id,endpoint,subscription,updated_at)
+     VALUES($1,$2,$3::jsonb,NOW())
+     ON CONFLICT(endpoint) DO UPDATE SET admin_id=EXCLUDED.admin_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
+    [req.adminId, endpoint, JSON.stringify({token})]
+  );
+  return res.status(201).json({ok:true});
+}));
+app.delete('/api/admin/push/subscribe', bearer, adminOnly, asyncRoute(async(req,res)=>{
+  const endpoint = String(req.body?.endpoint || '');
+  if (!endpoint.startsWith('https://') && !endpoint.startsWith('fcm:'))
+    return res.status(400).json({error:'Admin Push endpoint সঠিক নয়'});
+  await pool.query('DELETE FROM admin_push_subscriptions WHERE admin_id=$1 AND endpoint=$2',[req.adminId,endpoint]);
+  return res.json({ok:true});
+}));
 
 app.get('/api/push/public-key', (_req, res) => {
   if (!vapidReady) return res.status(503).json({ error: 'নোটিফিকেশন সার্ভার প্রস্তুত নয়' });
