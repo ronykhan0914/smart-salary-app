@@ -1089,6 +1089,7 @@ function armExitConfirmation(){
       const st=event.state;
       if(st&&st.appPage){
         histIdx=+st.idx||histIdx;
+        window.guideLesson=st.appPage==='guide'&&Number.isInteger(st.guideLesson)?st.guideLesson:-1;
         show(st.appPage,true,true,st.scrollY||0);
         return;
       }
@@ -1891,13 +1892,27 @@ var GUIDE_CONTENT=[
 ['থিম ও প্রদর্শন সেটিংস','<h5>অ্যাপের চেহারা পরিবর্তন</h5><ol><li>থিম বা Appearance বিভাগ খুলুন।</li><li>পছন্দের রঙের থিম নির্বাচন করুন।</li><li>হোম, মেনু, কার্ড ও পে স্লিপে রঙ ঠিকভাবে দেখা যাচ্ছে কি না দেখুন।</li><li>ছোট স্ক্রিনে লেখা কেটে গেলে ফোনের Display size বা Font size অতিরিক্ত বড় কি না পরীক্ষা করুন।</li></ol>'],
 ['Admin Panel ও সহায়তা','<h5>প্রশাসনিক অংশ</h5><ol><li>Admin Panel কেবল অনুমোদিত অ্যাডমিন পরিচয় দিয়ে খুলুন।</li><li>ব্যবহারকারীর তথ্য দেখার আগে সঠিক অ্যাকাউন্ট ও অনুমতি যাচাই করুন।</li><li>কোনো ব্যবহারকারী বা রেকর্ড পরিবর্তনের আগে তার পরিচয় ও তথ্য মিলিয়ে নিন।</li><li>অ্যাডমিন পাসওয়ার্ড কাউকে জানাবেন না।</li><li>প্রয়োজনে হোমের Admin Support থেকে সহায়তা নিন।</li></ol><div class="guide-tip">সাধারণ ব্যবহারকারীর লগইন দিয়ে অ্যাডমিন সুবিধা পাওয়া যায় না।</div>']
 ];;
+function openGuideLesson(index){
+ const next=Number(index);
+ if(!Number.isInteger(next)||next < -1 || next >= GUIDE_CONTENT.length)return;
+ if(currentPage==='guide'&&cur){
+  try{
+   ensureAppHistory();
+   history.replaceState({appPage:'guide',idx:histIdx,scrollY:window.scrollY||0,guideLesson:Number(window.guideLesson??-1)},'',location.href);
+   histIdx+=1;
+   history.pushState({appPage:'guide',idx:histIdx,scrollY:0,guideLesson:next},'',location.href);
+  }catch(e){}
+ }
+ window.guideLesson=next;
+ show('guide',false,true);
+}
 function guideView(){
  const q=String(window.guideSearch||'').toLowerCase(),idx=Number(window.guideLesson??-1),items=GUIDE_CONTENT.map((x,i)=>({x,i})).filter(o=>(o.x[0]+' '+o.x[1]).toLowerCase().includes(q));
  const css='<style>.guide-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0;padding:15px;border-radius:17px;background:linear-gradient(140deg,#142b1c,#0d1b12);color:#edf6f1;border:1px solid #315b40;font:inherit}.guide-item:active{transform:scale(.985);border-color:#5de596}.guide-number{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;background:rgba(91,228,148,.14);color:#8df0b4;font-weight:900}.guide-content{line-height:1.9;color:#e5e9e4}.guide-content h5{color:#8df0b4;font-size:1rem;margin:16px 0 6px}.guide-content ol,.guide-content ul{padding-left:22px;margin:8px 0}.guide-tip{padding:12px 14px;border-left:3px solid #5de596;background:rgba(91,228,148,.08);border-radius:10px;margin:14px 0}</style>';
  const search='<input class="f" value="'+String(window.guideSearch||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" placeholder="নির্দেশিকা খুঁজুন" oninput="window.guideSearch=this.value;show(\'guide\',true)">';
- if(idx<0||!GUIDE_CONTENT[idx])return css+'<div class="card hero"><h4>স্মার্ট স্যালারি — ব্যবহার নির্দেশিকা</h4><p class="muted">প্রতিটি অধ্যায় আলাদা পৃষ্ঠায় খুলবে। ধাপে ধাপে নির্দেশনা অনুসরণ করুন।</p>'+search+'</div><div class="card"><h4>নির্দেশিকার অধ্যায়সমূহ</h4>'+items.map(o=>'<button class="guide-item" onclick="window.guideLesson='+o.i+';show(\'guide\')"><span class="guide-number">'+bn(o.i+1)+'</span><span><b>'+o.x[0]+'</b><small class="muted" style="display:block">বিস্তারিত নির্দেশিকা খুলুন →</small></span></button>').join('')+'</div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
+ if(idx<0||!GUIDE_CONTENT[idx])return css+'<div class="card hero"><h4>স্মার্ট স্যালারি — ব্যবহার নির্দেশিকা</h4><p class="muted">প্রতিটি অধ্যায় আলাদা পৃষ্ঠায় খুলবে। ধাপে ধাপে নির্দেশনা অনুসরণ করুন।</p>'+search+'</div><div class="card"><h4>নির্দেশিকার অধ্যায়সমূহ</h4>'+items.map(o=>'<button class="guide-item" onclick="openGuideLesson('+o.i+')"><span class="guide-number">'+bn(o.i+1)+'</span><span><b>'+o.x[0]+'</b><small class="muted" style="display:block">বিস্তারিত নির্দেশিকা খুলুন →</small></span></button>').join('')+'</div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
  const chosen=GUIDE_CONTENT[idx];
- return css+'<div class="card hero"><button class="btn2" onclick="window.guideLesson=-1;show(\'guide\')">← সব অধ্যায়</button><div class="muted" style="margin-top:12px">অধ্যায় '+bn(idx+1)+' / '+bn(GUIDE_CONTENT.length)+'</div><h4 style="margin-top:8px">'+chosen[0]+'</h4></div><div class="card"><div class="guide-content">'+chosen[1]+'</div><div class="grid2" style="margin-top:18px"><button class="btn2" '+(idx===0?'disabled':'')+' onclick="window.guideLesson='+Math.max(0,idx-1)+';show(\'guide\')">← আগের অধ্যায়</button><button class="loginbtn" '+(idx===GUIDE_CONTENT.length-1?'disabled':'')+' onclick="window.guideLesson='+Math.min(GUIDE_CONTENT.length-1,idx+1)+';show(\'guide\')">পরের অধ্যায় →</button></div></div><div class="guide-tip muted">নির্দেশিকার লেখা অ্যাপের বর্তমান ফিচার অনুযায়ী। প্রকৃত অ্যাপ-স্ক্রিনশট বা ভিডিও সংযুক্ত না থাকলে কোনো নমুনাকে আসল স্ক্রিনশট হিসেবে দেখানো হয় না।</div>';
+ return css+'<div class="card hero"><button class="btn2" onclick="openGuideLesson(-1)">← সব অধ্যায়</button><div class="muted" style="margin-top:12px">অধ্যায় '+bn(idx+1)+' / '+bn(GUIDE_CONTENT.length)+'</div><h4 style="margin-top:8px">'+chosen[0]+'</h4></div><div class="card"><div class="guide-content">'+chosen[1]+'</div><div class="grid2" style="margin-top:18px"><button class="btn2" '+(idx===0?'disabled':'')+' onclick="openGuideLesson('+Math.max(0,idx-1)+')">← আগের অধ্যায়</button><button class="loginbtn" '+(idx===GUIDE_CONTENT.length-1?'disabled':'')+' onclick="openGuideLesson('+Math.min(GUIDE_CONTENT.length-1,idx+1)+')">পরের অধ্যায় →</button></div></div><div class="guide-tip muted">নির্দেশিকার লেখা অ্যাপের বর্তমান ফিচার অনুযায়ী। প্রকৃত অ্যাপ-স্ক্রিনশট বা ভিডিও সংযুক্ত না থাকলে কোনো নমুনাকে আসল স্ক্রিনশট হিসেবে দেখানো হয় না।</div>';
 }
 
 
@@ -1995,24 +2010,6 @@ function homeView(u,R){
       <button class="home-menu-tile" onclick="openHomeMenu('admin')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><strong>অ্যাডমিন প্যানেল</strong></button>
       <button class="home-menu-tile" onclick="openHomeMenu('guide')"><span class="home-menu-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A3.5 3.5 0 0 1 8.5 4H20v16H8.5A3.5 3.5 0 0 0 5 21V4.5Z"/><path d="M5 5v16m4-12h7m-7 4h7"/></svg></span><strong>অ্যাপ ব্যবহার নির্দেশিকা</strong></button>
     </div>
-  </section>
-  <section class="home-quick-summary" aria-label="Smart Salary summary">
-    <details class="home-quick-summary-details">
-      <summary>
-        <span class="home-summary-icon" aria-hidden="true">✦</span>
-        <span class="home-summary-copy"><strong>এক নজরে স্মার্ট স্যালারি</strong><small>হাজিরা, বেতন, ওভারটাইম ও পে-স্লিপ—সব হিসাব এক জায়গায়</small></span>
-        <span class="home-summary-toggle" aria-hidden="true">⌄</span>
-      </summary>
-      <div class="home-summary-features">
-        <span><b>📅</b> দৈনিক হাজিরা ও ছুটি</span>
-        <span><b>৳</b> মাসিক বেতন ও বোনাস</span>
-        <span><b>⏱️</b> ওভারটাইম ও ভাতা</span>
-        <span><b>🧾</b> বেতন ইতিহাস ও পে-স্লিপ</span>
-        <span><b>☁️</b> ব্যাকআপ ও ক্লাউড সিঙ্ক</span>
-        <span><b>🔔</b> কোরআন-হাদিস নোটিফিকেশন</span>
-      </div>
-      <p class="home-summary-note">নিজের তথ্য সংরক্ষণ করুন, মাসের হিসাব দেখুন এবং প্রয়োজন হলে প্রিন্টযোগ্য পে-স্লিপ তৈরি করুন।</p>
-    </details>
   </section>
   <section class="home-admin-support" aria-label="Admin Support"><div><small>SMART SALARY SUPPORT</small><strong>Admin Support</strong><span>সরাসরি WhatsApp-এ যোগাযোগ করুন</span></div><button type="button" onclick="openAdminSupport()">WhatsApp Support ↗</button></section>
   <div class="card">
@@ -3013,29 +3010,37 @@ function saveMonth(){
   const detail=document.createElement('div');detail.className='update-detail';detail.textContent=(releaseName||'Smart Salary App')+' · '+tag+' — নতুন ফিচার ও উন্নত অভিজ্ঞতার জন্য APK আপডেট করুন।';
   const actions=document.createElement('div');actions.className='update-actions';
   const update=document.createElement('button');update.type='button';update.className='update-now';update.textContent='এখনই আপডেট করুন';
-  update.onclick=()=>{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open)browser.open({url:APK_URL}).catch(()=>{window.location.href=APK_URL});else window.location.href=APK_URL};
+  update.onclick=async()=>{
+   const native=window.Capacitor?.Plugins?.NativeBackup;
+   if(native?.downloadApk){
+    update.disabled=true;update.textContent='ডাউনলোড শুরু হচ্ছে…';
+    try{const result=await native.downloadApk({url:APK_URL,fileName:'Smart-Salary.apk'});detail.textContent='APK ডাউনলোড শুরু হয়েছে। ডাউনলোড শেষ হলে Android নোটিফিকেশন থেকে ফাইলটি খুলে আপডেট ইনস্টল করুন।';update.textContent='ডাউনলোড শুরু হয়েছে ✓';}
+    catch(error){update.disabled=false;update.textContent='আবার চেষ্টা করুন';detail.textContent='ডাউনলোড শুরু হয়নি: '+(error?.message||'নেটওয়ার্ক সমস্যা');}
+   }else{window.open(APK_URL,'_blank','noopener');}
+  };
   const later=document.createElement('button');later.type='button';later.className='update-later';later.textContent='পরে';
   later.onclick=()=>wrap.remove();
   actions.append(update,later);panel.append(icon,title,detail,actions);wrap.append(panel);document.body.appendChild(wrap);
  }
  async function checkForApkUpdate(force){
   if(checking)return;
-  if(!force&&Date.now()-lastCheck<30*60*1000)return;
-  checking=true;lastCheck=Date.now();
+  if(!force&&Date.now()-lastCheck<15*60*1000)return;
+  checking=true;
   try{
    const installed=document.querySelector('meta[name="app-release-tag"]')?.content||('v'+APP_VERSION);
    const response=await fetch(RELEASE_API,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
    if(!response.ok)throw new Error('release check HTTP '+response.status);
    const release=await response.json(),latest=String(release.tag_name||'');
-   const hasApk=(release.assets||[]).some(x=>x.name==='Smart-Salary.apk'&&x.state==='uploaded');
+   lastCheck=Date.now();
+   const hasApk=(release.assets||[]).some(x=>x.name==='Smart-Salary.apk');
    if(latest&&hasApk&&isNewer(latest,installed))showUpdate(latest,release.name||'');
   }catch(error){console.info('APK update check will retry later:',error?.message||error)}
   finally{checking=false}
  }
  function start(){
   try{const lock='SS-THEME-LOCK-2026-EMERALD12';if(localStorage.getItem('ss_theme_lock_applied')!==lock){localStorage.setItem('smart_salary_theme','emerald');localStorage.setItem('ss_theme_lock_applied',lock)}const savedTheme=localStorage.getItem('smart_salary_theme');setAppTheme(savedTheme||'emerald')}catch(e){setAppTheme('emerald')}
-  checkForApkUpdate(false);
-  setInterval(()=>checkForApkUpdate(false),8*60*60*1000);
+  setTimeout(()=>checkForApkUpdate(true),1800);
+  setInterval(()=>checkForApkUpdate(false),60*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForApkUpdate(false)});
   window.addEventListener('focus',()=>checkForApkUpdate(false));
   window.addEventListener('online',()=>checkForApkUpdate(false));
@@ -4077,6 +4082,39 @@ table{max-width:100%}
 }
 
 /* Release layout and version stamp ready — corrected workflow */
+
+
+/* R1.0.412 — final measured splash spacing, Luxury Gold update and safe compact layout */
+#splash:not(.intro-started){height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+#splash:not(.intro-started) #splashPortrait{display:block!important;position:absolute!important;left:50%!important;top:3vh!important;bottom:auto!important;width:clamp(88px,23vw,116px)!important;height:clamp(88px,23vw,116px)!important;max-width:116px!important;max-height:116px!important;transform:translateX(-50%)!important;z-index:30!important;object-fit:cover!important}
+#splash:not(.intro-started) #ln1{top:24vh!important;min-height:62px!important;padding:12px 15px!important;line-height:1.65!important}
+#splash:not(.intro-started) #ln2{top:40vh!important;min-height:62px!important;padding:12px 15px!important;line-height:1.65!important}
+#splash:not(.intro-started) #ln3{top:56vh!important;min-height:62px!important;padding:12px 15px!important;line-height:1.65!important}
+#splash:not(.intro-started) #ownerCredit{top:72vh!important;bottom:auto!important;min-height:56px!important}
+#splash:not(.intro-started) #startHint{top:87vh!important;bottom:auto!important;min-height:54px!important}
+@media(max-height:700px){
+ #splash:not(.intro-started) #splashPortrait{top:2.5vh!important;width:clamp(76px,19vw,98px)!important;height:clamp(76px,19vw,98px)!important}
+ #splash:not(.intro-started) #ln1{top:21vh!important;min-height:54px!important}
+ #splash:not(.intro-started) #ln2{top:37vh!important;min-height:54px!important}
+ #splash:not(.intro-started) #ln3{top:53vh!important;min-height:54px!important}
+ #splash:not(.intro-started) #ownerCredit{top:69vh!important;min-height:50px!important}
+ #splash:not(.intro-started) #startHint{top:85vh!important;min-height:50px!important}
+}
+@media(max-height:590px){
+ #splash:not(.intro-started) #splashPortrait{top:2vh!important;width:64px!important;height:64px!important}
+ #splash:not(.intro-started) #ln1{top:16vh!important;min-height:46px!important;font-size:.88rem!important}
+ #splash:not(.intro-started) #ln2{top:32vh!important;min-height:46px!important;font-size:.96rem!important}
+ #splash:not(.intro-started) #ln3{top:48vh!important;min-height:46px!important;font-size:1rem!important}
+ #splash:not(.intro-started) #ownerCredit{top:66vh!important;min-height:44px!important}
+ #splash:not(.intro-started) #startHint{top:84vh!important;min-height:44px!important}
+}
+#apkUpdateNotice{z-index:100000!important;background:radial-gradient(circle at 50% 25%,#493719 0%,#171109 48%,#080704 100%)!important;border:2px solid #d6ad54!important}
+#apkUpdateNotice:before{background-image:radial-gradient(circle,#fff0b5 0 2px,transparent 3px),radial-gradient(circle,#d6ad54 0 2px,transparent 3px),radial-gradient(circle,#f6d98c 0 1.5px,transparent 3px)!important}
+#apkUpdateNotice .update-panel{border:1px solid #e5c16e!important;background:linear-gradient(145deg,#2a2112f5,#100d08f8)!important;box-shadow:0 0 34px #d6ad5466,inset 0 0 22px #d6ad5422!important}
+#apkUpdateNotice .update-icon{background:linear-gradient(135deg,#fff0b5,#d6ad54 55%,#94651d)!important;color:#211604!important;box-shadow:0 0 35px #d6ad5488!important}
+#apkUpdateNotice .update-title{color:#f6d98c!important;text-shadow:0 0 20px #d6ad54aa!important}
+#apkUpdateNotice .update-now{background:linear-gradient(110deg,#fff0b5,#d6ad54 58%,#a97722)!important;border:2px solid #f6d98c!important;color:#171006!important}
+#apkUpdateNotice .update-later{border:2px solid #d6ad54!important;color:#f6d98c!important;background:#171006!important}
 
 /* R1.0.403 — final splash geometry: portrait, greetings, owner and CTA never overlap */
 #splash:not(.intro-started){position:fixed!important;inset:0!important;min-height:100dvh!important;overflow:hidden!important}
