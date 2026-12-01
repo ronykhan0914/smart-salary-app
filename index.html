@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
-<meta name="app-version" content="1.0.321">
-<title>স্মার্ট স্যালারি — 1.0.321</title>
+<meta name="app-version" content="1.0.323">
+<title>স্মার্ট স্যালারি — 1.0.323</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
@@ -1067,7 +1067,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
-  if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard()+'<footer class="app-owner-footer" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 4px 26px;padding:16px 12px;border-top:1px solid rgba(115,255,170,.28);color:#c8f4d9"><strong style="font-weight:900">© আব্দুর রহিম খান</strong><span style="font-size:.72rem;letter-spacing:.08em;color:#85c9a0">SMART SALARY PREMIUM EDITION</span></footer>');
+  if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard()+'<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
   if(p==='themes'){setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
@@ -1113,7 +1113,7 @@ function buildDailyPayslipDraft(k,u){
 }
 function slip(u,S){
   S=Array.isArray(S)?S.slice():[];const draft=buildDailyPayslipDraft(cur,u);if(draft&&!S.some(x=>Number(x.y)===draft.y&&Number(x.m)===draft.m))S.push(draft);
-  if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">পে স্লিপ তৈরির জন্য আগে দৈনিক ইনপুটে অন্তত একটি দিনের হিসাব সংরক্ষণ করুন, অথবা বেতন ইতিহাসে মাসের তথ্য যোগ করুন।</p><button class="loginbtn" onclick="show('input')">দৈনিক ইনপুট খুলুন</button></div>`;
+  if(!S.length)return `<div class="card hero"><h4>পে স্লিপ তৈরি করা হয়নি</h4><p class="muted">পে স্লিপে প্রকৃত বেতন দেখাতে আগে এই মাসের দৈনিক ডিউটি সংরক্ষণ করুন অথবা বেতন ইতিহাসে মাসের বেতনের তথ্য যোগ করুন। কোনো তথ্য ছাড়া অনুমানভিত্তিক বেতন দেখানো হবে না।</p><div class="grid2" style="margin-top:14px"><button class="loginbtn" onclick="show('input')">দৈনিক ইনপুট দিন</button><button class="btn2" onclick="show('hist')">বেতন ইতিহাসে তথ্য দিন</button></div><p class="muted" style="margin-top:12px">তথ্য সংরক্ষণ হলে এই পেজে ফিরে এসে পে স্লিপ দেখুন ও PDF হিসেবে প্রিন্ট করুন।</p></div>`;
   const availableYears=[...new Set(S.map(x=>Number(x.y)))].sort((a,b)=>a-b);
   if(!availableYears.includes(Number(slipYear)))slipYear=availableYears[availableYears.length-1];
   const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
@@ -3831,6 +3831,15 @@ table{max-width:100%}
 }
 @media(min-width:600px){#app{max-width:760px;padding-left:20px;padding-right:20px}.card{padding:20px}}
 @media(orientation:landscape) and (max-height:500px){#login{min-height:100svh;padding-top:14px;padding-bottom:14px}#app{padding-top:10px}}
+
+/* Release 1.0.323: visible version chip, owner footer and print-safe layout. */
+#appVersionCorner{display:inline-flex!important;align-items:center;gap:6px;position:fixed!important;right:max(12px,env(safe-area-inset-right,0px))!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:90!important;padding:8px 13px!important;border:1px solid rgba(121,255,174,.82)!important;border-radius:999px!important;background:linear-gradient(115deg,rgba(5,36,18,.96),rgba(8,83,39,.94),rgba(5,36,18,.96))!important;color:#eafff1!important;font-size:.82rem!important;font-weight:900!important;letter-spacing:.055em!important;text-shadow:0 0 10px rgba(115,255,170,.9)!important;box-shadow:0 0 14px rgba(60,230,130,.48),0 0 32px rgba(60,230,130,.22),inset 0 1px 0 rgba(255,255,255,.2)!important;backdrop-filter:blur(10px);pointer-events:none;animation:versionGlow 2.2s ease-in-out infinite alternate!important}
+#app.hidden #appVersionCorner{display:none!important}
+.app-owner-footer-home{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;margin:24px 4px 34px!important;padding:20px 12px 22px!important;border:1px solid rgba(115,255,170,.3)!important;border-radius:20px!important;background:linear-gradient(135deg,rgba(11,45,24,.92),rgba(6,19,11,.96))!important;color:#eafff1!important;text-align:center!important;box-shadow:0 12px 28px rgba(0,0,0,.25),0 0 22px rgba(60,230,130,.12)!important}
+.app-owner-footer-home strong{display:block!important;font-size:1rem!important;font-weight:900!important;letter-spacing:.035em!important;color:#eafff1!important;text-shadow:0 0 12px rgba(90,228,147,.28)!important}
+.app-owner-footer-home span{display:block!important;font-size:.68rem!important;letter-spacing:.16em!important;color:#8ee9b1!important;font-weight:800!important}
+@media print{@page{size:A4;margin:12mm}#slipBox{box-shadow:none!important;max-width:100%!important;width:100%!important;margin:0!important;break-inside:avoid!important}.noprint{display:none!important}}
+@media(max-width:420px){#appVersionCorner{right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;padding:7px 10px!important;font-size:.75rem!important}.app-owner-footer-home{margin-bottom:44px!important}}
 </style>
 <script id="smart-salary-native-notification-navigation">
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>attachNativePushActionListener().catch(()=>{}),{once:true});
