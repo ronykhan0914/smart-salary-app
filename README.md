@@ -1,6 +1,6 @@
 # Smart Salary App — Repository Guide
 
-Updated: 2026-11-23
+Updated: 2026-12-01
 
 This repository is the canonical source for Smart Salary App. Use the current `main` branch only after checking its latest commit and deployment status.
 
@@ -8,9 +8,10 @@ This repository is the canonical source for Smart Salary App. Use the current `m
 - [Project handover (Bangla)](docs/PROJECT_HANDOVER_BN.md)
 - [Owner control, backup & release policy](docs/OWNER-CONTROL-AND-RELEASE-BN.md)
 - [Offline-first roadmap](OFFLINE-FIRST-ROADMAP-BN.md)
-- [App documents & handover index (v9.18)](docs/APP-DOCUMENTS/Smart-Salary-v9.18/HANDOVER-INDEX-BN.md)
-- [Latest uploaded APK recovery report](docs/APP-DOCUMENTS/Smart-Salary-v9.18/LATEST-APK-RECOVERY-REPORT-BN.md)
-- [Regression checklist](docs/APP-DOCUMENTS/Smart-Salary-v9.18/REGRESSION-CHECKLIST-BN.md)
+- [Regression checklist](docs/REGRESSION-CHECKLIST-BN.md)
+- [Current release version](VERSION)
+
+> Historical v9.18 recovery documents are archived references only. They are not the source of truth for this app and must not be used as its baseline. Continue development from the latest successful build and the current `main` branch.
 
 ## Main source entry points
 - `index.html` — main frontend and app logic
@@ -36,5 +37,5 @@ Never commit `.env`, secrets, API tokens, database passwords, private salary dat
 - Before any source change: inspect main, preserve existing features, validate syntax/build, and record what was changed. Never claim a build or device test unless it actually ran.
 - Binary APKs, signing keys and secrets must not be committed through text-file actions. Same package ID is not enough for update compatibility; the signing certificate and versionCode must also be compatible.
 
-## Latest APK reference
-The latest user-uploaded APK is version 9.18, embedded tag v1.0.127, package `com.ronykhan.smart.salary`. Its identity and SHA-256 are recorded in the v9.18 recovery report. APK binary upload was not available through the connected GitHub text-file actions; keep a separate backup of the original APK.
+## Current release source of truth
+`VERSION` is the canonical release version. The current source baseline is the latest commit on `main`; the APK release workflow reads `VERSION`, embeds that version into the Android app, signs the APK, and publishes the release artifact. Do not infer compatibility with any unrelated or historical v9.18 APK. Verify package ID, signing certificate, and Android versionCode independently before attempting an in-place update.
