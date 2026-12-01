@@ -685,6 +685,7 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
     </div>
   </header>
   <main id="main"></main>
+  <div id="appVersionCorner" aria-label="অ্যাপ ভার্সন">ভার্সন 1.0.322</div>
 </section>
 
 
@@ -709,7 +710,7 @@ window.addEventListener('load',bindNavScroll);
 const USERS={};
 const LBL={basic:'মূল বেতন',house:'বাড়ি ভাড়া ভাতা',medical:'চিকিৎসা ভাতা',travel:'যাতায়াত ভাতা',food:'খাদ্য ভাতা'};
 const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'1.0.321';
-const splashVersion=document.getElementById('splashVersion');if(splashVersion)splashVersion.textContent='ভার্সন '+APP_VERSION;
+const splashVersion=document.getElementById('splashVersion');if(splashVersion)splashVersion.textContent='ভার্সন '+APP_VERSION;const appVersionCorner=document.getElementById('appVersionCorner');if(appVersionCorner)appVersionCorner.textContent='ভার্সন '+APP_VERSION;
 const MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const DAY_ST=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
 const DAY_SH=['A','B','Off','General'];
@@ -1066,7 +1067,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
-  if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
+  if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard()+'<footer class="app-owner-footer" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 4px 26px;padding:16px 12px;border-top:1px solid rgba(115,255,170,.28);color:#c8f4d9"><strong style="font-weight:900">© আব্দুর রহিম খান</strong><span style="font-size:.72rem;letter-spacing:.08em;color:#85c9a0">SMART SALARY PREMIUM EDITION</span></footer>');
   if(p==='themes'){setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
@@ -1101,8 +1102,18 @@ function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এ�
     <div class="row" style="font-weight:800;font-size:1.05rem;margin-top:6px"><span>মোট প্রদেয়</span><span style="color:var(--gold)">${tk(last.pay)}</span></div>
   </div>`:''}`;
 }
+function buildDailyPayslipDraft(k,u){
+  const entries=dayStore(k);if(!entries.length)return null;
+  const groups=[...new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)))].sort(),key=groups[groups.length-1];if(!key)return null;
+  const [y,m]=key.split('-').map(Number),rows=monthEntries(k,y,m),rt=ratesOf(u),bonus=monthlyAutoBonuses(k,y,m);
+  const totals=rows.reduce((a,e)=>{const c=dayCalc(e,rt.perDay,rt.rate);a.sal+=c.wage;a.ot+=c.ot;a.tn+=c.ti+c.ni;a.hours+=Number(e.oh)||0;return a},{sal:0,ot:0,tn:0,hours:0});
+  const attendance=bonus.isComplete?bonus.attendanceBonus:0,shift=bonus.isComplete?bonus.shiftBonus:0,fund=bonus.isComplete?Math.max(0,Number(u.fundDed)||0):0,transport=bonus.isComplete?Math.max(0,Number(u.busDed)||0):0;
+  const add=attendance+shift+totals.ot+totals.tn,ded=fund+transport;
+  return{y,m,v:2,draft:true,draftReason:bonus.isComplete?'মাসের ইনপুট সম্পূর্ণ':'মাসের ইনপুট এখনো অসম্পূর্ণ',sal:Math.round(totals.sal*100)/100,e:{basic:Math.round(totals.sal*100)/100},adj:0,bonus:attendance,shift,ot:Math.round(totals.ot*100)/100,otRate:rt.rate,oh:totals.hours,tn:totals.tn,fund,transport,add:Math.round(add*100)/100,ded,pay:Math.round((totals.sal+add-ded)*100)/100};
+}
 function slip(u,S){
-  if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4>${autoMonthStatusHtml(cur)}<p class="muted">সম্পূর্ণ মাসের প্রতিদিনের ইনপুট থাকলে মাস শেষ হওয়ার পর পে স্লিপ স্বয়ংক্রিয়ভাবে তৈরি হবে।</p></div>`;
+  S=Array.isArray(S)?S.slice():[];const draft=buildDailyPayslipDraft(cur,u);if(draft&&!S.some(x=>Number(x.y)===draft.y&&Number(x.m)===draft.m))S.push(draft);
+  if(!S.length)return `<div class="card"><h4>পে স্লিপ</h4><p class="muted">পে স্লিপ তৈরির জন্য আগে দৈনিক ইনপুটে অন্তত একটি দিনের হিসাব সংরক্ষণ করুন, অথবা বেতন ইতিহাসে মাসের তথ্য যোগ করুন।</p><button class="loginbtn" onclick="show('input')">দৈনিক ইনপুট খুলুন</button></div>`;
   const availableYears=[...new Set(S.map(x=>Number(x.y)))].sort((a,b)=>a-b);
   if(!availableYears.includes(Number(slipYear)))slipYear=availableYears[availableYears.length-1];
   const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
@@ -1122,6 +1133,7 @@ function slip(u,S){
   const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}> ${bnYear(y)}</option>`).join('');
   const months=yearRows.map(x=>`<option value="${x.m}" ${Number(x.m)===Number(slipMonth)?'selected':''}>${MONTHS[x.m-1]}</option>`).join('');
   return `
+${r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">দৈনিক সংরক্ষিত ইনপুট থেকে তৈরি। '+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':''}
   ${autoMonthStatusHtml(cur)}
   <div class="card noprint">
     <div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">${yearOptions}</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">${months}</select></div></div>
@@ -1163,7 +1175,7 @@ function slip(u,S){
 async function printCurrentPage(documentName='Smart Salary'){const native=window.Capacitor?.Plugins?.NativePrint;if(window.Capacitor?.isNativePlatform?.()&&native?.print){try{await native.print({documentName});return}catch(err){console.warn('Native payslip print failed; using WebView print fallback',err);note('Android Print Service চালু হয়নি; বিকল্প PDF প্রিন্ট খুলছি।')}}window.print();}
 function printPayslip(){const box=document.getElementById('slipBox');if(!box){note('পে স্লিপের তথ্য পাওয়া যায়নি। বছর ও মাস নির্বাচন করে আবার চেষ্টা করুন।');return}return printCurrentPage('Smart Salary Payslip')}
 function openSlipForMonth(y,m){slipYear=Number(y);slipMonth=Number(m);show('slip')}
-function openLatestPayslip(){try{autoFinalizeCompletedMonths(cur);const rows=recs(cur);if(rows.length){const latest=rows[rows.length-1];slipYear=Number(latest.y);slipMonth=Number(latest.m)}show('slip')}catch(error){console.error('Payslip open failed',error);note('পে স্লিপ খোলা যায়নি: '+(error.message||'অজানা সমস্যা'))}}
+function openLatestPayslip(){try{autoFinalizeCompletedMonths(cur);slipYear=null;slipMonth=null;const rows=recs(cur),draft=buildDailyPayslipDraft(cur,getU(cur)),latest=rows[rows.length-1];if(latest&&(!draft||Number(latest.y)*100+Number(latest.m)>=draft.y*100+draft.m)){slipYear=Number(latest.y);slipMonth=Number(latest.m)}else if(draft){slipYear=draft.y;slipMonth=draft.m}show('slip')}catch(error){console.error('Payslip open failed',error);note('পে স্লিপ খোলা যায়নি: '+(error.message||'অজানা সমস্যা'))}}
 function selectSlipYear(y){slipYear=Number(y);slipMonth=null;show('slip')}
 function selectSlipMonth(m){slipMonth=Number(m);show('slip')}
 function hist(u,R){
@@ -1792,11 +1804,14 @@ var GUIDE_CONTENT=[
 ['Admin Panel — অনুমোদিত প্রবেশ','Admin Panel কেবল অনুমোদিত Admin account দিয়ে খোলা যায়। Admin login না হলে প্রবেশ সম্ভব নয়। ব্যবহারকারী বা বেতন সংক্রান্ত প্রশাসনিক পরিবর্তনের আগে তথ্য যাচাই করুন।']
 ];
 function guideView(){
- var q=String(window.guideSearch||'').toLowerCase(),idx=Number(window.guideLesson||0),chosen=GUIDE_CONTENT[idx]||GUIDE_CONTENT[0];
- var items=GUIDE_CONTENT.map(function(x,i){return {x:x,i:i}}).filter(function(o){return (o.x[0]+' '+o.x[1]).toLowerCase().indexOf(q)>=0});
- var search=String(window.guideSearch||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
- return '<style>.guide-item{display:block;width:100%;text-align:left;margin:7px 0;padding:13px;border-radius:14px;background:#12241a;color:#edf6f1;border:1px solid #3d7655;font:inherit}.guide-item.active{border-color:#5de596;background:#162a1e}.guide-content{line-height:1.85;color:#e5e9e4}</style><div class="card hero"><h4>Smart Salary ব্যবহার নির্দেশিকা</h4><p class="muted">প্রতিটি মেনু ও সাবমেনুর জন্য আলাদা নির্দেশিকা দেখুন — মোট ১৫টি অধ্যায়।</p><input class="f" value="'+search+'" placeholder="নির্দেশিকা খুঁজুন" onchange="window.guideSearch=this.value;show(\'guide\',true)"></div><div class="card"><h4>শেখার অধ্যায়</h4>'+items.map(function(o){return '<button class="guide-item '+(idx===o.i?'active':'')+'" onclick="window.guideLesson='+o.i+';show(\'guide\')"><b>'+bn(o.i+1)+'. '+o.x[0]+'</b><div class="muted">পড়তে চাপ দিন</div></button>'}).join('')+'</div><div class="card"><div class="muted">অধ্যায় '+bn(idx+1)+' / '+bn(GUIDE_CONTENT.length)+'</div><h4>'+chosen[0]+'</h4><div class="guide-content">'+chosen[1]+'</div><div class="grid2"><button class="btn2" onclick="window.guideLesson=Math.max(0,window.guideLesson-1);show(\'guide\')">আগের</button><button class="loginbtn" onclick="window.guideLesson=Math.min(GUIDE_CONTENT.length-1,window.guideLesson+1);show(\'guide\')">পরের</button></div></div><div class="card"><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button></div>';
+ const q=String(window.guideSearch||'').toLowerCase(),idx=Number(window.guideLesson??-1),items=GUIDE_CONTENT.map((x,i)=>({x,i})).filter(o=>(o.x[0]+' '+o.x[1]).toLowerCase().includes(q));
+ const css='<style>.guide-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0;padding:15px;border-radius:17px;background:linear-gradient(140deg,#142b1c,#0d1b12);color:#edf6f1;border:1px solid #315b40;font:inherit}.guide-item:active{transform:scale(.985);border-color:#5de596}.guide-number{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;background:rgba(91,228,148,.14);color:#8df0b4;font-weight:900}.guide-content{line-height:1.9;color:#e5e9e4}.guide-content h5{color:#8df0b4;font-size:1rem;margin:16px 0 6px}.guide-content ol,.guide-content ul{padding-left:22px;margin:8px 0}.guide-tip{padding:12px 14px;border-left:3px solid #5de596;background:rgba(91,228,148,.08);border-radius:10px;margin:14px 0}</style>';
+ const search='<input class="f" value="'+String(window.guideSearch||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" placeholder="নির্দেশিকা খুঁজুন" oninput="window.guideSearch=this.value;show(\\'guide\\',true)">';
+ if(idx<0||!GUIDE_CONTENT[idx])return css+'<div class="card hero"><h4>স্মার্ট স্যালারি — ব্যবহার নির্দেশিকা</h4><p class="muted">প্রতিটি অধ্যায় আলাদা পৃষ্ঠায় খুলবে। ধাপে ধাপে নির্দেশনা অনুসরণ করুন।</p>'+search+'</div><div class="card"><h4>নির্দেশিকার অধ্যায়সমূহ</h4>'+items.map(o=>'<button class="guide-item" onclick="window.guideLesson='+o.i+';show(\\'guide\\')"><span class="guide-number">'+bn(o.i+1)+'</span><span><b>'+o.x[0]+'</b><small class="muted" style="display:block">বিস্তারিত নির্দেশিকা খুলুন →</small></span></button>').join('')+'</div><button class="btn2" onclick="show(\\'dash\\')">হোমে ফিরুন</button>';
+ const chosen=GUIDE_CONTENT[idx];
+ return css+'<div class="card hero"><button class="btn2" onclick="window.guideLesson=-1;show(\\'guide\\')">← সব অধ্যায়</button><div class="muted" style="margin-top:12px">অধ্যায় '+bn(idx+1)+' / '+bn(GUIDE_CONTENT.length)+'</div><h4 style="margin-top:8px">'+chosen[0]+'</h4></div><div class="card"><div class="guide-content">'+chosen[1]+'</div><div class="grid2" style="margin-top:18px"><button class="btn2" '+(idx===0?'disabled':'')+' onclick="window.guideLesson='+Math.max(0,idx-1)+';show(\\'guide\\')">← আগের অধ্যায়</button><button class="loginbtn" '+(idx===GUIDE_CONTENT.length-1?'disabled':'')+' onclick="window.guideLesson='+Math.min(GUIDE_CONTENT.length-1,idx+1)+';show(\\'guide\\')">পরের অধ্যায় →</button></div></div><div class="guide-tip muted">নির্দেশিকার লেখা অ্যাপের বর্তমান ফিচার অনুযায়ী। প্রকৃত অ্যাপ-স্ক্রিনশট বা ভিডিও সংযুক্ত না থাকলে কোনো নমুনাকে আসল স্ক্রিনশট হিসেবে দেখানো হয় না।</div>';
 }
+
 
 function salaryHubView(u){
  const e=u.e||{},total=Object.values(e).reduce((a,b)=>a+(Number(b)||0),0)+(Number(u.adj)||0);
@@ -1921,7 +1936,7 @@ function homeView(u,R){
     ${bar(vals,labs)}
   </div>
   <div class="card"><button class="loginbtn" onclick="openLatestPayslip()">🧾 পে স্লিপ দেখুন</button><p class="muted" style="margin-top:8px">সর্বশেষ সংরক্ষিত মাসের পে স্লিপ সরাসরি খুলুন</p></div>
-  <footer class="app-owner-footer"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY PREMIUM EDITION</span></footer>`;
+`;
 }
 function setPhoto(ev){
   const f=ev.target.files[0];if(!f)return;
@@ -2077,8 +2092,8 @@ function logout(){
 function openSwitch(){
   const s=$('#sheet');
   s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()">
-    <h4>একাউন্ট</h4>
-    ${allEntries().map(([k,v])=>`<div class="acc" onclick="switchTo('${k}')"><div class="avatar" style="pointer-events:none">${v.ename[0]}</div><div><b>${v.name}</b><div class="muted">${v.desig}</div></div></div>`).join('')}
+    <h4>একাউন্ট পরিচালনা</h4><p class="muted">ফোনে যোগ করা হিসাব পরিবর্তন বা শুধু এই ফোন থেকে মুছে ফেলুন। সার্ভারের অ্যাকাউন্ট মুছবে না।</p>
+    ${allEntries().map(([k,v])=>`<div class="acc" style="justify-content:space-between;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1" onclick="switchTo('${k}')"><div class="avatar" style="pointer-events:none">${v.ename[0]}</div><div><b>${v.name}</b><div class="muted">${v.desig}</div></div></div><button class="sb d" type="button" onclick="event.stopPropagation();deletePhoneAccount('${k}')">ফোন থেকে ডিলিট</button></div>`).join('')}
     <button class="btn2" onclick="addAccount()">+ আরেকটি হিসাব যোগ করুন</button>
     <button class="btn2" onclick="logout()">লগআউট করুন</button>
   </div>`;
@@ -2089,6 +2104,7 @@ function addAccount(){
   cur=null;$('#login').classList.remove('hidden','vanish');authTab('r');
 }
 function switchTo(k){clearDriveSession();localStorage.removeItem('sess');goLogin(k)}
+function deletePhoneAccount(k){const accounts=custom();if(!Object.prototype.hasOwnProperty.call(accounts,k)){note('এই হিসাবটি ফোনে যোগ করা নয়; নিরাপত্তার জন্য মুছতে দেওয়া হয়নি।');return}const u=getU(k);if(!confirm('“'+(u?.name||k)+'” হিসাবটি শুধু এই ফোন থেকে মুছে ফেলবেন? সার্ভারের অ্যাকাউন্ট ও সার্ভারের তথ্য অক্ষত থাকবে।'))return;delete accounts[k];try{localStorage.setItem('accts',JSON.stringify(accounts));Object.keys(localStorage).filter(key=>key.endsWith('_'+k)||['cred_'+k,'api_token_'+k,'api_user_'+k,'resume_'+k].includes(key)).forEach(key=>localStorage.removeItem(key));if(cur===k){localStorage.removeItem('sess');clearDriveSession();cur=null;logout();note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');return}note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');openSwitch()}catch(e){note('ফোন থেকে হিসাব মুছতে সমস্যা হয়েছে: '+(e.message||'অজানা সমস্যা'))}}
 
 /* শব্দ: প্রথমবার স্পর্শের পরই বাজবে (ব্রাউজারের নিয়ম) */
 function chime(){
@@ -3490,6 +3506,15 @@ body[data-app-theme] .register-data-cell{background:var(--bg)!important;border-c
 body[data-app-theme] .register-data-cell input{background:transparent!important;color:var(--tx)!important}
 body[data-app-theme] .btn2,body[data-app-theme] button.sb.d{color:var(--gold)!important;border-color:var(--line)!important}
 @media(prefers-reduced-motion:reduce){body[data-app-theme] *,body[data-app-theme] *:before,body[data-app-theme] *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style><style id="smart-salary-professional-fixes">
+#startHint.ready{border:1px solid rgba(160,255,195,.85);background:linear-gradient(115deg,rgba(20,100,53,.94),rgba(38,190,100,.88),rgba(13,65,36,.94));box-shadow:0 0 0 5px rgba(91,228,148,.08),0 12px 38px rgba(0,0,0,.35),0 0 28px rgba(91,228,148,.35);animation:welcomePulse 2.2s ease-in-out infinite}
+#startHint .play-disc{background:linear-gradient(145deg,#e8fff0,#5be494);color:#0b2515;box-shadow:0 0 18px rgba(91,228,148,.55);animation:playDiscPulse 1.8s ease-in-out infinite}
+#startHint .start-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}#startHint .start-copy small{font-size:.65rem;letter-spacing:.18em;color:#b9f4ce}#startHint .start-copy>span{font-size:1rem;font-weight:900;color:#f3fff7}
+#splash .enterbtn{position:absolute;left:50%;bottom:calc(9vh + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(82vw,320px);min-height:58px;border:1px solid rgba(190,255,210,.8);border-radius:20px;background:linear-gradient(110deg,#c7f6d8,#5be494 48%,#a8f3c2);color:#082414;font-weight:900;font-size:1.12rem;letter-spacing:.04em;box-shadow:0 0 0 5px rgba(91,228,148,.1),0 12px 36px rgba(0,0,0,.4),0 0 32px rgba(91,228,148,.38);animation:enterButtonGlow 2s ease-in-out infinite}
+#splash .enterbtn:active{transform:translateX(-50%) scale(.96)}
+@keyframes welcomePulse{50%{box-shadow:0 0 0 8px rgba(91,228,148,.1),0 12px 38px rgba(0,0,0,.35),0 0 42px rgba(91,228,148,.55)}}@keyframes playDiscPulse{50%{transform:scale(1.08);box-shadow:0 0 25px rgba(91,228,148,.85)}}@keyframes enterButtonGlow{50%{filter:brightness(1.08);box-shadow:0 0 0 8px rgba(91,228,148,.1),0 12px 42px rgba(0,0,0,.4),0 0 44px rgba(91,228,148,.58)}}
+@media(max-height:620px){.splash-portrait{top:2vh;width:clamp(78px,20vh,112px);height:clamp(78px,20vh,112px)}.sal{top:27vh}.bis{top:40vh}.nm{bottom:22vh}#splash .enterbtn{bottom:3vh}#startHint{bottom:3vh;min-height:60px}}
+@media(prefers-reduced-motion:reduce){#startHint.ready,#startHint .play-disc,#splash .enterbtn,#appVersionCorner,.splash-version{animation:none!important}}
 </style></body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
@@ -3779,7 +3804,8 @@ img,svg,canvas,video{max-width:100%}
 .scroll,.tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{max-width:100%}
 .slip{width:100%;max-width:100%;margin-inline:auto}
-.splash-version{position:fixed;z-index:60;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:6px 12px;text-align:center;color:#a9d8ba;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-shadow:0 1px 8px #000;pointer-events:none}
+.splash-version{position:fixed;z-index:90;left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-width:65vw;padding:8px 12px;text-align:right;color:#e4fff0;font-size:clamp(.72rem,2.8vw,.88rem);font-weight:900;letter-spacing:.07em;text-shadow:0 0 10px rgba(75,240,145,.8),0 2px 8px #000;background:linear-gradient(120deg,rgba(10,42,24,.76),rgba(20,88,48,.55));border:1px solid rgba(115,255,170,.55);border-radius:999px;box-shadow:0 0 18px rgba(60,230,130,.28),inset 0 1px rgba(255,255,255,.12);backdrop-filter:blur(12px);pointer-events:none;animation:versionGlow 3s ease-in-out infinite alternate}@keyframes versionGlow{to{box-shadow:0 0 26px rgba(60,230,130,.55),inset 0 1px rgba(255,255,255,.2);transform:translateY(-2px)}}
+#appVersionCorner{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:55;padding:7px 11px;border-radius:999px;border:1px solid rgba(115,255,170,.55);background:rgba(7,34,18,.88);color:#dffff0;font-size:.76rem;font-weight:900;letter-spacing:.04em;text-shadow:0 0 9px rgba(80,240,145,.8);box-shadow:0 0 18px rgba(60,230,130,.28);backdrop-filter:blur(12px);pointer-events:none;animation:versionGlow 3s ease-in-out infinite alternate}#app.hidden #appVersionCorner{display:none}
 @media(max-width:420px){
  #app{padding-left:10px;padding-right:10px}
  .card{padding:14px;border-radius:20px}
