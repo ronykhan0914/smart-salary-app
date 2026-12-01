@@ -1569,7 +1569,7 @@ function regForm(){
   </div>
   <div id="regStep1" class="reg-step" style="width:100%;max-width:420px">
     ${fld('ব্যবহারকারীর বাংলা নাম *',inp('rName','নিজের বাংলা নাম লিখুন'))}
-    ${fld('অফিস আইডি কার্ড *','<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">🖼️ গ্যালারি থেকে অফিস আইডি কার্ড নির্বাচন করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">কার্ডের সামনে অংশ পরিষ্কারভাবে নির্বাচন করুন।</small><div id="rOcrStatus" class="register-note" role="status">বাংলা ও ইংরেজি—দুই ভাষায় কার্ড যাচাই করে তথ্য পূরণ হবে।</div></div>')}
+    ${fld('অফিস আইডি কার্ড *','<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">📷 ফোনের গ্যালারি খুলুন — অফিস আইডি কার্ডের ছবি বাছাই করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">কার্ডের সামনে অংশ পরিষ্কারভাবে নির্বাচন করুন।</small><div id="rOcrStatus" class="register-note" role="status">বাংলা ও ইংরেজি—দুই ভাষায় কার্ড যাচাই করে তথ্য পূরণ হবে।</div></div>')}
     ${fld('ব্যবহারকারীর ইংরেজি নাম',inp('rEName','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
     ${fld('আইডি নাম্বার *',inp('rId','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
     ${fld('পদবি',inp('rDesig','আইডি কার্ড থেকে পূরণ হবে'))}
@@ -4018,6 +4018,34 @@ table{max-width:100%}
 #apkUpdateNotice .update-later{border-color:#d6ad54!important;background:#171006!important;color:#f6d98c!important}
 @media(prefers-reduced-motion:reduce){#apkUpdateNotice:before,#apkUpdateNotice .update-icon,#apkUpdateNotice .update-panel:before,#apkUpdateNotice .update-panel:after,#apkUpdateNotice .update-icon:after,#apkUpdateNotice .update-now:after{animation:none!important}}
 
+
+
+/* R1.0.328 — screenshot-driven splash spacing and registration gallery clarity */
+#splash:not(.intro-started)>#splashPortrait{top:4vh!important;width:clamp(84px,19vw,108px)!important;height:clamp(84px,19vw,108px)!important;z-index:9!important}
+#splash:not(.intro-started)>#ln1{top:20vh!important;min-height:58px!important;padding:10px 14px!important;border:1px solid #d8b66b!important;border-radius:18px!important;background:linear-gradient(135deg,rgba(37,29,14,.96),rgba(13,12,9,.96))!important;box-shadow:0 7px 22px #0008,inset 0 1px #fff2!important;color:#f8e7b5!important}
+#splash:not(.intro-started)>#ln2{top:33vh!important;min-height:58px!important;padding:10px 14px!important;border:1px solid #d8b66b!important;border-radius:18px!important;background:linear-gradient(135deg,rgba(37,29,14,.96),rgba(13,12,9,.96))!important;box-shadow:0 7px 22px #0008,inset 0 1px #fff2!important;color:#f8e7b5!important}
+#splash:not(.intro-started)>#ln3{top:46vh!important;min-height:58px!important;padding:10px 14px!important;border:1px solid #d8b66b!important;border-radius:18px!important;background:linear-gradient(135deg,rgba(37,29,14,.96),rgba(13,12,9,.96))!important;box-shadow:0 7px 22px #0008,inset 0 1px #fff2!important;color:#fff0c6!important;-webkit-text-fill-color:#fff0c6!important;font-size:clamp(1.15rem,5vw,1.65rem)!important}
+#splash:not(.intro-started)>#ownerCredit{top:64vh!important;bottom:auto!important;z-index:12!important;min-height:60px!important}
+#splash:not(.intro-started)>#startHint.starthint{top:77vh!important;bottom:auto!important;z-index:20!important;min-height:58px!important}
+@media(max-height:700px){
+ #splash:not(.intro-started)>#splashPortrait{top:3vh!important;width:clamp(76px,18vw,96px)!important;height:clamp(76px,18vw,96px)!important}
+ #splash:not(.intro-started)>#ln1{top:19vh!important}
+ #splash:not(.intro-started)>#ln2{top:32vh!important}
+ #splash:not(.intro-started)>#ln3{top:45vh!important}
+ #splash:not(.intro-started)>#ownerCredit{top:63vh!important}
+ #splash:not(.intro-started)>#startHint.starthint{top:78vh!important}
+}
+@media(max-height:590px){
+ #splash:not(.intro-started)>#splashPortrait{top:2vh!important;width:66px!important;height:66px!important}
+ #splash:not(.intro-started)>#ln1{top:16vh!important;font-size:.92rem!important}
+ #splash:not(.intro-started)>#ln2{top:29vh!important;font-size:.98rem!important}
+ #splash:not(.intro-started)>#ln3{top:42vh!important;font-size:1.05rem!important}
+ #splash:not(.intro-started)>#ownerCredit{top:60vh!important;min-height:48px!important}
+ #splash:not(.intro-started)>#startHint.starthint{top:77vh!important;min-height:48px!important}
+}
+#authBox .idcard-gallery-label,#authBox .idcard-pick-btn.idcard-gallery-label{display:block!important;width:100%!important;box-sizing:border-box!important;padding:16px 14px!important;min-height:58px!important;border:2px solid #d6ad54!important;border-radius:14px!important;background:linear-gradient(110deg,#fff0b5,#e9c66d 55%,#d6ad54)!important;color:#211604!important;-webkit-text-fill-color:#211604!important;font-size:1rem!important;font-weight:900!important;line-height:1.55!important;text-align:center!important;text-shadow:none!important;box-shadow:0 5px 16px #0004!important;cursor:pointer!important}
+#authBox .idcard-pick-actions small{display:block!important;margin-top:9px!important;padding:10px 12px!important;border-left:3px solid #d6ad54!important;border-radius:8px!important;background:#171006!important;color:#fff0c6!important;font-size:.9rem!important;font-weight:650!important;line-height:1.6!important}
+#authBox #rOcrStatus{background:#101a12!important;border:1px solid #5c9a68!important;color:#d9f5df!important;font-size:.88rem!important;line-height:1.6!important}
 
 </style>
 <script id="smart-salary-native-notification-navigation">
