@@ -88,6 +88,19 @@ CREATE TABLE IF NOT EXISTS admin_accounts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
+-- Push endpoints for administrator devices are kept separate from employee subscriptions.
+CREATE TABLE IF NOT EXISTS admin_push_subscriptions (
+  id BIGSERIAL PRIMARY KEY,
+  admin_id BIGINT NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  subscription JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS admin_push_subscriptions_admin_idx ON admin_push_subscriptions(admin_id);
+
 CREATE INDEX IF NOT EXISTS admin_accounts_created_idx ON admin_accounts(created_at DESC);
 
 
