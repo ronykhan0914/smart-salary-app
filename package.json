@@ -1,6 +1,6 @@
 {
   "name": "smart-salary-api",
-  "version": "9.14",
+  "version": "1.0.323",
   "private": true,
   "type": "module",
   "engines": {
