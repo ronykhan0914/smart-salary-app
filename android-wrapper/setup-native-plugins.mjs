@@ -7,6 +7,7 @@ await mkdir(javaDir, { recursive: true });
 
 const plugin = `package com.ronykhan.smart.salary;
 
+import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -42,6 +43,36 @@ public class NativeBackupPlugin extends Plugin {
             call.resolve();
         } catch (Exception error) {
             call.reject("Notification settings could not be opened", error);
+        }
+    }
+
+    @PluginMethod
+    public void downloadApk(PluginCall call) {
+        String url = call.getString("url");
+        String fileName = call.getString("fileName", "Smart-Salary.apk");
+        if (url == null || !(url.startsWith("https://github.com/") || url.startsWith("https://objects.githubusercontent.com/"))) {
+            call.reject("A trusted HTTPS APK download URL is required");
+            return;
+        }
+        try {
+            DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Android Download Manager is unavailable");
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+            request.setTitle("Smart Salary App update");
+            request.setDescription("নতুন Smart Salary APK ডাউনলোড হচ্ছে");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+            long downloadId = manager.enqueue(request);
+            JSObject result = new JSObject();
+            result.put("downloadId", downloadId);
+            result.put("fileName", fileName);
+            result.put("folder", "Downloads");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("APK download could not be started: " + error.getMessage(), error);
         }
     }
 
