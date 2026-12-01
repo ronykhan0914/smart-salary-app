@@ -74,6 +74,23 @@ jobs:
           echo "APP_RELEASE_TAG=v${APP_VERSION}-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
 
+      - name: Stamp visible app version into frontend files
+        run: |
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          version=os.environ['APP_VERSION']
+          for name in ['index.html','admin.html','daily.html']:
+              p=Path(name)
+              if not p.exists(): continue
+              s=p.read_text(encoding='utf-8')
+              s=re.sub(r'(<meta\\s+name=["\\']app-version["\\']\\s+content=["\\'])[^"\\']*(["\\'])',lambda m:m.group(1)+version+m.group(2),s,flags=re.I)
+              s=re.sub(r'(<title>[^<]*?)(?:\\s*[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)(</title>)',lambda m:m.group(1)+' '+version+m.group(2),s,flags=re.I)
+              s=s.replace('1.0.326',version)
+              p.write_text(s,encoding='utf-8')
+          print(f'Visible frontend version stamped: {version}')
+          PY
+
       - name: Bundle app frontend into local Android assets
         working-directory: android-wrapper
         run: node build-local-web.mjs
