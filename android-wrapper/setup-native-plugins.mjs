@@ -117,6 +117,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -127,26 +128,42 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class NativePrintPlugin extends Plugin {
     @PluginMethod
     public void print(PluginCall call) {
-        try {
-            String name = call.getString("documentName");
-            if (name == null || name.trim().isEmpty()) name = "Smart Salary";
-            WebView webView = getBridge().getWebView();
-            if (webView == null) throw new IllegalStateException("App WebView is unavailable");
-            PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
-            if (manager == null) throw new IllegalStateException("Android Print Service is unavailable");
-            PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(name);
-            PrintAttributes attributes = new PrintAttributes.Builder()
-                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                .setResolution(new PrintAttributes.Resolution("smart_salary_print", "Smart Salary", 300, 300))
-                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                .build();
-            manager.print(name, adapter, attributes);
-            JSObject result = new JSObject();
-            result.put("started", true);
-            call.resolve(result);
-        } catch (Exception error) {
-            call.reject("Android Print Service could not start: " + error.getMessage(), error);
+        final String name = call.getString("documentName", "Smart Salary");
+        final String html = call.getString("html");
+        if (html == null || html.trim().isEmpty()) {
+            call.reject("Print document is empty");
+            return;
         }
+        getActivity().runOnUiThread(() -> {
+            try {
+                PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
+                if (manager == null) throw new IllegalStateException("Android Print Service is unavailable");
+                WebView printView = new WebView(getContext());
+                printView.getSettings().setJavaScriptEnabled(false);
+                printView.setWebViewClient(new WebViewClient() {
+                    @Override public void onPageFinished(WebView view, String url) {
+                        try {
+                            PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(name);
+                            PrintAttributes attributes = new PrintAttributes.Builder()
+                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                .setResolution(new PrintAttributes.Resolution("smart_salary_print", "Smart Salary", 300, 300))
+                                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                .build();
+                            manager.print(name, adapter, attributes);
+                            JSObject result = new JSObject();
+                            result.put("started", true);
+                            call.resolve(result);
+                        } catch (Exception error) {
+                            view.destroy();
+                            call.reject("Android print dialog failed: " + error.getMessage(), error);
+                        }
+                    }
+                });
+                printView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+            } catch (Exception error) {
+                call.reject("Android Print Service could not start: " + error.getMessage(), error);
+            }
+        });
     }
 }
 `;
