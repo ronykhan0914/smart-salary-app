@@ -4151,6 +4151,39 @@ table{max-width:100%}
 #apkUpdateNotice .update-later{border:2px solid #d6ad54!important;color:#f6d98c!important;background:#171006!important}
 @media(prefers-reduced-motion:reduce){#apkUpdateNotice .update-icon{animation:none!important}}
 
+
+/* FINAL OVERRIDE — ensure the splash spacing wins over all legacy responsive rules */
+#splash:not(.intro-started){height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+#splash:not(.intro-started) #splashPortrait{display:block!important;position:absolute!important;left:50%!important;top:3vh!important;bottom:auto!important;width:clamp(88px,23vw,116px)!important;height:clamp(88px,23vw,116px)!important;max-width:116px!important;max-height:116px!important;transform:translateX(-50%)!important;z-index:30!important;object-fit:cover!important}
+#splash:not(.intro-started) #ln1{top:24vh!important;min-height:62px!important;padding:12px 15px!important;line-height:1.65!important}
+#splash:not(.intro-started) #ln2{top:40vh!important;min-height:62px!important;padding:12px 15px!important;line-height:1.65!important}
+#splash:not(.intro-started) #ln3{top:56vh!important;min-height:62px!important;padding:12px 15px!important;line-height:1.65!important}
+#splash:not(.intro-started) #ownerCredit{top:72vh!important;bottom:auto!important;min-height:56px!important}
+#splash:not(.intro-started) #startHint{top:87vh!important;bottom:auto!important;min-height:54px!important}
+@media(max-height:700px){
+ #splash:not(.intro-started) #splashPortrait{top:2.5vh!important;width:clamp(76px,19vw,98px)!important;height:clamp(76px,19vw,98px)!important}
+ #splash:not(.intro-started) #ln1{top:21vh!important;min-height:54px!important}
+ #splash:not(.intro-started) #ln2{top:37vh!important;min-height:54px!important}
+ #splash:not(.intro-started) #ln3{top:53vh!important;min-height:54px!important}
+ #splash:not(.intro-started) #ownerCredit{top:69vh!important;min-height:50px!important}
+ #splash:not(.intro-started) #startHint{top:85vh!important;min-height:50px!important}
+}
+@media(max-height:590px){
+ #splash:not(.intro-started) #splashPortrait{top:2vh!important;width:64px!important;height:64px!important}
+ #splash:not(.intro-started) #ln1{top:16vh!important;min-height:46px!important;font-size:.88rem!important}
+ #splash:not(.intro-started) #ln2{top:32vh!important;min-height:46px!important;font-size:.96rem!important}
+ #splash:not(.intro-started) #ln3{top:48vh!important;min-height:46px!important;font-size:1rem!important}
+ #splash:not(.intro-started) #ownerCredit{top:66vh!important;min-height:44px!important}
+ #splash:not(.intro-started) #startHint{top:84vh!important;min-height:44px!important}
+}
+#apkUpdateNotice{z-index:100000!important;background:radial-gradient(circle at 50% 25%,#493719 0%,#171109 48%,#080704 100%)!important;border:2px solid #d6ad54!important}
+#apkUpdateNotice:before{background-image:radial-gradient(circle,#fff0b5 0 2px,transparent 3px),radial-gradient(circle,#d6ad54 0 2px,transparent 3px),radial-gradient(circle,#f6d98c 0 1.5px,transparent 3px)!important}
+#apkUpdateNotice .update-panel{border:1px solid #e5c16e!important;background:linear-gradient(145deg,#2a2112f5,#100d08f8)!important;box-shadow:0 0 34px #d6ad5466,inset 0 0 22px #d6ad5422!important}
+#apkUpdateNotice .update-icon{background:linear-gradient(135deg,#fff0b5,#d6ad54 55%,#94651d)!important;color:#211604!important;box-shadow:0 0 35px #d6ad5488!important}
+#apkUpdateNotice .update-title{color:#f6d98c!important;text-shadow:0 0 20px #d6ad54aa!important}
+#apkUpdateNotice .update-now{background:linear-gradient(110deg,#fff0b5,#d6ad54 58%,#a97722)!important;border:2px solid #f6d98c!important;color:#171006!important}
+#apkUpdateNotice .update-later{border:2px solid #d6ad54!important;color:#f6d98c!important;background:#171006!important}
+
 </style>
 <script id="smart-salary-native-notification-navigation">
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>attachNativePushActionListener().catch(()=>{}),{once:true});
