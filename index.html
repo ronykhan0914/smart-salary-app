@@ -4047,6 +4047,35 @@ table{max-width:100%}
 #authBox .idcard-pick-actions small{display:block!important;margin-top:9px!important;padding:10px 12px!important;border-left:3px solid #d6ad54!important;border-radius:8px!important;background:#171006!important;color:#fff0c6!important;font-size:.9rem!important;font-weight:650!important;line-height:1.6!important}
 #authBox #rOcrStatus{background:#101a12!important;border:1px solid #5c9a68!important;color:#d9f5df!important;font-size:.88rem!important;line-height:1.6!important}
 
+
+/* R1.0.327 — hard layout anchors: prevent portrait/text/credit/button collisions */
+#splash{position:fixed!important;inset:0!important;min-height:100svh!important;height:100svh!important;overflow:hidden!important}
+#splash #splashPortrait{position:absolute!important;left:50%!important;top:5.5vh!important;bottom:auto!important;width:clamp(78px,20vw,112px)!important;height:clamp(78px,20vw,112px)!important;z-index:30!important;transform:translateX(-50%)!important}
+#splash #ln1{position:absolute!important;left:4vw!important;right:4vw!important;top:19vh!important;bottom:auto!important;z-index:20!important;min-height:56px!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;padding:10px 12px!important;border:1px solid #d6ad54!important;border-radius:18px!important;background:linear-gradient(120deg,#21180b,#100d08)!important;color:#ffe8ae!important;-webkit-text-fill-color:#ffe8ae!important;font-size:clamp(.92rem,4vw,1.25rem)!important;line-height:1.5!important;text-align:center!important}
+#splash #ln2{position:absolute!important;left:4vw!important;right:4vw!important;top:32vh!important;bottom:auto!important;z-index:20!important;min-height:60px!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;padding:10px 12px!important;border:1px solid #d6ad54!important;border-radius:18px!important;background:linear-gradient(120deg,#21180b,#100d08)!important;color:#ffe8ae!important;-webkit-text-fill-color:#ffe8ae!important;font-size:clamp(1.12rem,4.8vw,1.55rem)!important;line-height:1.5!important;text-align:center!important}
+#splash #ln3{position:absolute!important;left:4vw!important;right:4vw!important;top:46vh!important;bottom:auto!important;z-index:20!important;min-height:60px!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;padding:10px 12px!important;border:1px solid #d6ad54!important;border-radius:18px!important;background:linear-gradient(120deg,#21180b,#100d08)!important;color:#ffe8ae!important;-webkit-text-fill-color:#ffe8ae!important;font-size:clamp(1.15rem,5vw,1.65rem)!important;line-height:1.5!important;text-align:center!important}
+#splash #ownerCredit{position:absolute!important;left:8px!important;right:8px!important;top:69vh!important;bottom:auto!important;z-index:35!important;min-height:54px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;text-align:center!important}
+#splash #ownerCredit .owner-role{color:#e8d49e!important;line-height:1.4!important}
+#splash #ownerCredit .owner-signature{font-size:clamp(1rem,4.2vw,1.4rem)!important;line-height:1.45!important;color:#f5d98e!important}
+#splash #startHint{position:absolute!important;left:50%!important;right:auto!important;top:82vh!important;bottom:auto!important;transform:translateX(-50%)!important;width:min(82vw,330px)!important;min-height:54px!important;height:auto!important;margin:0!important;z-index:50!important}
+#splash #startHint .start-copy{line-height:1.35!important}
+@media(max-height:700px){
+ #splash #splashPortrait{top:4vh!important;width:clamp(68px,17vw,92px)!important;height:clamp(68px,17vw,92px)!important}
+ #splash #ln1{top:17vh!important;min-height:48px!important}
+ #splash #ln2{top:30vh!important;min-height:52px!important}
+ #splash #ln3{top:44vh!important;min-height:52px!important}
+ #splash #ownerCredit{top:68vh!important;min-height:48px!important}
+ #splash #startHint{top:82vh!important;min-height:50px!important}
+}
+@media(max-height:570px){
+ #splash #splashPortrait{top:2vh!important;width:58px!important;height:58px!important}
+ #splash #ln1{top:14vh!important;font-size:.85rem!important}
+ #splash #ln2{top:27vh!important;font-size:.95rem!important}
+ #splash #ln3{top:40vh!important;font-size:1rem!important}
+ #splash #ownerCredit{top:62vh!important;min-height:42px!important}
+ #splash #startHint{top:79vh!important;min-height:44px!important}
+}
+
 </style>
 <script id="smart-salary-native-notification-navigation">
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>attachNativePushActionListener().catch(()=>{}),{once:true});
