@@ -1062,7 +1062,8 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     else h=homeView(u,R);
   }catch(err){
     console.error('Smart Salary page render failed:',p,err);
-    h=`<div class="card"><h4>পৃষ্ঠা লোড করা যায়নি</h4><p class="muted">আপনার সংরক্ষিত তথ্য মুছে ফেলা হয়নি। এই পৃষ্ঠাটি আবার খুলুন।</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ড আবার খুলুন</button></div>`;
+    const detail=p==='slip'?'পে স্লিপ তৈরি/খোলার সময় সমস্যা: '+(err?.message||'অজানা ত্রুটি'):'আপনার সংরক্ষিত তথ্য মুছে ফেলা হয়নি। এই পৃষ্ঠাটি আবার খুলুন।';
+    h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
   if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard());
@@ -1159,9 +1160,10 @@ function slip(u,S){
   </div>`;
 }
 
-async function printCurrentPage(documentName='Smart Salary'){const native=window.Capacitor?.Plugins?.NativePrint;if(window.Capacitor?.isNativePlatform?.()&&native?.print){try{await native.print({documentName});return}catch(err){note('Android Print Service চালু করা যায়নি: '+(err.message||err));return}}window.print();}
+async function printCurrentPage(documentName='Smart Salary'){const native=window.Capacitor?.Plugins?.NativePrint;if(window.Capacitor?.isNativePlatform?.()&&native?.print){try{await native.print({documentName});return}catch(err){console.warn('Native payslip print failed; using WebView print fallback',err);note('Android Print Service চালু হয়নি; বিকল্প PDF প্রিন্ট খুলছি।')}}window.print();}
 function printPayslip(){const box=document.getElementById('slipBox');if(!box){note('পে স্লিপের তথ্য পাওয়া যায়নি। বছর ও মাস নির্বাচন করে আবার চেষ্টা করুন।');return}return printCurrentPage('Smart Salary Payslip')}
 function openSlipForMonth(y,m){slipYear=Number(y);slipMonth=Number(m);show('slip')}
+function openLatestPayslip(){try{autoFinalizeCompletedMonths(cur);const rows=recs(cur);if(rows.length){const latest=rows[rows.length-1];slipYear=Number(latest.y);slipMonth=Number(latest.m)}show('slip')}catch(error){console.error('Payslip open failed',error);note('পে স্লিপ খোলা যায়নি: '+(error.message||'অজানা সমস্যা'))}}
 function selectSlipYear(y){slipYear=Number(y);slipMonth=null;show('slip')}
 function selectSlipMonth(m){slipMonth=Number(m);show('slip')}
 function hist(u,R){
@@ -1918,7 +1920,7 @@ function homeView(u,R){
     <div class="sub" style="margin-top:14px">দৈনিক আয় (এই মাস)</div>
     ${bar(vals,labs)}
   </div>
-  <div class="card"><button class="loginbtn" onclick="show('slip')">🧾 পে স্লিপ দেখুন</button></div>
+  <div class="card"><button class="loginbtn" onclick="openLatestPayslip()">🧾 পে স্লিপ দেখুন</button><p class="muted" style="margin-top:8px">সর্বশেষ সংরক্ষিত মাসের পে স্লিপ সরাসরি খুলুন</p></div>
   <footer class="app-owner-footer"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY PREMIUM EDITION</span></footer>`;
 }
 function setPhoto(ev){
