@@ -84,15 +84,17 @@ jobs:
           import os, re
           from pathlib import Path
           version=os.environ['APP_VERSION']
+          release_tag=os.environ['APP_RELEASE_TAG']
           for name in ['index.html','admin.html','daily.html']:
               p=Path(name)
               if not p.exists(): continue
               s=p.read_text(encoding='utf-8')
               s=re.sub(r"""(<meta\s+name="app-version"\s+content=")[^"]*(")""", lambda m: m.group(1)+version+m.group(2), s, flags=re.I)
+              s=re.sub(r"""(<meta\s+name="app-release-tag"\s+content=")[^"]*(")""", lambda m: m.group(1)+release_tag+m.group(2), s, flags=re.I)
               s=re.sub(r"""(<title>[^<]*?)(?:\s*[0-9]+\.[0-9]+(?:\.[0-9]+)?)(</title>)""", lambda m: m.group(1)+' '+version+m.group(2), s, flags=re.I)
               s=re.sub(r"""(?<=ভার্সন )1\.0\.[0-9]+""",version,s)
               p.write_text(s,encoding='utf-8')
-          print(f'Visible frontend version stamped: {version}')
+          print(f'Visible frontend version/release tag stamped: {version} / {release_tag}')
           PY
 
       - name: Bundle app frontend into local Android assets
