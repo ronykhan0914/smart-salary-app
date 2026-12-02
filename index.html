@@ -4360,3 +4360,144 @@ window.openLatestPayslip=function(){
  catch(error){console.error('Payslip preview failed',error);note('পে স্লিপ প্রিভিউ খোলা যায়নি: '+(error.message||'অজানা সমস্যা'))}
 };
 </script>
+
+
+<style id="smart-salary-live-weather-and-layout-r1">
+/* Splash is a single locked viewport; no login/dashboard surface can peek through. */
+html.splash-locked,body.splash-locked{width:100%;height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
+body.splash-locked{position:fixed;inset:0}
+#splash:not(.hidden){position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important;z-index:999999!important;isolation:isolate!important}
+#splash:not(.hidden)~#login,#splash:not(.hidden)~#app{visibility:hidden!important;pointer-events:none!important}
+#splash #startHint.starthint{width:min(64vw,218px)!important;min-width:0!important;min-height:54px!important;height:auto!important;padding:7px 12px!important;gap:9px!important;box-sizing:border-box!important}
+#splash #startHint .play-disc{width:42px!important;height:42px!important;min-width:42px!important;font-size:1rem!important;line-height:42px!important}
+#splash #startHint .start-copy small{font-size:.58rem!important}
+#splash #startHint .start-copy>span{font-size:.82rem!important;line-height:1.25!important}
+#splash.intro-started #enterSplash,#splash.intro-started .enterbtn{width:min(72vw,245px)!important;min-width:0!important;min-height:48px!important;padding:10px 18px!important;font-size:.98rem!important;top:auto!important;bottom:4.5vh!important}
+#weatherLiveLayer{display:none;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:layout paint;isolation:isolate}
+body.smart-app-active #weatherLiveLayer{display:block}
+#weatherLiveLayer .live-weather-particle{position:absolute;left:-16vw;top:var(--wy);font-size:clamp(27px,6.5vw,52px);line-height:1;opacity:var(--wo,.72);filter:drop-shadow(0 3px 8px rgba(0,0,0,.48));will-change:transform;animation:liveWeatherAcross var(--wd,20s) linear var(--wdelay,0s) infinite}
+#weatherLiveLayer .live-weather-particle:nth-child(even){animation-name:liveWeatherAcrossReverse;font-size:clamp(22px,5vw,42px)}
+@keyframes liveWeatherAcross{0%{transform:translate3d(-18vw,0,0) rotate(-18deg)}48%{transform:translate3d(48vw,-20px,0) rotate(14deg)}100%{transform:translate3d(122vw,10px,0) rotate(-12deg)}}
+@keyframes liveWeatherAcrossReverse{0%{transform:translate3d(122vw,10px,0) rotate(12deg)}50%{transform:translate3d(48vw,-15px,0) rotate(-14deg)}100%{transform:translate3d(-18vw,0,0) rotate(18deg)}}
+#app{position:relative;z-index:1;background:transparent!important}
+#app header{background:rgba(7,20,12,.70)!important;backdrop-filter:blur(9px)}
+#main .card,#main .hero{background:linear-gradient(135deg,rgba(14,29,19,.78),rgba(6,14,9,.82))!important;backdrop-filter:blur(5px)}
+#appVersionCorner{z-index:30!important}
+@media(prefers-reduced-motion:reduce){#weatherLiveLayer .live-weather-particle{animation:none!important}}
+@media print{#weatherLiveLayer{display:none!important}}
+</style>
+<script id="smart-salary-functional-updates-r1">
+(function(){
+ const originalStartApp=window.startApp;
+ if(typeof originalStartApp==='function'){
+  document.documentElement.classList.add('splash-locked');document.body.classList.add('splash-locked');
+  window.startApp=function(){document.documentElement.classList.remove('splash-locked');document.body.classList.remove('splash-locked');return originalStartApp.apply(this,arguments)};
+ }
+ /* Full-screen live weather: continuous side-to-side motion, cycling scenes. */
+ const weatherScenes=[
+  ['☀️','🌤️','✨','🌞','☁️','🌻','🌈','🕊️'],
+  ['🌩️','⚡','🌧️','☔','💧','🌦️','⛈️','💨'],
+  ['🌧️','💦','☂️','🌦️','💧','☁️','🌈','🌬️'],
+  ['🌫️','☁️','🌁','❄️','🌫️','🌬️','🌲','🌄'],
+  ['❄️','🌨️','⛄','❄️','🌬️','🌲','✨','☃️'],
+  ['🍂','🍁','🌾','🍃','🍂','🍄','🌰','🍁'],
+  ['🌸','🐦','🌼','🦋','🌿','🌷','🐝','🌱']
+ ];
+ function startLiveWeather(){
+  if(document.getElementById('weatherLiveLayer'))return;
+  const layer=document.createElement('div');layer.id='weatherLiveLayer';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);
+  let sceneIndex=0;
+  function paint(){
+   const items=weatherScenes[sceneIndex];layer.dataset.scene=String(sceneIndex);
+   layer.innerHTML=items.map((item,i)=>'<span class="live-weather-particle" style="--wy:'+((6+i*12)%94)+'%;--wd:'+(18+(i%4)*3)+'s;--wdelay:'+(-i*2.7)+'s;--wo:'+(i%3===0?.78:.60)+'">'+item+'</span>').join('');
+   sceneIndex=(sceneIndex+1)%weatherScenes.length;
+  }
+  paint();window.setInterval(paint,26000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startLiveWeather,{once:true});else startLiveWeather();
+ /* Make daily OT entries the source of truth for old-month OT hours when present. */
+ const oldMonthOtHours=window.monthOtHours;
+ window.monthOtHours=function(k,y,m,r){
+  const daily=dayStore(k).filter(e=>String(e.d||'').startsWith(String(y)+'-'+pad(m))).reduce((sum,e)=>sum+(Number(e.oh)||0),0);
+  if(daily>0)return daily;
+  return oldMonthOtHours.call(this,k,y,m,r);
+ };
+ const oldHistAutoTotal=window.histAutoTotal;
+ window.histAutoTotal=function(k,y,m,oh,fund,rateOverride){
+  const dailyHours=monthOtHours(k,y,m),effectiveHours=dailyHours>0?dailyHours:(Number(oh)||0);
+  const result=oldHistAutoTotal.call(this,k,y,m,effectiveHours,fund,rateOverride);
+  return {...result,oh:effectiveHours};
+ };
+ /* Add the OT bill beside OT hours in annual previous-salary history. */
+ const oldSalaryHistoryView=window.salaryHistoryView;
+ window.salaryHistoryView=function(u,R){
+  let html=oldSalaryHistoryView.call(this,u,R);
+  html=html.replace('<th>ওভারটাইম ঘণ্টা</th><th></th>','<th>ওভারটাইম ঘণ্টা</th><th>ওভারটাইম বিল</th><th></th>');
+  html=html.replace('<td>${bn(hours)}</td><td>${r?','<td>${bn(hours)}</td><td>${tk((r&&Number(r.ot)>0)?Number(r.ot):hours*(r?.otRate||ratesOf(u).rate))}</td><td>${r?');
+  const totalBill=Array.from({length:12},(_,i)=>{const r=recordsForOT.find(x=>x.m===i+1);const h=monthOtHours(cur,yr,i+1,r);return h*(r?.otRate||ratesOf(u).rate)}).reduce((a,b)=>a+b,0);
+  html=html.replace('<th>${bn(totalOT)}</th><th></th>','<th>${bn(totalOT)}</th><th>${tk(totalBill)}</th><th></th>');
+  return html;
+ };
+ /* Keep the history payslip explicit about OT even for imported pay-only rows. */
+ const oldSlip=window.slip;
+ window.slip=function(u,S){
+  const rows=Array.isArray(S)?S.map(r=>{const hours=monthOtHours(cur,r.y,r.m,r);return {...r,oh:hours,ot:(Number(r.ot)>0?Number(r.ot):hours*(r.otRate||ratesOf(u).rate))}}):S;
+  let html=oldSlip.call(this,u,rows);
+  const selected=rows?.find(r=>Number(r.y)===Number(slipYear)&&Number(r.m)===Number(slipMonth));
+  if(selected&&selected.bonus===undefined&&Number(selected.oh)>0){
+   const block='<div class="pv-block"><div class="pv-sec">ওভারটাইমের বিবরণ</div><div class="pv-row"><span>মোট ওভারটাইম ঘণ্টা</span><b>'+bn(selected.oh)+'</b></div><div class="pv-row"><span>ওভারটাইম বিল</span><b>'+tk(selected.ot)+'</b></div></div>';
+   html=html.replace('<div class="pv-net">',block+'<div class="pv-net">');
+  }
+  return html;
+ };
+ /* Net take-home summary on the home screen: earnings plus bonuses/OT minus deductions. */
+ const oldHomeView=window.homeView;
+ window.homeView=function(u,R){
+  let html=oldHomeView.call(this,u,R);
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,entries=monthEntries(cur,y,m),rates=ratesOf(u);
+  const dayTotals=entries.reduce((a,e)=>{const c=dayCalc(e,rates.perDay,rates.rate);a.wage+=c.wage;a.ot+=c.ot;a.hours+=Number(e.oh)||0;a.allow+=c.ti+c.ni;return a},{wage:0,ot:0,hours:0,allow:0});
+  const b=monthlyAutoBonuses(cur,y,m),att=b.isComplete?b.attendanceBonus:0,shift=b.isComplete?b.shiftBonus:0,festival=b.isComplete?b.festivalBonus:0;
+  const fund=b.isComplete?Math.max(0,Number(u.fundDed)||0):0,bus=b.isComplete?Math.max(0,Number(u.busDed)||0):0;
+  const gross=dayTotals.wage+dayTotals.ot+dayTotals.allow+att+shift+festival,net=Math.max(0,gross-fund-bus);
+  const card='<section class="card home-net-summary"><h4>এই মাসে হাতে পাওয়ার হিসাব</h4><div class="home-net-total">'+tk(net)+'</div><div class="row"><span>ওভারটাইম ঘণ্টা</span><b>'+bn(dayTotals.hours)+'</b></div><div class="row"><span>ওভারটাইম বিল</span><b>'+tk(dayTotals.ot)+'</b></div><div class="row"><span>হাজিরা বোনাস</span><b>'+tk(att)+'</b></div><div class="row"><span>শিফট বোনাস</span><b>'+tk(shift)+'</b></div><div class="row"><span>টিফিন / নাইট বিল</span><b>'+tk(dayTotals.allow)+'</b></div><div class="row"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− '+tk(fund)+'</b></div><div class="row"><span>অন্যান্য কর্তন</span><b>− '+tk(bus)+'</b></div><small class="muted">মাসের সংরক্ষিত দৈনিক ইনপুট ও প্রযোজ্য বোনাস/কর্তন অনুযায়ী হিসাব</small></section>';
+  const at=html.indexOf('</button>');return at>=0?html.slice(0,at+9)+card+html.slice(at+9):card+html;
+ };
+ /* Official holiday and other holiday submenus, stored independently per account. */
+ function holidayData(k){return store('calendar_holidays_'+k)||{}}
+ function monthHolidayDates(k,y,m,type){
+  const data=holidayData(k),month=data[y+'-'+pad(m)]||{};return Array.isArray(month[type])?month[type]:[];
+ }
+ window.addCalendarHoliday=function(type){
+  if(!['official','other'].includes(type))return;
+  const id=type==='official'?'officialHolidayDate':'otherHolidayDate',date=document.getElementById(id)?.value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||''))){note('ছুটির তারিখ নির্বাচন করুন');return}
+  const p=date.split('-').map(Number);if(p[2]<1||p[2]>days(p[0],p[1])){note('সঠিক তারিখ দিন');return}
+  const data=holidayData(cur),key=p[0]+'-'+pad(p[1]),row=data[key]||{official:[],other:[]};
+  row.official=row.official||[];row.other=row.other||[];
+  row.official=row.official.filter(x=>x!==date);row.other=row.other.filter(x=>x!==date);
+  row[type]=[...row[type],date].sort();data[key]=row;
+  if(put('calendar_holidays_'+cur,data)){cloudSync(cur).catch(()=>{});leaveCalY=p[0];leaveCalM=p[1];show('leave');note(type==='official'?'সরকারি ছুটি সংরক্ষিত':'অন্যান্য ছুটি সংরক্ষিত')}
+ };
+ window.removeCalendarHoliday=function(type,date){
+  const data=holidayData(cur),key=String(date).slice(0,7),row=data[key]||{};
+  row[type]=(row[type]||[]).filter(x=>x!==date);data[key]=row;
+  put('calendar_holidays_'+cur,data);cloudSync(cur).catch(()=>{});show('leave');
+ };
+ const oldLeaveView=window.leaveView;
+ window.leaveView=function(){
+  const base=oldLeaveView.call(this),y=leaveCalY,m=leaveCalM,data=holidayData(cur),row=data[y+'-'+pad(m)]||{official:[],other:[]};
+  const list=(type)=>((row[type]||[]).map(date=>'<div class="row"><span>'+bn(Number(date.slice(8)))+' '+MONTHS[m-1]+'</span><button class="sb d" onclick="removeCalendarHoliday(\''+type+'\',\''+date+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো তারিখ যোগ করা হয়নি</p>');
+  const calendar=monthWorkCalendar(cur,y,m),dateValue=y+'-'+pad(m)+'-01';
+  const extra='<div class="leave-wrap holiday-submenus"><h4>সরকারি ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="officialHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'official\')">সরকারি ছুটি যোগ করুন</button>'+list('official')+'<hr style="border-color:#35674a;margin:16px 0"><h4>অন্যান্য ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="otherHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'other\')">অন্যান্য ছুটি যোগ করুন</button>'+list('other')+'<div class="leave-total">মাসের মোট দিন '+bn(calendar.calendarDays)+' − শুক্রবার '+bn(calendar.fridays)+' − সরকারি ছুটি '+bn(row.official?.length||0)+' − অন্যান্য ছুটি '+bn(row.other?.length||0)+' = মোট কার্যদিবস '+bn(calendar.workingDays)+'</div></div>';
+  return base+extra;
+ };
+ const oldMonthWorkCalendar=window.monthWorkCalendar;
+ window.monthWorkCalendar=function(k,y,m){
+  const base=oldMonthWorkCalendar.call(this,k,y,m),data=holidayData(k),row=data[y+'-'+pad(m)]||{official:[],other:[]};
+  const dates=new Set([...(row.official||[]),...(row.other||[])]);
+  const workingDates=base.workingDates.filter(date=>!dates.has(date));
+  const holidayDays=new Set([...dates].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5)).size;
+  return {...base,workingDates,workingDays:workingDates.length,holidayDays:Math.max(base.holidayDays,holidayDays),officialHolidayCount:row.official?.length||0,otherHolidayCount:row.other?.length||0};
+ };
+})();
+</script>
