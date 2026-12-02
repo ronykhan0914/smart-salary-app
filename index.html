@@ -869,77 +869,42 @@ let introStarted=false;
 function startIntro(){
   if(introStarted)return;
   introStarted=true;
-  document.getElementById('splash')?.classList.add('intro-started');
-  const play=document.getElementById('startHint');
-  const greeting=document.getElementById('ln1');
-  // There must be exactly one visible Play control during the opening screen.
   const splash=document.getElementById('splash');
-  if(splash){
-    splash.querySelectorAll('button.starthint,button[aria-label*="Play"]').forEach((el,i)=>{
-      if(el!==play)el.remove();
-    });
-  }
-  if(play){
-    play.classList.add('hidden');
-    play.disabled=true;
-    play.style.setProperty('display','none','important');
-  }
+  splash?.classList.add('intro-started');
+  const play=document.getElementById('startHint');
   const bismillah=document.getElementById('ln2');
+  const greeting=document.getElementById('ln1');
   const tagline=document.getElementById('ln3');
   const credit=document.getElementById('ownerCredit');
-  if(play)play.classList.add('hidden');
+  if(splash)splash.querySelectorAll('button.starthint,button[aria-label*="Play"]').forEach(el=>{if(el!==play)el.remove()});
+  if(play){play.classList.add('hidden');play.disabled=true;play.style.setProperty('display','none','important')}
   playChant();
-  const curtain=document.getElementById('preStartScreen');
-  if(curtain)curtain.style.display='none';
+  const curtain=document.getElementById('preStartScreen');if(curtain)curtain.style.display='none';
 
-  // Restore the original circular portrait above Salam and Bismillah after Play.
+  // Reveal in the requested order: portrait, Bismillah, Salam, description, editor credit, Start.
   const portrait=document.getElementById('splashPortrait');
-  if(portrait){
-    portrait.style.setProperty('display','block','important');
-    portrait.style.setProperty('z-index','60','important');
-    portrait.classList.remove('show');
-    void portrait.offsetWidth;
-    portrait.classList.add('show');
-  }
-  // Remove the old gradient-text class: it could leave a visible glass box with transparent text.
-  if(greeting){
-    greeting.textContent='আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু';
-    greeting.classList.remove('grad','show');
-    ['display','visibility','opacity','z-index','transform','color','-webkit-text-fill-color','background','background-clip','-webkit-background-clip'].forEach(k=>greeting.style.removeProperty(k));
-    void greeting.offsetWidth;
-    greeting.classList.add('show');
-  }
+  if(portrait){portrait.style.setProperty('display','block','important');portrait.style.setProperty('z-index','60','important');portrait.classList.remove('show');void portrait.offsetWidth;portrait.classList.add('show')}
+  const reveal=(el,text)=>{
+   if(!el)return;
+   if(text)el.textContent=text;
+   el.classList.remove('grad','show');
+   ['display','visibility','opacity','z-index','transform','color','-webkit-text-fill-color','background','background-clip','-webkit-background-clip'].forEach(k=>el.style.removeProperty(k));
+   void el.offsetWidth;el.classList.add('show');
+  };
+  reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম');
+  setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1600);
+  setTimeout(()=>{if(tagline)tagline.classList.add('show')},3200);
+  setTimeout(()=>{if(credit){credit.classList.add('show');credit.dataset.persistent='true'}},4700);
   setTimeout(()=>{
-    if(bismillah){
-      bismillah.textContent='বিসমিল্লাহির রাহমানির রাহিম';
-      bismillah.classList.remove('grad','show');
-      ['color','-webkit-text-fill-color','background','background-clip','-webkit-background-clip','opacity','visibility','transform'].forEach(k=>bismillah.style.removeProperty(k));
-      void bismillah.offsetWidth;
-      bismillah.classList.add('show');
-    }
-  },1900);
-  setTimeout(()=>{if(tagline)tagline.classList.add('show')},3500);
-  setTimeout(()=>{
-    if(credit){
-      credit.classList.add('show');
-      credit.dataset.persistent='true';
-    }
-  },5100);
-  setTimeout(()=>{
-    let b=document.querySelector('#splash .enterbtn');
-    if(!b){
-      b=document.createElement('button');
-      b.id='enterSplash';
-      b.className='loginbtn enterbtn';
-      b.type='button';
-      b.textContent='শুরু করুন';
-      b.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
-      b.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();startApp()};
-      b.style.setProperty('z-index','80','important');
-      b.style.setProperty('pointer-events','auto','important');
-      document.getElementById('splash').appendChild(b);
-    }
-  },6500);
+   let button=document.querySelector('#splash .enterbtn');
+   if(!button){
+    button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';
+    button.type='button';button.textContent='শুরু করুন';button.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
+    button.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startApp()};
+    button.style.setProperty('z-index','80','important');button.style.setProperty('pointer-events','auto','important');
+    splash.appendChild(button);
+   }
+  },6100);
 }
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
@@ -3661,11 +3626,33 @@ body.smart-app-active #weatherAmbience{display:block}
 </style>
 <script id="smart-salary-weather-ambience">
 (function(){
- const scenes=[{id:'sun',items:['☀️','✨','🌤️']},{id:'storm',items:['🌩️','☁️','⚡']},{id:'rain',items:['🌧️','💧','☂️']},{id:'fog',items:['🌫️','☁️','❄️']},{id:'snow',items:['❄️','🌨️','❄️']},{id:'autumn',items:['🍂','🍁','🌾']},{id:'spring',items:['🌸','🐦','🌼']}];
- function start(){if(document.getElementById('weatherAmbience'))return;const layer=document.createElement('div');layer.id='weatherAmbience';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);let index=Math.floor(Math.random()*scenes.length);
-  function paint(){const scene=scenes[index];layer.dataset.scene=scene.id;layer.innerHTML=scene.items.map((item,i)=>'<span class="weather-particle" style="--y:'+(14+i*27)+'%;--y2:'+(24+i*19)+'%;--y3:'+(38+i*17)+'%;--duration:'+(30+i*7)+'s;--o:'+(i===0?.62:.38)+'">'+item+'</span>').join('');index=(index+1)%scenes.length}
-  paint();window.setInterval(paint,42000)}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+ const scenes=[
+  {id:'sun',items:['☀️','🌤️','✨','🌞','☁️']},
+  {id:'storm',items:['🌩️','⚡','☁️','🌧️','✨']},
+  {id:'rain',items:['🌧️','💧','☔','🌦️','💧']},
+  {id:'fog',items:['🌫️','☁️','🌁','❄️','🌫️']},
+  {id:'snow',items:['❄️','🌨️','⛄','❄️','🌬️']},
+  {id:'autumn',items:['🍂','🍁','🌾','🍃','🍂']},
+  {id:'spring',items:['🌸','🐦','🌼','🦋','🌿']}
+ ];
+ function start(){
+  if(document.getElementById('weatherAmbience'))return;
+  const layer=document.createElement('div');
+  layer.id='weatherAmbience';layer.setAttribute('aria-hidden','true');
+  document.body.appendChild(layer);
+  let index=Math.floor(Math.random()*scenes.length);
+  function paint(){
+   const scene=scenes[index];layer.dataset.scene=scene.id;
+   layer.innerHTML=scene.items.map((item,i)=>{
+    const y=12+i*18,delay=-i*6,duration=30+i*4,opacity=i===0?.78:.58;
+    return '<span class="weather-particle" style="--y:'+y+'%;--duration:'+duration+'s;--delay:'+delay+'s;--o:'+opacity+'">'+item+'</span>';
+   }).join('');
+   index=(index+1)%scenes.length;
+  }
+  paint();window.setInterval(paint,36000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+ else start();
 })();
 </script>
 </body>
@@ -4245,36 +4232,90 @@ else attachNativePushActionListener().catch(()=>{});
 
 <!-- Smart Salary stability and payslip presentation patch -->
 <style id="smart-salary-final-polish">
-#splash:not(.hidden):not(.intro-started){height:100svh!important;min-height:100svh!important;overflow:hidden!important}
-#splash:not(.intro-started) #splashPortrait{top:2vh!important;width:clamp(70px,19vw,96px)!important;height:clamp(70px,19vw,96px)!important}
-#splash:not(.intro-started) #ln1{top:17vh!important}
-#splash:not(.intro-started) #ln2{top:30vh!important}
-#splash:not(.intro-started) #ln3{top:43vh!important}
-#splash:not(.intro-started) #ownerCredit{top:61vh!important}
-#splash:not(.intro-started) #startHint{top:82vh!important}
-#splash.intro-started{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(7px,1.25vh,13px)!important;height:100svh!important;min-height:100svh!important;overflow-y:auto!important;overflow-x:hidden!important;padding:max(10px,env(safe-area-inset-top)) 14px calc(74px + env(safe-area-inset-bottom))!important}
-#splash.intro-started #splashPortrait,#splash.intro-started #ln1,#splash.intro-started #ln2,#splash.intro-started #ln3,#splash.intro-started #ownerCredit,#splash.intro-started .enterbtn,#splash.intro-started #enterSplash{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;flex:0 0 auto!important}
-#splash.intro-started #splashPortrait{order:1!important;width:clamp(70px,17vh,104px)!important;height:clamp(70px,17vh,104px)!important;max-width:104px!important;max-height:104px!important;margin:0 auto 2px!important}
-#splash.intro-started #ln1{order:2!important;width:min(100%,520px)!important;min-height:0!important;padding:8px 12px!important;font-size:clamp(.88rem,3.8vw,1.12rem)!important;line-height:1.4!important}
-#splash.intro-started #ln2{order:3!important;width:min(100%,520px)!important;min-height:0!important;padding:8px 12px!important;font-size:clamp(.92rem,4vw,1.18rem)!important;line-height:1.4!important}
-#splash.intro-started #ln3{order:4!important;width:min(100%,520px)!important;min-height:0!important;padding:8px 12px!important;font-size:clamp(.95rem,4.2vw,1.25rem)!important;line-height:1.4!important}
-#splash.intro-started #ownerCredit{order:5!important;width:min(100%,360px)!important;min-height:0!important;margin:2px auto!important;padding:8px 12px!important}
-#splash.intro-started .enterbtn,#splash.intro-started #enterSplash{order:6!important;width:min(82vw,320px)!important;min-height:52px!important;margin:2px auto 0!important}
-#splash.intro-started .splash-version,#splash.intro-started #splashVersion{position:fixed!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}
-@media(max-height:620px){
- #splash:not(.intro-started) #splashPortrait{top:1vh!important;width:58px!important;height:58px!important}
- #splash:not(.intro-started) #ln1{top:13vh!important;font-size:.84rem!important}
- #splash:not(.intro-started) #ln2{top:25vh!important;font-size:.9rem!important}
- #splash:not(.intro-started) #ln3{top:37vh!important;font-size:.96rem!important}
- #splash:not(.intro-started) #ownerCredit{top:54vh!important;min-height:44px!important}
- #splash:not(.intro-started) #startHint{top:77vh!important;min-height:46px!important}
- #splash.intro-started{gap:5px!important;padding-top:6px!important}
- #splash.intro-started #splashPortrait{width:56px!important;height:56px!important}
- #splash.intro-started #ln1,#splash.intro-started #ln2,#splash.intro-started #ln3{padding:5px 9px!important;font-size:.82rem!important;line-height:1.3!important}
- #splash.intro-started #ownerCredit{padding:5px 9px!important}
+/* Restore a deliberate, separated intro layout. Never use flex ordering here:
+   the intro elements are positioned independently to prevent image/text overlap. */
+#splash.intro-started{
+ position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
+ min-height:100vh!important;overflow:hidden!important;display:block!important;
+ padding:0!important;isolation:isolate!important;
+}
+#splash.intro-started #splashPortrait{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;left:50%!important;right:auto!important;top:3.5vh!important;bottom:auto!important;
+ width:clamp(92px,25vw,136px)!important;height:clamp(92px,25vw,136px)!important;
+ max-width:136px!important;max-height:136px!important;object-fit:cover!important;object-position:center 28%!important;
+ border-radius:50%!important;transform:translateX(-50%)!important;z-index:60!important;
+ margin:0!important;filter:none!important;pointer-events:none!important;
+}
+#splash.intro-started #ln2,
+#splash.intro-started #ln1,
+#splash.intro-started #ln3{
+ display:block!important;position:absolute!important;left:4%!important;right:4%!important;
+ bottom:auto!important;min-height:0!important;height:auto!important;max-width:560px!important;
+ margin:0 auto!important;box-sizing:border-box!important;transform:none!important;
+ text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ padding:10px 12px!important;line-height:1.55!important;z-index:35!important;
+}
+#splash.intro-started #ln2{
+ top:23vh!important;font-size:clamp(1.12rem,4.8vw,1.55rem)!important;
+ color:#f5dfa5!important;-webkit-text-fill-color:#f5dfa5!important;
+ background:linear-gradient(110deg,rgba(33,26,14,.86),rgba(12,12,9,.78))!important;
+ border:1px solid rgba(216,182,107,.38)!important;border-radius:17px!important;
+}
+#splash.intro-started #ln1{
+ top:38vh!important;font-size:clamp(1rem,4.25vw,1.38rem)!important;
+ color:#fff0c6!important;-webkit-text-fill-color:#fff0c6!important;
+ background:linear-gradient(110deg,rgba(33,26,14,.78),rgba(12,12,9,.68))!important;
+ border:1px solid rgba(216,182,107,.28)!important;border-radius:17px!important;
+}
+#splash.intro-started #ln3{
+ top:53vh!important;font-size:clamp(1.05rem,4.5vw,1.5rem)!important;font-weight:800!important;
+ color:#f5e7c2!important;-webkit-text-fill-color:#f5e7c2!important;
+ background:transparent!important;border:0!important;padding:8px 12px!important;
+}
+#splash.intro-started #ownerCredit{
+ display:flex!important;visibility:visible!important;position:absolute!important;
+ left:50%!important;right:auto!important;top:68vh!important;bottom:auto!important;
+ transform:translateX(-50%)!important;width:min(90vw,360px)!important;min-height:54px!important;
+ margin:0!important;padding:8px 14px!important;box-sizing:border-box!important;
+ flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+ border:1px solid rgba(216,182,107,.48)!important;border-radius:16px!important;
+ background:linear-gradient(135deg,rgba(31,25,14,.96),rgba(12,11,8,.97))!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px rgba(255,235,185,.08)!important;
+ text-align:center!important;z-index:42!important;opacity:0!important;pointer-events:none!important;
+}
+#splash.intro-started #ownerCredit.show{opacity:1!important;visibility:visible!important}
+#splash.intro-started #ownerCredit .owner-role{display:block!important;color:#d8b66b!important;font-size:.72rem!important;line-height:1.3!important}
+#splash.intro-started #ownerCredit .owner-signature{display:block!important;color:#fff0c6!important;
+ -webkit-text-fill-color:#fff0c6!important;font-size:clamp(1rem,4vw,1.2rem)!important;font-weight:800!important;line-height:1.4!important}
+#splash.intro-started #enterSplash,
+#splash.intro-started .enterbtn{
+ display:block!important;position:absolute!important;left:50%!important;right:auto!important;
+ top:84vh!important;bottom:auto!important;transform:translateX(-50%)!important;
+ width:min(78vw,310px)!important;min-height:54px!important;margin:0!important;
+ z-index:80!important;pointer-events:auto!important;
+}
+#splash.intro-started .splash-version,#splash.intro-started #splashVersion{
+ position:fixed!important;right:10px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;z-index:90!important
+}
+@media(max-height:700px){
+ #splash.intro-started #splashPortrait{top:2vh!important;width:clamp(78px,20vw,104px)!important;height:clamp(78px,20vw,104px)!important}
+ #splash.intro-started #ln2{top:20vh!important;padding:8px 10px!important}
+ #splash.intro-started #ln1{top:34vh!important;padding:8px 10px!important}
+ #splash.intro-started #ln3{top:48vh!important;padding:6px 10px!important}
+ #splash.intro-started #ownerCredit{top:64vh!important;min-height:48px!important;padding:5px 10px!important}
+ #splash.intro-started #enterSplash,#splash.intro-started .enterbtn{top:80vh!important;min-height:50px!important}
+}
+@media(max-height:560px){
+ #splash.intro-started #splashPortrait{top:1vh!important;width:64px!important;height:64px!important}
+ #splash.intro-started #ln2{top:16vh!important;font-size:.94rem!important;padding:5px 8px!important;line-height:1.35!important}
+ #splash.intro-started #ln1{top:29vh!important;font-size:.88rem!important;padding:5px 8px!important;line-height:1.35!important}
+ #splash.intro-started #ln3{top:42vh!important;font-size:.9rem!important;padding:4px 8px!important;line-height:1.3!important}
+ #splash.intro-started #ownerCredit{top:56vh!important;min-height:42px!important;padding:4px 8px!important}
+ #splash.intro-started #enterSplash,#splash.intro-started .enterbtn{top:72vh!important;min-height:46px!important}
 }
 #login,#setup{min-height:100svh!important;height:auto!important;max-height:none!important;overflow:visible!important;padding-top:max(18px,env(safe-area-inset-top))!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important}
-#app{min-height:100svh;overflow-x:clip!important}
+#app{position:relative!important;z-index:2!important;min-height:100svh;overflow-x:clip!important;background:transparent!important}
 #main,#main>.page,.page,.card,.grid2>*,.salary-hub-grid>*{min-width:0!important;max-width:100%!important}
 html,body{overflow-x:hidden!important;overscroll-behavior-x:none}
 @media(max-width:360px){.grid2{grid-template-columns:minmax(0,1fr)!important}.card{padding:12px!important}}
@@ -4284,18 +4325,24 @@ html,body{overflow-x:hidden!important;overscroll-behavior-x:none}
  body.smart-print-slip #slipBox{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:100%!important;margin:0!important;box-shadow:none!important}
  body.smart-print-slip #weatherAmbience{display:none!important}
 }
-#weatherAmbience{z-index:0!important;opacity:.12!important}
-#weatherAmbience .weather-particle{font-size:clamp(20px,5vw,42px)!important;filter:drop-shadow(0 2px 7px #0006);animation:weatherGlide var(--duration,34s) linear infinite,weatherBob 5.5s ease-in-out infinite alternate!important}
-#weatherAmbience .weather-particle:nth-child(2){animation-delay:-11s,-.8s!important}
-#weatherAmbience .weather-particle:nth-child(3){animation-delay:-22s,-1.6s!important}
-@keyframes weatherBob{from{margin-top:-5px}to{margin-top:8px}}
-#weatherAmbience[data-scene="storm"]{opacity:.14!important}
-#weatherAmbience[data-scene="rain"]{opacity:.11!important}
-#weatherAmbience[data-scene="fog"]{opacity:.09!important}
-#weatherAmbience[data-scene="snow"]{opacity:.14!important}
-#weatherAmbience[data-scene="spring"]{opacity:.13!important}
-#weatherAmbience[data-scene="autumn"]{opacity:.12!important}
-#weatherAmbience[data-scene="sun"]{opacity:.1!important}
+#weatherAmbience{z-index:1!important;opacity:.28!important}
+#weatherAmbience .weather-particle{
+ font-size:clamp(22px,5.5vw,46px)!important;filter:drop-shadow(0 2px 8px #0009);
+ animation:weatherGlide var(--duration,34s) linear infinite,weatherBob 5.5s ease-in-out infinite alternate!important;
+ animation-delay:var(--delay,0s),-.8s!important
+}
+#weatherAmbience .weather-particle:nth-child(2){font-size:clamp(20px,4.8vw,40px)!important}
+#weatherAmbience .weather-particle:nth-child(3){font-size:clamp(18px,4.2vw,34px)!important}
+#weatherAmbience .weather-particle:nth-child(4){font-size:clamp(18px,4vw,32px)!important}
+#weatherAmbience .weather-particle:nth-child(5){font-size:clamp(16px,3.8vw,30px)!important}
+@keyframes weatherBob{from{margin-top:-7px}to{margin-top:10px}}
+#weatherAmbience[data-scene="storm"]{opacity:.25!important}
+#weatherAmbience[data-scene="rain"]{opacity:.23!important}
+#weatherAmbience[data-scene="fog"]{opacity:.2!important}
+#weatherAmbience[data-scene="snow"]{opacity:.27!important}
+#weatherAmbience[data-scene="spring"]{opacity:.25!important}
+#weatherAmbience[data-scene="autumn"]{opacity:.24!important}
+#weatherAmbience[data-scene="sun"]{opacity:.2!important}
 @media(prefers-reduced-motion:reduce){#weatherAmbience .weather-particle{animation:none!important}}
 </style>
 <script id="smart-salary-final-behavior">
