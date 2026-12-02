@@ -6,7 +6,7 @@
 **Canonical source repository:** https://github.com/ronykhan0914/smart-salary-app  
 **APK distribution repository:** https://github.com/ronykhan0914/smart-salary-app-download
 
-> This document supersedes older handover notes. If an older file mentions v1.0.222, v1.0.327, v9.18, or another historical build as the current release, treat it as historical information only. The currently verified release is build #414.
+> This document supersedes older handover notes. If an older file mentions v1.0.222, v1.0.327, or another historical build as the current release, treat it as historical information only. The currently verified release is build #414.
 
 ---
 
