@@ -4816,7 +4816,9 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  /* SS-HOME-02: month-to-date earnings plus each day's total only. */
  const priorHome=window.homeView;
  window.homeView=function(u,R){
-  const html=priorHome.call(this,u,R),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=days(y,m);
+  let html=priorHome.call(this,u,R);
+  html=html.replace(/<section class="card home-daily-summary">[\\s\\S]*?<\\/section>/g,'').replace(/<section class="home-month-net">[\\s\\S]*?<\\/section>/g,'').replace(/<section class="card home-net-summary">[\\s\\S]*?<\\/section>/g,'');
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=days(y,m);
   const marker='— এক নজরে</h4>',at=html.indexOf(marker),cut=at>=0?html.lastIndexOf('  <div class="card">',at):-1;
   const base=cut>=0?html.slice(0,cut):html;
   const entries=monthEntries(cur,y,m),rt=ratesOf(u),today=now.getDate();
