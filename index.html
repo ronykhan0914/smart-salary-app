@@ -4479,7 +4479,7 @@ body.smart-app-active #weatherLiveLayer{display:block}
   const base=oldLeaveView.call(this),y=leaveCalY,m=leaveCalM,data=holidayData(cur),row=data[y+'-'+pad(m)]||{official:[],other:[]};
   const list=(type)=>((row[type]||[]).map(date=>'<div class="row"><span>'+bn(Number(date.slice(8)))+' '+MONTHS[m-1]+'</span><button class="sb d" onclick="removeCalendarHoliday(\''+type+'\',\''+date+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো তারিখ যোগ করা হয়নি</p>');
   const calendar=monthWorkCalendar(cur,y,m),dateValue=y+'-'+pad(m)+'-01';
-  const extra='<div class="leave-wrap holiday-submenus"><h4>সরকারি ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="officialHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'official\')">সরকারি ছুটি যোগ করুন</button>'+list('official')+'<hr style="border-color:#35674a;margin:16px 0"><h4>অন্যান্য ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="otherHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'other\')">অন্যান্য ছুটি যোগ করুন</button>'+list('other')+'<div class="leave-total">মাসের মোট দিন '+bn(calendar.calendarDays)+' − শুক্রবার '+bn(calendar.fridays)+' − সরকারি ছুটি '+bn(row.official?.length||0)+' − অন্যান্য ছুটি '+bn(row.other?.length||0)+' = মোট কার্যদিবস '+bn(calendar.workingDays)+'</div></div>';
+  const extra='<div class="leave-wrap holiday-submenus"><h4>সরকারি ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="officialHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'official\')">সরকারি ছুটি যোগ করুন</button>'+list('official')+'<hr style="border-color:#35674a;margin:16px 0"><h4>অন্যান্য ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="otherHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'other\')">অন্যান্য ছুটি যোগ করুন</button>'+list('other')+'<div class="leave-total">মাসের মোট দিন '+bn(calendar.calendarDays)+' − শুক্রবার '+bn(calendar.fridays)+' − সরকারি ছুটি '+bn(calendar.officialHolidayCount)+' − অন্যান্য ছুটি '+bn(calendar.otherHolidayCount)+' = মোট কার্যদিবস '+bn(calendar.workingDays)+'</div></div>';
   return base+extra;
  };
  const oldMonthWorkCalendar=window.monthWorkCalendar;
@@ -4487,8 +4487,12 @@ body.smart-app-active #weatherLiveLayer{display:block}
   const base=oldMonthWorkCalendar.call(this,k,y,m),data=holidayData(k),row=data[y+'-'+pad(m)]||{official:[],other:[]};
   const dates=new Set([...(row.official||[]),...(row.other||[])]);
   const workingDates=base.workingDates.filter(date=>!dates.has(date));
-  const holidayDays=new Set([...dates].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5)).size;
-  return {...base,workingDates,workingDays:workingDates.length,holidayDays:Math.max(base.holidayDays,holidayDays),officialHolidayCount:row.official?.length||0,otherHolidayCount:row.other?.length||0};
+  const officialSet=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)]);
+  const otherSet=new Set((row.other||[]).filter(date=>!officialSet.has(date)));
+  const isCountable=date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5;
+  const officialHolidayCount=[...officialSet].filter(isCountable).length,otherHolidayCount=[...otherSet].filter(isCountable).length;
+  const holidayDays=officialHolidayCount+otherHolidayCount;
+  return {...base,workingDates,workingDays:workingDates.length,holidayDays,officialHolidayCount,otherHolidayCount};
  };
 })();
 </script>
