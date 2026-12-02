@@ -4776,7 +4776,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  /* SS-VERSION-02: keep splash and in-app corner tied to the version stamped by CI. */
  function syncVisibleVersion(){
   const v=document.querySelector('meta[name="app-version"]')?.content||'';
-  if(!/^\\d+\\.\\d+\\.\\d+$/.test(v))return;
+  if(!/^\d+\.\d+\.\d+$/.test(v))return;
   ['splashVersion','appVersionCorner'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='ভার্সন '+v;});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncVisibleVersion,{once:true});else syncVisibleVersion();
