@@ -2137,7 +2137,7 @@ function startApp(){
   const login=$('#login'),app=$('#app'),nav=$('#nav');
   const k=sessGet();
   if(k){
-    try{enterApp(k);return}
+    try{enterApp(k,true);return}
     catch(err){
       console.error('Smart Salary session restore failed:',err);
       try{localStorage.removeItem('sess')}catch(_){}
@@ -4865,7 +4865,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
    const takeHome=Math.round((rt.sal+attendance+shift+otBill-fund-transport)*100)/100;
    net='<section class="home-month-net"><span>মাস শেষে হাতে প্রাপ্য টাকা</span><strong>'+tk(takeHome)+'</strong></section>';
   }
-  return base+daily+net+'<div class="card"><button class="loginbtn" onclick="openLatestPayslip()">🧾 পে স্লিপ দেখুন</button><p class="muted" style="margin-top:8px">সর্বশেষ সংরক্ষিত মাসের পে স্লিপ সরাসরি খুলুন</p></div>';
+  return base;
  };
  /* SS-PAY-02: saved month-end records use the exact requested take-home formula. */
  const previousFinalize=window.autoFinalizeCompletedMonths;
