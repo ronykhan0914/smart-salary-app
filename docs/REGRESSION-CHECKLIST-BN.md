@@ -1,6 +1,6 @@
 # Smart Salary — Current Regression Checklist (বাংলা)
 
-Canonical source baseline: latest `main` commit. Current release: `VERSION` file. This checklist is version-neutral and does not treat v9.18 as the app baseline.
+Canonical source baseline: latest `main` commit. Current release: root `VERSION` file.
 
 
 ## UI / responsive
