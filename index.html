@@ -4240,35 +4240,5 @@ else attachNativePushActionListener().catch(()=>{});
 
 
 
-<script id="smart-salary-payslip-preview-order-fix">
-(function(){
-  var originalSlipRenderer=slip;
-  slip=function(u,S){
-    var html=originalSlipRenderer(u,S);
-    var oldPrintButton='<button class="loginbtn" style="margin-top:14px" onclick="printPayslip()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>';
-    html=html.replace(oldPrintButton,"");
-    var signature='<div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>';
-    var signatureAt=html.indexOf(signature);
-    if(signatureAt>=0){
-      var outerClose=html.indexOf("</div>",signatureAt+signature.length);
-      if(outerClose>=0){
-        outerClose+=6;
-        var action='<div class="card noprint payslip-print-action" style="margin-top:14px"><p class="muted">পে স্লিপটি আগে দেখে নিন। প্রিন্ট বা PDF তৈরি করতে নিচের বোতাম চাপুন।</p><button class="loginbtn" type="button" onclick="printPayslip()">🖨 প্রিন্ট / PDF তৈরি করুন</button></div>';
-        html=html.slice(0,outerClose)+action+html.slice(outerClose);
-      }
-    }
-    var fundPrefix='<div class="pv-row "><span>ভবিষ্যৎ তহবিলে জমা (এখন হাতে পাননি)</span><b>+ ';
-    var fundAt=html.indexOf(fundPrefix);
-    if(fundAt>=0){
-      var valueAt=fundAt+fundPrefix.length;
-      var valueEnd=html.indexOf("</b></div>",valueAt);
-      if(valueEnd>=0){
-        var amount=html.slice(valueAt,valueEnd);
-        html=html.slice(0,fundAt)+'<div class="pv-row"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− '+amount+'</b></div>'+html.slice(valueEnd+10);
-      }
-    }
-    return html;
-  };
-})();
-</script>
+
 
