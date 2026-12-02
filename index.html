@@ -4233,286 +4233,39 @@ else attachNativePushActionListener().catch(()=>{});
 </script>
 
 
-<script id="smart-salary-owner-requested-fixes-r1">
+
+
+
+
+<script id="smart-salary-payslip-preview-order-fix">
 (function(){
-"use strict";
-
-/* Read and persist all salary structure values from the salary-management submenu. */
-var _getU_salaryFix=getU;
-getU=function(k){
-  var u=_getU_salaryFix(k);
-  if(!u)return u;
-  var o=ovr(k)||{},out=Object.assign({},u);
-  ["attB","shiftB","festivalB","festivalMonth","fundDed"].forEach(function(key){
-    if(Object.prototype.hasOwnProperty.call(o,key))out[key]=Number(o[key])||0;
-  });
-  return out;
-};
-
-salaryCard=function(u){
-  var e=u.e||{};
-  var baseFields=[["basic","মূল বেতন"],["house","বাড়ি ভাড়া ভাতা"],["medical","চিকিৎসা ভাতা"],["travel","যাতায়াত ভাতা"],["food","খাদ্য ভাতা"],["adj","সমন্বয় (+/−)"]];
-  var bonusFields=[["attB","হাজিরা বোনাস (৳)"],["shiftB","শিফট বোনাস (৳)"],["festivalB","উৎসব বোনাস (৳)"],["fundDed","ভবিষ্যৎ তহবিল কর্তন (৳)"]];
-  var total=Object.keys(e).reduce(function(sum,key){return sum+(Number(e[key])||0)},0)+(Number(u.adj)||0);
-  var fields=baseFields.map(function(pair){
-    var key=pair[0],value=key==="adj"?(Number(u.adj)||0):(Number(e[key])||0);
-    return '<div><span class="lbl">'+pair[1]+'</span><input class="f" id="sal_'+key+'" type="number" step="0.01" inputmode="decimal" value="'+value+'"></div>';
-  }).join("");
-  var bonuses=bonusFields.map(function(pair){
-    var key=pair[0],value=Number(u[key])||0;
-    return '<div><span class="lbl">'+pair[1]+'</span><input class="f" id="sal_'+key+'" type="number" step="0.01" inputmode="decimal" value="'+value+'"></div>';
-  }).join("");
-  var month=Number(u.festivalMonth)||0;
-  var monthOptions='<option value="0" '+(month===0?'selected':'')+'>নির্ধারণ করা হয়নি</option>'+MONTHS.map(function(name,i){return '<option value="'+(i+1)+'" '+(month===i+1?'selected':'')+'>'+name+'</option>'}).join("");
-  return '<div class="card hero"><h4>বেতন কাঠামো</h4><p class="muted">এখানে নির্ধারিত বেতন, বোনাস ও কর্তনের তথ্য নতুন পে স্লিপের হিসাবে ব্যবহার হবে।</p><div class="salary-structure-section"><b>মূল বেতন ও ভাতা</b><div class="grid2">'+fields+'</div><div class="row"><span>মাসিক মোট বেতন</span><b class="mint">'+tk(total)+'</b></div></div><div class="salary-structure-section"><b>বোনাস ও কর্তন</b><div class="grid2">'+bonuses+'<div><span class="lbl">উৎসব বোনাস প্রযোজ্য মাস</span><select class="f" id="sal_festivalMonth">'+monthOptions+'</select></div></div><p class="muted" style="margin-top:10px">হাজিরা ও শিফট বোনাসের পরিমাণ অনুযায়ী পে স্লিপে যোগ (+) অথবা কর্তন (−) হবে। উৎসব বোনাস নির্ধারিত মাসের পে স্লিপে যুক্ত হবে। ভবিষ্যৎ তহবিল হাতে পাওয়া বেতন থেকে কর্তন হিসেবে দেখানো হবে।</p></div><button class="loginbtn" style="margin-top:14px" type="button" onclick="saveSal()">বেতন কাঠামো সংরক্ষণ করুন</button><button class="btn2" type="button" onclick="resetSal()">মূল বেতন কাঠামো রিসেট</button></div><style>.salary-structure-section{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.025)}.salary-structure-section> b{display:block;color:var(--gold);margin-bottom:10px}.salary-structure-section .grid2>*{min-width:0}</style>';
-};
-
-saveSal=function(){
-  var g=function(id){var el=document.getElementById("sal_"+id);return el?Number(el.value)||0:0};
-  var override={
-    e:{basic:g("basic"),house:g("house"),medical:g("medical"),travel:g("travel"),food:g("food")},
-    adj:g("adj"),
-    attB:g("attB"),
-    shiftB:g("shiftB"),
-    festivalB:g("festivalB"),
-    festivalMonth:g("festivalMonth"),
-    fundDed:g("fundDed")
+  var originalSlipRenderer=slip;
+  slip=function(u,S){
+    var html=originalSlipRenderer(u,S);
+    var oldPrintButton='<button class="loginbtn" style="margin-top:14px" onclick="printPayslip()">⬇ পে স্লিপ ডাউনলোড (PDF)</button>';
+    html=html.replace(oldPrintButton,"");
+    var signature='<div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>';
+    var signatureAt=html.indexOf(signature);
+    if(signatureAt>=0){
+      var outerClose=html.indexOf("</div>",signatureAt+signature.length);
+      if(outerClose>=0){
+        outerClose+=6;
+        var action='<div class="card noprint payslip-print-action" style="margin-top:14px"><p class="muted">পে স্লিপটি আগে দেখে নিন। প্রিন্ট বা PDF তৈরি করতে নিচের বোতাম চাপুন।</p><button class="loginbtn" type="button" onclick="printPayslip()">🖨 প্রিন্ট / PDF তৈরি করুন</button></div>';
+        html=html.slice(0,outerClose)+action+html.slice(outerClose);
+      }
+    }
+    var fundPrefix='<div class="pv-row "><span>ভবিষ্যৎ তহবিলে জমা (এখন হাতে পাননি)</span><b>+ ';
+    var fundAt=html.indexOf(fundPrefix);
+    if(fundAt>=0){
+      var valueAt=fundAt+fundPrefix.length;
+      var valueEnd=html.indexOf("</b></div>",valueAt);
+      if(valueEnd>=0){
+        var amount=html.slice(valueAt,valueEnd);
+        html=html.slice(0,fundAt)+'<div class="pv-row"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− '+amount+'</b></div>'+html.slice(valueEnd+10);
+      }
+    }
+    return html;
   };
-  if(put("sal_"+cur,override)){
-    note("বেতন কাঠামো, বোনাস ও কর্তনের তথ্য সংরক্ষণ হয়েছে");
-    show("salary");
-  }else note("তথ্য সংরক্ষণ করা যায়নি");
-};
-resetSal=function(){
-  localStorage.removeItem("sal_"+cur);
-  note("মূল বেতন কাঠামো পুনরুদ্ধার হয়েছে");
-  show("salary");
-};
-
-/* Signed attendance/shift bonuses and a month-specific festival bonus. */
-var _monthlyAutoBonuses_salaryFix=monthlyAutoBonuses;
-function festivalBonusFor(u,y,m){
-  return Number(u&&u.festivalMonth)===Number(m)?(Number(u.festivalB)||0):0;
-}
-monthlyAutoBonuses=function(k,y,m){
-  var b=_monthlyAutoBonuses_salaryFix(k,y,m);
-  var u=getU(k)||{};
-  var attendanceRate=Number(u.attB)||0;
-  var shiftRate=Number(u.shiftB)||0;
-  var attendanceBonus=b.isComplete&&attendanceRate!==0&&b.absentDays===0&&b.leaveDays<=1?attendanceRate:0;
-  var shiftBonus=0;
-  if(b.isComplete&&shiftRate!==0&&b.workingDays){
-    var penalty=Math.abs(shiftRate)/b.workingDays*(b.leaveDays+b.absentDays);
-    shiftBonus=Math.sign(shiftRate)*Math.max(0,Math.round((Math.abs(shiftRate)-penalty)*100)/100);
-  }
-  return Object.assign({},b,{
-    attendanceRate:attendanceRate,
-    shiftRate:shiftRate,
-    attendanceBonus:attendanceBonus,
-    shiftBonus:shiftBonus,
-    festivalBonus:festivalBonusFor(u,y,m)
-  });
-};
-function applyFestivalToRecord(record,u){
-  if(!record||record.festivalApplied)return record;
-  var amount=festivalBonusFor(u,record.y,record.m);
-  if(!amount)return record;
-  return Object.assign({},record,{
-    festival:amount,
-    festivalApplied:true,
-    add:(Number(record.add)||0)+amount,
-    pay:(Number(record.pay)||0)+amount
-  });
-}
-var _buildDailyPayslipDraft_salaryFix=buildDailyPayslipDraft;
-buildDailyPayslipDraft=function(k,u){
-  var r=_buildDailyPayslipDraft_salaryFix(k,u);
-  return r?applyFestivalToRecord(r,u||getU(k)):r;
-};
-var _autoFinalizeCompletedMonths_salaryFix=autoFinalizeCompletedMonths;
-autoFinalizeCompletedMonths=function(k,now){
-  var created=_autoFinalizeCompletedMonths_salaryFix(k,now);
-  var u=getU(k)||{},rows=saved(k),changed=false;
-  var updated=rows.map(function(r){
-    if(!r||!r.autoFinalized)return r;
-    var next=applyFestivalToRecord(r,u);
-    if(next!==r)changed=true;
-    return next;
-  });
-  if(changed)put("rec_"+k,updated);
-  return created;
-};
-var _histAutoTotal_salaryFix=histAutoTotal;
-histAutoTotal=function(k,y,m,oh,fund,rateOverride){
-  var c=_histAutoTotal_salaryFix(k,y,m,oh,fund,rateOverride);
-  var bonus=festivalBonusFor(getU(k),y,m);
-  return bonus?Object.assign({},c,{festival:bonus,gross:c.gross+bonus,total:Math.round((c.total+bonus)*100)/100}):c;
-};
-
-/* Payslip is a preview first. The only print action is the button below the preview. */
-var _slip_salaryFix=slip;
-slip=function(u,S){
-  var list=(Array.isArray(S)?S:[]).map(function(r){return applyFestivalToRecord(r,u)});
-  var html=_slip_salaryFix(u,list);
-  html=html.replace(/<button class="loginbtn" style="margin-top:14px" onclick="printPayslip\(\)">[\s\S]*?<\/button>/,"");
-  html=html.replace(/<div class="pv-row "><span>ভবিষ্যৎ তহবিলে জমা \(এখন হাতে পাননি\)<\/span><b>\+ ([^<]*)<\/b><\/div>/g,'<div class="pv-row"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− $1</b></div>');
-  html=html.replace(/শিফট ভাতা/g,"শিফট বোনাস");
-  var selected=list.find(function(r){return Number(r.y)===Number(slipYear)&&Number(r.m)===Number(slipMonth)});
-  if(!selected){var draft=buildDailyPayslipDraft(cur,u);if(draft&&Number(draft.y)===Number(slipYear)&&Number(draft.m)===Number(slipMonth))selected=draft;}
-  var festival=Number(selected&&selected.festival)||0;
-  if(festival){
-    var value=(festival<0?"− ":"+ ")+tk(Math.abs(festival));
-    html=html.replace('<div class="pv-row pv-sub"><span>মোট সংযোজন (ভাগ ২)</span>', '<div class="pv-row"><span>উৎসব বোনাস</span><b>'+value+'</b></div><div class="pv-row pv-sub"><span>মোট সংযোজন (ভাগ ২)</span>');
-  }
-  var previewAction='<div class="card noprint" style="margin-top:14px"><p class="muted">উপরের পে স্লিপটি আগে দেখে নিন। প্রিন্ট বা PDF করতে নিচের বোতাম চাপুন।</p><button class="loginbtn" type="button" onclick="printPayslip()">🖨 প্রিন্ট / PDF তৈরি করুন</button></div>';
-  html=html.replace('<div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>\n  </div>','<div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>\n  </div>'+previewAction);
-  return html;
-};
-
-/* Theme selection updates the actual preview immediately; every design is visibly distinct. */
-changeSlipTheme=function(value){
-  if(!SLIP_THEMES.some(function(item){return item[0]===value}))return;
-  slipTheme=value;
-  try{localStorage.setItem("slip_theme_"+cur,value)}catch(e){}
-  var box=document.getElementById("slipBox");
-  if(box)box.className="slip slip-v2 t-"+value;
-  var select=document.getElementById("slipThemeSelect");
-  if(select&&select.value!==value)select.value=value;
-};
-
-/* Separate portrait from all intro copy and keep the complete splash inside short screens. */
-var splashCss=document.createElement("style");
-splashCss.textContent=
-'#splash.intro-started{height:100dvh!important;min-height:100dvh!important;overflow:hidden!important;display:block!important}'+
-'#splash.intro-started #splashPortrait{position:absolute!important;left:50%!important;top:3vh!important;bottom:auto!important;width:clamp(76px,19vw,108px)!important;height:clamp(76px,19vw,108px)!important;max-width:108px!important;max-height:108px!important;transform:translateX(-50%)!important;z-index:60!important;margin:0!important}'+
-'#splash.intro-started #ln1{position:absolute!important;left:5vw!important;right:5vw!important;top:22vh!important;bottom:auto!important;min-height:54px!important;padding:10px 12px!important;display:flex!important;align-items:center!important;justify-content:center!important;line-height:1.5!important;z-index:30!important}'+
-'#splash.intro-started #ln2{position:absolute!important;left:5vw!important;right:5vw!important;top:36vh!important;bottom:auto!important;min-height:54px!important;padding:10px 12px!important;display:flex!important;align-items:center!important;justify-content:center!important;line-height:1.5!important;z-index:30!important}'+
-'#splash.intro-started #ln3{position:absolute!important;left:5vw!important;right:5vw!important;top:50vh!important;bottom:auto!important;min-height:54px!important;padding:10px 12px!important;display:flex!important;align-items:center!important;justify-content:center!important;line-height:1.5!important;z-index:30!important}'+
-'#splash.intro-started #ownerCredit{position:absolute!important;left:50%!important;right:auto!important;top:68vh!important;bottom:auto!important;transform:translateX(-50%)!important;width:min(90vw,350px)!important;min-height:54px!important;z-index:40!important}'+
-'#splash.intro-started .enterbtn{position:absolute!important;left:50%!important;right:auto!important;top:84vh!important;bottom:auto!important;transform:translateX(-50%)!important;width:min(82vw,330px)!important;min-height:52px!important;z-index:80!important}'+
-'@media(max-height:700px){#splash.intro-started #splashPortrait{top:2vh!important;width:64px!important;height:64px!important}#splash.intro-started #ln1{top:14vh!important;min-height:46px!important;font-size:.9rem!important}#splash.intro-started #ln2{top:28vh!important;min-height:46px!important;font-size:.96rem!important}#splash.intro-started #ln3{top:42vh!important;min-height:46px!important;font-size:1rem!important}#splash.intro-started #ownerCredit{top:60vh!important;min-height:46px!important}#splash.intro-started .enterbtn{top:78vh!important;min-height:46px!important}}'+
-'@media(max-height:570px){#splash.intro-started #splashPortrait{top:1vh!important;width:50px!important;height:50px!important}#splash.intro-started #ln1{top:12vh!important;font-size:.82rem!important;padding:6px!important}#splash.intro-started #ln2{top:26vh!important;font-size:.88rem!important;padding:6px!important}#splash.intro-started #ln3{top:40vh!important;font-size:.9rem!important;padding:6px!important}#splash.intro-started #ownerCredit{top:58vh!important;min-height:40px!important}#splash.intro-started .enterbtn{top:77vh!important;min-height:42px!important}}';
-document.head.appendChild(splashCss);
-
-/* Cross-screen overflow and first-render layout hardening. */
-var layoutCss=document.createElement("style");
-layoutCss.textContent=
-'html,body{width:100%;max-width:100%;overflow-x:hidden!important}'+
-'#app,#main,.page,#login,#setup{width:100%;max-width:100%;min-width:0;box-sizing:border-box}'+
-'#main,.page{overflow-x:clip}'+
-'#app{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}'+
-'.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}'+
-'.grid2>*,.card,.profileField,.pv-row,.pv-kv{min-width:0;max-width:100%}'+
-'img,svg,video,canvas,table{max-width:100%}'+
-'input,select,textarea,button{max-width:100%;font-family:inherit}'+
-'.page{animation:pageSafeIn .22s ease-out both}@keyframes pageSafeIn{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:none}}'+
-'@media(max-width:360px){.grid2{grid-template-columns:minmax(0,1fr)}.pv-info{grid-template-columns:minmax(0,1fr)!important}nav button{font-size:.72rem!important;padding-left:2px!important;padding-right:2px!important}}'+
-'@media(prefers-reduced-motion:reduce){.page{animation:none!important}}';
-document.head.appendChild(layoutCss);
-
-/* Lightweight ambient weather/season animations, kept behind all controls and text. */
-function initWeatherAmbience(){
-  if(document.getElementById("weatherAmbience"))return;
-  var stage=document.createElement("div");
-  stage.id="weatherAmbience";
-  stage.className="weather-stage";
-  stage.setAttribute("aria-hidden","true");
-  document.body.appendChild(stage);
-  var weatherCss=document.createElement("style");
-  weatherCss.textContent=
-  '.weather-stage{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;opacity:.16;contain:strict;mix-blend-mode:screen}'+
-  '#app,#login,#setup,#main,.page{position:relative;z-index:1}#splash{z-index:50!important}#nav,nav{z-index:25}'+
-  '.weather-stage .drift{position:absolute;left:-22vw;top:var(--top,18%);font-size:clamp(24px,7vw,58px);line-height:1;white-space:nowrap;filter:drop-shadow(0 0 12px rgba(255,255,255,.22));animation:weatherCross var(--duration,30s) linear var(--delay,0s) infinite;will-change:transform}'+
-  '.weather-stage .tiny{font-size:clamp(14px,3vw,24px)}'+
-  '.weather-stage .drop{position:absolute;top:-12%;left:var(--left);width:2px;height:22px;border-radius:3px;background:linear-gradient(transparent,#b8e8ff);opacity:.7;animation:weatherRain var(--duration,1.3s) linear var(--delay,0s) infinite}'+
-  '.weather-stage .flake{position:absolute;top:-8%;left:var(--left);font-size:var(--size,16px);animation:weatherSnow var(--duration,12s) linear var(--delay,0s) infinite}'+
-  '.weather-stage .mist{position:absolute;left:-45%;top:var(--top);width:55vw;height:24px;border-radius:50%;background:rgba(210,235,235,.18);filter:blur(13px);animation:weatherMist 24s ease-in-out var(--delay,0s) infinite alternate}'+
-  '.weather-stage .flash{position:absolute;inset:0;background:rgba(210,230,255,.12);opacity:0;animation:weatherFlash 8s linear infinite}'+
-  '@keyframes weatherCross{0%{transform:translate3d(-10vw,0,0) rotate(-5deg)}50%{transform:translate3d(55vw,var(--sway,12px),0) rotate(5deg)}100%{transform:translate3d(145vw,0,0) rotate(-4deg)}}'+
-  '@keyframes weatherRain{to{transform:translate3d(-35px,120vh,0)}}@keyframes weatherSnow{to{transform:translate3d(12vw,115vh,0) rotate(280deg)}}'+
-  '@keyframes weatherMist{to{transform:translateX(150vw)}}@keyframes weatherFlash{0%,91%,94%,100%{opacity:0}92%,93%{opacity:.55}}'+
-  '@media(prefers-reduced-motion:reduce){.weather-stage *{animation:none!important}}';
-  document.head.appendChild(weatherCss);
-  var scenes=[
-    {name:"sun",symbols:["☀️","🌤️","☁️"]},
-    {name:"rain",symbols:["🌧️","☁️","🌦️"]},
-    {name:"thunder",symbols:["⛈️","🌩️","☁️"]},
-    {name:"fog",symbols:["🌫️","☁️","🌫️"]},
-    {name:"snow",symbols:["❄️","🌨️","☃️"]},
-    {name:"autumn",symbols:["🍂","🍁","🍃"]},
-    {name:"spring",symbols:["🐦","🌸","🕊️"]},
-    {name:"heat",symbols:["☀️","🌞","✨"]}
-  ];
-  var index=(new Date().getMonth()+new Date().getDate())%scenes.length;
-  function paint(){
-    var scene=scenes[index%scenes.length];
-    stage.replaceChildren();
-    var flash=null;
-    if(scene.name==="thunder"){flash=document.createElement("i");flash.className="flash";stage.appendChild(flash)}
-    scene.symbols.forEach(function(symbol,i){
-      var el=document.createElement("span");
-      el.className="drift";
-      if(i===1)el.classList.add("tiny");
-      el.textContent=symbol;
-      el.style.setProperty("--top",(12+i*24)+"%");
-      el.style.setProperty("--duration",(29+i*8)+"s");
-      el.style.setProperty("--delay",(-i*7)+"s");
-      el.style.setProperty("--sway",(i%2? "-18px":"18px"));
-      stage.appendChild(el);
-    });
-    if(scene.name==="rain"||scene.name==="thunder"){
-      for(var n=0;n<22;n++){
-        var d=document.createElement("i");d.className="drop";
-        d.style.setProperty("--left",(n*4.8+Math.random()*2)+"%");
-        d.style.setProperty("--duration",(1.0+Math.random()*.9)+"s");
-        d.style.setProperty("--delay",(-Math.random()*2)+"s");
-        stage.appendChild(d);
-      }
-    }
-    if(scene.name==="snow"){
-      for(var q=0;q<18;q++){
-        var f=document.createElement("i");f.className="flake";f.textContent=q%2?"❄":"·";
-        f.style.setProperty("--left",(Math.random()*100)+"%");
-        f.style.setProperty("--duration",(9+Math.random()*10)+"s");
-        f.style.setProperty("--delay",(-Math.random()*12)+"s");
-        f.style.setProperty("--size",(10+Math.random()*16)+"px");
-        stage.appendChild(f);
-      }
-    }
-    if(scene.name==="fog"){
-      for(var z=0;z<5;z++){var mist=document.createElement("i");mist.className="mist";mist.style.setProperty("--top",(18+z*15)+"%");mist.style.setProperty("--delay",(-z*3)+"s");stage.appendChild(mist)}
-    }
-    index++;
-  }
-  paint();
-  window.setInterval(paint,22000);
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initWeatherAmbience,{once:true});
-else initWeatherAmbience();
 })();
 </script>
-<style id="smart-salary-payslip-theme-final">
-#slipBox.slip-v2.t-classic{background:#fff!important;color:#202020!important;border-top:4px solid #5b6570!important}
-#slipBox.slip-v2.t-modern{background:linear-gradient(160deg,#f2fbff,#fff 55%)!important;border-top:8px solid #2187c9!important}
-#slipBox.slip-v2.t-modern .pv-company{color:#176b9f!important}
-#slipBox.slip-v2.t-minimal{background:#fff!important;color:#111!important;border:1px solid #b8b8b8!important;border-radius:2px!important;box-shadow:none!important}
-#slipBox.slip-v2.t-minimal .pv-head{border-bottom:1px solid #777!important}
-#slipBox.slip-v2.t-dark{background:#101522!important;color:#f3f5ff!important;border:1px solid #6478b8!important}
-#slipBox.slip-v2.t-dark .pv-title,#slipBox.slip-v2.t-dark .pv-kv span,#slipBox.slip-v2.t-dark .pv-sign{color:#d6def7!important}
-#slipBox.slip-v2.t-dark .pv-sec,#slipBox.slip-v2.t-dark .pv-head{border-color:#8da7ff!important;color:#b8c8ff!important}
-#slipBox.slip-v2.t-emerald{background:linear-gradient(180deg,#eafff1,#fff)!important;border-top:8px solid #087b43!important}
-#slipBox.slip-v2.t-emerald .pv-company{color:#087b43!important}
-#slipBox.slip-v2.t-purple{background:linear-gradient(180deg,#f7efff,#fff)!important;border-top:8px solid #7846b8!important}
-#slipBox.slip-v2.t-purple .pv-company{color:#7846b8!important}
-#slipBox.slip-v2.t-orange{background:linear-gradient(180deg,#fff4e8,#fff)!important;border-top:8px solid #d46a16!important}
-#slipBox.slip-v2.t-orange .pv-company{color:#b6530d!important}
-#slipBox.slip-v2.t-navy{background:linear-gradient(180deg,#edf3ff,#fff)!important;border-top:8px solid #233f79!important}
-#slipBox.slip-v2.t-navy .pv-company{color:#233f79!important}
-#slipBox.slip-v2.t-rose{background:linear-gradient(180deg,#fff0f4,#fff)!important;border-top:8px solid #c33c69!important}
-#slipBox.slip-v2.t-rose .pv-company{color:#a72e58!important}
-#slipBox.slip-v2.t-teal{background:linear-gradient(180deg,#e9fbfa,#fff)!important;border-top:8px solid #087f83!important}
-#slipBox.slip-v2.t-teal .pv-company{color:#087f83!important}
-#slipBox.slip-v2 .pv-row{padding:2px 0!important}
-#slipBox.slip-v2 .pv-block{margin-top:7px!important}
-</style>
 
