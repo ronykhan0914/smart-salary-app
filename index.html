@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
+<!-- SS-VERSION-01: build workflow stamps the same run-specific version into splash and app footer. -->
 <meta name="app-version" content="1.0.328">
 <title>স্মার্ট স্যালারি — 1.0.328</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2019,7 +2020,7 @@ function inputView(u){
     const entry=byDay[d],active=d===selected;
     cells+='<button type="button" class="calendar-day'+(active?' selected':'')+(entry?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+d+' তারিখ নির্বাচন করুন"><b>'+bn(d)+'</b><i>'+(entry?'✓':'')+'</i></button>';
   }
-  const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate),day=Number(e.d.slice(8)),dateLabel=bn(day)+' '+MONTHS[vM-1],wd=weekday(vY,vM,day),status=e.st||'কাজ',statusClass=status==='কাজ'?'present':status==='সাপ্তাহিক ছুটি'?'friday':status==='সরকারি ছুটি'?'holiday':status==='অনুপস্থিত'?'absent':'leave',shift=e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':String(e.sh||'—');return '<article class="daily-entry-row '+statusClass+'"><span class="de-date">'+dateLabel+' · '+wd+'</span><span class="de-status">'+status+'</span><span class="de-shift">'+shift+'</span><span class="de-ot">OT '+bn(e.oh||0)+' ঘণ্টা</span><span class="de-bill">টিফিন '+tk(e.ti||0)+'</span><span class="de-bill">নাইট '+tk(e.ni||0)+'</span><b class="de-total">'+tk(+c.tot.toFixed(2))+'</b><span class="de-actions"><button class="input-icon-action" type="button" onclick="editInputDay('+day+')" aria-label="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></span></article>'}).join('');
+  const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate),day=Number(e.d.slice(8)),dateLabel=bn(day)+' '+MONTHS[vM-1],wd=weekday(vY,vM,day),status=e.st||'কাজ',statusClass=status==='কাজ'?'present':status==='সাপ্তাহিক ছুটি'?'friday':status==='সরকারি ছুটি'?'holiday':status==='অনুপস্থিত'?'absent':'leave',shift=e.sh==='General'?'General':e.sh==='B'?'B Shift':e.sh==='A'?'A Shift':String(e.sh||'—');return '<article class="daily-entry-row '+statusClass+'"><span class="de-date">'+dateLabel+' · '+wd+'</span><span class="de-status">'+status+'</span><span class="de-shift">'+shift+'</span><span class="de-ot">OT '+bn(e.oh||0)+' ঘণ্টা</span><span class="de-bill">টিফিন '+tk(e.ti||0)+'</span><span class="de-bill">নাইট '+tk(e.ni||0)+'</span><b class="de-total">দিনের মোট '+tk(+c.tot.toFixed(2))+'</b><span class="de-actions"><button class="input-icon-action" type="button" onclick="editInputDay('+day+')" aria-label="সম্পাদনা">✎</button><button class="input-icon-action delete" type="button" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></span></article>'}).join('');
   const selectedEntry=byDay[selected];
   return '<section class="input-modern-page">'+
     '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে দিন নির্বাচন করুন, ডিউটির তথ্য দিন এবং সঙ্গে সঙ্গে হিসাব দেখুন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(ents.length)+' / '+bn(dim)+'</b></div></div>'+
@@ -2776,6 +2777,7 @@ function monthlyAutoBonuses(k,y,m){
  return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,remainingWorkdays,holidayDays:calendar.holidayDays,fridays:calendar.fridays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus,festivalBonus,attendanceRate,shiftRate};
 }
 
+/* SS-PAY-01: finalize only after month-end and every working-day entry; net = salary + attendance bonus + shift bonus + OT - transport - fund. */
 function autoFinalizeCompletedMonths(k,now=new Date()){
  if(!k)return 0;
  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
