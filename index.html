@@ -4980,3 +4980,44 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
 })();
 </script>
 
+
+<style id="ss-startup-direct-entry-final">
+#startHint,.starthint{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#splash .enterbtn,#splash #enterSplash{width:min(38vw,126px)!important;min-width:0!important;min-height:36px!important;max-height:40px!important;padding:4px 8px!important;font-size:.76rem!important;border-radius:999px!important;line-height:1.2!important}
+</style>
+<script id="SS-STARTUP-04">
+(function(){
+  function removeHomePayslipShortcut(){
+    const prior=window.homeView;
+    if(typeof prior!=='function'||prior.__ssNoHomeSlip)return;
+    const wrapped=function(){
+      let html=String(prior.apply(this,arguments)||'');
+      const marker='<button class="loginbtn" onclick="openLatestPayslip()">🧾 পে স্লিপ দেখুন</button>';
+      let at=html.indexOf(marker);
+      while(at>=0){
+        const start=html.lastIndexOf('<div class="card">',at);
+        const close=html.indexOf('</div>',at);
+        if(start>=0&&close>=0)html=html.slice(0,start)+html.slice(close+6);
+        at=html.indexOf(marker);
+      }
+      return html;
+    };
+    wrapped.__ssNoHomeSlip=true;
+    window.homeView=wrapped;
+  }
+  function launchIntro(){
+    const curtain=document.getElementById('preStartScreen');
+    if(curtain)curtain.remove();
+    const play=document.getElementById('startHint');
+    if(play)play.remove();
+    removeHomePayslipShortcut();
+    if(typeof window.startIntro==='function'&&!window.__ssDirectIntroStarted){
+      window.__ssDirectIntroStarted=true;
+      window.startIntro();
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launchIntro,{once:true});
+  else launchIntro();
+})();
+</script>
