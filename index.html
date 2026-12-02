@@ -4996,3 +4996,54 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   else launchIntro();
 })();
 </script>
+
+
+<!-- SS-STARTUP-05: remove the obsolete first-start curtain and enter the audio/photo intro directly. -->
+<style id="ss-startup-direct-flow-final">
+#preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#splash #startHint,.splash-curtain,#splash .pre-start-screen{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#splash.intro-started #enterSplash,#splash.intro-started .enterbtn{
+  position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:2.4vh!important;
+  transform:translateX(-50%)!important;width:clamp(108px,32vw,128px)!important;
+  min-width:108px!important;max-width:128px!important;height:38px!important;min-height:38px!important;max-height:38px!important;
+  padding:4px 10px!important;border-radius:999px!important;font-size:.78rem!important;line-height:1.15!important;
+  z-index:2147483001!important;white-space:nowrap!important;box-shadow:0 5px 18px rgba(46,211,119,.24)!important;
+}
+#splash.intro-started{overflow:hidden!important;overscroll-behavior:none!important}
+</style>
+<script id="ss-startup-home-cleanup-final">
+(function(){
+  function removeCurtainAndStart(){
+    const curtain=document.getElementById('preStartScreen');
+    if(curtain)curtain.remove();
+    const firstStart=document.getElementById('startHint');
+    if(firstStart)firstStart.remove();
+    document.querySelectorAll('#splash .splash-curtain,#splash .pre-start-screen').forEach(el=>el.remove());
+    if(typeof window.startIntro==='function')window.startIntro();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',removeCurtainAndStart,{once:true});
+  else window.setTimeout(removeCurtainAndStart,0);
+
+  // Remove only the duplicate payslip shortcut card from the home page.
+  // The dedicated payslip menu and the payslip screen remain untouched.
+  const previousHome=window.homeView;
+  if(typeof previousHome==='function'){
+    window.homeView=function(){
+      const html=String(previousHome.apply(this,arguments)||'');
+      const template=document.createElement('template');
+      template.innerHTML=html;
+      const targets=[...template.content.querySelectorAll('[onclick*="openLatestPayslip"]')];
+      targets.forEach(node=>{
+        const card=node.closest('.card')||node.closest('section')||node;
+        if(card&&card.parentNode)card.remove();
+      });
+      [...template.content.querySelectorAll('.card,section')].forEach(card=>{
+        const label=String(card.textContent||'');
+        if(/পে স্লিপ দেখুন/.test(label)&&/সর্বশেষ সংরক্ষিত মাসের পে স্লিপ/.test(label))card.remove();
+      });
+      return template.innerHTML;
+    };
+    window.homeView.__ssHomePayslipShortcutRemoved=true;
+  }
+})();
+</script>
