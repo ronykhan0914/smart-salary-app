@@ -3694,6 +3694,59 @@ body.smart-app-active #weatherAmbience{display:block}
  else start();
 })();
 </script>
+
+<!-- Owner-requested home, leave-menu and startup cleanup -->
+<style id="owner-home-startup-cleanup">
+html,body{max-width:100%;overflow-x:hidden}
+#preStartScreen{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#splash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
+#splash:not(.intro-started){display:flex!important;align-items:center!important;justify-content:center!important}
+#splash.intro-started{height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important}
+@media(max-height:760px){
+ #splash.intro-started #splashPortrait{top:2vh!important;width:clamp(78px,21vw,112px)!important;height:clamp(78px,21vw,112px)!important}
+ #splash.intro-started #ln2{top:19vh!important}
+ #splash.intro-started #ln1{top:34vh!important}
+ #splash.intro-started #ln3{top:49vh!important}
+ #splash.intro-started #ownerCredit{top:65vh!important;min-height:42px!important}
+ #splash.intro-started .enterbtn,#splash.intro-started #enterSplash{top:83vh!important;min-height:42px!important}
+}
+@media(max-height:600px){
+ #splash.intro-started #splashPortrait{top:1vh!important;width:64px!important;height:64px!important}
+ #splash.intro-started #ln2{top:16vh!important;font-size:.88rem!important;padding:5px 8px!important}
+ #splash.intro-started #ln1{top:29vh!important;font-size:.84rem!important;padding:5px 8px!important}
+ #splash.intro-started #ln3{top:42vh!important;font-size:.9rem!important;padding:4px 8px!important}
+ #splash.intro-started #ownerCredit{top:58vh!important;min-height:34px!important;padding:4px 8px!important}
+ #splash.intro-started .enterbtn,#splash.intro-started #enterSplash{top:79vh!important;min-height:36px!important;padding:5px 12px!important}
+}
+</style>
+<script id="owner-home-startup-cleanup-js">
+(function(){
+ const previousHome=window.homeView;
+ if(typeof previousHome==='function'){
+  window.homeView=function(u,R){
+   const html=String(previousHome.call(this,u,R)||'');
+   const marker='<section class="home-admin-support"';
+   const start=html.indexOf(marker);
+   if(start<0)return html;
+   const end=html.indexOf('</section>',start);
+   return end<0?html:html.slice(0,end+10);
+  };
+ }
+ const previousLeave=window.leaveView;
+ if(typeof previousLeave==='function'){
+  window.leaveView=function(){
+   let html=String(previousLeave.call(this)||'');
+   // The same holiday tools had been appended three times by older patches.
+   // Keep the latest single calendar panel and remove the duplicate panels only.
+   const first=html.indexOf('<div class="leave-wrap holiday-submenus">');
+   const holidaySection='<section class="leave-wrap"><h4>সরকারি ছুটি</h4>';
+   const last=html.lastIndexOf(holidaySection);
+   if(first>=0&&last>first)html=html.slice(0,first)+html.slice(last);
+   return html;
+  };
+ }
+})();
+</script>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
