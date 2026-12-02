@@ -1121,7 +1121,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
-  if(p==='dash')$('#main').insertAdjacentHTML('beforeend',backupCard()+'<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
+  if(p==='dash')$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
   if(p==='themes'){setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
@@ -2744,8 +2744,7 @@ function leaveView(){
  .leave-input{width:100%;background:#101512;color:#fff;border:1px solid #35674a;border-radius:12px;padding:12px;font:inherit;margin:6px 0 12px}
  </style>
  <div class="leave-wrap"><h4>✦ ছুটির হিসাব</h4><p class="muted" style="color:#7ec79c">তারিখভিত্তিক ছুটি ও অনুপস্থিতির সম্পূর্ণ রেকর্ড</p>
- <div class="leave-grid">${cards.map(([t,ic,l,c])=>`<button class="leave-tile ${leaveDetailType===t?'active':''}" onclick="leaveDetailType='${t}';show('leave')"><span>${ic} ${l}</span><b>${bn(c)} দিন</b></button>`).join('')}</div>
- <button class="leave-tile ${leaveDetailType==='all'?'active':''}" style="width:100%" onclick="leaveDetailType='all';show('leave')">সর্বমোট ছুটি ও অনুপস্থিতি <b>${bn(all.length)} দিন</b></button>
+ <div class="leave-total">সর্বমোট ছুটি ও অনুপস্থিতি: ${bn(all.length)} দিন</div>
  </div>
  <div class="leave-wrap"><h4>＋ ছুটি / অনুপস্থিতি যোগ করুন</h4>
  <label class="lbl">ছুটির ধরন</label><select class="leave-input" id="leaveType" onchange="document.getElementById('leaveReasonWrap').classList.toggle('hidden',this.value!=='other')">${LEAVE_TYPES.map(([v,l])=>`<option value="${v}" ${(edit?.type||'family')===v?'selected':''}>${l}</option>`).join('')}</select>
