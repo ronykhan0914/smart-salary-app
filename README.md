@@ -11,7 +11,7 @@ This repository is the canonical source for Smart Salary App. Use the current `m
 - [Regression checklist](docs/REGRESSION-CHECKLIST-BN.md)
 - [Current release version](VERSION)
 
-> Historical v9.18 recovery documents are archived references only. They are not the source of truth for this app and must not be used as its baseline. Continue development from the latest successful build and the current `main` branch.
+The current `main` branch and root `VERSION` file are the only source of truth. Continue development from the latest verified source and preserve the existing app identity and user data.
 
 ## Main source entry points
 - `index.html` — main frontend and app logic
@@ -38,4 +38,4 @@ Never commit `.env`, secrets, API tokens, database passwords, private salary dat
 - Binary APKs, signing keys and secrets must not be committed through text-file actions. Same package ID is not enough for update compatibility; the signing certificate and versionCode must also be compatible.
 
 ## Current release source of truth
-`VERSION` is the canonical release version. The current source baseline is the latest commit on `main`; the APK release workflow reads `VERSION`, embeds that version into the Android app, signs the APK, and publishes the release artifact. Do not infer compatibility with any unrelated or historical v9.18 APK. Verify package ID, signing certificate, and Android versionCode independently before attempting an in-place update.
+`VERSION` is the canonical release version. The current source baseline is the latest commit on `main`; the APK release workflow reads `VERSION`, embeds that version into the Android app, signs the APK, and publishes the release artifact. Verify package ID, signing certificate, and Android versionCode independently before attempting an in-place update.
