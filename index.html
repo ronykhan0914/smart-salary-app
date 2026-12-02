@@ -4817,7 +4817,8 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  const priorHome=window.homeView;
  window.homeView=function(u,R){
   let html=priorHome.call(this,u,R);
-  html=html.replace(/<section class="card home-daily-summary">[\\s\\S]*?<\\/section>/g,'').replace(/<section class="home-month-net">[\\s\\S]*?<\\/section>/g,'').replace(/<section class="card home-net-summary">[\\s\\S]*?<\\/section>/g,'');
+  const stripSection=(source,cls)=>{let pos=source.indexOf('<section class="'+cls+'"');while(pos>=0){const close=source.indexOf('</section>',pos);if(close<0)break;source=source.slice(0,pos)+source.slice(close+10);pos=source.indexOf('<section class="'+cls+'"')}return source};
+  ['card home-daily-summary','home-month-net','card home-net-summary'].forEach(cls=>{html=stripSection(html,cls)});
   const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=days(y,m);
   const marker='— এক নজরে</h4>',at=html.indexOf(marker),cut=at>=0?html.lastIndexOf('  <div class="card">',at):-1;
   const base=cut>=0?html.slice(0,cut):html;
