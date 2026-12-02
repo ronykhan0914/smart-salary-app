@@ -719,6 +719,33 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
  #splash:not(.intro-started)>#ownerCredit{top:51vh!important;min-height:46px!important}
  #splash:not(.intro-started)>#startHint.starthint{top:72vh!important;min-height:50px!important}
 }
+
+/* Owner-requested splash order and non-overlapping intro layout — 2026-12-02 */
+#splash.intro-started{overflow:hidden!important}
+#splash.intro-started #splashPortrait{
+  top:4vh!important;width:clamp(104px,27vw,142px)!important;height:clamp(104px,27vw,142px)!important;
+}
+#splash.intro-started #ln2{top:27vh!important;bottom:auto!important;left:50%!important;width:min(92vw,520px)!important;transform:translateX(-50%)!important;font-size:clamp(1.05rem,4.2vw,1.42rem)!important;line-height:1.55!important}
+#splash.intro-started #ln1{top:40vh!important;bottom:auto!important;left:50%!important;width:min(94vw,540px)!important;transform:translateX(-50%)!important;font-size:clamp(1rem,4vw,1.36rem)!important;line-height:1.55!important}
+#splash.intro-started #ln3{top:54vh!important;bottom:auto!important;left:50%!important;width:min(92vw,520px)!important;transform:translateX(-50%)!important;font-size:clamp(1.12rem,4.8vw,1.65rem)!important;line-height:1.55!important}
+#splash.intro-started #ownerCredit{top:68vh!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;width:min(88vw,350px)!important;min-height:48px!important}
+#splash.intro-started .enterbtn,#splash.intro-started #enterSplash{top:84vh!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;width:min(68vw,250px)!important;min-height:46px!important;padding:9px 18px!important;z-index:80!important}
+@media(max-height:700px){
+ #splash.intro-started #splashPortrait{top:2vh!important;width:clamp(78px,19vw,102px)!important;height:clamp(78px,19vw,102px)!important}
+ #splash.intro-started #ln2{top:22vh!important;font-size:clamp(.9rem,3.5vw,1.12rem)!important}
+ #splash.intro-started #ln1{top:35vh!important;font-size:clamp(.88rem,3.4vw,1.1rem)!important}
+ #splash.intro-started #ln3{top:49vh!important;font-size:clamp(1rem,4vw,1.3rem)!important}
+ #splash.intro-started #ownerCredit{top:65vh!important;min-height:42px!important}
+ #splash.intro-started .enterbtn,#splash.intro-started #enterSplash{top:83vh!important;min-height:42px!important}
+}
+@media(max-height:560px){
+ #splash.intro-started #splashPortrait{top:1vh!important;width:64px!important;height:64px!important}
+ #splash.intro-started #ln2{top:17vh!important;font-size:.82rem!important;line-height:1.35!important}
+ #splash.intro-started #ln1{top:30vh!important;font-size:.8rem!important;line-height:1.35!important}
+ #splash.intro-started #ln3{top:43vh!important;font-size:.88rem!important;line-height:1.35!important}
+ #splash.intro-started #ownerCredit{top:59vh!important;min-height:36px!important;padding:4px 8px!important}
+ #splash.intro-started .enterbtn,#splash.intro-started #enterSplash{top:80vh!important;min-height:38px!important;padding:6px 12px!important}
+}
 </style>
 </head>
 <body>
