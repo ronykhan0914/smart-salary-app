@@ -2689,7 +2689,7 @@ function salaryHistoryView(u,R){
     <button class="btn2" type="button" onclick="resetAutoTotal()">স্বয়ংক্রিয় হিসাবে ফিরুন</button>
     <button class="loginbtn" style="margin-top:12px" onclick="saveMonth()">সংরক্ষণ / সংশোধন</button>
     ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
-    <div class="muted" style="margin-top:8px">সূত্র: সর্বমোট বেতন = মূল বেতন + হাজিরা বোনাস + শিফট বোনাস + টিফিন/নাইট বিল + ওভারটাইম। প্রাপ্য = সর্বমোট বেতন − ভবিষ্যৎ তহবিল − বাস ভাড়া। প্রাপ্য টাকা নিজে লিখলে সেটাই সংরক্ষিত হবে।</div>
+    <div class="muted" style="margin-top:8px">সূত্র: সর্বমোট বেতন = মূল বেতন + হাজিরা বোনাস + শিফট বোনাস + নির্ধারিত মাসের উৎসব বোনাস + টিফিন/নাইট বিল + ওভারটাইম। প্রাপ্য = সর্বমোট বেতন − ভবিষ্যৎ তহবিল − বাস ভাড়া। প্রাপ্য টাকা নিজে লিখলে সেটাই সংরক্ষিত হবে।</div>
   </div>
   <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওভারটাইম ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th>${bn(totalOT)}</th><th></th></tr></table></div></div>
   <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
@@ -2952,7 +2952,7 @@ function saveMonth(){
   const oh=g('fh'),fund=g('ff'),rateRaw=g('frate');
   const c=histAutoTotal(k,y,m,oh,fund,rateRaw);
   const total=auto?c.total:Math.max(0,Number(typed)||0);
-  const r={v:2,y,m,sal:c.base,bonus:c.att,shift:c.shift,tn:c.tn,otRate:c.rate,oh,ot:c.ot,fund,transport:c.bus,leaveDays:c.leaveDays,dutyDays:c.dutyDays,add:c.att+c.shift+c.ot+c.tn,ded:fund+c.bus,pay:Math.round(total*100)/100,tAuto:auto};
+  const r={v:2,y,m,sal:c.base,bonus:c.att,shift:c.shift,festival:c.festival||0,tn:c.tn,otRate:c.rate,oh,ot:c.ot,fund,transport:c.bus,leaveDays:c.leaveDays,dutyDays:c.dutyDays,add:c.att+c.shift+(c.festival||0)+c.ot+c.tn,ded:fund+c.bus,pay:Math.round(total*100)/100,tAuto:auto};
   const list=saved(k).filter(x=>!(x.y===y&&x.m===m));list.push(r);
   if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(r.pay)}`);show('hist')}
   else note('সংরক্ষণ করা যায়নি');
