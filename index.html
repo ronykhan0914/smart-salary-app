@@ -2610,9 +2610,10 @@ function salaryHistoryView(u,R){
   const fundFor=r=>r&&r.fund!==undefined&&r.fund!==null?Math.max(0,+r.fund||0):Math.max(0,+((legacyFund[r.y]||[])[r.m-1])||0);
   const monthlyOT=Array.from({length:12},(_,i)=>monthOtHours(cur,yr,i+1,records.find(x=>x.m===i+1)));
   const totalOT=monthlyOT.reduce((a,h)=>a+h,0);
+  const totalOTBill=monthlyOT.reduce((sum,h,i)=>{const r=records.find(x=>x.m===i+1);return sum+h*(r?.otRate||ratesOf(u).rate)},0);
   const rows=Array.from({length:12},(_,i)=>{
     const r=records.find(x=>x.m===i+1),f=r?fundFor(r):Math.max(0,+((legacyFund[yr]||[])[i])||0),hours=monthlyOT[i];
-    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r?tk((+r.pay||0)+f):'—'}</td><td>${bn(hours)}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`;
+    return `<tr><td>${MONTHS[i]}</td><td>${r?tk(r.pay):'—'}</td><td>${f?tk(f):'—'}</td><td>${r?tk((+r.pay||0)+f):'—'}</td><td>${bn(hours)}</td><td>${tk((r&&Number(r.ot)>0)?Number(r.ot):hours*(r?.otRate||ratesOf(u).rate))}</td><td>${r?`<button class="sb" onclick="editRec(${yr},${i+1})">সম্পাদনা</button>`:'—'}</td></tr>`;
   }).join('');
   const total=records.reduce((a,r)=>a+(+r.pay||0),0);
   const ft=records.reduce((a,r)=>a+fundFor(r),0)+Array.from({length:12},(_,i)=>records.some(r=>r.m===i+1)?0:Math.max(0,+((legacyFund[yr]||[])[i])||0)).reduce((a,x)=>a+x,0);
@@ -2656,7 +2657,7 @@ function salaryHistoryView(u,R){
     ${pre?'<button class="btn2" onclick="pre=null;show(\'hist\')">নতুন মাসের ইনপুট</button>':''}
     <div class="muted" style="margin-top:8px">সূত্র: সর্বমোট বেতন = মূল বেতন + হাজিরা বোনাস + শিফট বোনাস + নির্ধারিত মাসের উৎসব বোনাস + টিফিন/নাইট বিল + ওভারটাইম। প্রাপ্য = সর্বমোট বেতন − ভবিষ্যৎ তহবিল − বাস ভাড়া। প্রাপ্য টাকা নিজে লিখলে সেটাই সংরক্ষিত হবে।</div>
   </div>
-  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওভারটাইম ঘণ্টা</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th>${bn(totalOT)}</th><th></th></tr></table></div></div>
+  <div class="card"><h4>${bn(yr)} সালের মাসভিত্তিক বেতন ও ভবিষ্যৎ তহবিল</h4><div class="scroll"><table><tr><th>মাস</th><th>হাতে প্রাপ্ত</th><th>তহবিল কর্তন</th><th>মোট অর্জিত</th><th>ওভারটাইম ঘণ্টা</th><th>ওভারটাইম বিল</th><th></th></tr>${rows}<tr><th>সর্বমোট</th><th>${tk(total)}</th><th>${tk(ft)}</th><th>${tk(total+ft)}</th><th>${bn(totalOT)}</th><th>${tk(totalOTBill)}</th><th></th></tr></table></div></div>
   <div class="card"><h4>${bn(yr)} সালের আয় — বার চার্ট</h4>${bar(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>${bn(yr)} সালের আয় — লাইন চার্ট</h4>${line(Array.from({length:12},(_,i)=>records.find(r=>r.m===i+1)?.pay||0),MONTHS.map(x=>x.slice(0,3)))}</div>
   <div class="card"><h4>Excel / CSV শীট থেকে বেতন আমদানি</h4>
@@ -4427,16 +4428,6 @@ body.smart-app-active #weatherLiveLayer{display:block}
   const dailyHours=monthOtHours(k,y,m),effectiveHours=dailyHours>0?dailyHours:(Number(oh)||0);
   const result=oldHistAutoTotal.call(this,k,y,m,effectiveHours,fund,rateOverride);
   return {...result,oh:effectiveHours};
- };
- /* Add the OT bill beside OT hours in annual previous-salary history. */
- const oldSalaryHistoryView=window.salaryHistoryView;
- window.salaryHistoryView=function(u,R){
-  let html=oldSalaryHistoryView.call(this,u,R);
-  html=html.replace('<th>ওভারটাইম ঘণ্টা</th><th></th>','<th>ওভারটাইম ঘণ্টা</th><th>ওভারটাইম বিল</th><th></th>');
-  html=html.replace('<td>${bn(hours)}</td><td>${r?','<td>${bn(hours)}</td><td>${tk((r&&Number(r.ot)>0)?Number(r.ot):hours*(r?.otRate||ratesOf(u).rate))}</td><td>${r?');
-  const totalBill=Array.from({length:12},(_,i)=>{const r=recordsForOT.find(x=>x.m===i+1);const h=monthOtHours(cur,yr,i+1,r);return h*(r?.otRate||ratesOf(u).rate)}).reduce((a,b)=>a+b,0);
-  html=html.replace('<th>${bn(totalOT)}</th><th></th>','<th>${bn(totalOT)}</th><th>${tk(totalBill)}</th><th></th>');
-  return html;
  };
  /* Keep the history payslip explicit about OT even for imported pay-only rows. */
  const oldSlip=window.slip;
