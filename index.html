@@ -3747,6 +3747,44 @@ html,body{max-width:100%;overflow-x:hidden}
  }
 })();
 </script>
+
+<!-- SS-STARTUP-03: skip the obsolete Play-first curtain; start audio and intro immediately. -->
+<style id="ss-startup-direct-entry">
+  #startHint,.starthint{display:none!important;visibility:hidden!important;pointer-events:none!important}
+  #preStartScreen{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+  #splash .enterbtn,#splash #enterSplash{
+    width:min(38vw,126px)!important;min-width:0!important;
+    min-height:36px!important;max-height:40px!important;
+    padding:4px 8px!important;font-size:.76rem!important;
+    border-radius:999px!important;line-height:1.2!important;
+  }
+</style>
+<script id="ss-startup-direct-entry-js">
+(function(){
+  function beginDirectly(){
+    const curtain=document.getElementById('preStartScreen');
+    if(curtain)curtain.remove();
+    const obsolete=document.getElementById('startHint');
+    if(obsolete)obsolete.remove();
+    if(typeof window.startIntro==='function'&&!window.__ssDirectIntroStarted){
+      window.__ssDirectIntroStarted=true;
+      window.startIntro();
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',beginDirectly,{once:true});
+  else beginDirectly();
+
+  // Remove only the duplicate home-page shortcut; the dedicated payslip menu remains intact.
+  const previousHome=window.homeView;
+  if(typeof previousHome==='function'){
+    window.homeView=function(){
+      let html=String(previousHome.apply(this,arguments)||'');
+      html=html.replace(/<div class="card">\s*<button class="loginbtn" onclick="openLatestPayslip\\(\\)">🧾 পে স্লিপ দেখুন<\\/button>[\\s\\S]*?<\\/div>/g,'');
+      return html;
+    };
+  }
+})();
+</script>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
