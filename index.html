@@ -4670,8 +4670,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
 .home-daily-summary .row:last-child{border-bottom:0}
 .home-month-net{margin-top:14px;padding:14px;border:1px solid rgba(143,240,178,.55);border-radius:16px;background:linear-gradient(145deg,rgba(14,48,29,.88),rgba(5,16,10,.92))}
 .home-month-net strong{display:block;font-size:clamp(1.7rem,7vw,2.35rem);font-weight:900;color:#8ff0b2;margin-top:5px}
-
-
+</style>
 <script id="smart-salary-change-set-r3">
 (function(){
  /* SS-WEATHER-01: enable live scenes only while the main app is visible. */
@@ -4694,7 +4693,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   const base=priorCalendarR3.call(this,k,y,m),data=store('calendar_holidays_'+k)||{},row=data[Number(y)+'-'+String(m).padStart(2,'0')]||{};
   const official=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)]);
   const other=new Set((row.other||[]).filter(date=>!official.has(date)));
-  const isValid=date=>new RegExp('^'+y+'-'+String(m).padStart(2,'0')+'-\\\\d{2}$').test(String(date));
+  const isValid=date=>new RegExp('^'+y+'-'+String(m).padStart(2,'0')+'-\\d{2}$').test(String(date));
   const count=set=>[...set].filter(date=>isValid(date)&&new Date(y,m-1,Number(String(date).slice(8))).getDay()!==5).length;
   const officialHolidayCount=count(official),otherHolidayCount=count(other),fridays=base.fridays;
   const workingDates=[];
