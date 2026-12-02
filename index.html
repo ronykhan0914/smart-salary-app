@@ -1224,9 +1224,9 @@ ${r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রা�
       ${r.tn?pv('টিফিন/নাইট বিল',bn(r.tn)):''}
       <div class="pv-row pv-sub"><span>মোট সংযোজন (ভাগ ২)</span><b>${bn(r.add||0)}</b></div>
       <div class="pv-row pv-sub"><span>মোট অর্জিত বেতন</span><b>${tk((r.sal||0)+(r.add||0))}</b></div>
-      ${pv('ভবিষ্যৎ তহবিল কর্তন','− '+bn(r.fund||0))}
-      ${pv('হাতে প্রাপ্ত বেতন',''+tk(r.pay||0))}
-      ${pv('বাস ভাড়া কর্তন','− '+bn(r.transport||0))}
+      ${pv('ভবিষ্যৎ তহবিল কর্তন','− '+tk(r.fund||0))}
+      ${pv('বাস ভাড়া কর্তন','− '+tk(r.transport||0))}
+      ${pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0))}
     </div>`:`<div class="pv-block"><div class="pv-sec">আমদানিকৃত বেতনের তথ্য</div>${pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0))}<p class="muted" style="margin-top:8px">এই মাসের CSV/Excel ফাইলে বেতনের বিস্তারিত বিভাজন ছিল না; তাই শুধু হাতে প্রাপ্ত টাকাই দেখানো হচ্ছে।</p></div>`}
     <div class="pv-net"><span>মোট প্রদেয় টাকা</span><b>${tk(r.pay||0)}</b></div>
     <div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>
