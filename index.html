@@ -4496,3 +4496,127 @@ body.smart-app-active #weatherLiveLayer{display:block}
  };
 })();
 </script>
+
+
+<!-- SMART SALARY FINAL REQUEST FIXES R2 -->
+<style id="smart-salary-final-request-r2">
+/* Keep the opening screen as the only visible surface until the user starts. */
+html.splash-locked,body.splash-locked{height:100%!important;min-height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+body.splash-locked{position:fixed!important;inset:0!important;width:100%!important}
+#splash:not(.hidden){position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;z-index:999999!important}
+#splash:not(.hidden)~#login,#splash:not(.hidden)~#setup,#splash:not(.hidden)~#app,#splash:not(.hidden)~#nav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#splash #startHint.starthint{width:min(58vw,190px)!important;min-height:46px!important;padding:6px 10px!important;gap:7px!important}
+#splash #startHint .play-disc{width:34px!important;height:34px!important;min-width:34px!important;line-height:34px!important;font-size:.9rem!important}
+#splash #startHint .start-copy small{font-size:.53rem!important}
+#splash #startHint .start-copy>span{font-size:.76rem!important}
+#weatherLiveLayer{z-index:2!important;opacity:1!important}
+body.smart-app-active #weatherLiveLayer{display:block!important}
+#weatherLiveLayer .live-weather-particle{font-size:clamp(30px,7vw,58px)!important;opacity:var(--wo,.82)!important;filter:drop-shadow(0 4px 10px #000b)!important}
+#app{position:relative!important;z-index:3!important;background:transparent!important}
+#nav{position:relative;z-index:4!important}
+#main .card,#main .hero{background:linear-gradient(135deg,rgba(7,20,12,.68),rgba(4,12,8,.74))!important;backdrop-filter:blur(3px)!important}
+.home-net-summary{border:1px solid rgba(91,228,148,.55)!important;background:linear-gradient(145deg,rgba(14,48,29,.88),rgba(5,16,10,.9))!important}
+.home-net-total{font-size:clamp(1.8rem,7vw,2.5rem);font-weight:900;color:#8ff0b2;margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.holiday-picker{margin-top:14px;padding:12px;border:1px solid #50b97c;border-radius:18px;background:#0b1710}
+.holiday-picker-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#8ff0b2}
+.holiday-picker-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.holiday-picker-grid button{min-width:0;padding:9px 0;border-radius:9px;border:1px solid #314b39;background:#15231a;color:#f4fff7;font:inherit;font-size:.82rem}
+.holiday-picker-grid button.selected{background:linear-gradient(120deg,#61d994,#b2f4c9);color:#07130b;font-weight:900;border-color:#b2f4c9}
+.holiday-picker-grid span{text-align:center;color:#94c9a8;font-size:.7rem;padding:5px 0}
+.holiday-picker-actions{display:flex;gap:8px;margin-top:10px}
+.holiday-picker-actions button{flex:1}
+@media(prefers-reduced-motion:reduce){#weatherLiveLayer .live-weather-particle{animation:none!important}}
+</style>
+<script id="smart-salary-final-request-r2">
+(function(){
+ const pad2=n=>String(n).padStart(2,'0');
+ const safeDayRows=k=>{try{return typeof dayStore==='function'?dayStore(k):[]}catch(e){return[]}};
+ /* OT history and both payslips: daily entries win when present; saved history hours remain fallback. */
+ const priorMonthOtHours=window.monthOtHours;
+ window.monthOtHours=function(k,y,m,r){
+  const prefix=String(y)+'-'+pad2(m);
+  const daily=safeDayRows(k).filter(e=>String(e.d||'').startsWith(prefix)).reduce((sum,e)=>sum+Math.max(0,Number(e.oh)||0),0);
+  const saved=(r&&r.oh!==undefined&&r.oh!==null)?Math.max(0,Number(r.oh)||0):0;
+  return daily>0?daily:(saved>0?saved:(typeof priorMonthOtHours==='function'?priorMonthOtHours(k,y,m,r):0));
+ };
+ const priorSlip=window.slip;
+ window.slip=function(u,records){
+  const rows=Array.isArray(records)?records.map(r=>{
+   const hours=window.monthOtHours(cur,r.y,r.m,r);
+   const rate=Number(r.otRate)||ratesOf(u).rate;
+   return {...r,oh:hours,ot:hours*rate};
+  }):records;
+  return priorSlip.call(this,u,rows);
+ };
+ /* Calendar-based multi-date entry for official and other holidays. */
+ window.holidayPickerDates=window.holidayPickerDates||[];
+ window.holidayPickerType='official';
+ window.holidayPickerToggle=function(date){
+  const a=window.holidayPickerDates;
+  window.holidayPickerDates=a.includes(date)?a.filter(x=>x!==date):[...a,date].sort();
+  show('leave');
+ };
+ window.holidayPickerMove=function(delta){
+  const d=new Date(leaveCalY,leaveCalM-1+delta,1);leaveCalY=d.getFullYear();leaveCalM=d.getMonth()+1;window.holidayPickerDates=[];show('leave');
+ };
+ window.addCalendarHoliday=function(type){
+  if(!['official','other'].includes(type))return;
+  const selected=[...new Set(window.holidayPickerDates||[])];
+  if(!selected.length){note('ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন');return}
+  const data=holidayData(cur);
+  selected.forEach(date=>{
+   const p=date.split('-').map(Number),key=p[0]+'-'+pad2(p[1]);
+   if(p[2]<1||p[2]>days(p[0],p[1]))return;
+   const row=data[key]||{official:[],other:[]};row.official=row.official||[];row.other=row.other||[];
+   row.official=row.official.filter(x=>x!==date);row.other=row.other.filter(x=>x!==date);
+   row[type].push(date);row[type].sort();data[key]=row;
+  });
+  if(put('calendar_holidays_'+cur,data)){window.holidayPickerDates=[];cloudSync(cur).catch(()=>{});note(type==='official'?'সরকারি ছুটির তারিখগুলো সংরক্ষিত':'অন্যান্য ছুটির তারিখগুলো সংরক্ষিত');show('leave')}
+ };
+ window.removeCalendarHoliday=function(type,date){
+  const data=holidayData(cur),key=String(date).slice(0,7),row=data[key]||{};
+  row[type]=(row[type]||[]).filter(x=>x!==date);data[key]=row;
+  put('calendar_holidays_'+cur,data);cloudSync(cur).catch(()=>{});show('leave');
+ };
+ const oldCalendar=window.monthWorkCalendar;
+ window.monthWorkCalendar=function(k,y,m){
+  const base=oldCalendar.call(this,k,y,m),data=holidayData(k),row=data[y+'-'+pad2(m)]||{official:[],other:[]};
+  const official=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)]);
+  const other=new Set((row.other||[]).filter(d=>!official.has(d)));
+  const countable=set=>[...set].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5);
+  const oc=countable(official).length,xc=countable(other).length;
+  const holidays=new Set([...official,...other]);
+  const workingDates=base.workingDates.filter(date=>!holidays.has(date));
+  return {...base,workingDates,officialHolidayCount:oc,otherHolidayCount:xc,holidayDays:oc+xc,workingDays:Math.max(0,base.calendarDays-base.fridays-oc-xc)};
+ };
+ const previousLeaveView=window.leaveView;
+ window.leaveView=function(){
+  let base=previousLeaveView.call(this);
+  const y=leaveCalY,m=leaveCalM,dates=window.holidayPickerDates||[],data=holidayData(cur),row=data[y+'-'+pad2(m)]||{official:[],other:[]};
+  const first=new Date(y,m-1,1).getDay(),n=days(y,m),cells=[];
+  for(let i=0;i<first;i++)cells.push('<span></span>');
+  for(let d=1;d<=n;d++){
+   const date=y+'-'+pad2(m)+'-'+pad2(d),selected=dates.includes(date);
+   cells.push('<button type="button" class="'+(selected?'selected':'')+'" onclick="holidayPickerToggle(\''+date+'\')">'+bn(d)+'</button>');
+  }
+  const calendar='<div class="holiday-picker"><div class="holiday-picker-head"><button class="sb" onclick="holidayPickerMove(-1)">‹</button><b>'+MONTHS[m-1]+' '+bnYear(y)+'</b><button class="sb" onclick="holidayPickerMove(1)">›</button></div><div class="holiday-picker-grid">'+['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(x=>'<span>'+x+'</span>').join('')+cells.join('')+'</div><p class="muted" style="margin-top:8px">নির্বাচিত তারিখ: '+bn(dates.length)+'</p><div class="holiday-picker-actions"><button class="loginbtn" onclick="addCalendarHoliday(\'official\')">সরকারি ছুটি সংরক্ষণ</button><button class="btn2" onclick="addCalendarHoliday(\'other\')">অন্যান্য ছুটি সংরক্ষণ</button></div></div>';
+  const list=type=>(row[type]||[]).map(date=>'<div class="row"><span>'+bn(Number(date.slice(8)))+' '+MONTHS[m-1]+'</span><button class="sb d" onclick="removeCalendarHoliday(\''+type+'\',\''+date+'\')">মুছুন</button></div>').join('')||'<p class="muted">কোনো তারিখ যোগ করা হয়নি</p>';
+  const cal=window.monthWorkCalendar(cur,y,m);
+  const extra='<section class="leave-wrap"><h4>সরকারি ছুটি</h4><p class="muted">ক্যালেন্ডার থেকে একাধিক তারিখ নির্বাচন করে সরকারি ছুটি সংরক্ষণ করুন।</p>'+calendar+list('official')+'<hr style="border-color:#35674a;margin:14px 0"><h4>অন্যান্য ছুটি</h4>'+list('other')+'<div class="leave-total">মাসের মোট কার্যদিবস = '+bn(cal.calendarDays)+' − '+bn(cal.fridays)+' − '+bn(cal.officialHolidayCount)+' − '+bn(cal.otherHolidayCount)+' = '+bn(cal.workingDays)+'</div></section>';
+  return base+extra;
+ };
+ /* Home summary: month-end take-home amount with OT, allowances, eligible bonuses and deductions. */
+ const previousHomeView=window.homeView;
+ window.homeView=function(u,R){
+  let html=previousHomeView.call(this,u,R);
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,entries=monthEntries(cur,y,m),rt=ratesOf(u);
+  const sums=entries.reduce((a,e)=>{const c=dayCalc(e,rt.perDay,rt.rate);a.wage+=c.wage;a.ot+=c.ot;a.hours+=Number(e.oh)||0;a.allow+=c.ti+c.ni;return a},{wage:0,ot:0,hours:0,allow:0});
+  const bonus=monthlyAutoBonuses(cur,y,m),att=bonus.isComplete?bonus.attendanceBonus:0,shift=bonus.isComplete?bonus.shiftBonus:0,festival=bonus.isComplete?bonus.festivalBonus:0;
+  const fund=bonus.isComplete?Math.max(0,Number(u.fundDed)||0):0,other=bonus.isComplete?Math.max(0,Number(u.busDed)||0):0;
+  const net=Math.max(0,sums.wage+sums.ot+sums.allow+att+shift+festival-fund-other);
+  const card='<section class="card home-net-summary"><h4>মাস শেষে হাতে প্রাপ্য মোট বেতন</h4><div class="home-net-total">'+tk(net)+'</div><div class="row"><span>ওভারটাইম ঘণ্টা</span><b>'+bn(sums.hours)+'</b></div><div class="row"><span>ওভারটাইম বিল</span><b>'+tk(sums.ot)+'</b></div><div class="row"><span>হাজিরা বোনাস</span><b>'+tk(att)+'</b></div><div class="row"><span>শিফট বোনাস</span><b>'+tk(shift)+'</b></div><div class="row"><span>টিফিন / নাইট বিল</span><b>'+tk(sums.allow)+'</b></div><div class="row"><span>ভবিষ্যৎ তহবিল কর্তন</span><b>− '+tk(fund)+'</b></div><div class="row"><span>অন্যান্য কর্তন</span><b>− '+tk(other)+'</b></div></section>';
+  if(html.includes('home-net-summary'))return html.replace(/<section class="card home-net-summary"[\s\S]*?<\/section>/,card);
+  return html+card;
+ };
+})();
+</script>
