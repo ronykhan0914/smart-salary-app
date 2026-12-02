@@ -1,4 +1,4 @@
-const CACHE = 'smart-salary-v9-16-playfirst-ember-20261201-r23';
+const CACHE = 'smart-salary-direct-intro-20261203-r24';
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./api-config.js','./Ronykhan_Salaryapp_launcher_2.png','./Ronykhan_Salaryapp_launcher_1.png?v=9.14','./allahu-akbar.mp3','./daily.html'];
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
