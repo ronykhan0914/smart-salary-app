@@ -2778,7 +2778,7 @@ function monthlyAutoBonuses(k,y,m){
 
 function autoFinalizeCompletedMonths(k,now=new Date()){
  if(!k)return 0;
- const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));
+ const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
  let changed=0;
  for(const key of groups){
   const parts=key.split('-'),y=Number(parts[0]),m=Number(parts[1]);
@@ -4709,7 +4709,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  window.homeView=function(u,R){
   const html=priorHomeR3.call(this,u,R),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
   const marker='— এক নজরে</h4>',markerAt=html.indexOf(marker),cardAt=markerAt>=0?html.lastIndexOf('  <div class="card">',markerAt):-1;
-  const base=cardAt>=0?html.slice(0,cardAt):html.replace(/<section class="card home-net-summary"[\\s\\S]*?<\\/section>/,'');
+  const base=cardAt>=0?html.slice(0,cardAt):html;
   const entries=monthEntries(cur,y,m),rates=ratesOf(u);
   let earned=0;
   const rows=entries.map(e=>{
