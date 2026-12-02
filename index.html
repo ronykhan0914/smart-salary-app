@@ -4530,6 +4530,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
 <script id="smart-salary-final-request-r2">
 (function(){
  const pad2=n=>String(n).padStart(2,'0');
+ const holidayData2=k=>store('calendar_holidays_'+k)||{};
  const safeDayRows=k=>{try{return typeof dayStore==='function'?dayStore(k):[]}catch(e){return[]}};
  /* OT history and both payslips: daily entries win when present; saved history hours remain fallback. */
  const priorMonthOtHours=window.monthOtHours;
@@ -4563,7 +4564,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   if(!['official','other'].includes(type))return;
   const selected=[...new Set(window.holidayPickerDates||[])];
   if(!selected.length){note('ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন');return}
-  const data=holidayData(cur);
+  const data=holidayData2(cur);
   selected.forEach(date=>{
    const p=date.split('-').map(Number),key=p[0]+'-'+pad2(p[1]);
    if(p[2]<1||p[2]>days(p[0],p[1]))return;
@@ -4574,13 +4575,13 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   if(put('calendar_holidays_'+cur,data)){window.holidayPickerDates=[];cloudSync(cur).catch(()=>{});note(type==='official'?'সরকারি ছুটির তারিখগুলো সংরক্ষিত':'অন্যান্য ছুটির তারিখগুলো সংরক্ষিত');show('leave')}
  };
  window.removeCalendarHoliday=function(type,date){
-  const data=holidayData(cur),key=String(date).slice(0,7),row=data[key]||{};
+  const data=holidayData2(cur),key=String(date).slice(0,7),row=data[key]||{};
   row[type]=(row[type]||[]).filter(x=>x!==date);data[key]=row;
   put('calendar_holidays_'+cur,data);cloudSync(cur).catch(()=>{});show('leave');
  };
  const oldCalendar=window.monthWorkCalendar;
  window.monthWorkCalendar=function(k,y,m){
-  const base=oldCalendar.call(this,k,y,m),data=holidayData(k),row=data[y+'-'+pad2(m)]||{official:[],other:[]};
+  const base=oldCalendar.call(this,k,y,m),data=holidayData2(k),row=data[y+'-'+pad2(m)]||{official:[],other:[]};
   const official=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)]);
   const other=new Set((row.other||[]).filter(d=>!official.has(d)));
   const countable=set=>[...set].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5);
@@ -4592,7 +4593,7 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  const previousLeaveView=window.leaveView;
  window.leaveView=function(){
   let base=previousLeaveView.call(this);
-  const y=leaveCalY,m=leaveCalM,dates=window.holidayPickerDates||[],data=holidayData(cur),row=data[y+'-'+pad2(m)]||{official:[],other:[]};
+  const y=leaveCalY,m=leaveCalM,dates=window.holidayPickerDates||[],data=holidayData2(cur),row=data[y+'-'+pad2(m)]||{official:[],other:[]};
   const first=new Date(y,m-1,1).getDay(),n=days(y,m),cells=[];
   for(let i=0;i<first;i++)cells.push('<span></span>');
   for(let d=1;d<=n;d++){
