@@ -26,9 +26,10 @@ if (!/^[0-9]+[.][0-9]+(?:[.][0-9]+)?$/.test(appVersion)) throw new Error(`Invali
 const releaseTag = process.env.APP_RELEASE_TAG || `v${appVersion}.0`;
 const indexPath = resolve(web, 'index.html');
 const html = await readFile(indexPath, 'utf8');
-if (!html.includes('__SMART_SALARY_RELEASE_TAG__')) throw new Error('APK release tag placeholder is missing from index.html');
+const releaseTagPattern = /(<meta name="app-release-tag" content=")[^"]*(")/i;
+if (!releaseTagPattern.test(html)) throw new Error('APK release tag meta tag is missing from index.html');
 const versionedHtml = html
-  .replaceAll('__SMART_SALARY_RELEASE_TAG__', releaseTag)
+  .replace(releaseTagPattern, `$1${releaseTag}$2`)
   .replace(/(<meta name="app-version" content=")[^"]*(">)/, `$1${appVersion}$2`)
   .replace(/<title>[^<]*<\/title>/, `<title>স্মার্ট স্যালারি — ${appVersion}</title>`);
 await writeFile(indexPath, versionedHtml, 'utf8');
