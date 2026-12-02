@@ -3759,32 +3759,7 @@ html,body{max-width:100%;overflow-x:hidden}
     border-radius:999px!important;line-height:1.2!important;
   }
 </style>
-<script id="ss-startup-direct-entry-js">
-(function(){
-  function beginDirectly(){
-    const curtain=document.getElementById('preStartScreen');
-    if(curtain)curtain.remove();
-    const obsolete=document.getElementById('startHint');
-    if(obsolete)obsolete.remove();
-    if(typeof window.startIntro==='function'&&!window.__ssDirectIntroStarted){
-      window.__ssDirectIntroStarted=true;
-      window.startIntro();
-    }
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',beginDirectly,{once:true});
-  else beginDirectly();
 
-  // Remove only the duplicate home-page shortcut; the dedicated payslip menu remains intact.
-  const previousHome=window.homeView;
-  if(typeof previousHome==='function'){
-    window.homeView=function(){
-      let html=String(previousHome.apply(this,arguments)||'');
-      html=html.replace(/<div class="card">\s*<button class="loginbtn" onclick="openLatestPayslip\\(\\)">🧾 পে স্লিপ দেখুন<\\/button>[\\s\\S]*?<\\/div>/g,'');
-      return html;
-    };
-  }
-})();
-</script>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
