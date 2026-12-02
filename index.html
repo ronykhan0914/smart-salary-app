@@ -4735,3 +4735,128 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
 })();
 </script>
 
+
+
+<!-- SMART SALARY REQUEST FIX SET R4 -->
+<style id="smart-salary-r4">
+/* SS-SPLASH-02: isolate startup and prevent any other page from overlapping it. */
+#splash{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100svh!important;max-height:100dvh!important;overflow:hidden!important;z-index:2147483000!important;box-sizing:border-box!important}
+#splash:not(.hidden)~#login,#splash:not(.hidden)~#setup,#splash:not(.hidden)~#app,#splash:not(.hidden)~#nav,#splash:not(.hidden)~section{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#splash #startHint.starthint{width:min(54vw,164px)!important;min-width:0!important;min-height:42px!important;max-height:46px!important;padding:4px 8px!important;gap:6px!important;box-sizing:border-box!important}
+#splash #startHint .play-disc{width:30px!important;height:30px!important;min-width:30px!important;line-height:30px!important;font-size:.82rem!important}
+#splash #startHint .start-copy>span{font-size:.68rem!important}
+#splash #startHint .start-copy small{font-size:.48rem!important}
+#splash .enterbtn,#splash #enterSplash{width:min(54vw,164px)!important;min-width:0!important;min-height:42px!important;max-height:46px!important;padding:5px 10px!important;font-size:.82rem!important}
+#splash>*{max-width:100vw!important;box-sizing:border-box!important}
+@media(max-height:700px){#splash #splashPortrait.splash-portrait{top:1.5vh!important;width:clamp(76px,18vw,104px)!important;height:clamp(76px,18vw,104px)!important}#splash #ln1.sal{top:22vh!important;font-size:clamp(.82rem,3.5vw,1.02rem)!important;padding:7px 9px!important}#splash #ln2.bis{top:36vh!important;font-size:clamp(.84rem,3.6vw,1.04rem)!important;padding:7px 9px!important}#splash #ln3{top:51vh!important;font-size:clamp(.82rem,3.4vw,1rem)!important}#splash #ownerCredit{top:66vh!important}#splash #startHint.starthint,#splash .enterbtn,#splash #enterSplash{top:84vh!important}}
+@media(max-height:560px){#splash #splashPortrait.splash-portrait{top:1vh!important;width:68px!important;height:68px!important}#splash #ln1.sal{top:17vh!important;font-size:.78rem!important;line-height:1.35!important}#splash #ln2.bis{top:30vh!important;font-size:.8rem!important;line-height:1.35!important}#splash #ln3{top:44vh!important;font-size:.78rem!important;line-height:1.35!important}#splash #ownerCredit{top:59vh!important;font-size:.72rem!important}#splash #startHint.starthint,#splash .enterbtn,#splash #enterSplash{top:82vh!important}}
+/* SS-WEATHER-02: moving weather particles stay behind the transparent app UI. */
+#weatherLiveLayer{position:fixed!important;inset:0!important;z-index:2!important;display:none;overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;isolation:isolate!important}
+body.smart-app-active #weatherLiveLayer{display:block!important}
+#app{position:relative!important;z-index:3!important;background:transparent!important}
+#nav{position:relative!important;z-index:4!important}
+#main,.page{background:transparent!important}
+#main .card,#main .hero{background:linear-gradient(135deg,rgba(7,20,12,.66),rgba(4,12,8,.76))!important;backdrop-filter:blur(3px)!important}
+#weatherLiveLayer .live-weather-particle{position:absolute;left:-20vw;top:var(--wy);font-size:clamp(25px,6vw,54px);line-height:1;opacity:var(--wo,.72);filter:drop-shadow(0 3px 9px #0009);will-change:transform;animation:salaryWeatherAcross var(--wd,22s) linear var(--wdelay,0s) infinite}
+#weatherLiveLayer .live-weather-particle:nth-child(even){animation-name:salaryWeatherReverse}
+@keyframes salaryWeatherAcross{0%{transform:translate3d(-20vw,0,0) rotate(-14deg)}50%{transform:translate3d(50vw,-20px,0) rotate(13deg)}100%{transform:translate3d(122vw,12px,0) rotate(-10deg)}}
+@keyframes salaryWeatherReverse{0%{transform:translate3d(122vw,8px,0) rotate(12deg)}50%{transform:translate3d(50vw,-16px,0) rotate(-12deg)}100%{transform:translate3d(-20vw,0,0) rotate(15deg)}}
+@media(prefers-reduced-motion:reduce){#weatherLiveLayer .live-weather-particle{animation:none!important}}
+@media print{#weatherLiveLayer{display:none!important}}
+/* SS-HOME-02: compact daily totals only; no salary-component breakdown on the home page. */
+.home-daily-summary{margin-top:12px;border:1px solid rgba(216,182,107,.28)!important}
+.home-daily-summary .row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.home-daily-summary .row:last-child{border-bottom:0}
+.home-month-net{margin-top:12px;padding:14px;border:1px solid rgba(143,240,178,.55);border-radius:16px;background:linear-gradient(145deg,rgba(14,48,29,.88),rgba(5,16,10,.92))}
+.home-month-net strong{display:block;font-size:clamp(1.7rem,7vw,2.35rem);font-weight:900;color:#8ff0b2;margin-top:5px}
+</style>
+<script id="smart-salary-request-fixes-r4">
+(function(){
+ const pad=n=>String(n).padStart(2,'0');
+ /* SS-VERSION-02: keep splash and in-app corner tied to the version stamped by CI. */
+ function syncVisibleVersion(){
+  const v=document.querySelector('meta[name="app-version"]')?.content||'';
+  if(!/^\\d+\\.\\d+\\.\\d+$/.test(v))return;
+  ['splashVersion','appVersionCorner'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='ভার্সন '+v;});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncVisibleVersion,{once:true});else syncVisibleVersion();
+ /* SS-WEATHER-02: create and rotate live animated weather scenes, not a hidden placeholder. */
+ function installWeather(){
+  let layer=document.getElementById('weatherLiveLayer');
+  if(!layer){layer=document.createElement('div');layer.id='weatherLiveLayer';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);}
+  const scenes=[
+   {name:'সোনালি রোদ',icons:['☀️','🌤️','✨','🌞','☁️','🌼','🦋','🌤️']},
+   {name:'বৃষ্টি',icons:['🌧️','💧','☔','🌦️','💧','🌧️','☁️','💦']},
+   {name:'বজ্রঝড়',icons:['🌩️','⚡','☁️','🌧️','✨','🌩️','💨','🌧️']},
+   {name:'কুয়াশা',icons:['🌫️','☁️','🌁','🌫️','🍃','☁️','🌫️','🌁']},
+   {name:'শীত ও তুষার',icons:['❄️','🌨️','⛄','❄️','🌬️','❄️','🌨️','✨']},
+   {name:'বসন্ত',icons:['🌸','🐦','🌼','🦋','🌿','🌺','🍃','🌸']},
+   {name:'শরৎ',icons:['🍂','🍁','🌾','🍃','🍂','🌤️','🍁','🍃']}
+  ];
+  let scene=0,timer=0;
+  const paint=()=>{
+   const current=scenes[scene];layer.dataset.scene=String(scene);
+   layer.innerHTML=current.icons.map((icon,i)=>'<span class="live-weather-particle" style="--wy:'+((i*13+7)%88)+'%;--wd:'+(19+(i%4)*5)+'s;--wdelay:'+(-i*3.4)+'s;--wo:'+(0.46+(i%3)*0.13)+'">'+icon+'</span>').join('');
+   scene=(scene+1)%scenes.length;
+  };
+  paint();if(timer)clearInterval(timer);timer=window.setInterval(paint,28000);
+  const sync=()=>{
+   const app=document.getElementById('app'),splash=document.getElementById('splash');
+   const active=!!app&&!app.classList.contains('hidden')&&(!splash||splash.classList.contains('hidden'));
+   document.body.classList.toggle('smart-app-active',active);
+  };
+  sync();
+  const app=document.getElementById('app');
+  if(app&&window.MutationObserver){new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});}
+  if(window.MutationObserver){new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
+  window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);
+  window.setInterval(sync,1500);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installWeather,{once:true});else installWeather();
+ /* SS-HOME-02: month-to-date earnings plus each day's total only. */
+ const priorHome=window.homeView;
+ window.homeView=function(u,R){
+  const html=priorHome.call(this,u,R),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=days(y,m);
+  const marker='— এক নজরে</h4>',at=html.indexOf(marker),cut=at>=0?html.lastIndexOf('  <div class="card">',at):-1;
+  const base=cut>=0?html.slice(0,cut):html;
+  const entries=monthEntries(cur,y,m),rt=ratesOf(u);
+  let earned=0;
+  const rows=entries.map(e=>{
+   const c=dayCalc(e,rt.perDay,rt.rate);earned+=c.tot;
+   const d=Number(String(e.d||'').slice(8));
+   return '<div class="row"><span>'+bn(d)+' '+MONTHS[m-1]+'</span><b>'+tk(+c.tot.toFixed(2))+'</b></div>';
+  }).join('');
+  const daily='<section class="card home-daily-summary"><h4>দৈনিক মোট টাকা</h4><div class="row"><span>আজ পর্যন্ত মোট আয়</span><b>'+tk(+earned.toFixed(2))+'</b></div>'+(rows||'<p class="muted">এ মাসে এখনো কোনো ডিউটি এন্ট্রি নেই।</p>')+'</section>';
+  const monthComplete=monthlyAutoBonuses(cur,y,m),monthEnd=now>=new Date(y,m-1,dim+1,0,0,0,0);
+  let net='';
+  if(monthEnd&&monthComplete.isComplete){
+   const otHours=entries.reduce((n,e)=>n+(Number(e.oh)||0),0),otBill=otHours*rt.rate;
+   const attendance=Number(monthComplete.attendanceBonus)||0,shift=Number(monthComplete.shiftBonus)||0;
+   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+   const takeHome=Math.round((rt.sal+attendance+shift+otBill-fund-transport)*100)/100;
+   net='<section class="home-month-net"><span>মাস শেষে হাতে প্রাপ্য টাকা</span><strong>'+tk(takeHome)+'</strong></section>';
+  }
+  return base+daily+net+'<div class="card"><button class="loginbtn" onclick="openLatestPayslip()">🧾 পে স্লিপ দেখুন</button><p class="muted" style="margin-top:8px">সর্বশেষ সংরক্ষিত মাসের পে স্লিপ সরাসরি খুলুন</p></div>';
+ };
+ /* SS-PAY-02: saved month-end records use the exact requested take-home formula. */
+ const previousFinalize=window.autoFinalizeCompletedMonths;
+ window.autoFinalizeCompletedMonths=function(k,now=new Date()){
+  if(!k)return 0;
+  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));let created=0;
+  for(const key of groups){
+   const [ys,ms]=key.split('-'),y=Number(ys),m=Number(ms),end=new Date(y,m,1,0,0,0,0);
+   if(now<end)continue;
+   const bonus=monthlyAutoBonuses(k,y,m);
+   if(!bonus.isComplete||recs(k).some(r=>Number(r.y)===y&&Number(r.m)===m))continue;
+   const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m),hours=all.reduce((n,e)=>n+(Number(e.oh)||0),0),ot=hours*rate;
+   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0),salary=ratesOf(u).sal;
+   const attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
+   const pay=Math.round((salary+attendance+shift+ot-fund-transport)*100)/100;
+   const record={y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal:salary,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,ot,otRate:rate,oh:hours,fund,transport,add:attendance+shift+ot,ded:fund+transport,pay};
+   if(put('rec_'+k,[...saved(k),record]))created++;
+  }
+  return created;
+ };
+})();
+</script>
+
