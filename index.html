@@ -2086,9 +2086,9 @@ function startApp(){
   // cannot keep an invisible overlay above the login screen or dashboard.
   const splash=$('#splash');
   if(splash){
-    splash.classList.add('hidden');
-    splash.style.setProperty('display','none','important');
-    splash.style.setProperty('pointer-events','none','important');
+    // Remove the entire welcome overlay on entry; hidden fixed overlays can
+    // still intercept compositor layers on some Android WebViews.
+    splash.remove();
   }
   const login=$('#login'),app=$('#app'),nav=$('#nav');
   const k=sessGet();
@@ -4958,12 +4958,12 @@ body{isolation:isolate}
   return 'spring';
  }
  var sets={
-  summer:{count:28,colors:['#f2d18b','#d5efb2','#a8e8c4'],types:['orb','orb','glint'],opacity:.24},
-  rain:{count:42,colors:['#a9dfff','#d4f0ff','#7bb8e8'],types:['drop','drop','ring'],opacity:.32},
-  autumn:{count:30,colors:['#c4d99a','#a9c78a','#d9b77c'],types:['leaf','leaf','leaf'],opacity:.30},
-  lateautumn:{count:27,colors:['#e6c77a','#c6d69a','#d9ad67'],types:['grain','grain','leaf'],opacity:.27},
-  winter:{count:32,colors:['#d9f2ff','#a9dff0','#f2fbff'],types:['frost','frost','orb'],opacity:.30},
-  spring:{count:34,colors:['#f1b8d0','#e8c5f0','#a8d9a2'],types:['petal','petal','leaf'],opacity:.32}
+  summer:{count:36,colors:['#f2d18b','#d5efb2','#a8e8c4'],types:['orb','orb','glint'],opacity:.30},
+  rain:{count:54,colors:['#a9dfff','#d4f0ff','#7bb8e8'],types:['drop','drop','ring'],opacity:.38},
+  autumn:{count:40,colors:['#c4d99a','#a9c78a','#d9b77c'],types:['leaf','leaf','leaf'],opacity:.36},
+  lateautumn:{count:36,colors:['#e6c77a','#c6d69a','#d9ad67'],types:['grain','grain','leaf'],opacity:.33},
+  winter:{count:43,colors:['#d9f2ff','#a9dff0','#f2fbff'],types:['frost','frost','orb'],opacity:.36},
+  spring:{count:46,colors:['#f1b8d0','#e8c5f0','#a8d9a2'],types:['petal','petal','leaf'],opacity:.38}
  };
  function addParticle(layer,cfg,season,i){
   var p=document.createElement('span'),type=cfg.types[i%cfg.types.length];
@@ -4994,7 +4994,8 @@ body{isolation:isolate}
   var layer=document.createElement('div');
   layer.id='ss-seasonal-atmosphere';layer.className='ss-'+season;
   layer.setAttribute('data-season',season);layer.setAttribute('aria-hidden','true');
-  var count=window.matchMedia&&window.matchMedia('(max-width:600px)').matches?Math.round(cfg.count*.62):cfg.count;
+  var mobile=window.matchMedia&&window.matchMedia('(max-width:600px)').matches;
+  var count=mobile?Math.min(36,Math.round(cfg.count*.72)):cfg.count;
   for(var i=0;i<count;i++)addParticle(layer,cfg,season,i);
   document.body.appendChild(layer);
  }
@@ -5006,5 +5007,33 @@ body{isolation:isolate}
   window.setInterval(build,15*60*1000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
+
+<!-- SS-EMERALD-SEASON-SMOOTH-03: selected Emerald palette, richer six-season motion, single intro layer, Android-safe stacking. -->
+<style id="ss-emerald-season-smooth-final">
+:root{--bg:#071b16;--card:#102c23;--line:#39785f;--gold:#4db58a;--mint:#5ccf9a;--rose:#9be0b7;--tx:#e7fff3;--mt:#b7d5c1}
+#ss-seasonal-atmosphere{z-index:0!important;opacity:.9!important}
+#ss-seasonal-atmosphere .ss-season-particle{will-change:transform;contain:layout style;}
+#login,#setup{position:relative!important;z-index:3!important}
+#app{position:relative!important;z-index:3!important}
+#nav{position:relative!important;z-index:4!important}
+#splash{z-index:50!important}
+/* The obsolete curtain/brand layer is not part of the approved direct intro. */
+#splash .prestart-screen,#splash .splash-brand,#splash .splash-mark,#splash .splash-title,#splash .splash-subtitle,#splash .play-disc{display:none!important}
+@media(max-width:600px){#ss-seasonal-atmosphere{opacity:.76!important}}
+@media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere{display:none!important}}
+</style>
+<script id="ss-emerald-single-intro-cleanup">
+(function(){
+ function cleanupCurtain(){
+  var splash=document.getElementById('splash');if(!splash)return;
+  splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc').forEach(function(n){n.remove()});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cleanupCurtain,{once:true});else cleanupCurtain();
+ window.addEventListener('pageshow',cleanupCurtain);
+ var layer=document.getElementById('ss-seasonal-atmosphere');
+ document.addEventListener('visibilitychange',function(){if(!layer)return;layer.classList.toggle('ss-paused',document.hidden)});
 })();
 </script>
