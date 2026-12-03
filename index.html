@@ -5037,3 +5037,9 @@ body{isolation:isolate}
  document.addEventListener('visibilitychange',function(){if(!layer)return;layer.classList.toggle('ss-paused',document.hidden)});
 })();
 </script>
+
+<style id="SS-EMERALD-LOGIN-PALETTE-FIX-20261203">
+/* Emerald palette fix: login/setup previously hard-coded Gold variables over root Emerald. */
+#login,#setup{--gold:#4db58a!important;--mint:#5ccf9a!important;--rose:#9be0b7!important;--line:rgba(77,181,138,.34)!important;--card:#102c23!important;--tx:#e7fff3!important;--mt:#b7d5c1!important;background:radial-gradient(ellipse at 50% 0%,rgba(77,181,138,.16),transparent 48%),linear-gradient(160deg,#071b16 0%,#102c23 52%,#030806 100%)!important;color:var(--tx)!important}
+#login .btn-primary,#setup .btn-primary,#login button.primary,#setup button.primary{background:linear-gradient(135deg,#4db58a,#237653)!important;color:#f4fff9!important;border-color:#5ccf9a!important}
+</style>
