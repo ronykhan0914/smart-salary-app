@@ -4903,3 +4903,17 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   };
 })();
 </script>
+
+<!-- User-requested removal: government/other holiday submenus from Leave Calculation -->
+<script id="remove-official-other-holiday-submenus">
+(function(){
+ const previousLeaveView=window.leaveView;
+ if(typeof previousLeaveView!=='function')return;
+ window.leaveView=function(){
+  const html=previousLeaveView.apply(this,arguments);
+  const marker='<div class="leave-wrap holiday-submenus">';
+  const at=html.indexOf(marker);
+  return at<0?html:html.slice(0,at);
+ };
+})();
+</script>
