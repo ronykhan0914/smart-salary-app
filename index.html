@@ -4878,3 +4878,28 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   }
 })();
 </script>
+
+<script id="SS-HOME-WORKDAYS-FORMULA-01">
+(function(){
+  const previousHomeView=window.homeView;
+  if(typeof previousHomeView!=='function'||typeof window.monthWorkCalendar!=='function')return;
+  window.homeView=function(u,R){
+    let html=String(previousHomeView.call(this,u,R)||'');
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
+    const calendar=window.monthWorkCalendar(cur,y,m);
+    const totalDays=Number(calendar.calendarDays)||0;
+    const fridays=Number(calendar.fridays)||0;
+    const official=Number(calendar.officialHolidayCount)||0;
+    const other=Number(calendar.otherHolidayCount)||0;
+    const workingDays=Math.max(0,totalDays-(fridays+official+other));
+    const box='<div class="home-day-box"><strong>'+bn(workingDays)+'</strong><small>মোট কার্যদিবস</small></div>';
+    const pattern=/<div class="home-day-box"><strong>[^<]*<\/strong><small>মোট (?:কর্ম|কার্য)দিবস<\/small><\/div>/;
+    if(pattern.test(html))html=html.replace(pattern,box);
+    else{
+      const grid=html.indexOf('<div class="home-days-grid">');
+      if(grid>=0){const end=html.indexOf('</div>',grid);if(end>=0)html=html.slice(0,end)+box+html.slice(end);}
+    }
+    return html;
+  };
+})();
+</script>
