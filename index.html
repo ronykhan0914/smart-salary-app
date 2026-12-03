@@ -5043,3 +5043,22 @@ body{isolation:isolate}
 #login,#setup{--gold:#4db58a!important;--mint:#5ccf9a!important;--rose:#9be0b7!important;--line:rgba(77,181,138,.34)!important;--card:#102c23!important;--tx:#e7fff3!important;--mt:#b7d5c1!important;background:radial-gradient(ellipse at 50% 0%,rgba(77,181,138,.16),transparent 48%),linear-gradient(160deg,#071b16 0%,#102c23 52%,#030806 100%)!important;color:var(--tx)!important}
 #login .btn-primary,#setup .btn-primary,#login button.primary,#setup button.primary{background:linear-gradient(135deg,#4db58a,#237653)!important;color:#f4fff9!important;border-color:#5ccf9a!important}
 </style>
+
+
+<style id="SS-SEASONAL-LAYER-VISIBILITY-FIX-20261203">
+/* Keep seasonal particles visible over opaque login/app panels without blocking taps. */
+#ss-seasonal-atmosphere{
+  position:fixed!important;
+  z-index:6!important;
+  opacity:.38!important;
+  mix-blend-mode:screen;
+  pointer-events:none!important;
+}
+#ss-seasonal-atmosphere .ss-season-particle{
+  pointer-events:none!important;
+}
+#login,#setup,#app{z-index:3!important}
+#nav{position:relative!important;z-index:8!important}
+#splash{z-index:50!important}
+@media(max-width:600px){#ss-seasonal-atmosphere{opacity:.30!important}}
+</style>
