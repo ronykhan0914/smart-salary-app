@@ -4917,3 +4917,65 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  };
 })();
 </script>
+
+
+<!-- SS-SEASONAL-FLOATING-ATMOSPHERE-01: lightweight, non-interactive seasonal overlay -->
+<style id="ss-seasonal-floating-atmosphere-style">
+#ss-seasonal-atmosphere{position:fixed;inset:0;z-index:9998;overflow:hidden;pointer-events:none!important;contain:strict;isolation:isolate}
+#ss-seasonal-atmosphere *{pointer-events:none!important}
+#ss-seasonal-atmosphere .ss-season-particle{position:absolute;top:-12vh;left:var(--x);opacity:var(--o,.42);font-size:var(--size,17px);line-height:1;will-change:transform;animation:ss-season-drift var(--duration,15s) linear var(--delay,0s) infinite}
+#ss-seasonal-atmosphere.ss-rain .ss-season-particle{width:2px;height:var(--length,25px);border-radius:3px;background:linear-gradient(transparent,rgba(190,225,255,.82));font-size:0;animation-name:ss-season-rain}
+#ss-seasonal-atmosphere.ss-mist:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 18%,rgba(255,255,255,.10) 48%,transparent 72%);background-size:220% 100%;animation:ss-season-mist 18s ease-in-out infinite alternate}
+@keyframes ss-season-drift{0%{transform:translate3d(0,-12vh,0) rotate(0)}100%{transform:translate3d(var(--move,35px),115vh,0) rotate(var(--spin,260deg))}}
+@keyframes ss-season-rain{0%{transform:translate3d(0,-12vh,0)}100%{transform:translate3d(-55px,115vh,0)}}
+@keyframes ss-season-mist{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere .ss-season-particle,#ss-seasonal-atmosphere.ss-mist:after{animation:none!important;display:none!important}}
+@media print{#ss-seasonal-atmosphere{display:none!important}}
+</style>
+<script id="ss-seasonal-floating-atmosphere">
+(function(){
+ 'use strict';
+ if(window.__ssSeasonalAtmosphereStarted)return;
+ window.__ssSeasonalAtmosphereStarted=true;
+ function seasonNow(){
+  var d=new Date(),m=d.getMonth()+1,day=d.getDate();
+  // Approximate Bangladesh's six Bengali seasons by Gregorian calendar dates.
+  if((m===4&&day>=14)||m===5||(m===6&&day<15))return 'summer';
+  if((m===6&&day>=15)||m===7||(m===8&&day<16))return 'rain';
+  if((m===8&&day>=16)||m===9||(m===10&&day<16))return 'autumn';
+  if((m===10&&day>=16)||m===11||(m===12&&day<16))return 'lateautumn';
+  if((m===12&&day>=16)||m===1||(m===2&&day<14))return 'winter';
+  return 'spring';
+ }
+ var sets={
+  summer:{cls:'ss-summer',items:['✦','☀','✧','·','✦','☼','·','✧'],opacity:.24},
+  rain:{cls:'ss-rain',rain:true,count:24},
+  autumn:{cls:'ss-autumn',items:['🍃','·','🍂','·','🍃','✧','🍂','·'],opacity:.38},
+  lateautumn:{cls:'ss-lateautumn',items:['🌾','·','🍂','·','🌾','·','🍁','·'],opacity:.30},
+  winter:{cls:'ss-mist',items:['❄','·','✧','❄','·','❅','·','❄'],opacity:.34},
+  spring:{cls:'ss-spring',items:['🌸','·','🌼','·','🌺','✧','🌸','·'],opacity:.38}
+ };
+ function build(){
+  if(!document.body)return;
+  var season=seasonNow(),cfg=sets[season],old=document.getElementById('ss-seasonal-atmosphere');
+  if(old&&old.getAttribute('data-season')===season)return;
+  if(old)old.remove();
+  var layer=document.createElement('div');layer.id='ss-seasonal-atmosphere';layer.className=cfg.cls;layer.setAttribute('data-season',season);layer.setAttribute('aria-hidden','true');
+  var count=cfg.count||cfg.items.length;
+  for(var i=0;i<count;i++){
+   var p=document.createElement('span');p.className='ss-season-particle';
+   if(cfg.rain){p.textContent='';p.style.setProperty('--length',(16+(i%4)*8)+'px');}
+   else{p.textContent=cfg.items[i%cfg.items.length];p.style.setProperty('--size',(11+(i%4)*5)+'px');p.style.setProperty('--o',String(cfg.opacity+(i%3)*.07));}
+   p.style.setProperty('--x',((i*37+7)%100)+'%');
+   p.style.setProperty('--duration',(cfg.rain?5+(i%7):13+(i%11))+'s');
+   p.style.setProperty('--delay',(-((i*3)%17))+'s');
+   p.style.setProperty('--move',(((i%2)?1:-1)*(18+(i%5)*13))+'px');
+   p.style.setProperty('--spin',((i%2)?220:-220)+'deg');
+   layer.appendChild(p);
+  }
+  document.body.appendChild(layer);
+ }
+ function start(){build();window.addEventListener('pageshow',build);document.addEventListener('visibilitychange',function(){if(!document.hidden)build();});window.setInterval(build,30*60*1000);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
