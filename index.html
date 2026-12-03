@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;800&family=Noto+Serif+Bengali:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
-:root{--bg:#030806;--card:#0b1b11;--line:#245b39;--gold:#39e98b;--mint:#28d878;--rose:#83e9a7;--tx:#f7fff9;--mt:#b7d5c1;
+:root{--bg:#071b16;--card:#102c23;--line:#39785f;--gold:#4db58a;--mint:#5ccf9a;--rose:#9be0b7;--tx:#e7fff3;--mt:#b7d5c1;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
@@ -4912,17 +4912,26 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
 </script>
 
 
-<!-- SS-SEASONAL-FLOATING-ATMOSPHERE-01: lightweight, non-interactive seasonal overlay -->
+<!-- SS-SEASONAL-EMERALD-ATMOSPHERE-02: six Bangladesh seasons, decorative layer only -->
 <style id="ss-seasonal-floating-atmosphere-style">
-#ss-seasonal-atmosphere{position:fixed;inset:0;z-index:9998;overflow:hidden;pointer-events:none!important;contain:strict;isolation:isolate}
+body{isolation:isolate}
+#ss-seasonal-atmosphere{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none!important;contain:strict;isolation:isolate;opacity:.82}
 #ss-seasonal-atmosphere *{pointer-events:none!important}
-#ss-seasonal-atmosphere .ss-season-particle{position:absolute;top:-12vh;left:var(--x);opacity:var(--o,.42);font-size:var(--size,17px);line-height:1;will-change:transform;animation:ss-season-drift var(--duration,15s) linear var(--delay,0s) infinite}
-#ss-seasonal-atmosphere.ss-rain .ss-season-particle{width:2px;height:var(--length,25px);border-radius:3px;background:linear-gradient(transparent,rgba(190,225,255,.82));font-size:0;animation-name:ss-season-rain}
-#ss-seasonal-atmosphere.ss-mist:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 18%,rgba(255,255,255,.10) 48%,transparent 72%);background-size:220% 100%;animation:ss-season-mist 18s ease-in-out infinite alternate}
-@keyframes ss-season-drift{0%{transform:translate3d(0,-12vh,0) rotate(0)}100%{transform:translate3d(var(--move,35px),115vh,0) rotate(var(--spin,260deg))}}
-@keyframes ss-season-rain{0%{transform:translate3d(0,-12vh,0)}100%{transform:translate3d(-55px,115vh,0)}}
+#ss-seasonal-atmosphere .ss-season-particle{position:absolute;top:-12vh;left:var(--x);width:var(--w,8px);height:var(--h,8px);opacity:var(--o,.26);background:var(--c,#a8e8c4);border-radius:var(--shape,50%);transform:rotate(var(--rot,0deg));will-change:transform;animation:var(--anim,ss-season-drift) var(--duration,15s) linear var(--delay,0s) infinite}
+#ss-seasonal-atmosphere.ss-summer:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 12%,rgba(255,211,111,.07),transparent 42%),linear-gradient(180deg,rgba(255,194,90,.025),transparent 50%);animation:ss-season-glow 9s ease-in-out infinite alternate}
+#ss-seasonal-atmosphere.ss-rain .ss-season-particle{border-radius:4px;background:linear-gradient(transparent,rgba(157,215,255,.58));}
+#ss-seasonal-atmosphere.ss-autumn .ss-season-particle{border-radius:85% 0 85% 0}
+#ss-seasonal-atmosphere.ss-lateautumn .ss-season-particle{border-radius:90% 25% 90% 25%}
+#ss-seasonal-atmosphere.ss-winter:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 15%,rgba(210,240,255,.055) 48%,transparent 78%);background-size:220% 100%;animation:ss-season-mist 20s ease-in-out infinite alternate}
+#ss-seasonal-atmosphere.ss-spring .ss-season-particle{border-radius:80% 10% 80% 10%}
+#ss-seasonal-atmosphere .ss-season-particle.ss-ring{width:var(--w,12px);height:var(--w,12px);background:transparent;border:1px solid rgba(160,222,255,.38);border-radius:50%;animation-name:ss-season-ripple}
+@keyframes ss-season-drift{0%{transform:translate3d(0,-12vh,0) rotate(var(--rot,0deg))}100%{transform:translate3d(var(--move,35px),115vh,0) rotate(var(--spin,260deg))}}
+@keyframes ss-season-rain{0%{transform:translate3d(0,-12vh,0)}100%{transform:translate3d(-42px,115vh,0)}}
+@keyframes ss-season-ripple{0%{transform:translateY(0) scale(.45);opacity:0}25%{opacity:.3}100%{transform:translateY(75vh) scale(1.8);opacity:0}}
 @keyframes ss-season-mist{from{background-position:100% 0}to{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere .ss-season-particle,#ss-seasonal-atmosphere.ss-mist:after{animation:none!important;display:none!important}}
+@keyframes ss-season-glow{from{opacity:.35}to{opacity:1}}
+@media(max-width:600px){#ss-seasonal-atmosphere{opacity:.65}}
+@media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere .ss-season-particle,#ss-seasonal-atmosphere:after{animation:none!important;display:none!important}}
 @media print{#ss-seasonal-atmosphere{display:none!important}}
 </style>
 <script id="ss-seasonal-floating-atmosphere">
@@ -4930,9 +4939,17 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
  'use strict';
  if(window.__ssSeasonalAtmosphereStarted)return;
  window.__ssSeasonalAtmosphereStarted=true;
+ var MONTHS={};
+ function dhakaDate(){
+  try{
+   var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+   var out={};parts.forEach(function(p){if(p.type!=='literal')out[p.type]=Number(p.value);});
+   return {month:out.month,day:out.day};
+  }catch(e){var d=new Date();return {month:d.getMonth()+1,day:d.getDate()};}
+ }
  function seasonNow(){
-  var d=new Date(),m=d.getMonth()+1,day=d.getDate();
-  // Approximate Bangladesh's six Bengali seasons by Gregorian calendar dates.
+  var d=dhakaDate(),m=d.month,day=d.day;
+  // Bangladesh's six traditional seasons, mapped to approximate Gregorian boundaries.
   if((m===4&&day>=14)||m===5||(m===6&&day<15))return 'summer';
   if((m===6&&day>=15)||m===7||(m===8&&day<16))return 'rain';
   if((m===8&&day>=16)||m===9||(m===10&&day<16))return 'autumn';
@@ -4941,34 +4958,53 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   return 'spring';
  }
  var sets={
-  summer:{cls:'ss-summer',items:['✦','☀','✧','·','✦','☼','·','✧'],opacity:.24},
-  rain:{cls:'ss-rain',rain:true,count:24},
-  autumn:{cls:'ss-autumn',items:['🍃','·','🍂','·','🍃','✧','🍂','·'],opacity:.38},
-  lateautumn:{cls:'ss-lateautumn',items:['🌾','·','🍂','·','🌾','·','🍁','·'],opacity:.30},
-  winter:{cls:'ss-mist',items:['❄','·','✧','❄','·','❅','·','❄'],opacity:.34},
-  spring:{cls:'ss-spring',items:['🌸','·','🌼','·','🌺','✧','🌸','·'],opacity:.38}
+  summer:{count:28,colors:['#f2d18b','#d5efb2','#a8e8c4'],types:['orb','orb','glint'],opacity:.24},
+  rain:{count:42,colors:['#a9dfff','#d4f0ff','#7bb8e8'],types:['drop','drop','ring'],opacity:.32},
+  autumn:{count:30,colors:['#c4d99a','#a9c78a','#d9b77c'],types:['leaf','leaf','leaf'],opacity:.30},
+  lateautumn:{count:27,colors:['#e6c77a','#c6d69a','#d9ad67'],types:['grain','grain','leaf'],opacity:.27},
+  winter:{count:32,colors:['#d9f2ff','#a9dff0','#f2fbff'],types:['frost','frost','orb'],opacity:.30},
+  spring:{count:34,colors:['#f1b8d0','#e8c5f0','#a8d9a2'],types:['petal','petal','leaf'],opacity:.32}
  };
+ function addParticle(layer,cfg,season,i){
+  var p=document.createElement('span'),type=cfg.types[i%cfg.types.length];
+  p.className='ss-season-particle'+(type==='ring'?' ss-ring':'');
+  p.setAttribute('aria-hidden','true');
+  var size=type==='drop'?2+(i%2):type==='ring'?9+(i%5)*3:5+(i%5)*3;
+  p.style.setProperty('--x',((i*37+7)%100)+'%');
+  p.style.setProperty('--w',size+'px');
+  p.style.setProperty('--h',(type==='drop'?17+(i%5)*7:size)+'px');
+  p.style.setProperty('--c',cfg.colors[i%cfg.colors.length]);
+  p.style.setProperty('--o',String(cfg.opacity+(i%3)*.035));
+  p.style.setProperty('--duration',(type==='drop'?4+(i%6):11+(i%10))+'s');
+  p.style.setProperty('--delay',(-((i*3)%19))+'s');
+  p.style.setProperty('--move',(((i%2)?1:-1)*(12+(i%6)*9))+'px');
+  p.style.setProperty('--spin',((i%2)?230:-230)+'deg');
+  p.style.setProperty('--rot',(i*29)+'deg');
+  if(type==='drop')p.style.setProperty('--anim','ss-season-rain');
+  if(type==='ring')p.style.setProperty('--anim','ss-season-ripple');
+  if(type==='grain'){p.style.setProperty('--w',(3+i%3)+'px');p.style.setProperty('--h',(12+i%8)+'px');}
+  if(type==='frost'){p.style.borderRadius='1px';p.style.transform='rotate(45deg)';}
+  layer.appendChild(p);
+ }
  function build(){
   if(!document.body)return;
   var season=seasonNow(),cfg=sets[season],old=document.getElementById('ss-seasonal-atmosphere');
   if(old&&old.getAttribute('data-season')===season)return;
   if(old)old.remove();
-  var layer=document.createElement('div');layer.id='ss-seasonal-atmosphere';layer.className=cfg.cls;layer.setAttribute('data-season',season);layer.setAttribute('aria-hidden','true');
-  var count=cfg.count||cfg.items.length;
-  for(var i=0;i<count;i++){
-   var p=document.createElement('span');p.className='ss-season-particle';
-   if(cfg.rain){p.textContent='';p.style.setProperty('--length',(16+(i%4)*8)+'px');}
-   else{p.textContent=cfg.items[i%cfg.items.length];p.style.setProperty('--size',(11+(i%4)*5)+'px');p.style.setProperty('--o',String(cfg.opacity+(i%3)*.07));}
-   p.style.setProperty('--x',((i*37+7)%100)+'%');
-   p.style.setProperty('--duration',(cfg.rain?5+(i%7):13+(i%11))+'s');
-   p.style.setProperty('--delay',(-((i*3)%17))+'s');
-   p.style.setProperty('--move',(((i%2)?1:-1)*(18+(i%5)*13))+'px');
-   p.style.setProperty('--spin',((i%2)?220:-220)+'deg');
-   layer.appendChild(p);
-  }
+  var layer=document.createElement('div');
+  layer.id='ss-seasonal-atmosphere';layer.className='ss-'+season;
+  layer.setAttribute('data-season',season);layer.setAttribute('aria-hidden','true');
+  var count=window.matchMedia&&window.matchMedia('(max-width:600px)').matches?Math.round(cfg.count*.62):cfg.count;
+  for(var i=0;i<count;i++)addParticle(layer,cfg,season,i);
   document.body.appendChild(layer);
  }
- function start(){build();window.addEventListener('pageshow',build);document.addEventListener('visibilitychange',function(){if(!document.hidden)build();});window.setInterval(build,30*60*1000);}
+ function start(){
+  build();
+  window.addEventListener('pageshow',build);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)build();});
+  // Re-check often enough to switch automatically at a season boundary.
+  window.setInterval(build,15*60*1000);
+ }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
