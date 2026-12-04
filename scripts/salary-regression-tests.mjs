@@ -10,6 +10,26 @@ assert.match(html, /<button id="enterSplash"[^>]*onclick="window\.startApp\(\)">
 assert.ok(html.includes("fingerprint-disc") && html.includes("fingerprint-label"),
   'Splash intro must supply the fingerprint artwork and label');
 
+const introStart = html.slice(html.indexOf('function startIntro(){'), html.indexOf('\n}', html.indexOf('function startIntro(){')) + 2);
+assert.ok(introStart.indexOf("portrait.classList.add('show')") < introStart.indexOf("reveal(greeting"),
+  'Splash must reveal the portrait before Salam');
+assert.ok(introStart.indexOf("reveal(greeting") < introStart.indexOf("reveal(bismillah"),
+  'Splash must reveal Salam before Bismillah');
+assert.ok(introStart.indexOf("reveal(bismillah") < introStart.indexOf("tagline.classList.add('show')"),
+  'Splash must reveal Bismillah before the description');
+assert.ok(introStart.indexOf("tagline.classList.add('show')") < introStart.indexOf("credit.classList.add('show')"),
+  'Splash must reveal the description before the editor credit');
+assert.ok(html.includes('#splash.entry-ready #enterSplash') && html.includes('linear-gradient(135deg,#fff2bd'),
+  'Splash entry button must use the requested premium gold style');
+assert.ok(html.includes('onclick="savePayslipPng()"'), 'Payslip submenu download button must invoke PNG export');
+const pngStart = html.indexOf('async function savePayslipPng(){');
+const pngEnd = html.indexOf('window.savePayslipPng=savePayslipPng;', pngStart);
+const pngExporter = html.slice(pngStart, pngEnd);
+assert.ok(pngStart >= 0 && pngExporter.includes('native.savePngToGallery'),
+  'Payslip PNG exporter must save directly to the Android gallery');
+assert.ok(pngExporter.indexOf('native.savePngToGallery') < pngExporter.indexOf('native.savePngToDownloads'),
+  'Payslip PNG exporter must prefer Gallery and use Downloads only as fallback');
+
 const nativeSetup = await readFile(new URL('../android-wrapper/setup-native-plugins.mjs', import.meta.url), 'utf8');
 const finalFixes = await readFile(new URL('../android-wrapper/final-fixes.js', import.meta.url), 'utf8');
 
