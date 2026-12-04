@@ -1712,25 +1712,28 @@ const GENERAL_NIGHT_OT=7;
 const GENERAL_NIGHT_AMT=100;
 
 /* Daily allowance rules (user-confirmed final):
-   General duty or A Shift + exactly 5h OT => ৳22 tiffin
-   General duty or A Shift + exactly 7h OT => ৳100 night bill, no tiffin
+   General shift + exactly 5h OT => ৳22 tiffin
+   General shift + exactly 7h OT => ৳100 night bill, no tiffin
+   A Shift + 5h or 7h OT => ৳0 allowance
    B Shift + exactly 3h, 5h or 5.5h OT => fixed ৳45 night bill, no tiffin
 */
 function dailyAllowances(shift, overtimeHours){
   const hours=Number(overtimeHours)||0;
-  const generalOrA=(shift==='General'||shift==='A');
-  if(generalOrA && hours===GENERAL_NIGHT_OT)
+  if(shift==='General' && hours===GENERAL_NIGHT_OT)
     return{ti:0,ni:GENERAL_NIGHT_AMT};
   if(shift===NIGHT_SHIFT && [3,5,5.5].includes(hours))
     return{ti:0,ni:NIGHT_AMT};
-  if(generalOrA && hours===5)
+  if(shift==='General' && hours===TIFFIN_OT_MIN)
     return{ti:TIFFIN_AMT,ni:0};
   return{ti:0,ni:0};
 }
 
 function ratesOf(u){
-  const sal=Object.values(u.e).reduce((a,b)=>a+b,0)+u.adj;
-  return{sal,perDay:sal/30,rate:u.e.basic/208*2};
+  const profile=u&&typeof u==='object'?u:{};
+  const earnings=profile.e&&typeof profile.e==='object'?Object.values(profile.e):[];
+  const sal=earnings.reduce((sum,value)=>sum+(Number(value)||0),0)+(Number(profile.adj)||0);
+  const basic=Number(profile.e?.basic)||0;
+  return{sal,perDay:sal/30,rate:basic/208*2};
 }
 function calcPrev(){
   const oh=+$('#iH').value,sh=$('#iS').value,st=$('#iSt')?.value||'কাজ';
