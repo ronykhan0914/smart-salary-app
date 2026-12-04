@@ -837,7 +837,7 @@ function calcR(k,r){
   const bonus=Number(r.bonus)||0,ot=Number(r.ot)||0,shift=Number(r.shift)||0,festival=Number(r.festival)||0;
   const fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit??u.fundDed)||0),transport=Number(r.transport??u.busDed)||0;
   const arrears=Number(r.arrears)||0,adjustment=Number(r.adjustment??r.adj)||0;
-  const extraAdd=arrears+Math.max(0,adjustment),extraDed=(Number(r.relativeDed)||0)+(Number(r.loan)||0)+(Number(r.qsDed)||0)+(Number(r.advance)||0)+(Number(r.absenceDed)||0)+(Number(r.incomeTax)||0)+(Number(r.stamp)||0)+(Number(r.unpaidDed)||0)+Math.max(0,-adjustment);
+  const extraAdd=arrears+Math.max(0,adjustment),extraDed=(Number(r.relativeDed)||0)+(Number(r.loan)||0)+(Number(r.qsDed)||0)+(Number(r.maternityAdjustment)||0)+(Number(r.advance)||0)+(Number(r.absenceDed)||0)+(Number(r.incomeTax)||0)+(Number(r.stamp)||0)+(Number(r.unpaidDed)||0)+Math.max(0,-adjustment);
   const add=bonus+ot+shift+festival+extraAdd,ded=fund+transport+extraDed;
   return{sal,bonus,ot,shift,festival,fund,transport,arrears,adjustment,add,ded,pay:sal+add-ded};
 }
