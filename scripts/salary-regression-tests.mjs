@@ -41,7 +41,7 @@ assert.equal(normalized.perDay, 835);
 assert.ok(Math.abs(normalized.rate - (15000 / 208 * 2)) < 1e-10);
 
 const historyStart = html.indexOf('function salaryHistoryView(u,R){');
-const historyEnd = html.indexOf('\\nlet leaveCalY=', historyStart);
+const historyEnd = html.indexOf('\nlet leaveCalY=', historyStart);
 assert.ok(historyStart >= 0 && historyEnd > historyStart, 'Salary history function must exist');
 const history = html.slice(historyStart, historyEnd);
 assert.ok(history.indexOf('const legacyFund=') < history.indexOf('Object.keys(legacyFund)'), 'Legacy fund must be initialized before use');
@@ -49,7 +49,7 @@ assert.ok(history.includes('Number(r.y)===yr'), 'Historical years must compare n
 assert.ok(history.includes('legacyOnlyFund'), 'Legacy-only fund deductions must remain included in lifetime totals');
 
 const selectStart = html.indexOf('function selectInputDay(day){');
-const selectEnd = html.indexOf('\\n}', selectStart);
+const selectEnd = html.indexOf('\n}', selectStart);
 assert.ok(selectStart >= 0 && selectEnd > selectStart, 'Calendar date selector must exist');
 assert.ok(html.slice(selectStart, selectEnd).includes("show('input')"), 'Selecting a calendar day must refresh the selected day form');
 const editStart = html.lastIndexOf('function editInputDay(date){');
@@ -57,7 +57,7 @@ const editEnd = html.indexOf('const _inputViewFinal', editStart);
 assert.ok(editStart >= 0 && editEnd > editStart, 'Final day editor must exist');
 assert.ok(html.slice(editStart, editEnd).includes('day=Number(date)'), 'Day editor must accept the numeric day used by the daily-entry list');
 
-assert.equal((html.match(/function totalsCard\\(/g) || []).length, 1, 'Only one active totalsCard function should remain');
-assert.ok(nativeSetup.includes('@PluginMethod\\n    public void saveToDownloads(PluginCall call)'), 'Native JSON backup method must be exposed to Capacitor');
+assert.equal((html.match(/function totalsCard\(/g) || []).length, 1, 'Only one active totalsCard function should remain');
+assert.ok(nativeSetup.includes('@PluginMethod\n    public void saveToDownloads(PluginCall call)'), 'Native JSON backup method must be exposed to Capacitor');
 
 console.log('Smart Salary regression tests passed: 8 OT allowance cases, salary numeric normalization, salary-history ordering/totals, calendar selection/edit, and native backup bridge.');
