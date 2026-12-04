@@ -1232,22 +1232,6 @@ async function printCurrentPage(documentName='Smart Salary'){
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\\n');
    const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
-<!-- SS-STARTUP-GOLD-SEQUENCE-20261204: final isolated splash-only overrides. -->
-<style id="ss-startup-gold-sequence-final">
-#splash.intro-started #enterSplash.fingerprint-enter{
-  color:#fff4cf!important;
-  background:linear-gradient(125deg,#4b3007 0%,#91600e 16%,#f9e4a0 36%,#c18b24 53%,#70470a 76%,#f1d17a 100%)!important;
-  border:1px solid #f7dfa0!important;border-radius:999px!important;
-  box-shadow:0 0 0 3px rgba(212,170,76,.18),0 9px 28px rgba(0,0,0,.48),0 0 25px rgba(238,196,91,.32),inset 0 1px 0 rgba(255,255,235,.85)!important;
-  text-shadow:0 1px 2px rgba(48,29,4,.85)!important;
-}
-#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-disc{
-  color:#563806!important;background:radial-gradient(circle at 30% 22%,#fffbe4 0%,#f4d77e 34%,#c28d29 72%,#79510d 100%)!important;
-  border:1px solid #fff0bd!important;box-shadow:0 2px 10px rgba(42,25,3,.48),inset 0 1px 3px rgba(255,255,255,.85)!important;
-}
-#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-label{color:#fff8e2!important;font-weight:800!important}
-#splash.intro-started #enterSplash.fingerprint-enter:focus-visible{outline:2px solid #ffe9a6!important;outline-offset:5px!important}
-</style>
 </html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
@@ -3874,6 +3858,23 @@ html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behav
 
 
 
+
+<!-- SS-STARTUP-GOLD-SEQUENCE-20261204: final isolated splash-only overrides. -->
+<style id="ss-startup-gold-sequence-final">
+#splash.intro-started #enterSplash.fingerprint-enter{
+  color:#fff4cf!important;
+  background:linear-gradient(125deg,#4b3007 0%,#91600e 16%,#f9e4a0 36%,#c18b24 53%,#70470a 76%,#f1d17a 100%)!important;
+  border:1px solid #f7dfa0!important;border-radius:999px!important;
+  box-shadow:0 0 0 3px rgba(212,170,76,.18),0 9px 28px rgba(0,0,0,.48),0 0 25px rgba(238,196,91,.32),inset 0 1px 0 rgba(255,255,235,.85)!important;
+  text-shadow:0 1px 2px rgba(48,29,4,.85)!important;
+}
+#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-disc{
+  color:#563806!important;background:radial-gradient(circle at 30% 22%,#fffbe4 0%,#f4d77e 34%,#c28d29 72%,#79510d 100%)!important;
+  border:1px solid #fff0bd!important;box-shadow:0 2px 10px rgba(42,25,3,.48),inset 0 1px 3px rgba(255,255,255,.85)!important;
+}
+#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-label{color:#fff8e2!important;font-weight:800!important}
+#splash.intro-started #enterSplash.fingerprint-enter:focus-visible{outline:2px solid #ffe9a6!important;outline-offset:5px!important}
+</style>
 
 </body>
 </html>
