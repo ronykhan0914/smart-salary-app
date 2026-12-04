@@ -1137,9 +1137,8 @@ function slip(u,S){
  const monthKey=String(r.y)+'-'+String(r.m).padStart(2,'0');
  const leaveData=typeof leaveAllDates==='function'?leaveAllDates().filter(x=>String(x.date||'').startsWith(monthKey)):[];
  const leaveCount=t=>leaveData.filter(x=>x.type===t).length;
- const leaves=[['সাধারণ/চিকিৎসা ছুটি',leaveCount('leave')],['সিকিউরিটি ছুটি',0],['অফিস ছুটি',0],['বিয়ে ছুটি',0],['জন্মদিন ছুটি',0],['পিতৃত্বকালীন ছুটি',0],['মাতৃত্বকালীন ছুটি',0],['পারিবারিক ছুটি',leaveCount('family')],['অসুস্থতা ছুটি',leaveCount('illness')],['মহিলা ছুটি',0],['ধর্মীয় ছুটি',0],['অন্যান্য ছুটি',leaveCount('other')]];
- const totalLeave=leaves.reduce((n,x)=>n+(Number(x[1])||0),0);
- const attendanceRows=[pv('হাজিরা',bn(u.present??'—')),pv('প্রবেশ',bn(u.days??'—')),...leaves.map(x=>pv(x[0],bn(x[1]))),pv('মোট ছুটি',bn(totalLeave),'office-subtotal')].join('');
+ const totalLeave=leaveData.length;
+ const attendanceRows=[pv('হাজিরা',bn(u.present??'—')),pv('প্রবেশ',bn(u.days??'—')),pv('মোট ছুটি',bn(totalLeave),'office-subtotal')].join('');
  const profile=[['Name',u.ename],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div||u.dept],['Department',u.dept],['Section',u.sec],['Sub Sec.',u.sub],['Unit/Cor',u.unit],['Line',u.line||u.unit],['Grade',u.grade],['DOJ',u.doj]];
  const profileRows=profile.map(x=>pv(x[0],x[1])).join('');
  const otHint=r.otRate?' (হার '+bn(+(+r.otRate).toFixed(2))+')':'';
@@ -5127,3 +5126,116 @@ body{isolation:isolate}
 @media print{#slipBox.office-slip{width:100%;max-width:none;margin:0;padding:8mm 10mm;box-shadow:none;border-radius:0;font-size:12pt}.office-slip-actions{display:none!important}}
 
 </style>
+
+
+<!-- SS-FINAL-UI-REPAIR-20261204 -->
+<style id="ss-final-ui-repair-20261204">
+/* Keep the splash as a fully opaque top layer; never let the page behind bleed through. */
+html,body{max-width:100%;overflow-x:hidden}
+#splash,#splash.intro-started{
+ position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;overflow:hidden!important;
+ z-index:99999!important;isolation:isolate!important;
+ background:radial-gradient(ellipse at 50% 35%,#153b29 0%,#0b2117 48%,#030806 100%)!important;
+}
+#splash>*{max-width:100%;box-sizing:border-box}
+#splash .iline{max-width:94vw!important;left:50%!important;transform:translateX(-50%)!important;text-align:center!important;overflow-wrap:anywhere!important}
+#splash.intro-started #splashPortrait{top:3.5vh!important;width:clamp(82px,24vw,126px)!important;height:clamp(82px,24vw,126px)!important}
+#splash.intro-started #ln2{top:24vh!important;width:94vw!important;font-size:clamp(15px,4.2vw,21px)!important}
+#splash.intro-started #ln1{top:40vh!important;width:94vw!important;font-size:clamp(13px,3.7vw,18px)!important}
+#splash.intro-started #ln3{top:55vh!important;width:90vw!important;font-size:clamp(15px,4.3vw,21px)!important}
+#splash.intro-started #ownerCredit{top:69vh!important;max-width:90vw!important}
+#splash .fingerprint-enter,#splash.intro-started .fingerprint-enter,#splash #enterSplash.fingerprint-enter{
+ position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:max(14px,env(safe-area-inset-bottom,0px) + 8px)!important;
+ transform:translateX(-50%)!important;width:auto!important;min-width:112px!important;min-height:0!important;max-height:none!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:4px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;
+ z-index:100000!important;pointer-events:auto!important;white-space:nowrap!important;
+}
+#splash .fingerprint-disc{width:clamp(62px,18vw,76px)!important;height:clamp(62px,18vw,76px)!important;min-width:0!important;flex:none!important}
+#splash .fingerprint-disc svg{width:82%!important;height:82%!important;max-width:58px!important;max-height:58px!important;overflow:hidden!important}
+#splash .fingerprint-label{font-size:clamp(13px,3.7vw,16px)!important;line-height:1.2!important}
+@media(max-height:680px){
+ #splash.intro-started #splashPortrait{top:1.5vh!important;width:clamp(66px,18vw,92px)!important;height:clamp(66px,18vw,92px)!important}
+ #splash.intro-started #ln2{top:19vh!important}
+ #splash.intro-started #ln1{top:34vh!important}
+ #splash.intro-started #ln3{top:49vh!important}
+ #splash.intro-started #ownerCredit{top:64vh!important}
+ #splash .fingerprint-disc{width:60px!important;height:60px!important}
+}
+@media(max-height:560px){
+ #splash.intro-started #splashPortrait{top:1vh!important;width:58px!important;height:58px!important}
+ #splash.intro-started #ln2{top:15vh!important;font-size:13px!important}
+ #splash.intro-started #ln1{top:29vh!important;font-size:12px!important}
+ #splash.intro-started #ln3{top:43vh!important;font-size:14px!important}
+ #splash.intro-started #ownerCredit{top:58vh!important;min-height:30px!important}
+ #splash .fingerprint-enter{bottom:max(5px,env(safe-area-inset-bottom,0px) + 3px)!important}
+ #splash .fingerprint-disc{width:48px!important;height:48px!important}
+ #splash .fingerprint-label{font-size:12px!important}
+}
+/* Payslip: modern aligned company/month heading and a clean compact leave summary. */
+#slipBox.office-slip .office-slip-head{padding:7px 8px 9px;margin:0 0 8px;border-radius:10px;background:linear-gradient(110deg,#e7f5ee,#f3f7fb 55%,#fff2df);border:1px solid #d7e7dc}
+#slipBox.office-slip .pv-company{font-size:clamp(17px,4.7vw,23px)!important;font-weight:900!important;line-height:1.3!important;letter-spacing:.01em;color:#145c3d!important;text-align:center!important;overflow-wrap:anywhere!important}
+#slipBox.office-slip .pv-title{display:inline-block;margin:6px auto 0!important;padding:5px 13px!important;border-radius:999px;background:#e5eef8;color:#234a70!important;font-size:clamp(12px,3.4vw,15px)!important;font-weight:800!important;line-height:1.35!important}
+#slipBox.office-slip .office-slip-head .office-dash{border-color:#9bb9a7;margin:6px 0 2px}
+#slipBox.office-slip .office-attendance{padding:7px 10px;border-radius:9px;background:#f0f6f2;border-left:3px solid #3c9a6b}
+#slipBox.office-slip .office-attendance .office-row{padding:3px 0;line-height:1.25}
+#slipBox.office-slip .office-attendance .office-subtotal{color:#155c3e;border-top-color:#a8cbb6}
+#slipBox.office-slip.t-dark .office-slip-head{background:linear-gradient(110deg,#132b21,#182b3d,#3a2a16);border-color:#456b57}
+#slipBox.office-slip.t-dark .pv-company{color:#a9f0c8!important}
+#slipBox.office-slip.t-dark .pv-title{background:#243c55;color:#d8eaff!important}
+#slipBox.office-slip.t-dark .office-attendance{background:#14271e;border-left-color:#69d7a0}
+#slipBox.office-slip.t-dark .office-attendance .office-subtotal{color:#a9f0c8}
+#slipBox.office-slip.t-navy .office-slip-head{background:linear-gradient(110deg,#e8f0fb,#f4f7ff,#e7f5ee)}
+#slipBox.office-slip.t-rose .office-slip-head{background:linear-gradient(110deg,#f9eaf0,#f3f0fb,#e8f5ef)}
+#slipBox.office-slip.t-teal .office-slip-head{background:linear-gradient(110deg,#e1f5f1,#edf6fb,#fff4e7)}
+#slipBox.office-slip.t-orange .office-slip-head{background:linear-gradient(110deg,#fff0df,#f8f4e9,#e8f5ee)}
+#slipBox.office-slip.t-minimal .office-slip-head{background:#f3f7f4}
+#weatherAmbience{display:block!important;position:fixed!important;inset:0!important;z-index:5!important;opacity:.30!important;pointer-events:none!important;overflow:hidden!important}
+#weatherAmbience .weather-particle{pointer-events:none!important;will-change:transform}
+#ss-seasonal-atmosphere{z-index:6!important;pointer-events:none!important}
+#splash{z-index:99999!important}
+#nav{z-index:8!important}
+@media(prefers-reduced-motion:reduce){#weatherAmbience .weather-particle{animation:none!important}}
+@media print{#weatherAmbience,#ss-seasonal-atmosphere{display:none!important}}
+</style>
+<script id="ss-final-weather-runtime-20261204">
+(function(){
+ 'use strict';
+ function dhakaSeason(){
+  var m=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Dhaka',month:'numeric'}).format(new Date()));
+  var d=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Dhaka',day:'numeric'}).format(new Date()));
+  if((m===4&&d>=14)||m===5||(m===6&&d<15))return 'summer';
+  if((m===6&&d>=15)||m===7||(m===8&&d<16))return 'rain';
+  if((m===8&&d>=16)||m===9||(m===10&&d<16))return 'autumn';
+  if((m===10&&d>=16)||m===11||(m===12&&d<16))return 'lateautumn';
+  if((m===12&&d>=16)||m===1||(m===2&&d<14))return 'winter';
+  return 'spring';
+ }
+ function ensureWeather(){
+  var layer=document.getElementById('weatherAmbience');
+  if(!layer){layer=document.createElement('div');layer.id='weatherAmbience';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);}
+  var season=dhakaSeason(),scenes={
+   summer:['☀️','🌤️','✨','🌞','🍃'],
+   rain:['🌧️','💧','☔','🌦️','💧'],
+   autumn:['🍂','🍁','🌾','🍃','🍂'],
+   lateautumn:['🍁','🌾','🍃','✨','🍂'],
+   winter:['❄️','🌨️','☁️','❄️','🌬️'],
+   spring:['🌸','🐦','🌼','🦋','🌿']
+  };
+  var scene=scenes[season]||scenes.winter;
+  if(layer.dataset.ownerSeason!==season){
+   layer.dataset.ownerSeason=season;layer.dataset.scene=season;
+   layer.innerHTML=scene.map(function(item,i){
+    return '<span class="weather-particle" style="--y:'+ (10+i*18)+'%;--duration:'+(24+i*5)+'s;--o:'+(i===0?.48:.34)+';animation-delay:'+(-i*5)+'s">'+item+'</span>';
+   }).join('');
+  }
+  layer.style.setProperty('display','block','important');
+  layer.style.setProperty('z-index','5','important');
+  layer.style.setProperty('pointer-events','none','important');
+ }
+ function start(){ensureWeather();window.setInterval(ensureWeather,3600000);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)ensureWeather();});
+})();
+</script>
