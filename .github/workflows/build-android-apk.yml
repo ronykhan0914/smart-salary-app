@@ -8,6 +8,7 @@ on:
       - 'android-wrapper/**'
       - '**/*.html'
       - '**/*.js'
+      - '**/*.mjs'
       - '**/*.css'
       - 'manifest.webmanifest'
       - 'VERSION'
