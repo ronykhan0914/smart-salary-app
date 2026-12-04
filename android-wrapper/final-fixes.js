@@ -152,90 +152,96 @@
     if (!box) { if (typeof window.note === 'function') window.note('পে স্লিপ পাওয়া যায়নি'); return; }
     const button = document.querySelector('.office-slip-actions .save-action');
     const oldLabel = button ? button.innerText : '';
+    const note = message => { if (typeof window.note === 'function') window.note(message); else console.log(message); };
     if (button) { button.disabled = true; button.innerText = 'PNG তৈরি হচ্ছে…'; }
 
-    const note = message => { if (typeof window.note === 'function') window.note(message); else console.log(message); };
-    const cleanCss = css => String(css || '')
-      .replace(/@import\s+(?:url\([^)]*\)|[^;]+);?/gi, '')
-      .replace(/@font-face\s*\{[^}]*\}/gi, '')
-      .replace(/url\(\s*(['"]?)(?:https?:|data:|blob:|file:|\/)[^)]*\)/gi, 'none')
-      .replace(/url\([^)]*\)/gi, 'none')
-      .replace(/image-set\([^)]*\)/gi, 'none')
-      .replace(/-webkit-image-set\([^)]*\)/gi, 'none');
-    const safeInline = el => {
-      const style = el.style;
-      ['background-image','border-image-source','list-style-image','mask-image','-webkit-mask-image','content'].forEach(prop => {
-        const value = style.getPropertyValue(prop);
-        if (value && /url\s*\(|image-set\s*\(/i.test(value)) style.setProperty(prop, 'none', 'important');
-      });
-      if (el.hasAttribute('src') && el.tagName === 'IMG') el.removeAttribute('src');
-      ['href','xlink:href'].forEach(attr => {
-        const value = el.getAttribute(attr);
-        if (value && /^(?:https?:|blob:|file:|\/)/i.test(value)) el.removeAttribute(attr);
-      });
-    };
-
     try {
+      const renderer = window.html2canvas;
+      if (typeof renderer !== 'function') {
+        throw new Error('লোকাল PNG রেন্ডারার লোড হয়নি। অ্যাপটি বন্ধ করে আবার খুলুন।');
+      }
+      if (document.fonts && document.fonts.ready) {
+        try { await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1800))]); } catch (_) {}
+      }
       const rect = box.getBoundingClientRect();
-      const width = Math.ceil(rect.width);
-      const height = Math.ceil(Math.max(box.scrollHeight, rect.height));
-      if (width < 40 || height < 40) throw new Error('পে-স্লিপটি দৃশ্যমান নয়; আবার খুলে চেষ্টা করুন।');
-      const clone = box.cloneNode(true);
-      clone.style.setProperty('width', width + 'px', 'important');
-      clone.style.setProperty('height', height + 'px', 'important');
-      clone.style.setProperty('max-width', 'none', 'important');
-      clone.style.setProperty('margin', '0', 'important');
-      clone.style.setProperty('box-sizing', 'border-box', 'important');
-      clone.querySelectorAll('img,video,canvas,iframe,object,embed').forEach(el => el.remove());
-      [clone, ...clone.querySelectorAll('*')].forEach(safeInline);
+      const width = Math.ceil(Math.max(rect.width, box.scrollWidth));
+      const height = Math.ceil(Math.max(rect.height, box.scrollHeight));
+      if (width < 40 || height < 40) throw new Error('পে-স্লিপটি দৃশ্যমান নয়; বছর ও মাস নির্বাচন করে আবার চেষ্টা করুন।');
 
-      const styleTexts = Array.from(document.querySelectorAll('style')).map(el => cleanCss(el.textContent)).join('\n');
-      const markup = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + width + 'px;height:' + height + 'px;overflow:visible;background:#fff;color:#18251d;box-sizing:border-box"><style>' +
-        styleTexts + '\n#slipBox{display:block!important;visibility:visible!important;position:static!important;transform:none!important;width:' + width + 'px!important;max-width:none!important;margin:0!important;box-shadow:none!important}#slipBox *{animation:none!important;transition:none!important}</style>' +
-        clone.outerHTML + '</div>';
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject x="0" y="0" width="100%" height="100%">' + markup + '</foreignObject></svg>';
-      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-      const objectUrl = URL.createObjectURL(blob);
-      let dataUrl;
-      try {
-        const image = new Image();
-        image.decoding = 'sync';
-        await new Promise((resolve, reject) => {
-          image.onload = resolve;
-          image.onerror = () => reject(new Error('PNG রেন্ডার করা যায়নি; পে স্লিপের ডিজাইন পরীক্ষা করুন।'));
-          image.src = objectUrl;
-        });
-        let scale = Math.min(1.7, 1800 / Math.max(width, height));
-        const render = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(width * scale));
-          canvas.height = Math.max(1, Math.round(height * scale));
-          const context = canvas.getContext('2d', { alpha: false });
-          if (!context) throw new Error('PNG canvas তৈরি করা যায়নি।');
-          context.fillStyle = '#ffffff';
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          return canvas.toDataURL('image/png');
-        };
-        try { dataUrl = render(); }
-        catch (error) {
-          if (!/tainted|origin-clean|security/i.test(String(error && error.message))) throw error;
-          scale = Math.min(1, 1200 / Math.max(width, height));
-          dataUrl = render();
+      const render = async scale => renderer(box, {
+        backgroundColor: '#ffffff',
+        scale,
+        useCORS: false,
+        allowTaint: false,
+        logging: false,
+        imageTimeout: 0,
+        removeContainer: true,
+        width,
+        height,
+        windowWidth: Math.max(document.documentElement.clientWidth, width),
+        windowHeight: Math.max(document.documentElement.clientHeight, height),
+        scrollX: 0,
+        scrollY: 0,
+        onclone: clonedDocument => {
+          const clonedBox = clonedDocument.getElementById('slipBox');
+          if (!clonedBox) throw new Error('পে স্লিপের কপি তৈরি করা যায়নি।');
+          clonedBox.style.setProperty('display', 'block', 'important');
+          clonedBox.style.setProperty('visibility', 'visible', 'important');
+          clonedBox.style.setProperty('position', 'static', 'important');
+          clonedBox.style.setProperty('transform', 'none', 'important');
+          clonedBox.style.setProperty('width', width + 'px', 'important');
+          clonedBox.style.setProperty('max-width', 'none', 'important');
+          clonedBox.style.setProperty('height', 'auto', 'important');
+          clonedBox.style.setProperty('margin', '0', 'important');
+          clonedBox.style.setProperty('box-shadow', 'none', 'important');
+          clonedBox.style.setProperty('font-family', 'Arial, sans-serif', 'important');
+          clonedBox.querySelectorAll('img,video,canvas,iframe,object,embed').forEach(el => el.remove());
+          [clonedBox, ...clonedBox.querySelectorAll('*')].forEach(el => {
+            ['background-image','border-image-source','list-style-image','mask-image','-webkit-mask-image'].forEach(prop => {
+              const value = el.style.getPropertyValue(prop);
+              if (value && /url\\s*\\(|image-set\\s*\\(/i.test(value)) el.style.setProperty(prop, 'none', 'important');
+            });
+          });
+          clonedDocument.querySelectorAll('style').forEach(style => {
+            style.textContent = style.textContent
+              .replace(/@import\\s+(?:url\\([^)]*\\)|[^;]+);?/gi, '')
+              .replace(/@font-face\\s*\\{[^}]*\\}/gi, '')
+              .replace(/url\\([^)]*\\)/gi, 'none');
+          });
         }
-      } finally { URL.revokeObjectURL(objectUrl); }
+      });
 
-      if (!/^data:image\/png;base64,/.test(dataUrl)) throw new Error('PNG ফাইল তৈরি হয়নি।');
-      const user = typeof getU === 'function' && typeof cur !== 'undefined' ? getU(cur) : null;
-      const safeName = String(user && user.ename || 'Employee').replace(/[^A-Za-z0-9-]/g, '_');
-      const fileName = 'Payslip-' + safeName + '-' + ((typeof slipYear !== 'undefined' && slipYear) || new Date().getFullYear()) + '-' +
-        String((typeof slipMonth !== 'undefined' && slipMonth) || new Date().getMonth() + 1).padStart(2, '0') + '.png';
+      let canvas = await render(2);
+      if (!canvas || !canvas.width || !canvas.height) throw new Error('PNG ক্যানভাস তৈরি করা যায়নি।');
+      let dataUrl = canvas.toDataURL('image/png');
+      if (!/^data:image\\/png;base64,/.test(dataUrl)) throw new Error('PNG ফাইল তৈরি হয়নি।');
+      if (dataUrl.length > 22000000) {
+        const factor = Math.min(1, 1500 / Math.max(canvas.width, canvas.height));
+        const smaller = document.createElement('canvas');
+        smaller.width = Math.max(1, Math.round(canvas.width * factor));
+        smaller.height = Math.max(1, Math.round(canvas.height * factor));
+        const context = smaller.getContext('2d', { alpha: false });
+        if (!context) throw new Error('ছোট PNG ক্যানভাস তৈরি করা যায়নি।');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, smaller.width, smaller.height);
+        context.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+        dataUrl = smaller.toDataURL('image/png');
+        canvas.width = 1; canvas.height = 1;
+        if (dataUrl.length > 23000000) throw new Error('PNG ফাইলটি খুব বড় হয়েছে; ছোট পে স্লিপ তৈরি করে আবার চেষ্টা করুন।');
+      }
+
+      const user = typeof window.getU === 'function' && typeof window.cur !== 'undefined' ? window.getU(window.cur) : null;
+      const employee = user && user.ename ? user.ename : 'Employee';
+      const safeName = String(employee).replace(/[^A-Za-z0-9-]/g, '_').slice(0, 48) || 'Employee';
+      const year = (typeof window.slipYear !== 'undefined' && window.slipYear) || new Date().getFullYear();
+      const month = (typeof window.slipMonth !== 'undefined' && window.slipMonth) || new Date().getMonth() + 1;
+      const fileName = 'Payslip-' + safeName + '-' + year + '-' + String(month).padStart(2, '0') + '.png';
       const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
       const capacitor = window.Capacitor;
       const nativePlatform = !!(capacitor && typeof capacitor.isNativePlatform === 'function' && capacitor.isNativePlatform());
       const native = capacitor && capacitor.Plugins && capacitor.Plugins.NativeBackup;
       if (nativePlatform) {
-        if (!native) throw new Error('Android PNG সেভের NativeBackup সুবিধা APK-তে নেই।');
+        if (!native) throw new Error('Android-এর PNG সংরক্ষণ সুবিধা এই APK-তে পাওয়া যায়নি।');
         let saved = null, lastError = null;
         if (native.savePngToDownloads) {
           try { saved = await native.savePngToDownloads({ fileName, data: encoded }); }
@@ -253,6 +259,7 @@
         document.body.appendChild(link); link.click(); link.remove();
         note('PNG ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');
       }
+      canvas.width = 1; canvas.height = 1;
     } catch (error) {
       console.error('Smart Salary PNG export failed:', error);
       note('PNG সেভ হয়নি: ' + (error && error.message || 'আবার চেষ্টা করুন'));
@@ -266,6 +273,32 @@
     mountSeasonLayer();
     normalizeSplash();
     const splash = document.getElementById('splash');
+    if (splash && !splash.dataset.ssFinalCaptureEntry) {
+      splash.dataset.ssFinalCaptureEntry = '1';
+      splash.addEventListener('click', function (event) {
+        const target = event.target && event.target.closest && event.target.closest('#enterSplash, .fingerprint-enter, .enterbtn');
+        if (!target || !splash.contains(target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+        document.documentElement.classList.remove('splash-locked');
+        document.body.classList.remove('splash-locked');
+        try {
+          if (typeof window.startApp !== 'function') throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
+          window.startApp();
+        } catch (error) {
+          console.error('Smart Salary startup entry failed:', error);
+          splash.remove();
+          const login = document.getElementById('login');
+          const app = document.getElementById('app');
+          const nav = document.getElementById('nav');
+          if (app) app.classList.add('hidden');
+          if (nav) nav.classList.add('hidden');
+          if (login) { login.classList.remove('hidden', 'vanish'); login.style.setProperty('display', 'flex', 'important'); }
+          try { if (typeof window.authTab === 'function') window.authTab('l'); } catch (_) {}
+        }
+      }, true);
+    }
     if (splash && !splash.dataset.ssFinalSingleButton) {
       splash.dataset.ssFinalSingleButton = '1';
       new MutationObserver(normalizeSplash).observe(splash, { childList: true, subtree: true });
