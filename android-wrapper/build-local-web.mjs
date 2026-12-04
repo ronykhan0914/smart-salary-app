@@ -36,10 +36,10 @@ let versionedHtml = html
   .replace(releaseTagPattern, `$1${releaseTag}$2`)
   .replace(/(<meta name="app-version" content=")[^"]*(">)/, `$1${appVersion}$2`)
   .replace(/<title>[^<]*<\/title>/, `<title>স্মার্ট স্যালারি — ${appVersion}</title>`);
-const localRuntime = '<script src="./vendor/html2canvas.min.js"></script>\\n<script src="./final-fixes.js"></script>\\n';
+const localRuntime = '<script src="./vendor/html2canvas.min.js"></script>\n<script src="./final-fixes.js"></script>\n';
 if (!versionedHtml.includes('./vendor/html2canvas.min.js')) {
-  if (!/<\\/body>/i.test(versionedHtml)) throw new Error('index.html is missing its closing body tag');
-  versionedHtml = versionedHtml.replace(/<\\/body>/i, localRuntime + '</body>');
+  if (!/<\/body>/i.test(versionedHtml)) throw new Error('index.html is missing its closing body tag');
+  versionedHtml = versionedHtml.replace(/<\/body>/i, localRuntime + '</body>');
 }
 await writeFile(indexPath, versionedHtml, 'utf8');
 console.log(`Embedded app version ${appVersion} and native APK release tag ${releaseTag}`);
