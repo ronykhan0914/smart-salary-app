@@ -5587,6 +5587,28 @@ body.smart-app-active #weatherAmbience{display:block!important}
 
 <!-- SS-PNG-UNSUPPORTED-COLOR-FIX-20261204 -->
 <style id="ss-start-button-review-base">
-#splash .fingerprint-enter{transition:transform .2s ease,box-shadow .2s ease,background .2s ease!important}
-#splash .fingerprint-enter:active{transform:scale(.97)!important}
+/* Final approved Emerald Fingerprint start button: responsive, touch-safe and accessible. */
+#splash .fingerprint-enter{
+  cursor:pointer!important;
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  transition:transform .18s ease,filter .18s ease!important;
+}
+#splash .fingerprint-enter:active{
+  transform:translateX(-50%) scale(.97)!important;
+  filter:brightness(1.12)!important;
+}
+#splash .fingerprint-enter:active .fingerprint-disc{transform:scale(.94)!important}
+#splash .fingerprint-enter:focus{outline:none!important}
+#splash .fingerprint-enter:focus-visible{
+  outline:2px solid #b9ffda!important;
+  outline-offset:7px!important;
+  border-radius:18px!important;
+}
+#splash .fingerprint-disc{transition:transform .18s ease,box-shadow .22s ease!important}
+@media(prefers-reduced-motion:reduce){
+  #splash .fingerprint-enter,#splash .fingerprint-disc{transition:none!important}
+}
 </style>
