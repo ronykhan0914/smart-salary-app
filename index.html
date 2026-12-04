@@ -2005,9 +2005,11 @@ function moveInputMonth(delta){
   const d=new Date(vY,vM-1+delta,1);vY=d.getFullYear();vM=d.getMonth()+1;window.inputSelectedDay=1;show('input');
 }
 function selectInputDay(day){
-  window.inputSelectedDay=Number(day);const el=$('#iD');if(el)el.value=String(day);
-  document.querySelectorAll('.calendar-day').forEach(b=>b.classList.toggle('selected',Number((b.getAttribute('onclick')||'').match(/\d+/)?.[0])===Number(day)));
-  preview();
+  const selected=Number(day);
+  if(!Number.isInteger(selected)||selected<1||selected>days(vY,vM))return;
+  window.inputSelectedDay=selected;
+  // Re-render so the selected day's saved shift/status/OT values load into the form.
+  show('input');
 }
 function preview(){
   const u=getU(cur);if(!u||!$('#iH'))return;
@@ -2957,9 +2959,18 @@ function saveMonth(){
 <script>
 /* ===== Final navigation, calendar and notification UI ===== */
 function editInputDay(date){
- const p=String(date||'').split('-').map(Number);
- if(p.length!==3||!p.every(Number.isFinite))return;
- vY=p[0];vM=p[1];window.inputSelectedDay=p[2];show('input');
+ const raw=String(date??'');
+ let day;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){
+  const parts=raw.split('-').map(Number);
+  if(!parts.every(Number.isFinite))return;
+  vY=parts[0];vM=parts[1];day=parts[2];
+ }else{
+  day=Number(date);
+ }
+ if(!Number.isInteger(day)||day<1||day>days(vY,vM))return;
+ window.inputSelectedDay=day;
+ show('input');
 }
 const _inputViewFinal=inputView;
 inputView=function(u){
