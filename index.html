@@ -3165,7 +3165,7 @@ document.addEventListener('click',event=>{
     const workingDays=monthBonuses.workingDays;
     const completedWorkdays=monthBonuses.recordedWorkdays;
     const remainingDays=monthBonuses.remainingWorkdays;
-    const bonusEarned=remainingDays===0?monthBonuses.attendanceBonus+monthBonuses.shiftBonus:0;
+    const bonusEarned=remainingDays===0?monthBonuses.attendanceBonus+monthBonuses.shiftBonus+monthBonuses.festivalBonus:0;
     earned+=bonusEarned;
     const hidden=!!window.homeSalaryHidden;
     const amount=hidden?'••••••':tk(+earned.toFixed(2));
