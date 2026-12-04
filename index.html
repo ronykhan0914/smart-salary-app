@@ -2401,7 +2401,7 @@ nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* No personal account or salary history is preloaded. Users may import their own private history JSON. */
 const WDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function weekday(y,m,d){return WDAYS[new Date(y,m-1,d).getDay()]}
-function inputView(u){
+function legacyInputView(u){
   const {perDay,rate}=ratesOf(u),dOpts=[];for(let d=1;d<=days(vY,vM);d++)dOpts.push(d);
   const t=new Date(),defDay=(t.getFullYear()===vY&&t.getMonth()+1===vM)?t.getDate():1;
   const ents=monthEntries(cur,vY,vM);
@@ -2557,7 +2557,7 @@ function histAutoTotal(k,y,m,oh,fund,rateOverride){
  return{base,rate,ot,tn,gross,fund:fd,bus,att:b.attendanceBonus,shift:b.shiftBonus,festival,leaveDays:b.leaveDays,absentDays:b.absentDays,dutyDays:b.dutyDays,workingDays:b.workingDays,recordedWorkdays:b.recordedWorkdays,isComplete:b.isComplete,total:Math.round(total*100)/100};
 }
 function salaryHistoryView(u,R){
-  const years=[2023,2024,2025,2026,2027,2028],yr=window.histYear||2026;
+  const years=[...new Set([...R.map(r=>Number(r.y)),...Object.keys(legacyFund).map(Number),Number(vY),new Date().getFullYear()])].filter(y=>Number.isInteger(y)&&y>=1900&&y<=2200).sort((a,b)=>a-b),yr=Number(window.histYear)||new Date().getFullYear();
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
   const legacyFund=store('fund_hist_'+cur)||{};
   const fundFor=r=>r&&r.fund!==undefined&&r.fund!==null?Math.max(0,+r.fund||0):Math.max(0,+((legacyFund[r.y]||[])[r.m-1])||0);
@@ -2728,12 +2728,13 @@ function autoFinalizeCompletedMonths(k,now=new Date()){
   const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m);
   const hours=all.reduce((n,e)=>n+Math.max(0,Number(e.oh)||0),0),ot=hours*rate;
   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
-  const sal=ratesOf(u).sal,attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
-  const additions=attendance+shift+ot,deductions=fund+transport;
+  const sal=ratesOf(u).sal,attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0,festival=Number(bonus.festivalBonus)||0;
+  const tn=all.reduce((n,e)=>n+(Number(e.ti)||0)+(Number(e.ni)||0),0);
+  const additions=attendance+shift+festival+ot+tn,deductions=fund+transport;
   const pay=Math.round((sal+additions-deductions)*100)/100;
   const rows=saved(k),idx=rows.findIndex(r=>Number(r.y)===y&&Number(r.m)===m);
   if(idx>=0&&!rows[idx].autoFinalized)continue;
-  const record={...(idx>=0?rows[idx]:{}),y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival:0,ot,otRate:rate,oh:hours,tn:all.reduce((n,e)=>n+(Number(e.ti)||0)+(Number(e.ni)||0),0),fund,transport,add:additions,ded:deductions,pay};
+  const record={...(idx>=0?rows[idx]:{}),y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival,ot,otRate:rate,oh:hours,tn,fund,transport,add:additions,ded:deductions,pay};
   const next=idx>=0?rows.map((r,i)=>i===idx?record:r):[...rows,record];
   if(put('rec_'+k,next))changed++;
  }
