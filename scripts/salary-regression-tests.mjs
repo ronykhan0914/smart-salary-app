@@ -123,7 +123,7 @@ for (const status of ['কাজ', 'ছুটি', 'সরকারি ছুট
 }
 assert.equal(dayCalc({ st: 'অনুপস্থিত', oh: 0, ti: 0, ni: 0 }, 100, 10).wage, 0);
 
-const slipStart = html.indexOf('function slipView(');
+const slipStart = html.indexOf('function slip(u,S){');
 assert.ok(slipStart >= 0, 'Payslip renderer must exist');
 const slip = html.slice(slipStart, html.indexOf('\nasync function printCurrentPage', slipStart));
 assert.ok(slip.includes('const manualReceivedOnly=r.tAuto===false'), 'Manual historical salary must not show invented salary breakdown');
