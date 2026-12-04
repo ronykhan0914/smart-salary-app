@@ -107,41 +107,38 @@
   function normalizeSplash() {
     const splash = document.getElementById('splash');
     if (!splash) return;
-    const controls = Array.from(splash.querySelectorAll(
-      'button, a[role="button"], .play-disc, .play-button, .play-btn, .start-button, .start-btn, [data-splash-play]'
-    ));
-    let keeper = splash.querySelector('#enterSplash') || splash.querySelector('button.enterbtn,button.fingerprint-enter') || controls.find(el => el.tagName === 'BUTTON');
-    controls.forEach(el => {
-      if (el === keeper) return;
-      if (el.contains(keeper)) return;
-      el.remove();
+    // Preserve the complete intro DOM: portrait, Salam/Bismillah text,
+    // owner credit, version badge and decorative fingerprint artwork.
+    // Only attach behavior to the existing start button; never remove nodes.
+    const keeper = splash.querySelector('#enterSplash') ||
+      splash.querySelector('button.enterbtn,button.fingerprint-enter');
+    if (!keeper || keeper.tagName !== 'BUTTON') return;
+    keeper.id = 'enterSplash';
+    keeper.classList.add('enterbtn', 'fingerprint-enter');
+    keeper.type = 'button';
+    keeper.setAttribute('aria-label', 'শুরু করুন — অ্যাপে প্রবেশ করুন');
+    if (keeper.dataset.ssFinalBound === '1') return;
+    keeper.dataset.ssFinalBound = '1';
+    keeper.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      document.documentElement.classList.remove('splash-locked');
+      document.body.classList.remove('splash-locked');
+      try {
+        if (typeof window.startApp !== 'function') throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
+        window.startApp();
+      } catch (error) {
+        console.error('Smart Salary start action failed:', error);
+        // Keep the splash content intact; reveal the existing login screen.
+        const login = document.getElementById('login');
+        const app = document.getElementById('app');
+        const nav = document.getElementById('nav');
+        if (app) app.classList.add('hidden');
+        if (nav) nav.classList.add('hidden');
+        if (login) { login.classList.remove('hidden','vanish'); login.style.setProperty('display','flex','important'); }
+        try { if (typeof window.authTab === 'function') window.authTab('l'); } catch (_) {}
+      }
     });
-    Array.from(splash.querySelectorAll('button')).forEach(el => { if (el !== keeper) el.remove(); });
-    if (keeper && keeper.tagName === 'BUTTON') {
-      keeper.id = 'enterSplash';
-      keeper.classList.add('enterbtn', 'fingerprint-enter');
-      keeper.type = 'button';
-      keeper.setAttribute('aria-label', 'শুরু করুন — অ্যাপে প্রবেশ করুন');
-      keeper.onclick = function (ev) {
-        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-        document.documentElement.classList.remove('splash-locked');
-        document.body.classList.remove('splash-locked');
-        try {
-          if (typeof window.startApp !== 'function') throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
-          window.startApp();
-        } catch (error) {
-          console.error('Smart Salary start action failed:', error);
-          splash.remove();
-          const login = document.getElementById('login');
-          const app = document.getElementById('app');
-          const nav = document.getElementById('nav');
-          if (app) app.classList.add('hidden');
-          if (nav) nav.classList.add('hidden');
-          if (login) { login.classList.remove('hidden','vanish'); login.style.setProperty('display','flex','important'); }
-          try { if (typeof window.authTab === 'function') window.authTab('l'); } catch (_) {}
-        }
-      };
-    }
   }
 
   // PNG export: the prior SVG fallback copied every stylesheet verbatim.
