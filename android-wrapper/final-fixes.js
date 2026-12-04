@@ -221,12 +221,12 @@
       if (nativePlatform) {
         if (!native) throw new Error('Android-এর PNG সংরক্ষণ সুবিধা এই APK-তে পাওয়া যায়নি।');
         let saved = null, lastError = null;
-        if (native.savePngToDownloads) {
-          try { saved = await native.savePngToDownloads({ fileName, data: encoded }); }
+        if (native.savePngToGallery) {
+          try { saved = await native.savePngToGallery({ fileName, data: encoded }); }
           catch (error) { lastError = error; }
         }
-        if (!saved && native.savePngToGallery) {
-          try { saved = await native.savePngToGallery({ fileName, data: encoded }); }
+        if (!saved && native.savePngToDownloads) {
+          try { saved = await native.savePngToDownloads({ fileName, data: encoded }); }
           catch (error) { lastError = error; }
         }
         if (!saved) throw lastError || new Error('Downloads বা Gallery-তে PNG সেভ করা যায়নি।');
