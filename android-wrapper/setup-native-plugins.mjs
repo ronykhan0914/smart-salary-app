@@ -170,6 +170,7 @@ public class NativeBackupPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
     public void saveToDownloads(PluginCall call) {
         String fileName = call.getString("fileName");
         String encoded = call.getString("data");
