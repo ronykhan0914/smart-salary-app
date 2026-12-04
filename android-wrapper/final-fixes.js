@@ -156,22 +156,22 @@
 
     const note = message => { if (typeof window.note === 'function') window.note(message); else console.log(message); };
     const cleanCss = css => String(css || '')
-      .replace(/@import\\s+(?:url\\([^)]*\\)|[^;]+);?/gi, '')
-      .replace(/@font-face\\s*\\{[^}]*\\}/gi, '')
-      .replace(/url\\(\\s*(['"]?)(?:https?:|data:|blob:|file:|\\/)[^)]*\\)/gi, 'none')
-      .replace(/url\\([^)]*\\)/gi, 'none')
-      .replace(/image-set\\([^)]*\\)/gi, 'none')
-      .replace(/-webkit-image-set\\([^)]*\\)/gi, 'none');
+      .replace(/@import\s+(?:url\([^)]*\)|[^;]+);?/gi, '')
+      .replace(/@font-face\s*\{[^}]*\}/gi, '')
+      .replace(/url\(\s*(['"]?)(?:https?:|data:|blob:|file:|\/)[^)]*\)/gi, 'none')
+      .replace(/url\([^)]*\)/gi, 'none')
+      .replace(/image-set\([^)]*\)/gi, 'none')
+      .replace(/-webkit-image-set\([^)]*\)/gi, 'none');
     const safeInline = el => {
       const style = el.style;
       ['background-image','border-image-source','list-style-image','mask-image','-webkit-mask-image','content'].forEach(prop => {
         const value = style.getPropertyValue(prop);
-        if (value && /url\\s*\\(|image-set\\s*\\(/i.test(value)) style.setProperty(prop, 'none', 'important');
+        if (value && /url\s*\(|image-set\s*\(/i.test(value)) style.setProperty(prop, 'none', 'important');
       });
       if (el.hasAttribute('src') && el.tagName === 'IMG') el.removeAttribute('src');
       ['href','xlink:href'].forEach(attr => {
         const value = el.getAttribute(attr);
-        if (value && /^(?:https?:|blob:|file:|\\/)/i.test(value)) el.removeAttribute(attr);
+        if (value && /^(?:https?:|blob:|file:|\/)/i.test(value)) el.removeAttribute(attr);
       });
     };
 
@@ -189,9 +189,9 @@
       clone.querySelectorAll('img,video,canvas,iframe,object,embed').forEach(el => el.remove());
       [clone, ...clone.querySelectorAll('*')].forEach(safeInline);
 
-      const styleTexts = Array.from(document.querySelectorAll('style')).map(el => cleanCss(el.textContent)).join('\\n');
+      const styleTexts = Array.from(document.querySelectorAll('style')).map(el => cleanCss(el.textContent)).join('\n');
       const markup = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + width + 'px;height:' + height + 'px;overflow:visible;background:#fff;color:#18251d;box-sizing:border-box"><style>' +
-        styleTexts + '\\n#slipBox{display:block!important;visibility:visible!important;position:static!important;transform:none!important;width:' + width + 'px!important;max-width:none!important;margin:0!important;box-shadow:none!important}#slipBox *{animation:none!important;transition:none!important}</style>' +
+        styleTexts + '\n#slipBox{display:block!important;visibility:visible!important;position:static!important;transform:none!important;width:' + width + 'px!important;max-width:none!important;margin:0!important;box-shadow:none!important}#slipBox *{animation:none!important;transition:none!important}</style>' +
         clone.outerHTML + '</div>';
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject x="0" y="0" width="100%" height="100%">' + markup + '</foreignObject></svg>';
       const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
@@ -225,11 +225,11 @@
         }
       } finally { URL.revokeObjectURL(objectUrl); }
 
-      if (!/^data:image\\/png;base64,/.test(dataUrl)) throw new Error('PNG ফাইল তৈরি হয়নি।');
-      const user = typeof window.getU === 'function' ? window.getU(window.cur) : null;
+      if (!/^data:image\/png;base64,/.test(dataUrl)) throw new Error('PNG ফাইল তৈরি হয়নি।');
+      const user = typeof getU === 'function' && typeof cur !== 'undefined' ? getU(cur) : null;
       const safeName = String(user && user.ename || 'Employee').replace(/[^A-Za-z0-9-]/g, '_');
-      const fileName = 'Payslip-' + safeName + '-' + (window.slipYear || new Date().getFullYear()) + '-' +
-        String(window.slipMonth || new Date().getMonth() + 1).padStart(2, '0') + '.png';
+      const fileName = 'Payslip-' + safeName + '-' + ((typeof slipYear !== 'undefined' && slipYear) || new Date().getFullYear()) + '-' +
+        String((typeof slipMonth !== 'undefined' && slipMonth) || new Date().getMonth() + 1).padStart(2, '0') + '.png';
       const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
       const capacitor = window.Capacitor;
       const nativePlatform = !!(capacitor && typeof capacitor.isNativePlatform === 'function' && capacitor.isNativePlatform());
