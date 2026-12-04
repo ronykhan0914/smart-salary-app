@@ -1122,65 +1122,39 @@ function buildDailyPayslipDraft(k,u){
  return{y,m,v:2,draft:true,draftReason:bonus.isComplete?'মাসের ইনপুট সম্পূর্ণ':'মাসের ইনপুট এখনো অসম্পূর্ণ',sal:Math.round(totals.sal*100)/100,e:{basic:Math.round(totals.sal*100)/100},adj:0,bonus:attendance,shift,festival,ot:Math.round(totals.ot*100)/100,otRate:rt.rate,oh:totals.hours,tn:totals.tn,fund,transport,add:Math.round(add*100)/100,ded,pay:Math.round((totals.sal+add-ded)*100)/100};
 }
 function slip(u,S){
-  S=Array.isArray(S)?S.slice():[];const draft=buildDailyPayslipDraft(cur,u);if(draft&&!S.some(x=>Number(x.y)===draft.y&&Number(x.m)===draft.m))S.push(draft);
-  if(!S.length)return `<div class="card hero"><h4>পে স্লিপ তৈরি করা হয়নি</h4><p class="muted">পে স্লিপে প্রকৃত বেতন দেখাতে আগে এই মাসের দৈনিক ডিউটি সংরক্ষণ করুন অথবা বেতন ইতিহাসে মাসের বেতনের তথ্য যোগ করুন। কোনো তথ্য ছাড়া অনুমানভিত্তিক বেতন দেখানো হবে না।</p><div class="grid2" style="margin-top:14px"><button class="loginbtn" onclick="show('input')">দৈনিক ইনপুট দিন</button><button class="btn2" onclick="show('hist')">বেতন ইতিহাসে তথ্য দিন</button></div><p class="muted" style="margin-top:12px">তথ্য সংরক্ষণ হলে এই পেজে ফিরে এসে পে স্লিপ দেখুন ও PDF হিসেবে প্রিন্ট করুন।</p></div>`;
-  const availableYears=[...new Set(S.map(x=>Number(x.y)))].sort((a,b)=>a-b);
-  if(!availableYears.includes(Number(slipYear)))slipYear=availableYears[availableYears.length-1];
-  const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
-  if(!yearRows.some(x=>Number(x.m)===Number(slipMonth)))slipMonth=yearRows[yearRows.length-1]?.m;
-  const selected=yearRows.find(x=>Number(x.m)===Number(slipMonth))||yearRows[yearRows.length-1];
-  selIdx=selected._index;const r=selected;
-  const detailed=!r.manualFields&&(r.bonus!==undefined||r.v===2||!!r.compactHistory||r.sal!==undefined);
-  const pv=(l,v,c='')=>`<div class="pv-row ${c}"><span>${l}</span><b>${v}</b></div>`;
-  const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
-  const slipAdjustment=r.adj??u.adj??0;
-  const earn=detailed?Object.entries(slipEarnings).map(([k,v])=>pv(LBL[k]||k,bn(v))).join('')+pv('সমন্বয় (মোট বেতন অনুযায়ী)',bn(slipAdjustment)):pv('হাতে প্রাপ্ত বেতন (CSV/Excel থেকে আমদানিকৃত)',tk(r.pay||0));
-  const profile=[['নাম',u.ename],['কার্ড নম্বর',u.id],['পদবী',u.desig],['বিভাগ',u.dept],['গ্রেড',u.grade],['যোগদান',u.doj],['কার্য দিন',u.days],['হাজিরা',u.present]];
-  if(u.div)profile.push(['শাখা',u.div],['উপ-শাখা',u.sec],['ইউনিট',u.unit]);
-  const info=profile.map(([l,v])=>`<div class="pv-kv"><span>${l}</span><b>${v??'—'}</b></div>`).join('');
-  const otHint=r.otRate?` (হার ${bn(+(+r.otRate).toFixed(2))})`:'';
-  const totalOtHours=monthOtHours(cur,r.y,r.m,r);
-  const yearOptions=availableYears.map(y=>`<option value="${y}" ${Number(y)===Number(slipYear)?'selected':''}> ${bnYear(y)}</option>`).join('');
-  const months=yearRows.map(x=>`<option value="${x.m}" ${Number(x.m)===Number(slipMonth)?'selected':''}>${MONTHS[x.m-1]}</option>`).join('');
-  return `
-${r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">দৈনিক সংরক্ষিত ইনপুট থেকে তৈরি। '+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':''}
-  ${autoMonthStatusHtml(cur)}
-  <div class="card noprint">
-    <div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">${yearOptions}</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">${months}</select></div></div>
-    <label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label>
-    <select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">
-      ${SLIP_THEMES.map(([key,label])=>`<option value="${key}" ${key===slipTheme?'selected':''}>${label}</option>`).join('')}
-    </select>
-  </div>
-  <div class="slip slip-v2 t-${slipTheme}" id="slipBox">
-    <div class="pv-head">
-      <div class="pv-company">${u.company||''}</div>
-      <div class="pv-title">মাসিক বেতন রশিদ · ${lab(r)}</div>
-    </div>
-    <div class="pv-info">${info}</div>
-    ${detailed?`<div class="pv-block">
-      <div class="pv-sec">প্রাপ্য মজুরী</div>
-      ${earn}
-      <div class="pv-row pv-sub"><span>মোট বেতন (ভাগ ১)</span><b>${tk(r.sal||0)}</b></div>
-    </div>
-    <div class="pv-block">
-      <div class="pv-sec">সংযোজন ও কর্তন</div>
-      ${pv('হাজিরা বোনাস',bn(r.bonus||0))}
-      ${pv('মোট ওভারটাইম ঘণ্টা',bn(totalOtHours))}
-      ${pv(`ওভারটাইম বিল${otHint}`,bn(r.ot||0))}
-      ${r.shift?pv('শিফট বোনাস',bn(r.shift)):''}
-      ${r.festival?pv('উৎসব বোনাস',bn(r.festival)):''}
-      ${r.tn?pv('টিফিন/নাইট বিল',bn(r.tn)):''}
-      <div class="pv-row pv-sub"><span>মোট সংযোজন (ভাগ ২)</span><b>${bn(r.add||0)}</b></div>
-      <div class="pv-row pv-sub"><span>মোট অর্জিত বেতন</span><b>${tk((r.sal||0)+(r.add||0))}</b></div>
-      ${pv('ভবিষ্যৎ তহবিল কর্তন','− '+tk(r.fund||0))}
-      ${pv('বাস ভাড়া কর্তন','− '+tk(r.transport||0))}
-      ${pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0))}
-    </div>`:`<div class="pv-block"><div class="pv-sec">আমদানিকৃত বেতনের তথ্য</div>${pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0))}<p class="muted" style="margin-top:8px">এই মাসের CSV/Excel ফাইলে বেতনের বিস্তারিত বিভাজন ছিল না; তাই শুধু হাতে প্রাপ্ত টাকাই দেখানো হচ্ছে।</p></div>`}
-    <div class="pv-net"><span>মোট প্রদেয় টাকা</span><b>${tk(r.pay||0)}</b></div>
-    <div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>
-  </div>
-  <div class="card noprint slip-actions"><p class="muted">উপরের পে স্লিপটি আগে দেখে নিন। প্রিন্ট বা PDF করতে নিচের বোতাম চাপুন।</p><button class="loginbtn" type="button" onclick="savePayslipPng()">সেভ করুন</button><button class="loginbtn" type="button" onclick="printPayslip()">🖨 প্রিন্ট / PDF তৈরি করুন</button></div>`;
+ S=Array.isArray(S)?S.slice():[];const draft=buildDailyPayslipDraft(cur,u);if(draft&&!S.some(x=>Number(x.y)===draft.y&&Number(x.m)===draft.m))S.push(draft);
+ if(!S.length)return '<div class="card hero"><h4>পে স্লিপ তৈরি করা হয়নি</h4><p class="muted">পে স্লিপে প্রকৃত বেতন দেখাতে আগে এই মাসের দৈনিক ডিউটি সংরক্ষণ করুন অথবা বেতন ইতিহাসে মাসের বেতনের তথ্য যোগ করুন।</p><div class="grid2" style="margin-top:14px"><button class="loginbtn" onclick="show(\'input\')">দৈনিক ইনপুট দিন</button><button class="btn2" onclick="show(\'hist\')">বেতন ইতিহাসে তথ্য দিন</button></div></div>';
+ const availableYears=[...new Set(S.map(x=>Number(x.y)))].sort((a,b)=>a-b);
+ if(!availableYears.includes(Number(slipYear)))slipYear=availableYears[availableYears.length-1];
+ const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
+ if(!yearRows.some(x=>Number(x.m)===Number(slipMonth)))slipMonth=yearRows[yearRows.length-1]?.m;
+ const selected=yearRows.find(x=>Number(x.m)===Number(slipMonth))||yearRows[yearRows.length-1];selIdx=selected._index;const r=selected;
+ const detailed=!r.manualFields&&(r.bonus!==undefined||r.v===2||!!r.compactHistory||r.sal!==undefined);
+ const pv=(l,v,cls='')=>'<div class="office-row '+cls+'"><span>'+l+'</span><i>:</i><b>'+(v??'—')+'</b></div>';
+ const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
+ const slipAdjustment=r.adj??u.adj??0;
+ const earnRows=detailed?Object.entries(slipEarnings).map(([k,v])=>pv(LBL[k]||k,bn(v))).join('')+(Number(slipAdjustment)!==0?pv('সমন্বয়',bn(slipAdjustment)):''):pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0));
+ const monthKey=String(r.y)+'-'+String(r.m).padStart(2,'0');
+ const leaveData=typeof leaveAllDates==='function'?leaveAllDates().filter(x=>String(x.date||'').startsWith(monthKey)):[];
+ const leaveCount=t=>leaveData.filter(x=>x.type===t).length;
+ const leaves=[['সাধারণ/চিকিৎসা ছুটি',leaveCount('leave')],['সিকিউরিটি ছুটি',0],['অফিস ছুটি',0],['বিয়ে ছুটি',0],['জন্মদিন ছুটি',0],['পিতৃত্বকালীন ছুটি',0],['মাতৃত্বকালীন ছুটি',0],['পারিবারিক ছুটি',leaveCount('family')],['অসুস্থতা ছুটি',leaveCount('illness')],['মহিলা ছুটি',0],['ধর্মীয় ছুটি',0],['অন্যান্য ছুটি',leaveCount('other')]];
+ const totalLeave=leaves.reduce((n,x)=>n+(Number(x[1])||0),0);
+ const attendanceRows=[pv('হাজিরা',bn(u.present??'—')),pv('প্রবেশ',bn(u.days??'—')),...leaves.map(x=>pv(x[0],bn(x[1]))),pv('মোট ছুটি',bn(totalLeave),'office-subtotal')].join('');
+ const profile=[['Name',u.ename],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div||u.dept],['Department',u.dept],['Section',u.sec],['Sub Sec.',u.sub],['Unit/Cor',u.unit],['Line',u.line||u.unit],['Grade',u.grade],['DOJ',u.doj]];
+ const profileRows=profile.map(x=>pv(x[0],x[1])).join('');
+ const otHint=r.otRate?' (হার '+bn(+(+r.otRate).toFixed(2))+')':'';
+ const totalOtHours=monthOtHours(cur,r.y,r.m,r);
+ const yearOptions=availableYears.map(y=>'<option value="'+y+'" '+(Number(y)===Number(slipYear)?'selected':'')+'>'+bnYear(y)+'</option>').join('');
+ const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
+ const additions=[pv('মূল বেতন',tk(r.sal||0)),...Object.entries(slipEarnings).filter(([k])=>!['basic','মূল বেতন'].includes(String(k).toLowerCase())).map(([k,v])=>pv(LBL[k]||k,tk(v))),pv('হাজিরা বোনাস',tk(r.bonus||0)),pv('ওভারটাইম ঘণ্টা',bn(totalOtHours)),pv('ওভারটাইম বিল'+otHint,tk(r.ot||0)),pv('শিফট ভাতা',tk(r.shift||0)),pv('উৎসব বোনাস',tk(r.festival||0)),pv('টিফিন/নাইট বিল',tk(r.tn||0)),pv('মোট সংযোজন',tk(r.add||0),'office-subtotal')].join('');
+ const earned=Number(r.sal||0)+Number(r.add||0),deductions=Number(r.fund||0)+Number(r.transport||0);
+ return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':'')+autoMonthStatusHtml(cur)+
+ '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label><select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
+ '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company">'+(u.company||'')+'</div><div class="office-dash"></div><div class="pv-title">Monthly Salary For : '+MONTHS[r.m-1]+', '+r.y+'</div><div class="office-dash"></div></header>'+
+ '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+attendanceRows+'</section>'+
+ '<section class="office-slip-section office-earnings">'+additions+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+pv('মোট অর্জিত',tk(earned),'office-subtotal')+pv('তহবিল',tk(r.fund||0))+pv('বাস ভাড়া',tk(r.transport||0))+pv('মোট কর্তন',tk(r.ded??deductions),'office-subtotal')+pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total')+'</section>'+
+ '<footer class="office-slip-footer"><div class="office-dash"></div><div>এই স্লিপটি - বৈধ, সংরক্ষণ করুন।</div><div>প্রশাসন বিভাগ, '+(u.company||'')+'</div><div class="office-dash"></div></footer></div>'+
+ '<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon" aria-hidden="true">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon" aria-hidden="true">▤</span><span>PDF</span></button></div>';
 }
 
 async function printCurrentPage(documentName='Smart Salary'){
@@ -5086,4 +5060,40 @@ body{isolation:isolate}
 #nav{position:relative!important;z-index:8!important}
 #splash{z-index:50!important}
 @media(max-width:600px){#ss-seasonal-atmosphere{opacity:.30!important}}
+
+/* Office payslip reproduction — reference structure and order */
+#slipBox.office-slip{box-sizing:border-box;width:min(100%,720px);margin:12px auto 18px;padding:22px clamp(18px,5vw,38px);border:0;border-radius:2px;background:#fdfdfb;color:#111;box-shadow:0 14px 36px rgba(0,0,0,.34);font-family:Arial,"Noto Sans Bengali",sans-serif;font-size:clamp(13px,3.35vw,17px);line-height:1.22}
+#slipBox.office-slip .office-slip-head{text-align:center;margin-bottom:4px}
+#slipBox.office-slip .pv-company{font-size:1.25em;font-weight:800;color:#111;line-height:1.25;overflow-wrap:anywhere}
+#slipBox.office-slip .pv-title{font-size:1.08em;font-weight:800;color:#111;margin:5px 0}
+#slipBox.office-slip .office-dash{height:0;border-top:2px dashed #222;margin:7px 0}
+#slipBox.office-slip .office-slip-profile,#slipBox.office-slip .office-slip-section{margin:5px 0}
+#slipBox.office-slip .office-row{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(72px,.95fr);align-items:baseline;gap:5px;padding:2px 0;min-width:0;color:#111}
+#slipBox.office-slip .office-row span{min-width:0;overflow-wrap:anywhere}
+#slipBox.office-slip .office-row i{font-style:normal;text-align:center}
+#slipBox.office-slip .office-row b{font-weight:500;text-align:left;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#slipBox.office-slip .office-subtotal{border-top:1px dashed #555;margin-top:4px;padding-top:4px;font-weight:800}
+#slipBox.office-slip .office-subtotal b,#slipBox.office-slip .office-grand-total b{font-weight:800}
+#slipBox.office-slip .office-grand-total{font-size:1.05em;font-weight:900;border-top:1px solid #222;padding-top:5px}
+#slipBox.office-slip .office-slip-footer{text-align:center;font-weight:600;margin-top:8px;line-height:1.55}
+#slipBox.office-slip .office-slip-footer .office-dash{margin:7px 0}
+#slipBox.office-slip.t-dark{background:#0b140f;color:#f3f9f6}
+#slipBox.office-slip.t-dark .pv-company,#slipBox.office-slip.t-dark .pv-title,#slipBox.office-slip.t-dark .office-row{color:#f3f9f6}
+#slipBox.office-slip.t-dark .office-dash{border-color:#b8e9ca}
+#slipBox.office-slip.t-modern{border-top:8px solid #2bc36a}
+#slipBox.office-slip.t-emerald{border-top:8px solid #116b37}
+#slipBox.office-slip.t-purple{border-top:8px solid #28d972}
+#slipBox.office-slip.t-orange{border-top:8px solid #22d46c}
+#slipBox.office-slip.t-navy{border-top:8px solid #1e8a4b}
+#slipBox.office-slip.t-rose{border-top:8px solid #1eb85e}
+#slipBox.office-slip.t-teal{border-top:8px solid #13723b}
+#slipBox.office-slip.t-minimal{box-shadow:none;border:1px solid #ddd}
+.office-slip-actions{display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:18px!important;margin:14px auto 28px;padding:14px!important;width:min(100%,720px);background:linear-gradient(145deg,#06110b,#10251a)!important;border:1px solid rgba(93,229,150,.28)!important}
+.office-slip-actions .office-action{flex:1;max-width:220px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:15px;border:1px solid rgba(93,229,150,.48);background:linear-gradient(145deg,#173c27,#07120b);color:#dfffea;font:inherit;font-weight:800;letter-spacing:.02em;box-shadow:0 8px 20px #0006,inset 0 1px 0 #ffffff18;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer}
+.office-slip-actions .office-action:active{transform:scale(.96)}
+.office-slip-actions .office-action:hover{box-shadow:0 10px 26px rgba(39,210,112,.2),inset 0 1px 0 #ffffff22}
+.office-slip-actions .office-action-icon{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#6ee7a0,#24a85e);color:#06130a;font-size:20px;font-weight:900;line-height:1}
+@media(max-width:380px){.office-slip-actions{gap:12px!important;padding:10px!important}.office-slip-actions .office-action{min-height:50px;font-size:.9rem;gap:7px}}
+@media print{#slipBox.office-slip{width:100%;max-width:none;margin:0;padding:8mm 10mm;box-shadow:none;border-radius:0;font-size:12pt}.office-slip-actions{display:none!important}}
+
 </style>
