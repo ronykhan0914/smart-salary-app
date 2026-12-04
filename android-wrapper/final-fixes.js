@@ -205,7 +205,7 @@
           clonedDocument.querySelectorAll('style').forEach(style => {
             style.textContent = style.textContent
               .replace(/@import\s+(?:url\([^)]*\)|[^;]+);?/gi, '')
-              .replace(/@font-face\s*\{[^}]*\\}/gi, '')
+              .replace(/@font-face\s*\{[^}]*\}/gi, '')
               .replace(/url\([^)]*\)/gi, 'none');
           });
         }
