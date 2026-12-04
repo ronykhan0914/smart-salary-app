@@ -1,4 +1,5 @@
 name: Build Android APK
+# Rebuild on UI repair commits as well as source asset changes.
 
 on:
   workflow_dispatch:
