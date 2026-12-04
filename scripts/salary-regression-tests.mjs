@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+// Splash entry regression: keep one original entry control and its real app action.
+assert.match(html, /<button id="enterSplash"[^>]*onclick="window\.startApp\(\)">প্রবেশ করুন<\/button>/,
+  'Splash button must say প্রবেশ করুন and invoke the original startApp flow');
+assert.ok(html.includes('aria-label="প্রবেশ করুন — অ্যাপে প্রবেশ করুন"'),
+  'Splash button accessibility label must match its visible label');
+
 const nativeSetup = await readFile(new URL('../android-wrapper/setup-native-plugins.mjs', import.meta.url), 'utf8');
 
 function declaration(name) {
