@@ -876,25 +876,52 @@ function playChant(){
 let introStarted=false;
 function startIntro(){
   if(introStarted)return;
-  introStarted=true;
   const splash=document.getElementById('splash');
   if(!splash)return;
-  splash.classList.add('intro-started');
-  playChant();
+  introStarted=true;
+  splash.classList.add('intro-started','silver-minimal-intro');
   const portrait=document.getElementById('splashPortrait');
   const bismillah=document.getElementById('ln2');
   const greeting=document.getElementById('ln1');
   const tagline=document.getElementById('ln3');
   const credit=document.getElementById('ownerCredit');
-  if(portrait){portrait.style.setProperty('display','block','important');portrait.style.setProperty('z-index','60','important');portrait.classList.remove('show');void portrait.offsetWidth;portrait.classList.add('show');}
-  const reveal=(el,value)=>{if(!el)return;if(value)el.textContent=value;el.classList.remove('grad','show');['display','visibility','opacity','z-index','transform','color','-webkit-text-fill-color','background','background-clip','-webkit-background-clip'].forEach(k=>el.style.removeProperty(k));void el.offsetWidth;el.classList.add('show');};
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reveal=(el,text)=>{if(!el)return;if(text)el.textContent=text;el.classList.add('show');el.style.setProperty('display','block','important');el.style.setProperty('visibility','visible','important');el.style.setProperty('opacity','1','important');};
+  playChant();
+  if(portrait){portrait.style.setProperty('display','block','important');portrait.style.setProperty('visibility','visible','important');portrait.classList.add('show');}
+  if(reduced){
+    reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম');
+    reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু');
+    reveal(tagline);
+    reveal(credit);
+    ensureSplashEntryButton();
+    return;
+  }
   reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম');
-  setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1600);
-  setTimeout(()=>{if(tagline)tagline.classList.add('show')},3200);
-  setTimeout(()=>{if(credit){credit.classList.add('show');credit.dataset.persistent='true'}},4700);
-  setTimeout(()=>{let button=document.querySelector('#splash .enterbtn');if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';button.textContent='প্রবেশ করুন';button.setAttribute('aria-label','প্রবেশ করুন — অ্যাপে প্রবেশ করুন');button.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startApp()};button.style.setProperty('z-index','80','important');button.style.setProperty('pointer-events','auto','important');splash.appendChild(button);}},6100);
+  window.setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1250);
+  window.setTimeout(()=>reveal(tagline),2550);
+  window.setTimeout(()=>reveal(credit),3850);
+  window.setTimeout(ensureSplashEntryButton,5000);
+  window.setTimeout(ensureSplashEntryButton,7600);
 }
-async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
+function ensureSplashEntryButton(){
+  const splash=document.getElementById('splash');
+  if(!splash||!splash.isConnected)return;
+  let button=document.getElementById('enterSplash');
+  if(!button){
+    button=document.createElement('button');
+    button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';
+    button.textContent='প্রবেশ করুন';button.setAttribute('aria-label','প্রবেশ করুন — অ্যাপে প্রবেশ করুন');
+    button.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();if(typeof startApp==='function')startApp();},{once:true});
+    splash.appendChild(button);
+  }
+  button.style.setProperty('display','inline-flex','important');
+  button.style.setProperty('visibility','visible','important');
+  button.style.setProperty('opacity','1','important');
+  button.style.setProperty('pointer-events','auto','important');
+  button.style.setProperty('z-index','2147483000','important');
+  button.disabled=false;
+}async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
@@ -1163,10 +1190,10 @@ function slip(u,S){
  const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
  return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':'')+autoMonthStatusHtml(cur)+
  '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label><select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
- '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company">'+(u.company||'Fakir Fashion Ltd.')+'</div><div class="office-dash"></div><div class="pv-title">Monthly Salary For : '+MONTHS[r.m-1]+' '+r.y+'</div><div class="office-dash"></div></header>'+
+ '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-label">কোম্পানির নাম</span><span class="pv-company-name">'+(u.company||'Fakir Fashion Ltd.')+'</span></div><div class="office-dash"></div><div class="pv-title">মাসের নাম : '+MONTHS[r.m-1]+' '+r.y+'</div><div class="office-dash"></div></header>'+
  '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+leaveRows+'</section>'+
  '<section class="office-slip-section office-earnings">'+earnings+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+deductionsRows+'</section>'+
- '<footer class="office-slip-footer"><div class="office-dash"></div><div>AUTOMATIC PAY SLIP GENERATED BY :SMART SALARY APP</div><div class="office-dash"></div></footer></div>'+
+ '<footer class="office-slip-footer"><div class="office-dash"></div><div>স্মার্ট স্যালারি অ্যাপ দ্বারা স্বয়ংক্রিয়ভাবে তৈরি</div><div class="office-dash"></div></footer></div>'+
  '<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon" aria-hidden="true">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon" aria-hidden="true">▤</span><span>PDF</span></button></div>';
 }
 
@@ -5125,4 +5152,29 @@ body{isolation:isolate}
 @media(max-width:380px){.office-slip-actions{gap:12px!important;padding:10px!important}.office-slip-actions .office-action{min-height:50px;font-size:.9rem;gap:7px}}
 @media print{#slipBox.office-slip{width:100%;max-width:none;margin:0;padding:8mm 10mm;box-shadow:none;border-radius:0;font-size:12pt}.office-slip-actions{display:none!important}}
 
+
+/* Pattern 09 — Silver Minimal: single, responsive opening sequence */
+#splash.silver-minimal-intro{background:radial-gradient(ellipse at 50% 32%,#303944 0%,#151b23 42%,#080b10 100%)!important;color:#f1f4f7!important;overflow:hidden!important;isolation:isolate!important}
+#splash.silver-minimal-intro:before{content:"";position:absolute;left:50%;top:36%;width:min(76vw,340px);aspect-ratio:1;border:1px solid rgba(226,232,240,.42);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 12px rgba(203,213,225,.035),0 0 45px rgba(203,213,225,.16);animation:silverOrbit 18s linear infinite;pointer-events:none;z-index:0}
+#splash.silver-minimal-intro:after{content:"";position:absolute;left:50%;top:36%;width:min(88vw,390px);aspect-ratio:1;border:1px dashed rgba(203,213,225,.2);border-radius:50%;transform:translate(-50%,-50%);animation:silverOrbit 32s linear infinite reverse;pointer-events:none;z-index:0}
+@keyframes silverOrbit{to{rotate:360deg}}
+#splash.silver-minimal-intro .splash-portrait{top:5.5vh!important;width:clamp(94px,25vw,128px)!important;height:clamp(94px,25vw,128px)!important;border:2px solid #dce3eb!important;box-shadow:0 0 0 7px rgba(226,232,240,.10),0 0 35px rgba(203,213,225,.24)!important;z-index:3!important}
+#splash.silver-minimal-intro .iline{color:#eef2f6!important;-webkit-text-fill-color:#eef2f6!important;background:none!important;text-shadow:0 2px 18px #0009!important;max-width:min(92vw,560px)!important;left:50%!important;right:auto!important;width:100%!important;transform:translateX(-50%) translateY(24px)!important;line-height:1.55!important;z-index:4!important}
+#splash.silver-minimal-intro .iline.show{animation:silverTextIn .8s ease-out both!important;transform:translateX(-50%) translateY(0)!important}
+@keyframes silverTextIn{from{opacity:0;filter:blur(7px);transform:translateX(-50%) translateY(24px)}to{opacity:1;filter:blur(0);transform:translateX(-50%) translateY(0)}}
+#splash.silver-minimal-intro #ln2{top:39vh!important;bottom:auto!important;font-size:clamp(1.05rem,4vw,1.45rem)!important}
+#splash.silver-minimal-intro #ln1{top:50vh!important;bottom:auto!important;font-size:clamp(1rem,3.8vw,1.35rem)!important}
+#splash.silver-minimal-intro #ln3{top:61vh!important;bottom:auto!important;font-size:clamp(.98rem,3.7vw,1.25rem)!important}
+#splash.silver-minimal-intro #ownerCredit{top:72vh!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;width:min(88vw,340px)!important;z-index:5!important;color:#e2e8f0!important;border:1px solid rgba(226,232,240,.25)!important;background:rgba(226,232,240,.07)!important;border-radius:14px!important;padding:8px 14px!important;text-align:center!important}
+#splash.silver-minimal-intro #ownerCredit .owner-role,#splash.silver-minimal-intro #ownerCredit .owner-signature{color:#e2e8f0!important}
+#splash.silver-minimal-intro #enterSplash{position:absolute!important;left:50%!important;top:auto!important;bottom:max(4vh,calc(env(safe-area-inset-bottom,0px) + 14px))!important;transform:translateX(-50%)!important;width:min(78vw,260px)!important;min-height:46px!important;padding:10px 22px!important;border:1px solid rgba(255,255,255,.75)!important;border-radius:999px!important;background:linear-gradient(120deg,#d8dee7,#f8fafc,#aeb8c5)!important;color:#101820!important;font-weight:800!important;box-shadow:0 8px 30px #0008,0 0 22px #dce3eb22!important;animation:silverButtonIn .65s ease-out both!important}
+@keyframes silverButtonIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+#splash.silver-minimal-intro #audioNote{color:#e2e8f0!important;bottom:1vh!important;font-size:.7rem!important}
+@media(max-height:650px){#splash.silver-minimal-intro .splash-portrait{top:2vh!important;width:76px!important;height:76px!important}#splash.silver-minimal-intro #ln2{top:27vh!important}#splash.silver-minimal-intro #ln1{top:39vh!important}#splash.silver-minimal-intro #ln3{top:51vh!important}#splash.silver-minimal-intro #ownerCredit{top:63vh!important;padding:5px 10px!important}#splash.silver-minimal-intro #enterSplash{bottom:3vh!important;min-height:40px!important}}
+@media(max-height:500px){#splash.silver-minimal-intro .splash-portrait{width:58px!important;height:58px!important;top:1vh!important}#splash.silver-minimal-intro #ln2{top:20vh!important;font-size:.95rem!important}#splash.silver-minimal-intro #ln1{top:32vh!important;font-size:.9rem!important}#splash.silver-minimal-intro #ln3{top:44vh!important;font-size:.9rem!important}#splash.silver-minimal-intro #ownerCredit{top:57vh!important;min-height:0!important}#splash.silver-minimal-intro #enterSplash{bottom:2vh!important;min-height:36px!important}}
+#slipBox.slip-v2 .pv-company-label{display:block;font-size:.68rem;font-weight:600;letter-spacing:.08em;color:#64748b;margin-bottom:3px}
+#slipBox.slip-v2 .pv-company-name{display:block;font-size:1.08rem;font-weight:800;overflow-wrap:anywhere}
+#slipBox.slip-v2 .pv-title{font-size:.9rem;font-weight:700;line-height:1.5;margin-top:5px}
+#slipBox.slip-v2 .office-slip-footer{font-size:.72rem;letter-spacing:.02em;text-align:center;line-height:1.6}
+@media(prefers-reduced-motion:reduce){#splash.silver-minimal-intro:before,#splash.silver-minimal-intro:after{animation:none!important}#splash.silver-minimal-intro .iline.show,#splash.silver-minimal-intro #enterSplash{animation:none!important}}
 </style>
