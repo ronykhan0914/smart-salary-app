@@ -5,7 +5,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 // Splash entry regression: the original button remains clickable and the intro script
 // supplies the fingerprint artwork without replacing the app's startApp action.
-assert.match(html, /<button id="enterSplash"[^>]*onclick="window\.startApp\(\)">[\\s\\S]*?প্রবেশ করুন<\\/button>/,
+assert.match(html, /<button id="enterSplash"[^>]*onclick="window\.startApp\(\)">[\s\S]*?প্রবেশ করুন<\/button>/,
   'Splash button must retain its original startApp action and visible label');
 assert.ok(html.includes("fingerprint-disc") && html.includes("fingerprint-label"),
   'Splash intro must supply the fingerprint artwork and label');
