@@ -5649,9 +5649,9 @@ body.splash-locked>*:not(#splash){display:none!important;visibility:hidden!impor
 (function(){
  'use strict';
  function keepOneStartButton(splash){
+  // Preserve all original splash content and decoration. Do not delete
+  // intro containers, portrait, greeting text, owner credit or artwork.
   var keep=splash.querySelector('#enterSplash')||splash.querySelector('button.enterbtn,button.fingerprint-enter');
-  splash.querySelectorAll('button').forEach(function(b){if(b!==keep)b.remove()});
-  splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc').forEach(function(n){n.remove()});
   if(keep){keep.id='enterSplash';keep.classList.add('enterbtn','fingerprint-enter');keep.setAttribute('type','button');keep.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন')}
   return keep;
  }
