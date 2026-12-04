@@ -77,7 +77,6 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
-    @PluginMethod
     public void savePngToGallery(PluginCall call) {
         String fileName = call.getString("fileName", "Smart-Salary-Payslip.png");
         String encoded = call.getString("data");
