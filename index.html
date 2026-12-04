@@ -1163,322 +1163,20 @@ async function printCurrentPage(documentName='Smart Salary'){
  if(window.Capacitor?.isNativePlatform?.()&&native?.print){
   try{
    const box=document.getElementById('slipBox');
-   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'
-<!-- SS-STARTUP-SAFE-FLOW-20261204: one responsive intro layout and immediate entry control. -->
-<style id="ss-startup-safe-flow-20261204">
-html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none}
-#splash.intro-started{
-  position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
-  min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;
-  align-items:center!important;justify-content:flex-start!important;gap:clamp(7px,1.5vh,13px)!important;
-  box-sizing:border-box!important;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))!important;
-  overflow:hidden!important;isolation:isolate!important;z-index:999!important;
-}
-#splash.intro-started #splashPortrait{
-  position:relative!important;inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;
-  order:0!important;display:block!important;visibility:visible!important;opacity:1!important;
-  width:clamp(64px,19vw,104px)!important;height:clamp(64px,19vw,104px)!important;
-  min-width:64px!important;min-height:64px!important;max-width:104px!important;max-height:104px!important;
-  flex:0 0 auto!important;object-fit:cover!important;border-radius:50%!important;transform:none!important;margin:0 auto!important;
-}
-#splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{
-  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
-  order:1!important;display:block!important;visibility:visible!important;width:100%!important;max-width:560px!important;
-  height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;
-  margin:0!important;padding:6px 9px!important;box-sizing:border-box!important;
-  text-align:center!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
-  word-break:normal!important;line-height:1.35!important;font-size:clamp(.88rem,3.8vw,1.2rem)!important;
-  transform:none!important;filter:none!important;
-}
-#splash.intro-started #ln2{order:1!important;font-weight:800!important}
-#splash.intro-started #ln1{order:2!important}
-#splash.intro-started #ln3{order:3!important;font-weight:700!important}
-#splash.intro-started #ownerCredit{
-  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
-  order:4!important;display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;
-  width:min(100%,340px)!important;min-height:0!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;
-  margin:0!important;padding:7px 10px!important;box-sizing:border-box!important;
-  flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
-  text-align:center!important;pointer-events:none!important;
-}
-#splash.intro-started #enterSplash,#splash.intro-started .enterbtn{
-  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
-  order:5!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
-  flex:0 0 auto!important;width:min(100%,220px)!important;min-width:0!important;max-width:220px!important;
-  height:auto!important;min-height:46px!important;max-height:54px!important;margin:0 auto!important;padding:8px 18px!important;
-  border:1px solid rgba(255,255,255,.28)!important;border-radius:999px!important;
-  background:linear-gradient(110deg,var(--gold),var(--mint))!important;color:#071b16!important;
-  font:800 1rem/1.2 'Noto Sans Bengali',system-ui,sans-serif!important;white-space:nowrap!important;
-  z-index:1000!important;pointer-events:auto!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important;
-}
-#splash.intro-started #enterSplash:active{transform:scale(.98)!important}
-#splash:not(.hidden)~#login,#splash:not(.hidden)~#setup,#splash:not(.hidden)~#app,#splash:not(.hidden)~#nav{
-  visibility:hidden!important;pointer-events:none!important;
-}
-#app,#main,.page,.card,header,nav,.row,.grid2,.grid2>*{min-width:0!important;max-width:100%!important}
-#app{overflow-x:hidden!important}
-#main,.page,.card{overflow-wrap:anywhere}
-.row{flex-wrap:wrap!important}
-.row>*{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
-.grid2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-nav button{min-width:0!important;overflow-wrap:anywhere!important;font-size:clamp(.68rem,2.8vw,.88rem)!important;padding-inline:3px!important}
-img,svg,video,canvas{max-width:100%}
-table{max-width:100%;table-layout:fixed}
-td,th{overflow-wrap:anywhere;word-break:normal}
-@media(max-width:360px){.grid2{grid-template-columns:minmax(0,1fr)!important}.card{padding:12px!important}}
-@media(max-height:540px){
- #splash.intro-started{gap:5px!important;padding-top:max(7px,env(safe-area-inset-top))!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important}
- #splash.intro-started #splashPortrait{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important}
- #splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{font-size:clamp(.78rem,3.3vw,.94rem)!important;line-height:1.22!important;padding:3px 6px!important}
- #splash.intro-started #ownerCredit{padding:3px 6px!important}
- #splash.intro-started #enterSplash,#splash.intro-started .enterbtn{min-height:38px!important;padding:5px 14px!important}
-}
-@media(prefers-reduced-motion:reduce){#splash.intro-started *{animation:none!important;transition:none!important}}
-</style>
-<script id="ss-startup-safe-flow-20261204">
-(function(){
- 'use strict';
- window.startIntro=function(){
-  var splash=document.getElementById('splash');
-  if(!splash||splash.dataset.ssSafeIntro==='1')return;
-  splash.dataset.ssSafeIntro='1';
-  splash.classList.add('intro-started');
-  try{if(typeof window.playChant==='function')window.playChant();}catch(error){console.warn('Intro audio unavailable:',error);}
-  var portrait=document.getElementById('splashPortrait');
-  var bismillah=document.getElementById('ln2');
-  var greeting=document.getElementById('ln1');
-  var tagline=document.getElementById('ln3');
-  var credit=document.getElementById('ownerCredit');
-  if(portrait){portrait.classList.add('show');}
-  if(bismillah){bismillah.textContent='বিসমিল্লাহির রাহমানির রাহিম';bismillah.classList.add('show');}
-  if(greeting){greeting.textContent='আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু';greeting.classList.add('show');}
-  if(tagline){tagline.textContent='আপনার বেতনের হিসাব, সহজে ও নিরাপদে';tagline.classList.add('show');}
-  if(credit){credit.classList.add('show');}
-  var old=splash.querySelectorAll('.enterbtn,#enterSplash');
-  old.forEach(function(node){node.remove();});
-  var button=document.createElement('button');
-  button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';
-  button.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
-  button.innerHTML='<span aria-hidden="true">▶</span><span>শুরু করুন</span>';
-  button.addEventListener('click',function(event){
-   event.preventDefault();event.stopPropagation();
-   try{
-    if(typeof window.startApp==='function')window.startApp();
-    else throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
-   }catch(error){
-    console.error('Smart Salary entry failed:',error);
-    document.documentElement.classList.remove('splash-locked');
-    document.body.classList.remove('splash-locked');
-    splash.remove();
-    var login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');
-    if(app)app.classList.add('hidden');
-    if(nav)nav.classList.add('hidden');
-    if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important');}
-    try{if(typeof window.authTab==='function')window.authTab('l');}catch(_){}
-   }
-  },{passive:false});
-  splash.appendChild(button);
- };
-})();
-</script>
-
-
-<style id="ss-android-launch-overflow-guard-20261204">
-/* Critical Android WebView recovery: always expose a tappable start control. */
-#splash .enterbtn,#splash.intro-started .enterbtn,#splash.intro-started #enterSplash{
- position:absolute!important;left:50%!important;top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;
- transform:translateX(-50%)!important;width:min(78vw,280px)!important;max-width:calc(100vw - 28px)!important;
- min-height:50px!important;height:auto!important;padding:10px 16px!important;white-space:normal!important;
- z-index:2147483001!important;pointer-events:auto!important;touch-action:manipulation!important;
-}
-/* Prevent flex/grid children, Bengali text, images and form controls escaping the viewport. */
-html,body{max-width:100%!important;overflow-x:hidden!important}
-#app,#login,#setup,#main,.page,.card,.hero,.lbox,.office-slip,#slipBox,.profile-identity,.home-net-summary{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
-#app * ,#login * ,#setup * ,#main *{min-width:0;box-sizing:border-box}
-#app .card,#app .hero,#app .page,#login .lbox,#setup .lbox,#slipBox,.office-slip{overflow-wrap:anywhere;word-break:normal}
-#app img,#app svg,#app canvas,#login img,#setup img,#slipBox img{max-width:100%;height:auto}
-#app input,#app select,#app textarea,#login input,#login select,#setup input,#setup select{max-width:100%;min-width:0}
-#app td,#app th,#slipBox td,#slipBox th{overflow-wrap:anywhere;word-break:normal}
-@media(max-height:700px){
- #splash.intro-started #splashPortrait{top:2vh!important;width:clamp(70px,19vw,102px)!important;height:clamp(70px,19vw,102px)!important}
- #splash.intro-started #ln2{top:22vh!important;max-width:94vw!important;font-size:clamp(.9rem,3.5vw,1.12rem)!important}
- #splash.intro-started #ln1{top:37vh!important;max-width:94vw!important;font-size:clamp(.88rem,3.4vw,1.1rem)!important}
- #splash.intro-started #ln3{top:52vh!important;max-width:92vw!important;font-size:clamp(.95rem,3.8vw,1.2rem)!important}
- #splash.intro-started #ownerCredit{top:68vh!important;max-width:88vw!important}
-}
-</style>
-
-<!-- SS-STARTUP-OVERFLOW-AND-ENTRY-HOTFIX-20261204 -->
-<style id="ss-startup-overflow-entry-hotfix">
-/* One final layout authority for the welcome screen across short and narrow Android WebViews. */
-html,body{width:100%;max-width:100%;overflow-x:clip!important}
-#splash.intro-started{
- position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
- min-height:0!important;max-height:100dvh!important;display:block!important;overflow:hidden!important;
- padding:0!important;isolation:isolate!important;overscroll-behavior:none!important;z-index:2147483000!important;
-}
-#splash.intro-started #splashPortrait{
- position:absolute!important;left:50%!important;right:auto!important;top:3vh!important;bottom:auto!important;
- width:clamp(68px,20vw,104px)!important;height:clamp(68px,20vw,104px)!important;
- max-width:104px!important;max-height:104px!important;object-fit:cover!important;
- transform:translateX(-50%)!important;z-index:10!important;margin:0!important;
-}
-#splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{
- position:absolute!important;left:4%!important;right:4%!important;bottom:auto!important;
- width:92%!important;max-width:560px!important;height:auto!important;min-height:0!important;
- margin:0 auto!important;padding:7px 10px!important;box-sizing:border-box!important;
- display:block!important;text-align:center!important;white-space:normal!important;
- overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.4!important;
- transform:none!important;z-index:12!important;
-}
-#splash.intro-started #ln2{top:22vh!important;font-size:clamp(.92rem,4.2vw,1.35rem)!important}
-#splash.intro-started #ln1{top:36vh!important;font-size:clamp(.88rem,3.9vw,1.25rem)!important}
-#splash.intro-started #ln3{top:51vh!important;font-size:clamp(1rem,4.3vw,1.5rem)!important}
-#splash.intro-started #ownerCredit{
- position:absolute!important;left:8px!important;right:8px!important;top:auto!important;bottom:19vh!important;
- width:auto!important;max-width:100%!important;min-height:0!important;margin:0!important;
- padding:3px 8px!important;z-index:14!important;text-align:center!important;pointer-events:none!important;
-}
-#splash.intro-started .enterbtn,#splash.intro-started #enterSplash{
- position:absolute!important;left:50%!important;right:auto!important;top:auto!important;
- bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;
- transform:translateX(-50%)!important;width:min(54vw,164px)!important;min-width:124px!important;
- max-width:164px!important;height:auto!important;min-height:66px!important;max-height:82px!important;
- padding:7px 12px!important;margin:0!important;display:flex!important;flex-direction:column!important;
- align-items:center!important;justify-content:center!important;gap:3px!important;
- border-radius:18px!important;line-height:1.15!important;white-space:nowrap!important;
- z-index:2147483647!important;pointer-events:auto!important;touch-action:manipulation!important;
-}
-#splash.intro-started .fingerprint-disc{width:43px!important;height:43px!important;min-width:43px!important;max-width:43px!important}
-#splash.intro-started .fingerprint-label{font-size:clamp(13px,3.6vw,16px)!important;line-height:1.2!important}
-#splash.intro-started #splashPortrait,#splash.intro-started #ln1,#splash.intro-started #ln2,
-#splash.intro-started #ln3,#splash.intro-started #ownerCredit{pointer-events:none!important}
-#app,#login,#setup,#main,.page,.card,.lbox,.slip{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
-#app *{min-width:0}
-#app img,#app svg,#app canvas,#app video{max-width:100%;height:auto}
-#app table{width:100%;max-width:100%;table-layout:auto}
-#app .scroll{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
-#app .row{flex-wrap:wrap;overflow-wrap:anywhere}
-#app .row>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
-#app input,#app select,#app textarea,#app button{max-width:100%;box-sizing:border-box}
-@media(max-height:560px){
- #splash.intro-started #splashPortrait{top:2vh!important;width:64px!important;height:64px!important}
- #splash.intro-started #ln2{top:19vh!important;font-size:clamp(.82rem,3.6vw,1.05rem)!important}
- #splash.intro-started #ln1{top:32vh!important;font-size:clamp(.78rem,3.4vw,1rem)!important}
- #splash.intro-started #ln3{top:45vh!important;font-size:clamp(.9rem,3.8vw,1.15rem)!important}
- #splash.intro-started #ownerCredit{bottom:18vh!important}
- #splash.intro-started .enterbtn,#splash.intro-started #enterSplash{min-height:56px!important;max-height:64px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 5px)!important}
- #splash.intro-started .fingerprint-disc{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important}
-}
-@media(prefers-reduced-motion:reduce){#splash.intro-started *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style>
-<!-- /SS-STARTUP-OVERFLOW-AND-ENTRY-HOTFIX-20261204 -->
-
-</body></html>';
+   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\\n');
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
    return;
   }catch(err){console.error('Native print failed',err);note('প্রিন্ট চালু করা যায়নি: '+(err.message||'Android Print Service পরীক্ষা করুন।'));return;}
  }
- try{document.body.classList.add('smart-print-slip');const clean=()=>document.body.classList.remove('smart-print-slip');window.addEventListener('afterprint',clean,{once:true});window.print();setTimeout(clean,60000)}catch(err){document.body.classList.remove('smart-print-slip');note('এই ডিভাইসে প্রিন্ট সুবিধা পাওয়া যায়নি।')}
-}
-async function savePayslipPng(){
- const box=document.getElementById('slipBox');
- if(!box){note('পে স্লিপ পাওয়া যায়নি');return}
- const button=document.querySelector('.office-slip-actions .save-action');
- const oldLabel=button?.innerText;
- if(button){button.disabled=true;button.innerText='PNG তৈরি হচ্ছে…'}
- const loadRenderer=async()=>{
-  if(typeof window.html2canvas==='function')return window.html2canvas;
-  const sources=[
-   'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-   'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
-  ];
-  for(const src of sources){
-   try{await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');let settled=false;
-    const timer=setTimeout(()=>{if(!settled){settled=true;script.remove();reject(new Error('renderer load timeout'))}},12000);
-    script.src=src;script.async=true;
-    script.onload=()=>{if(settled)return;settled=true;clearTimeout(timer);resolve()};
-    script.onerror=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();reject(new Error('renderer load failed'))};
-    document.head.appendChild(script);
-   });if(typeof window.html2canvas==='function')return window.html2canvas}catch(e){console.warn('PNG renderer source failed:',src,e)}
-  }
-  return null;
- };
- const disableUnsupportedCss=()=>{
-  const restore=[];
-  const walk=rules=>{
-   for(const rule of Array.from(rules||[])){
-    if(rule.style){
-     const style=rule.style;
-     for(let n=0;n<style.length;n++){
-      const prop=style[n],value=style.getPropertyValue(prop);
-      if(/color-mix\s*\(|oklch\s*\(|oklab\s*\(|lab\s*\(|lch\s*\(/i.test(value)){
-       restore.push([style,prop,value,style.getPropertyPriority(prop)]);
-       let safe=value;
-       if(/box-shadow|text-shadow/i.test(prop))safe='none';
-       else if(/background-image/i.test(prop))safe='none';
-       else if(/background/i.test(prop))safe='#17231d';
-       else if(/border|outline/i.test(prop))safe='#82958a';
-       else if(/color|fill|stroke/i.test(prop))safe='#26372d';
-       else safe='initial';
-       style.setProperty(prop,safe,style.getPropertyPriority(prop));
-      }
-    }
-    }else if(rule.cssRules)walk(rule.cssRules);
-   }
-  };
-  for(const sheet of Array.from(document.styleSheets)){try{walk(sheet.cssRules)}catch(e){/* cross-origin stylesheet is skipped safely */}}
-  return ()=>restore.reverse().forEach(([style,prop,value,priority])=>style.setProperty(prop,value,priority));
- };
- const svgCapture=async()=>{
-  const rect=box.getBoundingClientRect(),width=Math.ceil(rect.width),height=Math.ceil(box.scrollHeight||rect.height);
-  if(width<20||height<20)throw new Error('পে-স্লিপের দৃশ্যমান মাপ পাওয়া যায়নি');
-  const clone=box.cloneNode(true);
-  clone.style.width=width+'px';clone.style.maxWidth='none';clone.style.margin='0';clone.style.boxSizing='border-box';
-  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-  const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;background:#fff;padding:0;box-sizing:border-box"><style>'+css+'</style>'+clone.outerHTML+'</div>';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
-  const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
-  try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('বিকল্প PNG রেন্ডার ব্যর্থ হয়েছে'));img.src=url});
-   const scale=Math.min(2,2400/Math.max(width,height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
-   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('PNG canvas পাওয়া যায়নি');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-   return canvas.toDataURL('image/png');
-  }finally{URL.revokeObjectURL(url)}
- };
  try{
-  const rect=box.getBoundingClientRect();
-  if(rect.width<20||rect.height<20)throw new Error('পে-স্লিপটি এখন দৃশ্যমান নয়। আবার খুলে চেষ্টা করুন।');
-  let dataUrl='';
-  const renderer=await loadRenderer();
-  if(renderer){
-   const restoreCss=disableUnsupportedCss();
-   try{
-    const canvas=await renderer(box,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,foreignObjectRendering:false});
-    dataUrl=canvas.toDataURL('image/png');
-   }catch(renderError){
-    console.warn('html2canvas could not render this theme; using WebView SVG fallback',renderError);
-   }finally{restoreCss()}
-  }
-  if(!dataUrl) dataUrl=await svgCapture();
-  if(!dataUrl.startsWith('data:image/png;base64,'))throw new Error('PNG ছবি তৈরি হয়নি');
-  const fileName='Payslip-'+(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_')+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
-  const encoded=dataUrl.substring(dataUrl.indexOf(',')+1);
-  const native=window.Capacitor?.Plugins?.NativeBackup;
-  if(window.Capacitor?.isNativePlatform?.()&&native){
-   let saved=null,lastError=null;
-   if(native.savePngToDownloads){try{saved=await native.savePngToDownloads({fileName,data:encoded})}catch(e){lastError=e}}
-   if(!saved&&native.savePngToGallery){try{saved=await native.savePngToGallery({fileName,data:encoded})}catch(e){lastError=e}}
-   if(!saved)throw lastError||new Error('এই APK-তে Android PNG সংরক্ষণ সুবিধা নেই');
-   note('PNG সফলভাবে সেভ হয়েছে: '+(saved.folder||'ফোনে')+'/'+(saved.fileName||fileName));
-   return;
-  }
-  const link=document.createElement('a');link.href=dataUrl;link.download=fileName;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
-  note('PNG ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');
- }catch(error){console.error('Payslip PNG save failed',error);note('PNG সেভ হয়নি: '+(error?.message||'আবার চেষ্টা করুন'))}
- finally{if(button){button.disabled=false;button.innerText=oldLabel||'ডাউনলোড করুন'}}
+  document.body.classList.add('smart-print-slip');
+  const clean=()=>document.body.classList.remove('smart-print-slip');
+  window.addEventListener('afterprint',clean,{once:true});
+  window.print();
+  setTimeout(clean,60000);
+ }catch(err){document.body.classList.remove('smart-print-slip');note('এই ডিভাইসে প্রিন্ট সুবিধা পাওয়া যায়নি।')}
 }
 function printPayslip(){const box=document.getElementById('slipBox');if(!box){note('পে স্লিপের তথ্য পাওয়া যায়নি। বছর ও মাস নির্বাচন করে আবার চেষ্টা করুন।');return}return printCurrentPage('Smart Salary Payslip')}
 function openSlipForMonth(y,m){slipYear=Number(y);slipMonth=Number(m);show('slip')}
@@ -3995,6 +3693,77 @@ html,body{max-width:100%;overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){#splash .fingerprint-disc,#splash .fingerprint-disc:after{animation:none!important}}
 @media print{#ss-seasonal-atmosphere,#weatherAmbience{display:none!important}}
 </style>
+
+<!-- SS-STARTUP-OVERFLOW-AND-ENTRY-HOTFIX-20261204 -->
+<style id="ss-startup-overflow-entry-hotfix">
+html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none}
+#splash.intro-started{
+ position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:space-evenly!important;gap:clamp(4px,1.1vh,10px)!important;
+ box-sizing:border-box!important;padding:max(8px,env(safe-area-inset-top)) 14px max(8px,env(safe-area-inset-bottom))!important;
+ overflow:hidden!important;isolation:isolate!important;z-index:2147483000!important;
+}
+#splash.intro-started #splashPortrait{
+ position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ order:0!important;display:block!important;visibility:visible!important;opacity:1!important;
+ width:clamp(64px,19vw,104px)!important;height:clamp(64px,19vw,104px)!important;
+ min-width:64px!important;min-height:64px!important;max-width:104px!important;max-height:104px!important;
+ flex:0 0 auto!important;object-fit:cover!important;border-radius:50%!important;transform:none!important;margin:0 auto!important;
+}
+#splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{
+ position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ display:block!important;visibility:visible!important;width:100%!important;max-width:560px!important;
+ height:auto!important;min-height:0!important;max-height:none!important;flex:0 1 auto!important;
+ margin:0!important;padding:5px 8px!important;box-sizing:border-box!important;
+ text-align:center!important;white-space:normal!important;overflow:visible!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.32!important;
+ font-size:clamp(.82rem,3.8vw,1.2rem)!important;transform:none!important;
+}
+#splash.intro-started #ln2{order:1!important;font-weight:800!important}
+#splash.intro-started #ln1{order:2!important}
+#splash.intro-started #ln3{order:3!important;font-weight:700!important}
+#splash.intro-started #ownerCredit{
+ position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ order:4!important;display:block!important;visibility:visible!important;width:min(100%,340px)!important;
+ min-height:0!important;height:auto!important;max-height:none!important;flex:0 1 auto!important;
+ margin:0!important;padding:4px 8px!important;box-sizing:border-box!important;
+ text-align:center!important;pointer-events:none!important;
+}
+#splash.intro-started #enterSplash,#splash.intro-started .enterbtn{
+ position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ order:5!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ flex:0 0 auto!important;width:min(100%,220px)!important;min-width:0!important;max-width:220px!important;
+ height:auto!important;min-height:48px!important;max-height:60px!important;margin:0 auto!important;padding:8px 16px!important;
+ border-radius:999px!important;line-height:1.2!important;white-space:nowrap!important;
+ z-index:2147483647!important;pointer-events:auto!important;touch-action:manipulation!important;
+}
+#splash.intro-started .fingerprint-disc{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important}
+#splash.intro-started .fingerprint-label{font-size:clamp(13px,3.6vw,16px)!important;line-height:1.2!important}
+#splash.intro-started #splashPortrait,#splash.intro-started #ln1,#splash.intro-started #ln2,
+#splash.intro-started #ln3,#splash.intro-started #ownerCredit{pointer-events:none!important}
+#app,#login,#setup,#main,.page,.card,.lbox,.slip{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#app *{min-width:0}
+#app img,#app svg,#app canvas,#app video{max-width:100%;height:auto}
+#app table{width:100%;max-width:100%;table-layout:auto}
+#app .scroll{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+#app .row{flex-wrap:wrap;overflow-wrap:anywhere}
+#app .row>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#app .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app input,#app select,#app textarea,#app button{max-width:100%;box-sizing:border-box}
+@media(max-width:360px){#app .grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:560px){
+ #splash.intro-started{gap:3px!important;padding-top:max(5px,env(safe-area-inset-top))!important;padding-bottom:max(5px,env(safe-area-inset-bottom))!important}
+ #splash.intro-started #splashPortrait{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important}
+ #splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{font-size:clamp(.76rem,3.4vw,.96rem)!important;line-height:1.2!important;padding:3px 6px!important}
+ #splash.intro-started #ownerCredit{padding:2px 6px!important}
+ #splash.intro-started #enterSplash,#splash.intro-started .enterbtn{min-height:40px!important;max-height:46px!important;padding:5px 12px!important}
+ #splash.intro-started .fingerprint-disc{width:27px!important;height:27px!important;min-width:27px!important;max-width:27px!important}
+}
+@media(prefers-reduced-motion:reduce){#splash.intro-started *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<!-- /SS-STARTUP-OVERFLOW-AND-ENTRY-HOTFIX-20261204 -->
+
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
