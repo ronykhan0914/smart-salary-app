@@ -117,28 +117,9 @@
     keeper.classList.add('enterbtn', 'fingerprint-enter');
     keeper.type = 'button';
     keeper.setAttribute('aria-label', 'শুরু করুন — অ্যাপে প্রবেশ করুন');
-    if (keeper.dataset.ssFinalBound === '1') return;
-    keeper.dataset.ssFinalBound = '1';
-    keeper.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      document.documentElement.classList.remove('splash-locked');
-      document.body.classList.remove('splash-locked');
-      try {
-        if (typeof window.startApp !== 'function') throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
-        window.startApp();
-      } catch (error) {
-        console.error('Smart Salary start action failed:', error);
-        // Keep the splash content intact; reveal the existing login screen.
-        const login = document.getElementById('login');
-        const app = document.getElementById('app');
-        const nav = document.getElementById('nav');
-        if (app) app.classList.add('hidden');
-        if (nav) nav.classList.add('hidden');
-        if (login) { login.classList.remove('hidden','vanish'); login.style.setProperty('display','flex','important'); }
-        try { if (typeof window.authTab === 'function') window.authTab('l'); } catch (_) {}
-      }
-    });
+    // The canonical index.html startup guard owns the only click handler.
+    // This layer only normalizes markup; binding here would invoke startApp twice.
+
   }
 
   // PNG export: the prior SVG fallback copied every stylesheet verbatim.
@@ -270,32 +251,8 @@
     mountSeasonLayer();
     normalizeSplash();
     const splash = document.getElementById('splash');
-    if (splash && !splash.dataset.ssFinalCaptureEntry) {
-      splash.dataset.ssFinalCaptureEntry = '1';
-      splash.addEventListener('click', function (event) {
-        const target = event.target && event.target.closest && event.target.closest('#enterSplash, .fingerprint-enter, .enterbtn');
-        if (!target || !splash.contains(target)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-        document.documentElement.classList.remove('splash-locked');
-        document.body.classList.remove('splash-locked');
-        try {
-          if (typeof window.startApp !== 'function') throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
-          window.startApp();
-        } catch (error) {
-          console.error('Smart Salary startup entry failed:', error);
-          splash.remove();
-          const login = document.getElementById('login');
-          const app = document.getElementById('app');
-          const nav = document.getElementById('nav');
-          if (app) app.classList.add('hidden');
-          if (nav) nav.classList.add('hidden');
-          if (login) { login.classList.remove('hidden', 'vanish'); login.style.setProperty('display', 'flex', 'important'); }
-          try { if (typeof window.authTab === 'function') window.authTab('l'); } catch (_) {}
-        }
-      }, true);
-    }
+    // Do not install a second capture-phase click handler here.
+    // index.html binds the sole start action and keeps the intro DOM intact on failure.
     if (splash && !splash.dataset.ssFinalSingleButton) {
       splash.dataset.ssFinalSingleButton = '1';
       new MutationObserver(normalizeSplash).observe(splash, { childList: true, subtree: true });
