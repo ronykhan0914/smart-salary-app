@@ -5663,7 +5663,7 @@ body.splash-locked>*:not(#splash){display:none!important;visibility:hidden!impor
   if(button)button.onclick=function(ev){
    if(ev){ev.preventDefault();ev.stopPropagation()}
    try{document.documentElement.classList.remove('splash-locked');document.body.classList.remove('splash-locked');if(typeof window.startApp==='function')window.startApp();else throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি')}
-   catch(error){console.error('Smart Salary entry failed:',error);splash.remove();var login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');if(app)app.classList.add('hidden');if(nav)nav.classList.add('hidden');if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){}}
+   catch(error){console.error('Smart Salary entry failed:',error);var login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');if(app)app.classList.add('hidden');if(nav)nav.classList.add('hidden');if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){}}
   };
   if(!splash.dataset.singleButtonGuard){splash.dataset.singleButtonGuard='1';new MutationObserver(function(){keepOneStartButton(splash)}).observe(splash,{childList:true,subtree:true})}
  }
