@@ -74,6 +74,78 @@ assert.ok(saveDayStart >= 0 && saveDayEnd > saveDayStart, 'Final daily save hand
 assert.ok(html.slice(saveDayStart, saveDayEnd).includes('...calcPrev()'), 'Daily save must use the active allowance calculation');
 
 assert.equal((html.match(/function totalsCard\(/g) || []).length, 1, 'Only one active totalsCard function should remain');
-assert.ok(nativeSetup.includes('@PluginMethod\n    public void saveToDownloads(PluginCall call)'), 'Native JSON backup method must be exposed to Capacitor');
 
-console.log('Smart Salary regression tests passed: 8 OT allowance cases, salary normalization, legacy record math, salary-history ordering/totals, active calendar selection/edit/save, and native backup bridge.');
+// Calendar and attendance bonus regression: Friday, official holiday and weekly off
+// are not required working-day entries, but their daily wage remains payable.
+const pad = n => String(n).padStart(2, '0');
+let activeEntries = [];
+const monthEntriesMock = () => activeEntries;
+const monthWorkCalendar = new Function(
+  'monthEntries', 'days', 'pad',
+  declaration('monthWorkCalendar') + '; return monthWorkCalendar;'
+)(monthEntriesMock, (y, m) => new Date(y, m, 0).getDate(), pad);
+const year = 2026, month = 11;
+for (let d = 1; d <= 30; d++) {
+  const date = year + '-' + pad(month) + '-' + pad(d);
+  if (new Date(year, month - 1, d).getDay() === 5) continue;
+  activeEntries.push({ d: date, st: d === 9 ? 'সরকারি ছুটি' : d === 10 ? 'সাপ্তাহিক ছুটি' : 'কাজ' });
+}
+const calendar = monthWorkCalendar('test', year, month);
+assert.equal(calendar.fridays, 4, 'All November 2026 Fridays must be excluded from workday count');
+assert.equal(calendar.holidayDays, 2, 'Official and weekly holidays must be counted separately from workdays');
+assert.equal(calendar.workingDays, 24, 'Only actual working dates should be required for a complete month');
+assert.ok(!calendar.workingDates.includes('2026-11-09') && !calendar.workingDates.includes('2026-11-10'));
+
+const monthlyAutoBonuses = new Function(
+  'monthWorkCalendar', 'getU',
+  declaration('monthlyAutoBonuses') + '; return monthlyAutoBonuses;'
+)(monthWorkCalendar, () => ({ attB: 500, shiftB: 300, festivalMonths: '', festivalBonus: 0 }));
+const oneLeaveEntries = activeEntries.map(x => ({ ...x }));
+oneLeaveEntries.find(x => calendar.workingDates.includes(x.d)).st = 'ছুটি';
+activeEntries = oneLeaveEntries;
+const oneLeave = monthlyAutoBonuses('test', year, month);
+assert.equal(oneLeave.isComplete, true);
+assert.equal(oneLeave.attendanceBonus, 500, 'Exactly one leave must retain the attendance bonus');
+const twoLeaveEntries = activeEntries.map(x => ({ ...x }));
+twoLeaveEntries.filter(x => calendar.workingDates.includes(x.d)).slice(0, 2).forEach(x => { x.st = 'ছুটি'; });
+activeEntries = twoLeaveEntries;
+assert.equal(monthlyAutoBonuses('test', year, month).attendanceBonus, 0, 'Two leaves must remove attendance bonus');
+const absentEntries = activeEntries.map(x => ({ ...x }));
+absentEntries.find(x => calendar.workingDates.includes(x.d)).st = 'অনুপস্থিত';
+activeEntries = absentEntries;
+assert.equal(monthlyAutoBonuses('test', year, month).attendanceBonus, 0, 'Absence must remove attendance bonus');
+
+const dayCalcMatch = html.match(/function dayCalc\(e,perDay,rate\)\{[^\n]*\}/);
+assert.ok(dayCalcMatch, 'Daily wage calculator must exist');
+const dayCalc = new Function(dayCalcMatch[0] + '; return dayCalc;')();
+for (const status of ['কাজ', 'ছুটি', 'সরকারি ছুটি', 'সাপ্তাহিক ছুটি']) {
+  assert.equal(dayCalc({ st: status, oh: 0, ti: 0, ni: 0 }, 100, 10).wage, 100, status + ' must receive full-day wage');
+}
+assert.equal(dayCalc({ st: 'অনুপস্থিত', oh: 0, ti: 0, ni: 0 }, 100, 10).wage, 0);
+
+const slipStart = html.indexOf('function slipView(');
+assert.ok(slipStart >= 0, 'Payslip renderer must exist');
+const slip = html.slice(slipStart, html.indexOf('\nasync function printCurrentPage', slipStart));
+assert.ok(slip.includes('const manualReceivedOnly=r.tAuto===false'), 'Manual historical salary must not show invented salary breakdown');
+assert.ok(slip.includes("manualReceivedOnly?pv('হাতে প্রাপ্ত বেতন'"), 'Manual payslip must show received salary separately');
+assert.ok(slip.includes("pv('ভবিষ্যৎ তহবিল কর্তন',tk(r.fund||0))"), 'Manual payslip must show future fund deduction separately');
+assert.ok(slip.includes('escapeSlipText(u.company||\'\')'), 'Company name must be escaped in payslip output');
+assert.ok((html.match(/const SLIP_THEMES=\[/g) || []).length === 1, 'Payslip theme selector definition must remain present');
+const themeStart = html.indexOf('const SLIP_THEMES=['), themeEnd = html.indexOf('];', themeStart);
+const themeList = html.slice(themeStart, themeEnd);
+assert.equal((themeList.match(/\['/g) || []).length, 10, 'All ten selectable payslip themes must remain available');
+
+const syncStart = html.indexOf('async function cloudRestore(k){');
+const syncEnd = html.indexOf('\nasync function cloudPoll', syncStart);
+const cloudRestore = html.slice(syncStart, syncEnd);
+assert.ok(cloudRestore.includes('localValues.some'), 'First cloud restore must detect local-only fund years and months');
+const startSyncStart = html.indexOf('function startCloudSync(k){');
+const startSyncEnd = html.indexOf('\n}', startSyncStart);
+assert.ok(html.slice(startSyncStart, startSyncEnd).includes("window.addEventListener('online'"), 'Pending offline changes must retry when the network returns');
+
+assert.ok(nativeSetup.includes('@PluginMethod\n    public void saveToDownloads(PluginCall call)'), 'Native JSON backup method must be exposed to Capacitor');
+assert.ok(nativeSetup.includes('@PluginMethod\n    public void savePngToDownloads(PluginCall call)'), 'Native payslip PNG Downloads method must be exposed to Capacitor');
+assert.ok(nativeSetup.includes('@PluginMethod\n    public void savePngToGallery(PluginCall call)'), 'Native payslip PNG Gallery method must be exposed to Capacitor');
+assert.ok(nativeSetup.includes('registerPlugin(NativePrintPlugin.class)'), 'Native Android print plugin must be registered');
+
+console.log('Smart Salary regression tests passed: OT allowances, salary normalization, legacy records, salary history, 2026 holiday/leave bonuses, full-day wage rules, manual payslip/fund separation, ten themes, offline sync retry, and native backup/PNG/print bridges.');
