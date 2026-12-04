@@ -1195,6 +1195,32 @@ async function savePayslipPng(){
   }
   return null;
  };
+ const disableUnsupportedCss=()=>{
+  const restore=[];
+  const walk=rules=>{
+   for(const rule of Array.from(rules||[])){
+    if(rule.style){
+     const style=rule.style;
+     for(let n=0;n<style.length;n++){
+      const prop=style[n],value=style.getPropertyValue(prop);
+      if(/color-mix\\s*\\(|oklch\\s*\\(|oklab\\s*\\(|lab\\s*\\(|lch\\s*\\(/i.test(value)){
+       restore.push([style,prop,value,style.getPropertyPriority(prop)]);
+       let safe=value;
+       if(/box-shadow|text-shadow/i.test(prop))safe='none';
+       else if(/background-image/i.test(prop))safe='none';
+       else if(/background/i.test(prop))safe='#17231d';
+       else if(/border|outline/i.test(prop))safe='#82958a';
+       else if(/color|fill|stroke/i.test(prop))safe='#26372d';
+       else safe='initial';
+       style.setProperty(prop,safe,style.getPropertyPriority(prop));
+      }
+    }
+    }else if(rule.cssRules)walk(rule.cssRules);
+   }
+  };
+  for(const sheet of Array.from(document.styleSheets)){try{walk(sheet.cssRules)}catch(e){/* cross-origin stylesheet is skipped safely */}}
+  return ()=>restore.reverse().forEach(([style,prop,value,priority])=>style.setProperty(prop,value,priority));
+ };
  const svgCapture=async()=>{
   const rect=box.getBoundingClientRect(),width=Math.ceil(rect.width),height=Math.ceil(box.scrollHeight||rect.height);
   if(width<20||height<20)throw new Error('পে-স্লিপের দৃশ্যমান মাপ পাওয়া যায়নি');
@@ -1213,11 +1239,18 @@ async function savePayslipPng(){
  try{
   const rect=box.getBoundingClientRect();
   if(rect.width<20||rect.height<20)throw new Error('পে-স্লিপটি এখন দৃশ্যমান নয়। আবার খুলে চেষ্টা করুন।');
-  const renderer=await loadRenderer();let dataUrl='';
+  let dataUrl='';
+  const renderer=await loadRenderer();
   if(renderer){
-   const canvas=await renderer(box,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0});
-   dataUrl=canvas.toDataURL('image/png');
-  }else dataUrl=await svgCapture();
+   const restoreCss=disableUnsupportedCss();
+   try{
+    const canvas=await renderer(box,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,foreignObjectRendering:false});
+    dataUrl=canvas.toDataURL('image/png');
+   }catch(renderError){
+    console.warn('html2canvas could not render this theme; using WebView SVG fallback',renderError);
+   }finally{restoreCss()}
+  }
+  if(!dataUrl) dataUrl=await svgCapture();
   if(!dataUrl.startsWith('data:image/png;base64,'))throw new Error('PNG ছবি তৈরি হয়নি');
   const fileName='Payslip-'+(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_')+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
   const encoded=dataUrl.substring(dataUrl.indexOf(',')+1);
@@ -5550,3 +5583,10 @@ body.smart-app-active #weatherAmbience{display:block!important}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
+
+
+<!-- SS-PNG-UNSUPPORTED-COLOR-FIX-20261204 -->
+<style id="ss-start-button-review-base">
+#splash .fingerprint-enter{transition:transform .2s ease,box-shadow .2s ease,background .2s ease!important}
+#splash .fingerprint-enter:active{transform:scale(.97)!important}
+</style>
