@@ -888,7 +888,7 @@ function startIntro(){
   setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1600);
   setTimeout(()=>{if(tagline)tagline.classList.add('show')},3200);
   setTimeout(()=>{if(credit){credit.classList.add('show');credit.dataset.persistent='true'}},4700);
-  setTimeout(()=>{let button=document.querySelector('#splash .enterbtn');if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';button.textContent='শুরু করুন';button.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');button.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startApp()};button.style.setProperty('z-index','80','important');button.style.setProperty('pointer-events','auto','important');splash.appendChild(button);}},6100);
+  setTimeout(()=>{let button=document.querySelector('#splash .enterbtn');if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn fingerprint-enter';button.type='button';button.innerHTML='<span class="fingerprint-disc" aria-hidden="true"><svg viewBox="25 14 130 152" role="img" aria-label="পূর্ণ আঙুলের ছাপ"><g fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M90 20 C55 20 32 47 32 84 C32 117 39 143 55 164 M90 31 C62 31 43 53 43 84 C43 117 49 139 65 157 M90 42 C68 42 54 60 54 85 C54 112 60 135 75 151 M90 53 C76 53 65 67 65 86 C65 111 70 130 84 145 M90 64 C82 64 76 74 76 87 C76 108 81 125 92 138 M90 75 C87 75 87 82 87 89 C87 105 91 119 100 132 M90 20 C125 20 148 47 148 84 C148 117 141 143 125 164 M90 31 C118 31 137 53 137 84 C137 117 131 139 115 157 M90 42 C112 42 126 60 126 85 C126 112 120 135 105 151 M90 53 C104 53 115 67 115 86 C115 111 110 130 96 145 M90 64 C98 64 104 74 104 87 C104 108 99 125 88 138 M90 86 C90 105 86 122 78 137 M32 85 C29 111 34 143 48 164 M148 85 C151 111 146 143 132 164"/></g></svg></span><span class="fingerprint-label">শুরু করুন</span>';button.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');button.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startApp()};button.style.setProperty('z-index','80','important');button.style.setProperty('pointer-events','auto','important');splash.appendChild(button);}else{button.classList.add('fingerprint-enter');button.innerHTML='<span class="fingerprint-disc" aria-hidden="true"><svg viewBox="25 14 130 152" role="img" aria-label="পূর্ণ আঙুলের ছাপ"><g fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M90 20 C55 20 32 47 32 84 C32 117 39 143 55 164 M90 31 C62 31 43 53 43 84 C43 117 49 139 65 157 M90 42 C68 42 54 60 54 85 C54 112 60 135 75 151 M90 53 C76 53 65 67 65 86 C65 111 70 130 84 145 M90 64 C82 64 76 74 76 87 C76 108 81 125 92 138 M90 75 C87 75 87 82 87 89 C87 105 91 119 100 132 M90 20 C125 20 148 47 148 84 C148 117 141 143 125 164 M90 31 C118 31 137 53 137 84 C137 117 131 139 115 157 M90 42 C112 42 126 60 126 85 C126 112 120 135 105 151 M90 53 C104 53 115 67 115 86 C115 111 110 130 96 145 M90 64 C98 64 104 74 104 87 C104 108 99 125 88 138 M90 86 C90 105 86 122 78 137 M32 85 C29 111 34 143 48 164 M148 85 C151 111 146 143 132 164"/></g></svg></span><span class="fingerprint-label">শুরু করুন</span>';}},6100);
 }
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
@@ -3679,6 +3679,35 @@ html,body{max-width:100%;overflow-x:hidden}
   }
 </style>
 
+
+<style id="ss-final-fingerprint-start-and-season-visibility">
+/* Fingerprint start control: separate, compact and collision-safe. */
+#splash .fingerprint-enter,#splash.intro-started .fingerprint-enter,#splash.intro-started #enterSplash.fingerprint-enter{
+ position:absolute!important;left:50%!important;top:auto!important;right:auto!important;bottom:1.7vh!important;
+ transform:translateX(-50%)!important;width:auto!important;min-width:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#eafff1!important;
+ font:inherit!important;line-height:1.2!important;z-index:90!important;white-space:nowrap!important;pointer-events:auto!important;
+}
+#splash .fingerprint-disc{position:relative;display:grid;place-items:center;width:82px;height:82px;flex:none;border:2px solid #62d9a5;border-radius:50%;background:radial-gradient(circle at 40% 28%,#176c4a,#0b382a 78%);color:#d0ffe8;box-shadow:0 0 15px #42e8a155,inset 0 0 12px #63dca533;animation:ss-fingerprint-pulse 2.2s ease-in-out infinite}
+#splash .fingerprint-disc:after{content:"";position:absolute;inset:-4px;border:1px solid #8af4ca66;border-radius:50%;animation:ss-fingerprint-ring 2.6s ease-out infinite;pointer-events:none}
+#splash .fingerprint-disc svg{display:block;width:58px;height:58px;overflow:visible;filter:drop-shadow(0 0 3px #5dffbd66)}
+#splash .fingerprint-label{display:block;font-size:clamp(14px,4vw,17px)!important;font-weight:800!important;letter-spacing:.01em!important;color:#effff6!important;text-shadow:0 2px 9px #000!important;line-height:1.35!important}
+#splash .fingerprint-enter:active .fingerprint-disc{transform:scale(.95)}
+@keyframes ss-fingerprint-pulse{0%,100%{box-shadow:0 0 12px #42e8a155,inset 0 0 10px #63dca533}50%{box-shadow:0 0 23px #42e8a988,inset 0 0 16px #63dca555}}
+@keyframes ss-fingerprint-ring{0%{transform:scale(.94);opacity:.7}100%{transform:scale(1.16);opacity:0}}
+/* Make Bangladesh seasonal particles visible above opaque app panels, never intercepting taps. */
+#ss-seasonal-atmosphere{z-index:5!important;opacity:.34!important;pointer-events:none!important;mix-blend-mode:screen!important}
+#ss-seasonal-atmosphere .ss-season-particle{pointer-events:none!important}
+#ss-seasonal-atmosphere.ss-winter .ss-season-particle{box-shadow:0 0 5px rgba(225,246,255,.48)}
+#ss-seasonal-atmosphere.ss-rain .ss-season-particle{filter:drop-shadow(0 0 3px rgba(157,215,255,.5))}
+#ss-seasonal-atmosphere.ss-spring .ss-season-particle{filter:drop-shadow(0 1px 3px rgba(241,184,208,.4))}
+#weatherAmbience{z-index:4!important;pointer-events:none!important}
+#weatherAmbience .weather-particle{pointer-events:none!important}
+@media(max-height:600px){#splash .fingerprint-disc{width:68px;height:68px}#splash .fingerprint-disc svg{width:49px;height:49px}#splash .fingerprint-enter{bottom:1vh!important;gap:3px!important}}
+@media(prefers-reduced-motion:reduce){#splash .fingerprint-disc,#splash .fingerprint-disc:after{animation:none!important}}
+@media print{#ss-seasonal-atmosphere,#weatherAmbience{display:none!important}}
+</style>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
