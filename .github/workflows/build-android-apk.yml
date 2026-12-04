@@ -126,6 +126,8 @@ jobs:
           PY
           find /tmp/inline-js-check -name '*.js' -print0 | xargs -0 -n1 node --check
           node --check android-wrapper/final-fixes.js
+      - name: Run Smart Salary regression tests
+        run: node scripts/salary-regression-tests.mjs
       - name: Add Android platform
         working-directory: android-wrapper
         run: npx cap add android
