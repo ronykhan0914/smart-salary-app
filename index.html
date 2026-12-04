@@ -922,6 +922,28 @@ function startIntro(){
   const reveal=(el,text)=>{if(!el)return;if(text)el.textContent=text;el.classList.add('show');el.style.setProperty('display','block','important');el.style.setProperty('visibility','visible','important');el.style.setProperty('opacity','1','important');};
   playChant();
   if(portrait){portrait.style.setProperty('display','block','important');portrait.style.setProperty('visibility','visible','important');portrait.classList.add('show');}
+  // HARD RESET legacy absolute-position splash rules: force all intro items into one measured stack.
+  [portrait,bismillah,greeting,tagline,credit].forEach((el,i)=>{
+    if(!el)return;
+    el.style.setProperty('position','relative','important');
+    el.style.setProperty('inset','auto','important');
+    el.style.setProperty('top','auto','important');
+    el.style.setProperty('right','auto','important');
+    el.style.setProperty('bottom','auto','important');
+    el.style.setProperty('left','auto','important');
+    el.style.setProperty('transform','none','important');
+    el.style.setProperty('flex','0 0 auto','important');
+    el.style.setProperty('order',String(i+1),'important');
+    el.style.setProperty('max-width','94%','important');
+    el.style.setProperty('margin','0 auto','important');
+    el.style.setProperty('visibility','visible','important');
+    el.style.setProperty('opacity','1','important');
+    el.style.setProperty('filter','none','important');
+  });
+  if(portrait){portrait.style.setProperty('width','clamp(76px,13vh,112px)','important');portrait.style.setProperty('height','clamp(76px,13vh,112px)','important');portrait.style.setProperty('object-fit','cover','important');}
+  if(credit){credit.style.setProperty('order','5','important');credit.style.setProperty('width','min(94%,420px)','important');}
+  [bismillah,greeting,tagline].forEach(el=>{if(el){el.style.setProperty('display','block','important');el.style.setProperty('white-space','normal','important');el.style.setProperty('overflow-wrap','anywhere','important');el.style.setProperty('line-height','1.35','important');}});
+  splash.style.setProperty('display','flex','important');splash.style.setProperty('flex-direction','column','important');splash.style.setProperty('align-items','center','important');splash.style.setProperty('justify-content','flex-start','important');splash.style.setProperty('gap','clamp(4px,1vh,9px)','important');splash.style.setProperty('height','100dvh','important');splash.style.setProperty('overflow','hidden','important');
   // Keep the complete introduction on one screen; use only a short visual stagger.
   reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম');
   reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু');
@@ -1233,7 +1255,21 @@ async function printCurrentPage(documentName='Smart Salary'){
   try{
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'
+<style id="ss-splash-runtime-layout-repair-20261205">
+#splash.intro-started.silver-minimal-intro{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(4px,1vh,9px)!important;height:100dvh!important;min-height:0!important;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))!important;overflow:hidden!important}
+#splash.intro-started.silver-minimal-intro>#splashPortrait{order:1!important;position:relative!important;inset:auto!important;transform:none!important;width:clamp(76px,13vh,112px)!important;height:clamp(76px,13vh,112px)!important;flex:0 0 auto!important;margin:0 auto!important;display:block!important;visibility:visible!important;opacity:1!important}
+#splash.intro-started.silver-minimal-intro>#ln2{order:2!important;position:relative!important;inset:auto!important;transform:none!important;margin:0!important;flex:0 0 auto!important;opacity:1!important;visibility:visible!important;display:block!important}
+#splash.intro-started.silver-minimal-intro>#ln1{order:3!important;position:relative!important;inset:auto!important;transform:none!important;margin:0!important;flex:0 0 auto!important;opacity:1!important;visibility:visible!important;display:block!important}
+#splash.intro-started.silver-minimal-intro>#ln3{order:4!important;position:relative!important;inset:auto!important;transform:none!important;margin:0!important;flex:0 0 auto!important;opacity:1!important;visibility:visible!important;display:block!important}
+#splash.intro-started.silver-minimal-intro>#ownerCredit{order:5!important;position:relative!important;inset:auto!important;left:auto!important;transform:none!important;margin:0 auto!important;flex:0 0 auto!important;opacity:1!important;visibility:visible!important;display:flex!important}
+#splash.intro-started.silver-minimal-intro>#enterSplash{position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(76vw,220px)!important;height:42px!important;min-height:42px!important;max-height:42px!important;z-index:2147483001!important}
+@media(max-height:600px){#splash.intro-started.silver-minimal-intro{gap:3px!important;padding-top:4px!important}#splash.intro-started.silver-minimal-intro>#splashPortrait{width:62px!important;height:62px!important}#splash.intro-started.silver-minimal-intro>#ln2,#splash.intro-started.silver-minimal-intro>#ln1{font-size:.82rem!important;line-height:1.2!important}#splash.intro-started.silver-minimal-intro>#ln3{font-size:.74rem!important;line-height:1.2!important}#splash.intro-started.silver-minimal-intro>#ownerCredit{font-size:.68rem!important;padding:3px 7px!important}}
+#slipBox.office-slip .pv-company{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important}
+#slipBox.office-slip .pv-company-name{order:1!important;display:block!important;width:100%!important}
+#slipBox.office-slip .pv-title{order:2!important;display:block!important;width:100%!important;margin:4px 0 0!important;padding:4px 0 0!important;border-top:1px solid #bbb!important;text-align:center!important;line-height:1.4!important}
+</style>
+</body></html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
    return;
