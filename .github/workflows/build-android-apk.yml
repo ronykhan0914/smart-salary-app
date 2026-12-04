@@ -100,7 +100,12 @@ jobs:
 
       - name: Bundle app frontend into local Android assets
         working-directory: android-wrapper
-        run: node build-local-web.mjs
+        run: |
+          node build-local-web.mjs
+          test -s web/vendor/html2canvas.min.js
+          test -s web/final-fixes.js
+          grep -q './vendor/html2canvas.min.js' web/index.html
+          grep -q './final-fixes.js' web/index.html
 
       - name: Validate inline JavaScript in app pages
         run: |
@@ -120,6 +125,7 @@ jobs:
           print(f'Extracted {count} inline script blocks for syntax validation.')
           PY
           find /tmp/inline-js-check -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --check android-wrapper/final-fixes.js
       - name: Add Android platform
         working-directory: android-wrapper
         run: npx cap add android
