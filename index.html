@@ -1167,8 +1167,24 @@ function slip(u,S){
  const monthKey=String(r.y)+'-'+String(r.m).padStart(2,'0');
  const leaveData=typeof leaveAllDates==='function'?leaveAllDates().filter(x=>String(x.date||'').startsWith(monthKey)):[];
  const leaveCount=t=>leaveData.filter(x=>x.type===t).length;
- const totalLeave=leaveData.length;
- const attendanceRows=[pv('হাজিরা',bn(u.present??'—')),pv('প্রবেশ',bn(u.days??'—')),pv('মোট ছুটি',bn(totalLeave),'office-subtotal')].join('');
+ const totalLeave=leaveData.filter(x=>x.type!=='absence').length;
+ const attendanceRows=[
+  pv('হাজিরা',bn(u.present??'—')),
+  pv('প্রবেশ',bn(u.days??'—')),
+  pv('সাধারণ/চিকিৎসা ছুটি',bn(leaveCount('leave'))),
+  pv('সিকিউরিটি ছুটি',bn(0)),
+  pv('অফিস ছুটি',bn(0)),
+  pv('বিয়ে ছুটি',bn(0)),
+  pv('জন্মদিন ছুটি',bn(0)),
+  pv('পিতৃত্বকালীন ছুটি',bn(0)),
+  pv('মাতৃত্বকালীন ছুটি',bn(0)),
+  pv('পারিবারিক ছুটি',bn(leaveCount('family'))),
+  pv('অসুস্থতা ছুটি',bn(leaveCount('illness'))),
+  pv('মহিলা ছুটি',bn(0)),
+  pv('ধর্মীয় ছুটি',bn(0)),
+  pv('অন্যান্য ছুটি',bn(leaveCount('other'))),
+  pv('মোট ছুটি',bn(totalLeave),'office-subtotal')
+ ].join('');
  const profile=[['Name',u.ename],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div||u.dept],['Department',u.dept],['Section',u.sec],['Sub Sec.',u.sub],['Unit/Cor',u.unit],['Line',u.line||u.unit],['Grade',u.grade],['DOJ',u.doj]];
  const profileRows=profile.map(x=>pv(x[0],x[1])).join('');
  const otHint=r.otRate?' (হার '+bn(+(+r.otRate).toFixed(2))+')':'';
