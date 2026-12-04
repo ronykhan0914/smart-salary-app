@@ -1203,7 +1203,7 @@ async function savePayslipPng(){
      const style=rule.style;
      for(let n=0;n<style.length;n++){
       const prop=style[n],value=style.getPropertyValue(prop);
-      if(/color-mix\\s*\\(|oklch\\s*\\(|oklab\\s*\\(|lab\\s*\\(|lch\\s*\\(/i.test(value)){
+      if(/color-mix\s*\(|oklch\s*\(|oklab\s*\(|lab\s*\(|lch\s*\(/i.test(value)){
        restore.push([style,prop,value,style.getPropertyPriority(prop)]);
        let safe=value;
        if(/box-shadow|text-shadow/i.test(prop))safe='none';
