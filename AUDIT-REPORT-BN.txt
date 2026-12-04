@@ -1,32 +1,94 @@
-SMART SALARY APP R5.11 — SOURCE AUDIT REPORT
-তারিখ: ১৬ নভেম্বর ২০২৬
+SMART SALARY APP — A–Z AUDIT ও RELEASE REPORT
+তারিখ: ৪ ডিসেম্বর ২০২৬
+শাখা: main (আলাদা কোনো branch তৈরি করা হয়নি)
+যাচাইকৃত source commit: 33cca9d63a300ee880e4573fc951745f25bf8972
 
-পরীক্ষিত ফাইলসমূহ:
-- index.html, admin.html
-- server.js, schema.sql, package.json
-- api-config.js, sw.js, netlify.toml, manifest.webmanifest
-- deployment/readme documentation
+১) RELEASE RESULT
+- Android release build: #529 — SUCCESS
+- GitHub Actions run: https://github.com/ronykhan0914/smart-salary-app/actions/runs/47281434862
+- Release tag: v1.0.529-build529
+- App versionName: 1.0.529
+- Android versionCode: 530
+- applicationId: com.ronykhan.smart.salary
+- APK asset: Smart-Salary.apk
+- Download: https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.529-build529/Smart-Salary.apk
+- APK release publication: SUCCESS
+- In-app update push: sent=1, failed=0, expired=0
+- Release signing certificate SHA-256: 2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b
+- এই signing fingerprint Build #511 ও #526-এর fingerprint-এর সঙ্গে মিলে গেছে। ফলে ওই GitHub release APK-গুলোর মধ্যে signing identity একই।
+- Build artifact ZIP: 6,223,182 bytes; SHA-256 991a285b540074f88685a93f4fec8c9e606429fcdf450c9932c1c6d92771ad43; expiry ১৮ ডিসেম্বর ২০২৬।
+- Render frontend এবং API — দুটিই source commit 33cca9d-এর জন্য LIVE।
 
-যাচাই ও পরিবর্তন:
-1. Backend health/schema bootstrap implementation পর্যালোচনা করা হয়েছে। Health response live-এ user-provided result অনুযায়ী ok=true এবং database=ready।
-2. Registration transaction: app_users account এবং user_data backup row এক transaction-এ তৈরি হয়; ব্যর্থ হলে rollback হয়।
-3. User data API-তে JWT subject/user_id অনুযায়ী scoped; এক user-এর token দিয়ে অন্য user-এর backup row পড়া/লেখার route নেই।
-4. Login bug সংশোধন: server 401/403 পেলে local stored credential দিয়ে আর bypass করা যাবে না। শুধু network unreachable হলে local/offline fallback থাকবে।
-5. Service worker cache version bump R5.11 করা হয়েছে।
-6. index.html ও api-config.js-এর জন্য Netlify no-cache header যোগ হয়েছে।
-7. পুরোনো deployment instructions আপডেট/চিহ্নিত করা হয়েছে; auto schema bootstrap-এর সঙ্গে অসামঞ্জস্যপূর্ণ SQL Editor নির্দেশনা সরানো হয়েছে।
+২) CI REGRESSION TEST — PASS
+নিচের স্বয়ংক্রিয় পরীক্ষা Build #529-এ সফল:
+- General ৫ ঘণ্টা OT → টিফিন ৳২২
+- A Shift ৫ ঘণ্টা OT → ৳০
+- General ৭ ঘণ্টা OT → নাইট বিল ৳১০০, টিফিন নয়
+- A Shift ৭ ঘণ্টা OT → ৳০
+- B Shift ৩ / ৫ / ৫.৫ ঘণ্টা OT → নাইট বিল ৳৪৫
+- B Shift ৭ ঘণ্টা OT → অতিরিক্ত বিল ৳০
+- বেতনের string/number normalization; legacy salary records
+- পুরোনো মাসের বেতন ও Future Fund আলাদা প্রদর্শন
+- ২০২৬ সালের নভেম্বরের calendar: শুক্রবার বাদ, সরকারি/সাপ্তাহিক ছুটি বাদ দিয়ে কর্মদিবস গণনা
+- ঠিক ১টি leave হলে Attendance Bonus ৳৫০০; ২টি leave হলে ৳০
+- কাজ/ছুটি/সরকারি ছুটি/সাপ্তাহিক ছুটিতে পূর্ণ দিনের মজুরি
+- Manual payslip-এ হাতে পাওয়া বেতন ও Future Fund আলাদা
+- Payslip-এর ১০টি theme definition অক্ষত
+- Offline sync retry handler, Native Downloads backup, PNG/print bridge
+- Office payslip-এ ছুটির category rows এবং absence-কে leave total থেকে আলাদা রাখা
 
-Local syntax/format checks:
-- node --check server.js: PASS
-- node --check sw.js: PASS
-- node --check make-admin-hash.js: PASS
-- index.html inline JavaScript blocks: 8 checked, PASS
-- admin.html inline JavaScript: PASS
-- manifest.webmanifest JSON: PASS
+৩) এই audit cycle-এ করা code changes
+- e7442c314d: Android startup-এর duplicate click handler সরানো; মূল intro screen মুছে না ফেলা।
+- d019cba0d7: salary finalization totals এবং calendar input view সংশোধন।
+- d036bc0d43: salary history-এর year reference ও legacy fund totals সংশোধন।
+- 9747917551: Android Native Downloads backup bridge প্রকাশ।
+- 1991f0473a: shift-specific OT allowance এবং salary input normalization।
+- ea09ef9a6a: daily calendar selection ও saved day edit সংশোধন।
+- 31e28b418a: superseded legacy handlers চিহ্নিত করে accidental override ঝুঁকি কমানো।
+- 9fb115c264: weekly holiday bonus calendar, manual payslip fund display, first cloud fund merge সংশোধন।
+- e81c69e9e7: network ফিরে এলে queued offline sync retry; local-only fund years সংরক্ষণ।
+- 6a37e23bf2: payslip footer-এ company name escape।
+- 52cf536948: regression tests সম্প্রসারণ।
+- 1ef6f26405: payslip test-কে প্রকৃত renderer function-এর সঙ্গে মিলানো।
+- 5cdb4685db: registration-এ “কার্ড নম্বর” label ও validation wording।
+- f494ee570a: office payslip-এর leave breakdown rows এবং absence বাদ দিয়ে leave total।
+- 33cca9d63a: office payslip leave breakdown/absence separation-এর regression assertions।
 
-এই পরিবেশে যা করা যায়নি:
-- GitHub-এ push/commit এবং Netlify frontend deploy: করা হয়নি (বর্তমান GitHub connector repository-তে প্রবেশ করতে পারেনি)।
-- Live registration/login, two-user isolation, Admin login, profile sync/restore এবং Google Drive OAuth end-to-end: পরীক্ষা করা হয়নি।
-- Render health response ready হলেও সেটি একা উপরোক্ত workflow-গুলোর সফলতা প্রমাণ করে না।
+৪) Project history ও file inventory
+- প্রাথমিক commit beff761711f5 থেকে বর্তমান source commit পর্যন্ত compare-এ ৬৯০টি commit এবং ৫১টি tracked file পরিবর্তিত পাওয়া গেছে।
+- বড়/মূল ফাইলের পরিবর্তনের পরিমাণ:
+  * index.html — ৫,৪০৫ changed lines
+  * server.js — ১,০২২ changed lines
+  * admin.html — ৪৬৬ changed lines
+  * android-wrapper/setup-native-plugins.mjs — ৩১০ changed lines
+  * android-wrapper/final-fixes.js — ২৭৭ changed lines
+  * .github/workflows/build-android-apk.yml — ৩৪৮ changed lines
+  * schema.sql — ১১৫ changed lines
+  * scripts/salary-regression-tests.mjs — ১৫৫ changed lines
+- পরিবর্তিত file inventory:
+  * Frontend: index.html, admin.html, daily.html, api-config.js, sw.js, manifest.webmanifest
+  * Backend/data: server.js, schema.sql, package.json
+  * Android: android-wrapper/README-BN.md, build-local-web.mjs, capacitor.config.json, final-fixes.js, package.json, setup-native-plugins.mjs, web/index.html
+  * Build/CI: .github/workflows/build-android-apk.yml, daily-islamic-notifications.yml, daily-notifications.yml, build-frontend.mjs, scripts/dispatch-notifications.js, scripts/salary-regression-tests.mjs, VERSION
+  * Documentation: AUDIT-REPORT-BN.txt, CHANGE-CODES.md, DEPLOY-R5.6-BN.txt, FINAL-FIX-R5.9-BN.txt, FINAL-UPDATE-BN.txt, FIREBASE-NATIVE-PUSH-SETUP-BN.md, MASTER_HANDOVER.md, OFFLINE-FIRST-ROADMAP-BN.md, PERFORMANCE-UPDATE-BN.txt, R5-RELEASE-NOTES.txt, R5.14-UPDATE-BN.txt, R9.14-FINAL-FIX-BN.txt, R9.14-UPDATE-BN.txt, README.md, README.txt, RENDER-NEXT-STEPS-BN.txt, SECURITY-AUDIT-AND-HARDENING-BN.txt, SERVER-SETUP.txt, android-wrapper/README-BN.md, docs/APP-DOCUMENTS/Smart-Salary-Merge-2026-11-23/COMPARISON-AND-MERGE-REPORT.md, docs/OWNER-CONTROL-AND-RELEASE-BN.md, docs/PROJECT_HANDOVER_BN.md, docs/PROVISIONAL-RMG-SALARY-CALCULATOR-MODEL-BN.md, docs/REGRESSION-CHECKLIST-BN.md, docs/SMART-SALARY-MASTER-HANDOVER-BN.md
+  * Assets/config: Ronykhan_Salaryapp_launcher_1.png, Ronykhan_Salaryapp_launcher_2.png, netlify.toml
+- উপরোক্ত তালিকা repository diff inventory; প্রতিটি documentation/image file-এর content line-by-line audit হয়েছে—এমন দাবি করা হচ্ছে না।
 
-অতএব এই ZIP হলো audited source handoff; live production acceptance test এখনো বাকি। প্রথমে dummy account দিয়ে পরীক্ষা করুন।
+৫) এখনো অসম্পূর্ণ / ঝুঁকি — এগুলো না মিটলে A–Z audit complete বলা যাবে না
+A. ফোনে থাকা বর্তমান installed APK-তে install-over-existing পরীক্ষা করা হয়নি। Build #529-এর package ও signing fingerprint পূর্ববর্তী GitHub releases-এর সঙ্গে মিলে; কিন্তু ফোনে থাকা APK-এর signing fingerprint সরাসরি যাচাই করা হয়নি।
+B. ছোট/বড় Android screen, Android 12 device, Start button, login/register, admin, backup/restore, payslip PNG/PDF—বাস্তব ফোনে end-to-end পরীক্ষা হয়নি। CI build pass বাস্তব device test-এর বিকল্প নয়।
+C. বর্তমান code-এ localStorage-এর cred_ record-এ plaintext password এবং api_token_ key-তে bearer token রাখা হয়। Offline login compatibility না ভেঙে secure storage migration দরকার; এখনো করা হয়নি।
+D. /api/sync পুরো JSON payload replace করে। একাধিক device একসঙ্গে edit করলে last-write-wins overwrite/data conflict হতে পারে। Versioned/operation-based sync migration ছাড়া এটি নিরাপদে বদলানো হয়নি।
+E. Service worker ও sync queue দিয়ে offline resilience আছে, কিন্তু সম্পূর্ণ offline-first operation এবং বহুদিন offline থেকে conflict-safe merge প্রমাণিত নয়।
+F. GitHub Actions scheduled Quran/Hadith dispatch সফল হলেও workflow queue delay দেখা গেছে। ৯টা/২১টার ঠিক সময় delivery নিশ্চিত নয়। ৪ ডিসেম্বর Quran run-এ ১টি notification sent/০ failed; ৩ ডিসেম্বর Hadith run-এও ১টি sent/০ failed ছিল, তবে দুটিই নির্ধারিত সময়ের পরে dispatch হয়েছে।
+G. Payslip-এর office-reference leave rows যোগ করা হয়েছে। বর্তমানে app-এর leave data model-এ family, illness, other, leave, absence type আছে; security/office/wedding/birthday/paternity/maternity/women/religious category-র আলাদা input/storage এখনো নেই, তাই ওই rows আপাতত ০ দেখায়।
+H. Android wrapper dependency install output-এ ১টি high-severity npm advisory warning ছিল। নির্দিষ্ট vulnerable package ও fixed version আলাদা করে শনাক্ত/upgrade করা হয়নি; package-lock pinning-ও সম্পূর্ণ যাচাই হয়নি।
+I. Admin ও Google Drive backup/restore-এর সব workflow production data না বদলে end-to-end পরীক্ষা করা হয়নি।
+J. ফোনে বর্তমানে ইনস্টল করা app-ই UI baseline—কিন্তু সেই APK বা তার screen recording এই audit-এ পাওয়া যায়নি। Repository এবং installed app এক নাও হতে পারে; তাই বর্তমান installed UI-এর সঙ্গে pixel/behavior-level parity নিশ্চিত বলা যাচ্ছে না।
+
+৬) সিদ্ধান্ত
+- Build #529 একটি signed, published Android APK; CI regression suite pass করেছে; Render frontend/API live।
+- Salary rules, manual salary/Future Fund separation, calendar bonus rules, ten payslip themes এবং native backup/PNG/print bridge-এর code-level checks pass।
+- এটি production device acceptance-এর চূড়ান্ত প্রমাণ নয়।
+- সম্পূর্ণ A–Z audit এখনো OPEN: security storage, concurrent sync, offline-first, unsupported leave categories, dependency advisory, notification timing এবং real-device/installed-baseline comparison বাকি।
+- কোনো production database reset/schema destructive change করা হয়নি।
