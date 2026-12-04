@@ -900,7 +900,22 @@ function mergeCloudRows(localRows,remoteRows,keyFn){const m=new Map();(Array.isA
 function queueCloudSyncForKey(key){if(autoCloudSyncPause||!cur)return;let k=null;if(key==='accts')k=cur;else if(/^(rec_|day_|fund_hist_)/.test(key))k=key.replace(/^(rec_|day_|fund_hist_)/,'');if(k&&localStorage.getItem('api_token_'+k))queueCloudSync(k)}
 function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k)){queueCloudSync(k);return}cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));localStorage.setItem('cloud_sync_error_'+k,'');}catch(e){localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');}finally{cloudSyncBusy.delete(k)}},850))}
 async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;return await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token)}
-async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
+async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.fund&&typeof b.fund==='object'){
+  const local=store('fund_hist_'+k)||{};
+  if(firstSync){
+    const merged={...b.fund,...local};
+    for(const [year,remoteValues] of Object.entries(b.fund)){
+      const lv=Array.isArray(local[year])?local[year]:[],rv=Array.isArray(remoteValues)?remoteValues:[];
+      const length=Math.max(lv.length,rv.length);
+      merged[year]=Array.from({length},(_,i)=>{
+        const localValue=Number(lv[i]),remoteValue=Number(rv[i]);
+        if(Number.isFinite(localValue)&&localValue!==0){if(localValue!==remoteValue)localOnly=true;return localValue;}
+        return Number.isFinite(remoteValue)?remoteValue:0;
+      });
+    }
+    put('fund_hist_'+k,merged);
+  }else put('fund_hist_'+k,b.fund);
+}if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
 function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));setTimeout(()=>{if(document.visibilityState==='visible')cloudPoll(k)},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
 async function doLogin(){
@@ -1131,8 +1146,10 @@ function slip(u,S){
  const yearRows=S.map((x,i)=>({...x,_index:i})).filter(x=>Number(x.y)===Number(slipYear));
  if(!yearRows.some(x=>Number(x.m)===Number(slipMonth)))slipMonth=yearRows[yearRows.length-1]?.m;
  const selected=yearRows.find(x=>Number(x.m)===Number(slipMonth))||yearRows[yearRows.length-1];selIdx=selected._index;const r=selected;
- const detailed=!r.manualFields&&(r.bonus!==undefined||r.v===2||!!r.compactHistory||r.sal!==undefined);
- const pv=(l,v,cls='')=>'<div class="office-row '+cls+'"><span>'+l+'</span><i>:</i><b>'+(v??'—')+'</b></div>';
+ const manualReceivedOnly=r.tAuto===false;
+ const detailed=!manualReceivedOnly&&!r.manualFields&&(r.bonus!==undefined||r.v===2||!!r.compactHistory||r.sal!==undefined);
+ const escapeSlipText=value=>String(value??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const pv=(l,v,cls='')=>'<div class="office-row '+escapeSlipText(cls)+'"><span>'+escapeSlipText(l)+'</span><i>:</i><b>'+escapeSlipText(v)+'</b></div>';
  const slipEarnings=r.e&&Object.keys(r.e).length?r.e:(u.e||{});
  const slipAdjustment=r.adj??u.adj??0;
  const earnRows=detailed?Object.entries(slipEarnings).map(([k,v])=>pv(LBL[k]||k,bn(v))).join('')+(Number(slipAdjustment)!==0?pv('সমন্বয়',bn(slipAdjustment)):''):pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0));
@@ -1149,10 +1166,10 @@ function slip(u,S){
  const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
  const additions=detailed?[earnRows,pv('মোট বেতন',tk(r.sal||0),'office-subtotal'),pv('হাজিরা বোনাস',tk(r.bonus||0)),pv('ওভারটাইম ঘণ্টা',bn(totalOtHours)),pv('ওভারটাইম বিল'+otHint,tk(r.ot||0)),pv('শিফট ভাতা',tk(r.shift||0)),pv('উৎসব বোনাস',tk(r.festival||0)),pv('টিফিন/নাইট বিল',tk(r.tn||0)),pv('মোট সংযোজন',tk(r.add||0),'office-subtotal')].join(''):pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0));
  const earned=Number(r.sal||0)+Number(r.add||0),deductions=Number(r.fund||0)+Number(r.transport||0);
- const totalRows=detailed?pv('মোট অর্জিত',tk(earned),'office-subtotal')+pv('ভবিষ্যৎ তহবিল কর্তন',tk(r.fund||0))+pv('বাস ভাড়া',tk(r.transport||0))+pv('মোট কর্তন',tk(r.ded??deductions),'office-subtotal')+pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total'):pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total');
+ const totalRows=detailed?pv('মোট অর্জিত',tk(earned),'office-subtotal')+pv('ভবিষ্যৎ তহবিল কর্তন',tk(r.fund||0))+pv('বাস ভাড়া',tk(r.transport||0))+pv('মোট কর্তন',tk(r.ded??deductions),'office-subtotal')+pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total'):manualReceivedOnly?pv('হাতে প্রাপ্ত বেতন',tk(r.pay||0),'office-subtotal')+pv('ভবিষ্যৎ তহবিল কর্তন',tk(r.fund||0))+pv('মোট অর্জিত',tk((Number(r.pay)||0)+(Number(r.fund)||0)),'office-subtotal')+pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total'):pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total');
  return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':'')+autoMonthStatusHtml(cur)+
  '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label><select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
- '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company">'+(u.company||'')+'</div><div class="office-dash"></div><div class="pv-title">Monthly Salary For : '+MONTHS[r.m-1]+', '+r.y+'</div><div class="office-dash"></div></header>'+
+ '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company">'+escapeSlipText(u.company||'')+'</div><div class="office-dash"></div><div class="pv-title">Monthly Salary For : '+MONTHS[r.m-1]+', '+r.y+'</div><div class="office-dash"></div></header>'+
  '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+attendanceRows+'</section>'+
  '<section class="office-slip-section office-earnings">'+additions+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+totalRows+'</section>'+
  '<footer class="office-slip-footer"><div class="office-dash"></div><div>এই স্লিপটি - বৈধ, সংরক্ষণ করুন।</div><div>প্রশাসন বিভাগ, '+(u.company||'')+'</div><div class="office-dash"></div></footer></div>'+
@@ -2701,15 +2718,18 @@ function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarO
 function hist(u,R){return salaryHistoryView(u,R)}
 function monthWorkCalendar(k,y,m){
   const entries=monthEntries(k,y,m),dim=days(y,m);
-  const officialHolidays=new Set(entries.filter(e=>e.st==='সরকারি ছুটি'&&String(e.d||'').slice(0,7)===y+'-'+pad(m)).map(e=>e.d));
+  const monthKey=String(y)+'-'+pad(m);
+  const officialHolidays=new Set(entries.filter(e=>e.st==='সরকারি ছুটি'&&String(e.d||'').slice(0,7)===monthKey).map(e=>e.d));
+  const weeklyOffs=new Set(entries.filter(e=>e.st==='সাপ্তাহিক ছুটি'&&String(e.d||'').slice(0,7)===monthKey).map(e=>e.d));
   const workingDates=[];let fridays=0;
   for(let d=1;d<=dim;d++){
-    const date=`${y}-${pad(m)}-${pad(d)}`,weekday=new Date(y,m-1,d).getDay();
+    const date=monthKey+'-'+pad(d),weekday=new Date(y,m-1,d).getDay();
     if(weekday===5){fridays++;continue}
-    if(officialHolidays.has(date))continue;
+    if(officialHolidays.has(date)||weeklyOffs.has(date))continue;
     workingDates.push(date);
   }
-  const holidayDays=[...officialHolidays].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5).length;
+  const holidayDates=new Set([...officialHolidays,...weeklyOffs]);
+  const holidayDays=[...holidayDates].filter(date=>new Date(y,m-1,Number(date.slice(8))).getDay()!==5).length;
   return{entries,workingDates,workingDays:workingDates.length,fridays,holidayDays,calendarDays:dim};
 }
 function monthlyAutoBonuses(k,y,m){
