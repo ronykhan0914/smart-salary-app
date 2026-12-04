@@ -921,7 +921,7 @@ function goLogin(k){
   cur=null;authTab('l');$('#lu').value=creds(k).user;$('#lp').value='';$('#err').textContent='';
   $('#login').classList.remove('hidden','vanish');
 }
-function openSwitch(){
+function legacy_openSwitch(){
   const s=$('#sheet');
   s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>একাউন্ট পরিবর্তন</h4>${allEntries().map(([k,v])=>`<div class="acc" onclick="goLogin('${k}')"><div class="avatar" style="pointer-events:none">${v.ename[0]}</div><div><b>${v.name}</b><div class="muted">${v.desig}</div></div></div>`).join('')}</div>`;
   s.classList.remove('hidden');
@@ -1183,7 +1183,7 @@ function openSlipForMonth(y,m){slipYear=Number(y);slipMonth=Number(m);show('slip
 function openLatestPayslip(){try{autoFinalizeCompletedMonths(cur);slipYear=null;slipMonth=null;const rows=recs(cur),draft=buildDailyPayslipDraft(cur,getU(cur)),latest=rows[rows.length-1];if(latest&&(!draft||Number(latest.y)*100+Number(latest.m)>=draft.y*100+draft.m)){slipYear=Number(latest.y);slipMonth=Number(latest.m)}else if(draft){slipYear=draft.y;slipMonth=draft.m}show('slip')}catch(error){console.error('Payslip open failed',error);note('পে স্লিপ খোলা যায়নি: '+(error.message||'অজানা সমস্যা'))}}
 function selectSlipYear(y){slipYear=Number(y);slipMonth=null;show('slip')}
 function selectSlipMonth(m){slipMonth=Number(m);show('slip')}
-function hist(u,R){
+function legacy_hist(u,R){
  const p=pre||{},isPay=!!(pre&&pre.bonus===undefined);
  const yOpts=[...new Set([...R.map(r=>Number(r.y)).filter(y=>y>0),Number(p.y)||0,Number(vY)||0,new Date().getFullYear(),new Date().getFullYear()+1].filter(y=>y>0))].sort((a,b)=>a-b);
  const cy=p.y||vY,cm=p.m||vM,totalPay=R.reduce((n,r)=>n+(Number(r.pay)||0),0);
@@ -1196,8 +1196,8 @@ function hist(u,R){
  '<div class="card"><div class="input-record-head"><h4>সংরক্ষিত বেতন রেকর্ড</h4><span>'+bn(R.length)+' টি</span></div><div class="scroll"><table><tr><th>মাস</th><th>বেতন</th><th>সংযোজন</th><th>কর্তন</th><th>প্রাপ্য</th><th>ওটি</th><th>অ্যাকশন</th></tr>'+rows+'</table></div>'+(R.length?'':'<p class="muted">এখনো কোনো বেতন রেকর্ড সংরক্ষণ করা হয়নি।</p>')+'</div></section>';
 }
 function resetHistoryForm(){pre=null;show('hist')}
-function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
-function saveMonth(){
+function legacy_editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
+function legacy_saveMonth(){
  const k=cur,g=id=>Number($(id)?.value||0),y=Number($('#fy').value),m=Number($('#fm').value);let r;
  if($('#fmode').value==='pay')r={y,m,pay:g('#fpay')};
  else r={y,m,bonus:g('#fb'),ot:g('#fo'),otRate:g('#fr')||undefined,oh:g('#fh')||undefined,shift:g('#fs'),festival:g('#ffest'),fund:g('#ff'),transport:g('#ft')};
@@ -1240,7 +1240,7 @@ function saveDay(){
   put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e]);
   show('hist');
 }
-function delDay(d){const k=cur;if(put('day_'+k,dayStore(k).filter(x=>x.d!==d)))cloudSync(k).catch(()=>{});show('hist')}
+function legacy_delDay(d){const k=cur;if(put('day_'+k,dayStore(k).filter(x=>x.d!==d)))cloudSync(k).catch(()=>{});show('hist')}
 function useOT(v){const el=$('#fo');if(el){el.value=v;const r=$('#fbd');if(r)r.classList.remove('hidden');$('#fmode').value='full';$('#fbd').scrollIntoView({behavior:'smooth'});$('#fMsg').style.color='var(--mint)';$('#fMsg').textContent='ওভারটাইম ফর্মে বসানো হয়েছে। মাস সংরক্ষণ করুন।'}}
 
 /* ===== CHARTS ===== */
@@ -1735,12 +1735,12 @@ function ratesOf(u){
   const basic=Number(profile.e?.basic)||0;
   return{sal,perDay:sal/30,rate:basic/208*2};
 }
-function calcPrev(){
+function legacy_calcPrev(){
   const oh=+$('#iH').value,sh=$('#iS').value,st=$('#iSt')?.value||'কাজ';
   const {ti,ni}=dailyAllowances(sh,oh);
   return{st,oh,sh,ti,ni};
 }
-function dayCalc(e,perDay,rate){
+function legacy_dayCalc(e,perDay,rate){
   const absent=e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি';const wage=absent?0:perDay,ot=(+e.oh||0)*rate,ti=+e.ti||0,ni=+e.ni||0;
   return{wage,ot,ti,ni,tot:wage+ot+ti+ni};
 }
@@ -2000,7 +2000,7 @@ function inputView(u){
     (ents.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো ইনপুট সংরক্ষণ করা হয়নি।</p>')+'</div>'+
     '</section><style>.input-modern-page{display:grid;gap:14px}.input-hero{background:radial-gradient(circle at 90% 0%,#35d07f25,transparent 48%),linear-gradient(145deg,#102519,#0b1710)}.input-hero-kicker,.input-form-heading small{font-size:.66rem;letter-spacing:.18em;color:#83e6ac;font-weight:800}.input-month-total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:14px;border-radius:14px;background:#35d07f14;border:1px solid #35d07f40}.calendar-card{padding:14px}.calendar-head{display:flex;align-items:center;justify-content:space-between;text-align:center;margin-bottom:14px}.calendar-head strong{display:block;font-size:1.12rem}.calendar-head small{display:block;color:var(--mt);font-size:.75rem;margin-top:3px}.calendar-nav{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:#173b26;color:#a9f0c7;font-size:1.7rem;line-height:1}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-weekday{text-align:center;color:var(--mt);font-size:.68rem;font-weight:800;padding:5px 0}.calendar-empty{min-height:43px}.calendar-day{min-width:0;min-height:47px;border:1px solid #274d37;border-radius:12px;background:#0f1e15;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px}.calendar-day b{font-size:.88rem}.calendar-day i{font-size:.55rem;font-style:normal;color:#83e6ac;min-height:8px}.calendar-day.has-entry{background:#153c25;border-color:#35d076}.calendar-day.selected{background:linear-gradient(145deg,#35d076,#83e6ac);color:#06130b;border-color:#a9f0c7;box-shadow:0 5px 16px #35d07f40}.calendar-day.selected i{color:#06130b}.calendar-legend{display:flex;justify-content:center;gap:18px;margin-top:12px;color:var(--mt);font-size:.7rem}.calendar-legend span{display:flex;align-items:center;gap:6px}.calendar-legend i{width:9px;height:9px;border-radius:50%;display:inline-block;background:#35d076}.calendar-legend .legend-saved{background:#153c25;border:1px solid #35d076}.input-form-heading,.input-record-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.input-form-heading h4{margin-top:3px}.input-date-state,.input-record-head span{font-size:.68rem;color:#83e6ac;background:#35d07f18;border:1px solid #35d07f42;padding:6px 9px;border-radius:999px}.input-live-preview{display:block;margin-top:14px;padding:13px;border-radius:14px;background:#35d07f12;border:1px solid #35d07f45;line-height:1.8}.input-save-btn{margin-top:12px}@media(max-width:380px){.calendar-grid{gap:3px}.calendar-day{min-height:42px;border-radius:9px}.calendar-weekday{font-size:.6rem}.input-date-state{font-size:.6rem}}</style>';
 }
-function editInputDay(day){const d=Number(day);if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;window.inputSelectedDay=d;show('input');}
+function legacy_editInputDay(day){const d=Number(day);if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;window.inputSelectedDay=d;show('input');}
 function moveInputMonth(delta){
   const d=new Date(vY,vM-1+delta,1);vY=d.getFullYear();vM=d.getMonth()+1;window.inputSelectedDay=1;show('input');
 }
@@ -2011,12 +2011,12 @@ function selectInputDay(day){
   // Re-render so the selected day's saved shift/status/OT values load into the form.
   show('input');
 }
-function preview(){
+function legacy_preview(){
   const u=getU(cur);if(!u||!$('#iH'))return;
   const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=+$('#iD').value,wd=weekday(vY,vM,d);
   $('#prev').innerHTML=`তারিখ: ${bn(d)} ${MONTHS[vM-1]} · <b>${wd}</b> · ${$('#iSt')?.value||'কাজ'}<br>মজুরি ${tk(+c.wage.toFixed(2))} + ওভারটাইম ${tk(+c.ot.toFixed(2))} + টিফিন ${tk(c.ti)} + নাইট বিল ${tk(c.ni)}<br><b style="color:var(--gold);font-size:1.05rem">আজকের মোট: ${tk(+c.tot.toFixed(2))}</b>`;
 }
-function saveDay2(){
+function legacy_saveDay2(){
   const k=cur,day=+$('#iD').value,d=`${vY}-${pad(vM)}-${pad(day)}`;
   const e={d,...calcPrev()};
   if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){cloudSync(k).catch(()=>{});note('দিনের হিসাব যোগ হয়েছে');show('input')}
@@ -2024,7 +2024,7 @@ function saveDay2(){
 }
 
 /* ===== সাউন্ড: নাম দেখানোর সময় মৃদু চাইম ===== */
-function chime(){
+function legacy_chime(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   const ctx=new C();
   const play=()=>{[[784,0],[988,.2],[1318,.4]].forEach(([f,t])=>{
@@ -2193,7 +2193,7 @@ document.addEventListener('input',()=>{const t=$('#rTot');if(!t)return;
   t.textContent='৳ '+bn(x);});
 
 /* ইনপুট পেজ: মাসের যোগফল (Excel সূত্র অনুযায়ী) */
-function totalsCard(u){
+function legacy_totalsCard(u){
   const {perDay,rate}=ratesOf(u);
   const ents=monthEntries(cur,vY,vM);
   let present=0,wage=0,ot=0,oh=0,ti=0,ni=0,abs=0;
@@ -2531,7 +2531,7 @@ async function changeLoginPassword(){
   note('লগইন পাসওয়ার্ড পরিবর্তন হয়েছে');
  }catch(e){if(status)status.textContent=e.message||'পাসওয়ার্ড পরিবর্তন করা যায়নি';}
 }
-function openNotificationCenter(){
+function legacy_openNotificationCenter(){
  show('settings');
  requestAnimationFrame(()=>{const cards=[...document.querySelectorAll('#main .card')];const target=cards.find(card=>(card.innerText||'').includes('দৈনিক কোরআন ও হাদিস নোটিফিকেশন'));if(target)target.scrollIntoView({behavior:'smooth',block:'start'});});
 }
