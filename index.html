@@ -900,9 +900,9 @@ function startIntro(){
     ['display','visibility','opacity','z-index','transform','color','-webkit-text-fill-color','background','background-clip','-webkit-background-clip'].forEach(k=>el.style.removeProperty(k));
     void el.offsetWidth;el.classList.add('show');
   };
-  // Sequential intro: portrait -> Bismillah -> Salam -> app description -> editor credit -> entry.
-  setTimeout(()=>reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম'),1100);
-  setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),2700);
+  // Ordered intro: portrait -> Salam -> Bismillah -> app description -> editor credit -> entry.
+  setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1100);
+  setTimeout(()=>reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম'),2700);
   setTimeout(()=>reveal(tagline),4300);
   setTimeout(()=>{if(credit){reveal(credit);credit.dataset.persistent='true'}},5900);
   setTimeout(()=>{
@@ -1250,7 +1250,24 @@ async function printCurrentPage(documentName='Smart Salary'){
 #splash.intro-started #enterSplash.fingerprint-enter .fingerprint-label{color:#fff7df!important;font-weight:800!important;letter-spacing:.02em!important}
 #splash.intro-started #enterSplash.fingerprint-enter:focus-visible{outline:2px solid #ffe9a6!important;outline-offset:6px!important}
 </style>
-</body></html>';
+</body>
+<!-- SS-STARTUP-GOLD-SEQUENCE-20261204: final isolated splash-only overrides. -->
+<style id="ss-startup-gold-sequence-final">
+#splash.intro-started #enterSplash.fingerprint-enter{
+  color:#fff4cf!important;
+  background:linear-gradient(125deg,#4b3007 0%,#91600e 16%,#f9e4a0 36%,#c18b24 53%,#70470a 76%,#f1d17a 100%)!important;
+  border:1px solid #f7dfa0!important;border-radius:999px!important;
+  box-shadow:0 0 0 3px rgba(212,170,76,.18),0 9px 28px rgba(0,0,0,.48),0 0 25px rgba(238,196,91,.32),inset 0 1px 0 rgba(255,255,235,.85)!important;
+  text-shadow:0 1px 2px rgba(48,29,4,.85)!important;
+}
+#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-disc{
+  color:#563806!important;background:radial-gradient(circle at 30% 22%,#fffbe4 0%,#f4d77e 34%,#c28d29 72%,#79510d 100%)!important;
+  border:1px solid #fff0bd!important;box-shadow:0 2px 10px rgba(42,25,3,.48),inset 0 1px 3px rgba(255,255,255,.85)!important;
+}
+#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-label{color:#fff8e2!important;font-weight:800!important}
+#splash.intro-started #enterSplash.fingerprint-enter:focus-visible{outline:2px solid #ffe9a6!important;outline-offset:5px!important}
+</style>
+</html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
    return;
@@ -3830,8 +3847,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behav
  overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.32!important;
  font-size:clamp(.82rem,3.8vw,1.2rem)!important;transform:none!important;
 }
-#splash.intro-started #ln2{order:1!important;font-weight:800!important}
-#splash.intro-started #ln1{order:2!important}
+#splash.intro-started #ln1{order:1!important}
+#splash.intro-started #ln2{order:2!important;font-weight:800!important}
 #splash.intro-started #ln3{order:3!important;font-weight:700!important}
 #splash.intro-started #ownerCredit{
  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
