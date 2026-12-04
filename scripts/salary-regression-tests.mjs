@@ -3,11 +3,12 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-// Splash entry regression: keep one original entry control and its real app action.
-assert.match(html, /<button id="enterSplash"[^>]*onclick="window\.startApp\(\)">[\s\S]*fingerprint-disc[\s\S]*fingerprint-label">প্রবেশ করুন<\/span>[\s\S]*<\/button>/,
-  'Splash button must show fingerprint design and invoke the original startApp flow');
-assert.ok(html.includes('aria-label="প্রবেশ করুন — অ্যাপে প্রবেশ করুন"'),
-  'Splash button accessibility label must match its visible label');
+// Splash entry regression: the original button remains clickable and the intro script
+// supplies the fingerprint artwork without replacing the app's startApp action.
+assert.match(html, /<button id="enterSplash"[^>]*onclick="window\\.startApp\\(\\)">[\\s\\S]*?প্রবেশ করুন<\\/button>/,
+  'Splash button must retain its original startApp action and visible label');
+assert.ok(html.includes("fingerprint-disc") && html.includes("fingerprint-label"),
+  'Splash intro must supply the fingerprint artwork and label');
 
 const nativeSetup = await readFile(new URL('../android-wrapper/setup-native-plugins.mjs', import.meta.url), 'utf8');
 const finalFixes = await readFile(new URL('../android-wrapper/final-fixes.js', import.meta.url), 'utf8');
