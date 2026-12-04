@@ -199,14 +199,14 @@
           [clonedBox, ...clonedBox.querySelectorAll('*')].forEach(el => {
             ['background-image','border-image-source','list-style-image','mask-image','-webkit-mask-image'].forEach(prop => {
               const value = el.style.getPropertyValue(prop);
-              if (value && /url\\s*\\(|image-set\\s*\\(/i.test(value)) el.style.setProperty(prop, 'none', 'important');
+              if (value && /url\s*\(|image-set\s*\(/i.test(value)) el.style.setProperty(prop, 'none', 'important');
             });
           });
           clonedDocument.querySelectorAll('style').forEach(style => {
             style.textContent = style.textContent
-              .replace(/@import\\s+(?:url\\([^)]*\\)|[^;]+);?/gi, '')
-              .replace(/@font-face\\s*\\{[^}]*\\}/gi, '')
-              .replace(/url\\([^)]*\\)/gi, 'none');
+              .replace(/@import\s+(?:url\([^)]*\)|[^;]+);?/gi, '')
+              .replace(/@font-face\s*\{[^}]*\\}/gi, '')
+              .replace(/url\([^)]*\)/gi, 'none');
           });
         }
       });
@@ -214,7 +214,7 @@
       let canvas = await render(2);
       if (!canvas || !canvas.width || !canvas.height) throw new Error('PNG ক্যানভাস তৈরি করা যায়নি।');
       let dataUrl = canvas.toDataURL('image/png');
-      if (!/^data:image\\/png;base64,/.test(dataUrl)) throw new Error('PNG ফাইল তৈরি হয়নি।');
+      if (!/^data:image\/png;base64,/.test(dataUrl)) throw new Error('PNG ফাইল তৈরি হয়নি।');
       if (dataUrl.length > 22000000) {
         const factor = Math.min(1, 1500 / Math.max(canvas.width, canvas.height));
         const smaller = document.createElement('canvas');
@@ -230,11 +230,11 @@
         if (dataUrl.length > 23000000) throw new Error('PNG ফাইলটি খুব বড় হয়েছে; ছোট পে স্লিপ তৈরি করে আবার চেষ্টা করুন।');
       }
 
-      const user = typeof window.getU === 'function' && typeof window.cur !== 'undefined' ? window.getU(window.cur) : null;
+      const user = typeof getU === 'function' && typeof cur !== 'undefined' ? getU(cur) : null;
       const employee = user && user.ename ? user.ename : 'Employee';
       const safeName = String(employee).replace(/[^A-Za-z0-9-]/g, '_').slice(0, 48) || 'Employee';
-      const year = (typeof window.slipYear !== 'undefined' && window.slipYear) || new Date().getFullYear();
-      const month = (typeof window.slipMonth !== 'undefined' && window.slipMonth) || new Date().getMonth() + 1;
+      const year = (typeof slipYear !== 'undefined' && slipYear) || new Date().getFullYear();
+      const month = (typeof slipMonth !== 'undefined' && slipMonth) || new Date().getMonth() + 1;
       const fileName = 'Payslip-' + safeName + '-' + year + '-' + String(month).padStart(2, '0') + '.png';
       const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
       const capacitor = window.Capacitor;
