@@ -38,8 +38,10 @@ let versionedHtml = html
   .replace(/<title>[^<]*<\/title>/, `<title>স্মার্ট স্যালারি — ${appVersion}</title>`);
 const localRuntime = '<script src="./vendor/html2canvas.min.js"></script>\n<script src="./final-fixes.js"></script>\n';
 if (!versionedHtml.includes('./vendor/html2canvas.min.js')) {
-  if (!/<\/body>/i.test(versionedHtml)) throw new Error('index.html is missing its closing body tag');
-  versionedHtml = versionedHtml.replace(/<\/body>/i, localRuntime + '</body>');
+  const bodyClose = versionedHtml.toLowerCase().lastIndexOf('</body>');
+  if (bodyClose < 0) throw new Error('index.html is missing its closing body tag');
+  // Use the final document closing tag, not </body> text embedded in print HTML strings.
+  versionedHtml = versionedHtml.slice(0, bodyClose) + localRuntime + versionedHtml.slice(bodyClose);
 }
 await writeFile(indexPath, versionedHtml, 'utf8');
 console.log(`Embedded app version ${appVersion} and native APK release tag ${releaseTag}`);
