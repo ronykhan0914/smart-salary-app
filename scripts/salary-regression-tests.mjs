@@ -10,6 +10,7 @@ assert.ok(html.includes('aria-label="প্রবেশ করুন — অ্�
   'Splash button accessibility label must match its visible label');
 
 const nativeSetup = await readFile(new URL('../android-wrapper/setup-native-plugins.mjs', import.meta.url), 'utf8');
+const finalFixes = await readFile(new URL('../android-wrapper/final-fixes.js', import.meta.url), 'utf8');
 
 function declaration(name) {
   const pattern = new RegExp('function\\s+' + name + '\\s*\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n\\}', 'm');
@@ -154,6 +155,9 @@ const startSyncStart = html.indexOf('function startCloudSync(k){');
 const startSyncEnd = html.indexOf('\n}', startSyncStart);
 assert.ok(html.slice(startSyncStart, startSyncEnd).includes("window.addEventListener('online'"), 'Pending offline changes must retry when the network returns');
 
+assert.ok(html.includes('if(!dataUrl)dataUrl=await svgCapture()'), 'Payslip PNG export must retain its offline SVG fallback');
+assert.ok(finalFixes.includes('window.savePayslipPng = window.savePayslipPng || savePayslipPng;'),
+  'Android final fixes must not overwrite the main robust payslip exporter');
 assert.ok(nativeSetup.includes('@PluginMethod\n    public void saveToDownloads(PluginCall call)'), 'Native JSON backup method must be exposed to Capacitor');
 assert.ok(nativeSetup.includes('@PluginMethod\n    public void savePngToDownloads(PluginCall call)'), 'Native payslip PNG Downloads method must be exposed to Capacitor');
 assert.ok(nativeSetup.includes('@PluginMethod\n    public void savePngToGallery(PluginCall call)'), 'Native payslip PNG Gallery method must be exposed to Capacitor');
