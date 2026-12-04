@@ -888,7 +888,7 @@ function startIntro(){
   setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1600);
   setTimeout(()=>{if(tagline)tagline.classList.add('show')},3200);
   setTimeout(()=>{if(credit){credit.classList.add('show');credit.dataset.persistent='true'}},4700);
-  setTimeout(()=>{let button=document.querySelector('#splash .enterbtn');if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';button.textContent='শুরু করুন';button.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');button.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startApp()};button.style.setProperty('z-index','80','important');button.style.setProperty('pointer-events','auto','important');splash.appendChild(button);}},6100);
+  setTimeout(()=>{let button=document.querySelector('#splash .enterbtn');if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';button.textContent='প্রবেশ করুন';button.setAttribute('aria-label','প্রবেশ করুন — অ্যাপে প্রবেশ করুন');button.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startApp()};button.style.setProperty('z-index','80','important');button.style.setProperty('pointer-events','auto','important');splash.appendChild(button);}},6100);
 }
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
@@ -1107,7 +1107,7 @@ function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এ�
     ${rw('ওভারটাইম','+ '+tk(last.ot),'mint')}
     ${last.shift?rw('শিফট ভাতা','+ '+tk(last.shift),'mint'):''}
     <div class="sub">কর্তন</div>
-    ${rw('ভবিষ্যত তহবিল','− '+tk(last.fund),'rose')}
+    ${rw('ভবিষ্যৎ তহবিল কর্তন','− '+tk(last.fund),'rose')}
     ${rw('বাস ভাড়া কর্তন','− '+tk(last.transport),'rose')}
     <div class="row" style="font-weight:800;font-size:1.05rem;margin-top:6px"><span>মোট প্রদেয়</span><span style="color:var(--gold)">${tk(last.pay)}</span></div>
   </div>`:''}`;
@@ -1137,7 +1137,7 @@ function slip(u,S){
  const monthKey=String(r.y)+'-'+String(r.m).padStart(2,'0');
  const leaveData=typeof leaveAllDates==='function'?leaveAllDates().filter(x=>String(x.date||'').startsWith(monthKey)):[];
  const leaveCount=t=>leaveData.filter(x=>x.type===t).length;
- const leaves=[['সাধারণ/চিকিৎসা ছুটি',leaveCount('leave')],['সিকিউরিটি ছুটি',0],['অফিস ছুটি',0],['বিয়ে ছুটি',0],['জন্মদিন ছুটি',0],['পিতৃত্বকালীন ছুটি',0],['মাতৃত্বকালীন ছুটি',0],['পারিবারিক ছুটি',leaveCount('family')],['অসুস্থতা ছুটি',leaveCount('illness')],['মহিলা ছুটি',0],['ধর্মীয় ছুটি',0],['অন্যান্য ছুটি',leaveCount('other')]];
+ const leaves=[['অসুস্থতা ছুটি',leaveCount('illness')],['নৈমিত্তিক ছুটি',leaveCount('leave')]];
  const totalLeave=leaves.reduce((n,x)=>n+(Number(x[1])||0),0);
  const attendanceRows=[pv('হাজিরা',bn(u.present??'—')),pv('প্রবেশ',bn(u.days??'—')),...leaves.map(x=>pv(x[0],bn(x[1]))),pv('মোট ছুটি',bn(totalLeave),'office-subtotal')].join('');
  const profile=[['Name',u.ename],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div||u.dept],['Department',u.dept],['Section',u.sec],['Sub Sec.',u.sub],['Unit/Cor',u.unit],['Line',u.line||u.unit],['Grade',u.grade],['DOJ',u.doj]];
@@ -1152,7 +1152,7 @@ function slip(u,S){
  '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><label class="lbl" style="display:block;margin-top:12px">পে স্লিপ ডিজাইন নির্বাচন</label><select id="slipThemeSelect" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
  '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company">'+(u.company||'')+'</div><div class="office-dash"></div><div class="pv-title">Monthly Salary For : '+MONTHS[r.m-1]+', '+r.y+'</div><div class="office-dash"></div></header>'+
  '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+attendanceRows+'</section>'+
- '<section class="office-slip-section office-earnings">'+additions+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+pv('মোট অর্জিত',tk(earned),'office-subtotal')+pv('তহবিল',tk(r.fund||0))+pv('বাস ভাড়া',tk(r.transport||0))+pv('মোট কর্তন',tk(r.ded??deductions),'office-subtotal')+pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total')+'</section>'+
+ '<section class="office-slip-section office-earnings">'+additions+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+pv('মোট অর্জিত',tk(earned),'office-subtotal')+pv('ভবিষ্যৎ তহবিল কর্তন',tk(r.fund||0))+pv('বাস ভাড়া',tk(r.transport||0))+pv('মোট কর্তন',tk(r.ded??deductions),'office-subtotal')+pv('মোট প্রদেয়',tk(r.pay||0),'office-grand-total')+'</section>'+
  '<footer class="office-slip-footer"><div class="office-dash"></div><div>এই স্লিপটি - বৈধ, সংরক্ষণ করুন।</div><div>প্রশাসন বিভাগ, '+(u.company||'')+'</div><div class="office-dash"></div></footer></div>'+
  '<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon" aria-hidden="true">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon" aria-hidden="true">▤</span><span>PDF</span></button></div>';
 }
@@ -2638,8 +2638,8 @@ function salaryHistoryView(u,R){
     <input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
 }
 let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSelectedDates=[],leaveDetailType='all',leaveEditId=null,leaveCalendarOpen=false;
-const LEAVE_TYPES=[['family','পারিবারিক প্রয়োজন'],['illness','অসুস্থতা'],['other','অন্যান্য'],['leave','ছুটি'],['absence','অনুপস্থিতি']];
-const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'অনুপস্থিতি';
+const LEAVE_TYPES=[['illness','অসুস্থতা ছুটি'],['leave','নৈমিত্তিক ছুটি']];
+const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'পূর্বের রেকর্ড';
 function leaveRows(){const a=store('leave_'+cur);return Array.isArray(a)?a:[]}
 function autoDayLeaveEntries(){
  return dayStore(cur).flatMap(e=>{
@@ -2672,7 +2672,7 @@ function leaveView(){
  return '<section class="leave-modern-page">'+
   '<div class="card hero input-hero"><div class="input-hero-kicker">LEAVE & ABSENCE TRACKER</div><h4>ছুটির হিসাব</h4><p class="muted">একই ক্যালেন্ডার থেকে একাধিক তারিখ নির্বাচন করে ছুটি সংরক্ষণ করুন।</p><div class="input-month-total"><span>সর্বমোট ছুটি ও অনুপস্থিতি</span><b>'+bn(all.length)+' দিন</b></div></div>'+
   '<div class="card input-form-card"><div class="input-form-heading"><div><small>NEW LEAVE ENTRY</small><h4>ছুটি / অনুপস্থিতি যোগ করুন</h4></div><span class="input-date-state">'+(edit?'সংশোধন':'নতুন এন্ট্রি')+'</span></div>'+
-  '<div class="input-field-block"><span class="lbl">ছুটির ধরন</span><select class="f" id="leaveType" onchange="document.getElementById(\'leaveReasonWrap\').classList.toggle(\'hidden\',this.value!==\'other\')">'+LEAVE_TYPES.map(([v,l])=>'<option value="'+v+'" '+((edit?.type||'family')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+  '<div class="input-field-block"><span class="lbl">ছুটির ধরন</span><select class="f" id="leaveType" onchange="document.getElementById(\'leaveReasonWrap\').classList.toggle(\'hidden\',this.value!==\'other\')">'+LEAVE_TYPES.map(([v,l])=>'<option value="'+v+'" '+((edit?.type||'leave')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
   '<div id="leaveReasonWrap" class="input-field-block '+(edit?.type==='other'?'':'hidden')+'"><span class="lbl">অন্যান্য কারণ</span><input class="f" id="leaveReason" value="'+String(edit?.reason||'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'" placeholder="কারণ লিখুন"></div>'+
   '<div class="card calendar-card" style="margin:14px 0 0"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(leaveSelectedDates.length)+' দিন</h4></div><button type="button" onclick="toggleLeaveCalendar()" aria-expanded="'+(leaveCalendarOpen?'true':'false')+'">▦ '+(leaveCalendarOpen?'ক্যালেন্ডার বন্ধ':'ক্যালেন্ডার')+'</button></div><div id="leaveCalendar" style="display:'+(leaveCalendarOpen?'block':'none')+';margin-top:14px">'+(leaveCalendarOpen?leaveCalendarHtml():'')+'</div><p class="muted" style="margin-top:10px;line-height:1.9">'+selectedText+'</p></div>'+
   '<div class="grid2" style="margin-top:14px"><button type="button" class="btn2" onclick="clearLeaveDates()">তারিখ পরিষ্কার</button><button type="button" class="loginbtn" onclick="saveLeave()">'+(edit?'সংশোধন সংরক্ষণ':'ছুটি সংরক্ষণ')+'</button></div>'+
