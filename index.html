@@ -828,7 +828,7 @@ function calcR(k,r){
   if(r.compactHistory){const sal=+r.sal||0,oh=+r.oh||0,ot=+(r.ot??oh*(+r.otRate||ratesOf(getU(k)).rate))||0,fund=+r.fund||0;return{sal,add:ot,ded:fund,pay:sal+ot-fund};}
   if(r.manualFields){
     const sal=+r.sal||0,bonus=+r.bonus||0,shift=+r.shift||0,festival=+r.festival||0,ot=(+r.oh||0)*ratesOf(getU(k)).rate,fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit)||0),transport=+r.transport||0;
-    const arrears=+r.arrears||0,adjustment=Number(r.adjustment??r.adj)||0,maternityAdjustment=+r.maternityAdjustment||0,extraAdd=arrears+Math.max(0,adjustment),extraDed=(+r.relativeDed||0)+(+r.loan||0)+(+r.qsDed||0)+maternityAdjustment+(+r.advance||0)+(+r.absenceDed||0)+(+r.incomeTax||0)+(+r.stamp||0)+(+r.unpaidDed||0)+Math.max(0,-adjustment);const add=bonus+shift+festival+ot+extraAdd,ded=fund+transport+extraDed,formulaPay=sal+add-ded;
+    const arrears=+r.arrears||0,adjustment=Number(r.adjustment??r.adj)||0,maternityAdjustment=+r.maternityAdjustment||0,extraAdd=arrears+Math.max(0,adjustment),extraDed=(Number(r.relativeDed)||0)+(Number(r.loan)||0)+(Number(r.qsDed)||0)+(Number(r.maternityAdjustment)||0)+(Number(r.advance)||0)+(Number(r.absenceDed)||0)+(Number(r.incomeTax)||0)+(Number(r.stamp)||0)+(Number(r.unpaidDed)||0)+Math.max(0,-adjustment);const add=bonus+shift+festival+ot+extraAdd,ded=fund+transport+extraDed,formulaPay=sal+add-ded;
     return{sal,bonus,shift,festival,ot,fund,transport,arrears,adjustment,maternityAdjustment,add,ded,pay:r.manualPay!==undefined&&r.manualPay!==null&&r.manualPay!==''?+r.manualPay:formulaPay};
   }
   if(r.v===2)return{sal:r.sal,add:r.add,ded:r.ded,pay:r.pay};
