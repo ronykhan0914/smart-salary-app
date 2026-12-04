@@ -5739,3 +5739,46 @@ body.splash-locked>*:not(#splash){display:none!important;visibility:hidden!impor
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureIntro,{once:true});else ensureIntro();
 })();
 </script>
+
+
+<style id="ss-final-entry-sequence-gold">
+/* Keep the entry action hidden until the portrait, greeting, Bismillah,
+   description and editor credit have all completed their reveal sequence. */
+#splash .fingerprint-enter,#splash #enterSplash{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ transition:opacity .45s ease,transform .45s ease!important;
+}
+#splash.entry-ready .fingerprint-enter,#splash.entry-ready #enterSplash{
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ background:linear-gradient(135deg,#fff2bd 0%,#e9bd59 34%,#bd8426 68%,#f7dc91 100%)!important;
+ color:#281a05!important;border:1px solid #ffe8a6!important;border-radius:18px!important;
+ box-shadow:0 5px 22px rgba(225,174,66,.34),inset 0 1px 0 rgba(255,255,255,.72),inset 0 -2px 5px rgba(83,48,5,.22)!important;
+}
+#splash.entry-ready .fingerprint-label,#splash.entry-ready #enterSplash .fingerprint-label{
+ color:#281a05!important;text-shadow:0 1px 0 rgba(255,255,255,.42)!important;
+}
+@media(prefers-reduced-motion:reduce){#splash .fingerprint-enter,#splash #enterSplash{transition:none!important}}
+</style>
+<script id="ss-final-entry-sequence-gold-js">
+(function(){
+ 'use strict';
+ function armFinalEntry(){
+  var splash=document.getElementById('splash');
+  if(!splash)return;
+  splash.classList.remove('entry-ready');
+  // startIntro reveals portrait immediately, then Salam, Bismillah,
+  // description and editor credit at 0.9s, 2.5s, 4.1s and 5.6s.
+  // Leave a short reading pause after the editor credit.
+  window.setTimeout(function(){
+   if(splash.classList.contains('intro-started')){
+    splash.classList.add('entry-ready');
+   }
+  },7200);
+ }
+ if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',armFinalEntry,{once:true});
+ }else{
+  armFinalEntry();
+ }
+})();
+</script>
