@@ -116,7 +116,7 @@
     keeper.id = 'enterSplash';
     keeper.classList.add('enterbtn', 'fingerprint-enter');
     keeper.type = 'button';
-    keeper.setAttribute('aria-label', 'শুরু করুন — অ্যাপে প্রবেশ করুন');
+    keeper.setAttribute('aria-label', 'প্রবেশ করুন — অ্যাপে প্রবেশ করুন');
     // The canonical index.html startup guard owns the only click handler.
     // This layer only normalizes markup; binding here would invoke startApp twice.
 
