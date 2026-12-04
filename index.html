@@ -834,8 +834,9 @@ function calcR(k,r){
   }
   if(r.v===2)return{sal:r.sal,add:r.add,ded:r.ded,pay:r.pay};
   if(r.bonus===undefined)return{pay:r.pay};
-  const u=getU(k),sal=Object.values(u.e).reduce((a,b)=>a+b,0)+u.adj;
-  const add=r.bonus+r.ot+r.shift+(Number(r.festival)||0),ded=r.fund+r.transport;
+  const u=getU(k),sal=Object.values(u.e).reduce((sum,value)=>sum+(Number(value)||0),0)+(Number(u.adj)||0);
+  const add=(Number(r.bonus)||0)+(Number(r.ot)||0)+(Number(r.shift)||0)+(Number(r.festival)||0);
+  const ded=(Number(r.fund)||0)+(Number(r.transport)||0);
   return{sal,add,ded,pay:sal+add-ded};
 }
 function recs(k){
