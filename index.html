@@ -5612,3 +5612,93 @@ body.smart-app-active #weatherAmbience{display:block!important}
   #splash .fingerprint-enter,#splash .fingerprint-disc{transition:none!important}
 }
 </style>
+
+
+<script id="SS-PNG-ANDROID-ROBUST-FIX-20261204">
+/* Android WebView PNG export: sanitize both stylesheet rules and inline styles. */
+async function savePayslipPng(){
+ const box=document.getElementById('slipBox');
+ if(!box){note('পে স্লিপ পাওয়া যায়নি');return}
+ const button=document.querySelector('.office-slip-actions .save-action');
+ const oldLabel=button?.innerText;
+ if(button){button.disabled=true;button.innerText='PNG তৈরি হচ্ছে…'}
+ const bad=/color-mix\s*\(|oklch\s*\(|oklab\s*\(|lab\s*\(|lch\s*\(|color\(\s*(?:display-p3|srgb|a98-rgb|prophoto-rgb)/i;
+ const fallback=prop=>/shadow/i.test(prop)?'none':/background-image/i.test(prop)?'none':/^background(?:-color)?$/i.test(prop)?'#17231d':/border|outline/i.test(prop)?'#82958a':/color|fill|stroke|^--/i.test(prop)?'#26372d':'initial';
+ const sanitizeDecl=(style,restore)=>{
+  if(!style)return;
+  const props=Array.from({length:style.length},(_,i)=>style.item(i));
+  for(const prop of props){
+   const value=style.getPropertyValue(prop);
+   if(bad.test(value)){
+    if(restore)restore.push([style,prop,value,style.getPropertyPriority(prop)]);
+    style.setProperty(prop,fallback(prop),style.getPropertyPriority(prop));
+   }
+  }
+ };
+ const sanitizeRules=(rules,restore)=>{
+  for(const rule of Array.from(rules||[])){
+   if(rule.style)sanitizeDecl(rule.style,restore);
+   if(rule.cssRules)sanitizeRules(rule.cssRules,restore);
+  }
+ };
+ const temporarilySanitize=()=>{
+  const restore=[];
+  for(const sheet of Array.from(document.styleSheets)){try{sanitizeRules(sheet.cssRules,restore)}catch(e){}}
+  [box,...box.querySelectorAll('*')].forEach(el=>sanitizeDecl(el.style,restore));
+  return ()=>restore.reverse().forEach(([style,prop,value,priority])=>style.setProperty(prop,value,priority));
+ };
+ const sanitizeCssText=css=>css.replace(/(^|[;{]\s*)([-\w]+)\s*:\s*([^;{}]*(?:color-mix\s*\(|oklch\s*\(|oklab\s*\(|lab\s*\(|lch\s*\(|color\(\s*(?:display-p3|srgb))[^;{}]*)(?=;|})/gi,(all,prefix,prop)=>prefix+prop+':'+fallback(prop));
+ const svgCapture=async()=>{
+  const rect=box.getBoundingClientRect(),width=Math.ceil(rect.width),height=Math.ceil(box.scrollHeight||rect.height);
+  if(width<20||height<20)throw new Error('পে-স্লিপের দৃশ্যমান মাপ পাওয়া যায়নি');
+  const clone=box.cloneNode(true);
+  clone.style.width=width+'px';clone.style.maxWidth='none';clone.style.margin='0';clone.style.boxSizing='border-box';
+  [clone,...clone.querySelectorAll('*')].forEach(el=>sanitizeDecl(el.style,null));
+  const css=[...document.querySelectorAll('style')].map(x=>sanitizeCssText(x.textContent||'')).join('\n');
+  const markup='<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;background:#fff;padding:0;box-sizing:border-box"><style>'+css+'</style>'+clone.outerHTML+'</div>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
+  const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
+  try{
+   const img=new Image();
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('বিকল্প PNG রেন্ডার ব্যর্থ হয়েছে'));img.src=url});
+   const scale=Math.min(2,2400/Math.max(width,height)),canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('PNG canvas পাওয়া যায়নি');
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   return canvas.toDataURL('image/png');
+  }finally{URL.revokeObjectURL(url)}
+ };
+ try{
+  const rect=box.getBoundingClientRect();
+  if(rect.width<20||rect.height<20)throw new Error('পে-স্লিপটি এখন দৃশ্যমান নয়। আবার খুলে চেষ্টা করুন।');
+  let dataUrl='';
+  if(typeof window.html2canvas!=='function'){
+   for(const src of ['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js']){
+    try{await new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('renderer timeout'))},10000);script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('renderer load failed'))};script.src=src;document.head.appendChild(script)});if(typeof window.html2canvas==='function')break}catch(e){}
+   }
+  }
+  if(typeof window.html2canvas==='function'){
+   const restore=temporarilySanitize();
+   try{const canvas=await window.html2canvas(box,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,foreignObjectRendering:false});dataUrl=canvas.toDataURL('image/png')}
+   catch(e){console.warn('html2canvas failed; trying sanitized SVG capture',e)}
+   finally{restore()}
+  }
+  if(!dataUrl)dataUrl=await svgCapture();
+  if(!dataUrl.startsWith('data:image/png;base64,'))throw new Error('PNG ছবি তৈরি হয়নি');
+  const safeName=String(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_');
+  const fileName='Payslip-'+safeName+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
+  const encoded=dataUrl.slice(dataUrl.indexOf(',')+1),native=window.Capacitor?.Plugins?.NativeBackup;
+  if(window.Capacitor?.isNativePlatform?.()&&native){
+   let saved=null,lastError=null;
+   if(native.savePngToDownloads){try{saved=await native.savePngToDownloads({fileName,data:encoded})}catch(e){lastError=e}}
+   if(!saved&&native.savePngToGallery){try{saved=await native.savePngToGallery({fileName,data:encoded})}catch(e){lastError=e}}
+   if(!saved)throw lastError||new Error('এই APK-তে Android PNG সংরক্ষণ সুবিধা নেই');
+   note('PNG সেভ হয়েছে: '+(saved.folder||'ফোনে')+'/'+(saved.fileName||fileName));
+   return;
+  }
+  const link=document.createElement('a');link.href=dataUrl;link.download=fileName;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
+  note('PNG ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');
+ }catch(error){console.error('Payslip PNG save failed',error);note('PNG সেভ হয়নি: '+(error?.message||'আবার চেষ্টা করুন'))}
+ finally{if(button){button.disabled=false;button.innerText=oldLabel||'ডাউনলোড করুন'}}
+}
+</script>
