@@ -130,6 +130,10 @@ assert.ok(slip.includes('const manualReceivedOnly=r.tAuto===false'), 'Manual his
 assert.ok(slip.includes("manualReceivedOnly?pv('হাতে প্রাপ্ত বেতন'"), 'Manual payslip must show received salary separately');
 assert.ok(slip.includes("pv('ভবিষ্যৎ তহবিল কর্তন',tk(r.fund||0))"), 'Manual payslip must show future fund deduction separately');
 assert.ok(slip.includes('escapeSlipText(u.company||\'\')'), 'Company name must be escaped in payslip output');
+assert.ok(slip.includes("pv('সাধারণ/চিকিৎসা ছুটি'"), 'Office payslip must include its leave-category breakdown');
+assert.ok(slip.includes("pv('পারিবারিক ছুটি',bn(leaveCount('family')))"), 'Family leave must be reflected in the payslip');
+assert.ok(slip.includes("pv('অসুস্থতা ছুটি',bn(leaveCount('illness')))"), 'Illness leave must be reflected in the payslip');
+assert.ok(slip.includes("leaveData.filter(x=>x.type!=='absence')"), 'Absence must not be counted as leave in the payslip');
 assert.ok((html.match(/const SLIP_THEMES=\[/g) || []).length === 1, 'Payslip theme selector definition must remain present');
 const themeStart = html.indexOf('const SLIP_THEMES=['), themeEnd = html.indexOf('];', themeStart);
 const themeList = html.slice(themeStart, themeEnd);
