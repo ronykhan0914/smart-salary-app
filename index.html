@@ -3743,12 +3743,12 @@ html,body{max-width:100%;overflow-x:hidden}
  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#eafff1!important;
  font:inherit!important;line-height:1.2!important;z-index:90!important;white-space:nowrap!important;pointer-events:auto!important;
 }
-#splash .fingerprint-disc{position:relative;display:grid;place-items:center;width:82px;height:82px;flex:none;border:2px solid #62d9a5;border-radius:50%;background:radial-gradient(circle at 40% 28%,#176c4a,#0b382a 78%);color:#d0ffe8;box-shadow:0 0 15px #42e8a155,inset 0 0 12px #63dca533;animation:ss-fingerprint-pulse 2.2s ease-in-out infinite}
-#splash .fingerprint-disc:after{content:"";position:absolute;inset:-4px;border:1px solid #8af4ca66;border-radius:50%;animation:ss-fingerprint-ring 2.6s ease-out infinite;pointer-events:none}
-#splash .fingerprint-disc svg{display:block;width:58px;height:58px;overflow:visible;filter:drop-shadow(0 0 3px #5dffbd66)}
-#splash .fingerprint-label{display:block;font-size:clamp(14px,4vw,17px)!important;font-weight:800!important;letter-spacing:.01em!important;color:#effff6!important;text-shadow:0 2px 9px #000!important;line-height:1.35!important}
+#splash .fingerprint-disc{position:relative;display:grid;place-items:center;width:82px;height:82px;flex:none;border:2px solid #e7bd62;border-radius:50%;background:radial-gradient(circle at 40% 28%,#775019,#2d1c08 78%);color:#fff0c2;box-shadow:0 0 15px rgba(231,189,98,.34),inset 0 0 12px rgba(255,214,130,.20);animation:ss-fingerprint-pulse 2.2s ease-in-out infinite}
+#splash .fingerprint-disc:after{content:"";position:absolute;inset:-4px;border:1px solid rgba(255,226,160,.42);border-radius:50%;animation:ss-fingerprint-ring 2.6s ease-out infinite;pointer-events:none}
+#splash .fingerprint-disc svg{display:block;width:58px;height:58px;overflow:visible;filter:drop-shadow(0 0 3px rgba(255,218,140,.45))}
+#splash .fingerprint-label{display:block;font-size:clamp(14px,4vw,17px)!important;font-weight:800!important;letter-spacing:.01em!important;color:#fff5dc!important;text-shadow:0 2px 9px #000!important;line-height:1.35!important}
 #splash .fingerprint-enter:active .fingerprint-disc{transform:scale(.95)}
-@keyframes ss-fingerprint-pulse{0%,100%{box-shadow:0 0 12px #42e8a155,inset 0 0 10px #63dca533}50%{box-shadow:0 0 23px #42e8a988,inset 0 0 16px #63dca555}}
+@keyframes ss-fingerprint-pulse{0%,100%{box-shadow:0 0 12px rgba(231,189,98,.34),inset 0 0 10px rgba(255,214,130,.20)}50%{box-shadow:0 0 23px rgba(255,196,75,.62),inset 0 0 16px rgba(255,214,130,.30)}}
 @keyframes ss-fingerprint-ring{0%{transform:scale(.94);opacity:.7}100%{transform:scale(1.16);opacity:0}}
 /* Make Bangladesh seasonal particles visible above opaque app panels, never intercepting taps. */
 #ss-seasonal-atmosphere{z-index:5!important;opacity:.34!important;pointer-events:none!important;mix-blend-mode:screen!important}
