@@ -876,7 +876,25 @@ function startIntro(){
   const splash=document.getElementById('splash');
   if(!splash)return;
   splash.classList.add('intro-started');
-  playChant();
+  // Create a working entry control immediately; never leave the user on a blank splash
+  // while the decorative fingerprint animation is waiting for its delayed upgrade.
+  let entryButton=splash.querySelector('.enterbtn');
+  if(!entryButton){
+    entryButton=document.createElement('button');
+    entryButton.id='enterSplash';
+    entryButton.type='button';
+    entryButton.className='loginbtn enterbtn fingerprint-enter';
+    entryButton.textContent='▶ শুরু করুন';
+    splash.appendChild(entryButton);
+  }
+  entryButton.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
+  entryButton.style.setProperty('display','flex','important');
+  entryButton.style.setProperty('visibility','visible','important');
+  entryButton.style.setProperty('opacity','1','important');
+  entryButton.style.setProperty('pointer-events','auto','important');
+  entryButton.style.setProperty('z-index','2147483001','important');
+  entryButton.onclick=function(event){event.preventDefault();event.stopPropagation();if(typeof window.startApp==='function')window.startApp();};
+  try{playChant();}catch(error){console.warn('Intro audio unavailable:',error);}
   const portrait=document.getElementById('splashPortrait');
   const bismillah=document.getElementById('ln2');
   const greeting=document.getElementById('ln1');
