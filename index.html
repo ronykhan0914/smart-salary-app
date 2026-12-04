@@ -5679,8 +5679,8 @@ async function savePayslipPng(){
   if(nativePlatform){
    if(!native)throw new Error('Android PNG সেভ করার NativeBackup সুবিধা APK-তে পাওয়া যায়নি');
    let saved=null,lastError=null;
-   if(native.savePngToDownloads){try{saved=await native.savePngToDownloads({fileName,data:encoded})}catch(e){lastError=e}}
-   if(!saved&&native.savePngToGallery){try{saved=await native.savePngToGallery({fileName,data:encoded})}catch(e){lastError=e}}
+   if(native.savePngToGallery){try{saved=await native.savePngToGallery({fileName,data:encoded})}catch(e){lastError=e}}
+   if(!saved&&native.savePngToDownloads){try{saved=await native.savePngToDownloads({fileName,data:encoded})}catch(e){lastError=e}}
    if(!saved)throw lastError||new Error('Android Downloads বা Gallery-তে PNG সংরক্ষণ করা যায়নি');
    note('PNG সেভ হয়েছে: '+(saved.folder||'ফোনে')+'/'+(saved.fileName||fileName));return;
   }
