@@ -5598,7 +5598,7 @@ async function savePayslipPng(){
   }
   if(typeof window.html2canvas==='function'){
    const restore=temporarilySanitize();
-   try{const canvas=await window.html2canvas(box,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,foreignObjectRendering:false});dataUrl=canvas.toDataURL('image/png')}
+   try{const captureScale=Math.max(.8,Math.min(2,2400/Math.max(rect.width,box.scrollHeight||rect.height)));const canvas=await window.html2canvas(box,{backgroundColor:'#ffffff',scale:captureScale,useCORS:true,allowTaint:false,logging:false,scrollX:0,scrollY:0,foreignObjectRendering:false});dataUrl=canvas.toDataURL('image/png')}
    catch(e){console.warn('html2canvas failed; trying sanitized SVG capture',e)}
    finally{restore()}
   }
@@ -5606,20 +5606,21 @@ async function savePayslipPng(){
   if(!dataUrl.startsWith('data:image/png;base64,'))throw new Error('PNG ছবি তৈরি হয়নি');
   const safeName=String(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_');
   const fileName='Payslip-'+safeName+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
-  const encoded=dataUrl.slice(dataUrl.indexOf(',')+1),native=window.Capacitor?.Plugins?.NativeBackup;
-  if(window.Capacitor?.isNativePlatform?.()&&native){
+  const encoded=dataUrl.slice(dataUrl.indexOf(',')+1),nativePlatform=!!window.Capacitor?.isNativePlatform?.(),native=window.Capacitor?.Plugins?.NativeBackup;
+  if(nativePlatform){
+   if(!native)throw new Error('Android PNG সেভ করার NativeBackup সুবিধা APK-তে পাওয়া যায়নি');
    let saved=null,lastError=null;
    if(native.savePngToDownloads){try{saved=await native.savePngToDownloads({fileName,data:encoded})}catch(e){lastError=e}}
    if(!saved&&native.savePngToGallery){try{saved=await native.savePngToGallery({fileName,data:encoded})}catch(e){lastError=e}}
-   if(!saved)throw lastError||new Error('এই APK-তে Android PNG সংরক্ষণ সুবিধা নেই');
-   note('PNG সেভ হয়েছে: '+(saved.folder||'ফোনে')+'/'+(saved.fileName||fileName));
-   return;
+   if(!saved)throw lastError||new Error('Android Downloads বা Gallery-তে PNG সংরক্ষণ করা যায়নি');
+   note('PNG সেভ হয়েছে: '+(saved.folder||'ফোনে')+'/'+(saved.fileName||fileName));return;
   }
   const link=document.createElement('a');link.href=dataUrl;link.download=fileName;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
   note('PNG ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');
  }catch(error){console.error('Payslip PNG save failed',error);note('PNG সেভ হয়নি: '+(error?.message||'আবার চেষ্টা করুন'))}
  finally{if(button){button.disabled=false;button.innerText=oldLabel||'ডাউনলোড করুন'}}
 }
+window.savePayslipPng=savePayslipPng;
 </script>
 
 
@@ -5647,16 +5648,24 @@ body.splash-locked>*:not(#splash){display:none!important;visibility:hidden!impor
 <script id="ss-startup-runtime-guard-js">
 (function(){
  'use strict';
+ function keepOneStartButton(splash){
+  var keep=splash.querySelector('#enterSplash')||splash.querySelector('button.enterbtn,button.fingerprint-enter');
+  splash.querySelectorAll('button').forEach(function(b){if(b!==keep)b.remove()});
+  splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc').forEach(function(n){n.remove()});
+  if(keep){keep.id='enterSplash';keep.classList.add('enterbtn','fingerprint-enter');keep.setAttribute('type','button');keep.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন')}
+  return keep;
+ }
  function ensureIntro(){
   var splash=document.getElementById('splash');if(!splash)return;
   if(!splash.classList.contains('intro-started')){try{if(typeof window.startIntro==='function')window.startIntro()}catch(e){console.error('Smart Salary intro failed:',e)}}
   document.documentElement.classList.add('splash-locked');document.body.classList.add('splash-locked');splash.classList.remove('hidden');
-  var button=document.getElementById('enterSplash');
+  var button=keepOneStartButton(splash);
   if(button)button.onclick=function(ev){
    if(ev){ev.preventDefault();ev.stopPropagation()}
    try{document.documentElement.classList.remove('splash-locked');document.body.classList.remove('splash-locked');if(typeof window.startApp==='function')window.startApp();else throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি')}
    catch(error){console.error('Smart Salary entry failed:',error);splash.remove();var login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');if(app)app.classList.add('hidden');if(nav)nav.classList.add('hidden');if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){}}
   };
+  if(!splash.dataset.singleButtonGuard){splash.dataset.singleButtonGuard='1';new MutationObserver(function(){keepOneStartButton(splash)}).observe(splash,{childList:true,subtree:true})}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureIntro,{once:true});else ensureIntro();
 })();
