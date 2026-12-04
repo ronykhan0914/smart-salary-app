@@ -1180,7 +1180,7 @@ ${r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রা�
     <div class="pv-net"><span>মোট প্রদেয় টাকা</span><b>${tk(r.pay||0)}</b></div>
     <div class="pv-sign"><span>কর্তৃপক্ষ</span><span>শ্রমিকের স্বাক্ষর</span></div>
   </div>
-  <div class="card noprint slip-actions"><p class="muted">উপরের পে স্লিপটি আগে দেখে নিন। প্রিন্ট বা PDF করতে নিচের বোতাম চাপুন।</p><button class="loginbtn" type="button" onclick="printPayslip()">🖨 প্রিন্ট / PDF তৈরি করুন</button></div>`;
+  <div class="card noprint slip-actions"><p class="muted">উপরের পে স্লিপটি আগে দেখে নিন। প্রিন্ট বা PDF করতে নিচের বোতাম চাপুন।</p><button class="loginbtn" type="button" onclick="savePayslipPng()">সেভ করুন</button><button class="loginbtn" type="button" onclick="printPayslip()">🖨 প্রিন্ট / PDF তৈরি করুন</button></div>`;
 }
 
 async function printCurrentPage(documentName='Smart Salary'){
@@ -1196,6 +1196,31 @@ async function printCurrentPage(documentName='Smart Salary'){
   }catch(err){console.error('Native print failed',err);note('প্রিন্ট চালু করা যায়নি: '+(err.message||'Android Print Service পরীক্ষা করুন।'));return;}
  }
  try{document.body.classList.add('smart-print-slip');const clean=()=>document.body.classList.remove('smart-print-slip');window.addEventListener('afterprint',clean,{once:true});window.print();setTimeout(clean,60000)}catch(err){document.body.classList.remove('smart-print-slip');note('এই ডিভাইসে প্রিন্ট সুবিধা পাওয়া যায়নি।')}
+}
+async function savePayslipPng(){
+ const box=document.getElementById('slipBox');
+ if(!box){note('পে স্লিপ পাওয়া যায়নি');return}
+ try{
+  if(typeof window.html2canvas!=='function'){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.onload=resolve;script.onerror=()=>reject(new Error('PNG renderer unavailable'));
+    document.head.appendChild(script);
+   });
+  }
+  const canvas=await window.html2canvas(box,{backgroundColor:null,scale:3,useCORS:true,logging:false});
+  const dataUrl=canvas.toDataURL('image/png');
+  const fileName='Payslip-'+(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_')+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
+  const native=window.Capacitor?.Plugins?.NativeBackup;
+  if(window.Capacitor?.isNativePlatform?.()&&native?.savePngToGallery){
+   await native.savePngToGallery({fileName,data:dataUrl.split(',')[1]});
+   note('ছবিটি গ্যালারিতে সংরক্ষণ হয়েছে');
+   return;
+  }
+  const link=document.createElement('a');link.href=dataUrl;link.download=fileName;document.body.appendChild(link);link.click();link.remove();
+  note('PNG ছবি ডাউনলোড হয়েছে');
+ }catch(error){console.error('Payslip PNG save failed',error);note('PNG সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।')}
 }
 function printPayslip(){const box=document.getElementById('slipBox');if(!box){note('পে স্লিপের তথ্য পাওয়া যায়নি। বছর ও মাস নির্বাচন করে আবার চেষ্টা করুন।');return}return printCurrentPage('Smart Salary Payslip')}
 function openSlipForMonth(y,m){slipYear=Number(y);slipMonth=Number(m);show('slip')}
