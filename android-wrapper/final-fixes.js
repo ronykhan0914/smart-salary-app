@@ -245,7 +245,8 @@
       if (button) { button.disabled = false; button.innerText = oldLabel || 'ডাউনলোড করুন'; }
     }
   }
-  window.savePayslipPng = savePayslipPng;
+  // Keep the main page's renderer-with-SVG-fallback export; use this only as a fallback.
+  window.savePayslipPng = window.savePayslipPng || savePayslipPng;
 
   function boot() {
     mountSeasonLayer();
