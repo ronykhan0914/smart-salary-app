@@ -1183,7 +1183,7 @@ function slip(u,S){
  '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company">'+escapeSlipText(u.company||'')+'</div><div class="office-dash"></div><div class="pv-title">Monthly Salary For : '+MONTHS[r.m-1]+', '+r.y+'</div><div class="office-dash"></div></header>'+
  '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+attendanceRows+'</section>'+
  '<section class="office-slip-section office-earnings">'+additions+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+totalRows+'</section>'+
- '<footer class="office-slip-footer"><div class="office-dash"></div><div>এই স্লিপটি - বৈধ, সংরক্ষণ করুন।</div><div>প্রশাসন বিভাগ, '+(u.company||'')+'</div><div class="office-dash"></div></footer></div>'+
+ '<footer class="office-slip-footer"><div class="office-dash"></div><div>এই স্লিপটি - বৈধ, সংরক্ষণ করুন।</div><div>প্রশাসন বিভাগ, '+escapeSlipText(u.company||'')+'</div><div class="office-dash"></div></footer></div>'+
  '<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon" aria-hidden="true">↓</span><span>ডাউনলোড করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon" aria-hidden="true">▤</span><span>PDF</span></button></div>';
 }
 
