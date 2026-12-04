@@ -10,7 +10,7 @@ SMART SALARY APP — A–Z AUDIT ও RELEASE REPORT
 - App versionName: 1.0.529
 - Android versionCode: 530
 - applicationId: com.ronykhan.smart.salary
-- APK asset: Smart-Salary.apk
+- APK asset: Smart-Salary.apk (6,271,666 bytes)
 - Download: https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.529-build529/Smart-Salary.apk
 - APK release publication: SUCCESS
 - In-app update push: sent=1, failed=0, expired=0
@@ -18,6 +18,7 @@ SMART SALARY APP — A–Z AUDIT ও RELEASE REPORT
 - এই signing fingerprint Build #511 ও #526-এর fingerprint-এর সঙ্গে মিলে গেছে। ফলে ওই GitHub release APK-গুলোর মধ্যে signing identity একই।
 - Build artifact ZIP: 6,223,182 bytes; SHA-256 991a285b540074f88685a93f4fec8c9e606429fcdf450c9932c1c6d92771ad43; expiry ১৮ ডিসেম্বর ২০২৬।
 - Render frontend এবং API — দুটিই source commit 33cca9d-এর জন্য LIVE।
+- Release preflight: API health ok=true, database=ready, notifications=ready; Android FCM native=true এবং configured=true।
 
 ২) CI REGRESSION TEST — PASS
 নিচের স্বয়ংক্রিয় পরীক্ষা Build #529-এ সফল:
@@ -65,13 +66,12 @@ SMART SALARY APP — A–Z AUDIT ও RELEASE REPORT
   * .github/workflows/build-android-apk.yml — ৩৪৮ changed lines
   * schema.sql — ১১৫ changed lines
   * scripts/salary-regression-tests.mjs — ১৫৫ changed lines
-- পরিবর্তিত file inventory:
-  * Frontend: index.html, admin.html, daily.html, api-config.js, sw.js, manifest.webmanifest
-  * Backend/data: server.js, schema.sql, package.json
-  * Android: android-wrapper/README-BN.md, build-local-web.mjs, capacitor.config.json, final-fixes.js, package.json, setup-native-plugins.mjs, web/index.html
-  * Build/CI: .github/workflows/build-android-apk.yml, daily-islamic-notifications.yml, daily-notifications.yml, build-frontend.mjs, scripts/dispatch-notifications.js, scripts/salary-regression-tests.mjs, VERSION
-  * Documentation: AUDIT-REPORT-BN.txt, CHANGE-CODES.md, DEPLOY-R5.6-BN.txt, FINAL-FIX-R5.9-BN.txt, FINAL-UPDATE-BN.txt, FIREBASE-NATIVE-PUSH-SETUP-BN.md, MASTER_HANDOVER.md, OFFLINE-FIRST-ROADMAP-BN.md, PERFORMANCE-UPDATE-BN.txt, R5-RELEASE-NOTES.txt, R5.14-UPDATE-BN.txt, R9.14-FINAL-FIX-BN.txt, R9.14-UPDATE-BN.txt, README.md, README.txt, RENDER-NEXT-STEPS-BN.txt, SECURITY-AUDIT-AND-HARDENING-BN.txt, SERVER-SETUP.txt, android-wrapper/README-BN.md, docs/APP-DOCUMENTS/Smart-Salary-Merge-2026-11-23/COMPARISON-AND-MERGE-REPORT.md, docs/OWNER-CONTROL-AND-RELEASE-BN.md, docs/PROJECT_HANDOVER_BN.md, docs/PROVISIONAL-RMG-SALARY-CALCULATOR-MODEL-BN.md, docs/REGRESSION-CHECKLIST-BN.md, docs/SMART-SALARY-MASTER-HANDOVER-BN.md
-  * Assets/config: Ronykhan_Salaryapp_launcher_1.png, Ronykhan_Salaryapp_launcher_2.png, netlify.toml
+- পরিবর্তিত ৫১টি file-এর exact inventory:
+  * .github/workflows/: BUILD-REQUEST-2026-11-24.txt, build-android-apk.yml, daily-islamic-notifications.yml, daily-notifications.yml
+  * Root docs/config: AUDIT-REPORT-BN.txt, CHANGE-CODES.md, DEPLOY-R5.6-BN.txt, FINAL-FIX-R5.9-BN.txt, FINAL-UPDATE-BN.txt, FIREBASE-NATIVE-PUSH-SETUP-BN.md, MASTER_HANDOVER.md, OFFLINE-FIRST-ROADMAP-BN.md, PERFORMANCE-UPDATE-BN.txt, R5-RELEASE-NOTES.txt, R5.14-UPDATE-BN.txt, R9.14-FINAL-FIX-BN.txt, R9.14-UPDATE-BN.txt, README.md, README.txt, RENDER-NEXT-STEPS-BN.txt, SECURITY-AUDIT-AND-HARDENING-BN.txt, SERVER-SETUP.txt, VERSION
+  * Android assets/source: Ronykhan_Salaryapp_launcher_1.png, Ronykhan_Salaryapp_launcher_2.png, android-wrapper/README-BN.md, android-wrapper/build-local-web.mjs, android-wrapper/capacitor.config.json, android-wrapper/final-fixes.js, android-wrapper/package.json, android-wrapper/setup-native-plugins.mjs, android-wrapper/web/index.html
+  * App/backend/build: admin.html, api-config.js, build-frontend.mjs, daily.html, index.html, manifest.webmanifest, netlify.toml, package.json, schema.sql, scripts/dispatch-notifications.js, scripts/salary-regression-tests.mjs, server.js, sw.js
+  * docs/: docs/APP-DOCUMENTS/Smart-Salary-Merge-2026-11-23/COMPARISON-AND-MERGE-REPORT.md, docs/OWNER-CONTROL-AND-RELEASE-BN.md, docs/PROJECT_HANDOVER_BN.md, docs/PROVISIONAL-RMG-SALARY-CALCULATOR-MODEL-BN.md, docs/REGRESSION-CHECKLIST-BN.md, docs/SMART-SALARY-MASTER-HANDOVER-BN.md
 - উপরোক্ত তালিকা repository diff inventory; প্রতিটি documentation/image file-এর content line-by-line audit হয়েছে—এমন দাবি করা হচ্ছে না।
 
 ৫) এখনো অসম্পূর্ণ / ঝুঁকি — এগুলো না মিটলে A–Z audit complete বলা যাবে না
