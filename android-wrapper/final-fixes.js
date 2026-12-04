@@ -105,8 +105,8 @@
       const dataUrl = canvas.toDataURL('image/png');
       if (!dataUrl.startsWith('data:image/png;base64,')) throw new Error('PNG ছবি তৈরি হয়নি');
       const employee = String((typeof getU === 'function' && cur ? (getU(cur)?.ename || 'Employee') : 'Employee')).replace(/[^A-Za-z0-9-]/g, '_');
-      const year = Number(window.slipYear) || new Date().getFullYear();
-      const month = String(Number(window.slipMonth) || new Date().getMonth() + 1).padStart(2, '0');
+      const year = Number(typeof slipYear !== 'undefined' ? slipYear : 0) || new Date().getFullYear();
+      const month = String(Number(typeof slipMonth !== 'undefined' ? slipMonth : 0) || new Date().getMonth() + 1).padStart(2, '0');
       const fileName = 'Payslip-' + employee + '-' + year + '-' + month + '.png';
       const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
       const capacitor = window.Capacitor;
