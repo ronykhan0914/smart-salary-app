@@ -1163,7 +1163,126 @@ async function printCurrentPage(documentName='Smart Salary'){
   try{
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'
+<!-- SS-STARTUP-SAFE-FLOW-20261204: one responsive intro layout and immediate entry control. -->
+<style id="ss-startup-safe-flow-20261204">
+html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none}
+#splash.intro-started{
+  position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
+  min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:flex-start!important;gap:clamp(7px,1.5vh,13px)!important;
+  box-sizing:border-box!important;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;isolation:isolate!important;z-index:999!important;
+}
+#splash.intro-started #splashPortrait{
+  position:relative!important;inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;
+  order:0!important;display:block!important;visibility:visible!important;opacity:1!important;
+  width:clamp(64px,19vw,104px)!important;height:clamp(64px,19vw,104px)!important;
+  min-width:64px!important;min-height:64px!important;max-width:104px!important;max-height:104px!important;
+  flex:0 0 auto!important;object-fit:cover!important;border-radius:50%!important;transform:none!important;margin:0 auto!important;
+}
+#splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{
+  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  order:1!important;display:block!important;visibility:visible!important;width:100%!important;max-width:560px!important;
+  height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;
+  margin:0!important;padding:6px 9px!important;box-sizing:border-box!important;
+  text-align:center!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;line-height:1.35!important;font-size:clamp(.88rem,3.8vw,1.2rem)!important;
+  transform:none!important;filter:none!important;
+}
+#splash.intro-started #ln2{order:1!important;font-weight:800!important}
+#splash.intro-started #ln1{order:2!important}
+#splash.intro-started #ln3{order:3!important;font-weight:700!important}
+#splash.intro-started #ownerCredit{
+  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  order:4!important;display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important;
+  width:min(100%,340px)!important;min-height:0!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;
+  margin:0!important;padding:7px 10px!important;box-sizing:border-box!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+  text-align:center!important;pointer-events:none!important;
+}
+#splash.intro-started #enterSplash,#splash.intro-started .enterbtn{
+  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  order:5!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+  flex:0 0 auto!important;width:min(100%,220px)!important;min-width:0!important;max-width:220px!important;
+  height:auto!important;min-height:46px!important;max-height:54px!important;margin:0 auto!important;padding:8px 18px!important;
+  border:1px solid rgba(255,255,255,.28)!important;border-radius:999px!important;
+  background:linear-gradient(110deg,var(--gold),var(--mint))!important;color:#071b16!important;
+  font:800 1rem/1.2 'Noto Sans Bengali',system-ui,sans-serif!important;white-space:nowrap!important;
+  z-index:1000!important;pointer-events:auto!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important;
+}
+#splash.intro-started #enterSplash:active{transform:scale(.98)!important}
+#splash:not(.hidden)~#login,#splash:not(.hidden)~#setup,#splash:not(.hidden)~#app,#splash:not(.hidden)~#nav{
+  visibility:hidden!important;pointer-events:none!important;
+}
+#app,#main,.page,.card,header,nav,.row,.grid2,.grid2>*{min-width:0!important;max-width:100%!important}
+#app{overflow-x:hidden!important}
+#main,.page,.card{overflow-wrap:anywhere}
+.row{flex-wrap:wrap!important}
+.row>*{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+nav button{min-width:0!important;overflow-wrap:anywhere!important;font-size:clamp(.68rem,2.8vw,.88rem)!important;padding-inline:3px!important}
+img,svg,video,canvas{max-width:100%}
+table{max-width:100%;table-layout:fixed}
+td,th{overflow-wrap:anywhere;word-break:normal}
+@media(max-width:360px){.grid2{grid-template-columns:minmax(0,1fr)!important}.card{padding:12px!important}}
+@media(max-height:540px){
+ #splash.intro-started{gap:5px!important;padding-top:max(7px,env(safe-area-inset-top))!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important}
+ #splash.intro-started #splashPortrait{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important}
+ #splash.intro-started #ln2,#splash.intro-started #ln1,#splash.intro-started #ln3{font-size:clamp(.78rem,3.3vw,.94rem)!important;line-height:1.22!important;padding:3px 6px!important}
+ #splash.intro-started #ownerCredit{padding:3px 6px!important}
+ #splash.intro-started #enterSplash,#splash.intro-started .enterbtn{min-height:38px!important;padding:5px 14px!important}
+}
+@media(prefers-reduced-motion:reduce){#splash.intro-started *{animation:none!important;transition:none!important}}
+</style>
+<script id="ss-startup-safe-flow-20261204">
+(function(){
+ 'use strict';
+ window.startIntro=function(){
+  var splash=document.getElementById('splash');
+  if(!splash||splash.dataset.ssSafeIntro==='1')return;
+  splash.dataset.ssSafeIntro='1';
+  splash.classList.add('intro-started');
+  try{if(typeof window.playChant==='function')window.playChant();}catch(error){console.warn('Intro audio unavailable:',error);}
+  var portrait=document.getElementById('splashPortrait');
+  var bismillah=document.getElementById('ln2');
+  var greeting=document.getElementById('ln1');
+  var tagline=document.getElementById('ln3');
+  var credit=document.getElementById('ownerCredit');
+  if(portrait){portrait.classList.add('show');}
+  if(bismillah){bismillah.textContent='বিসমিল্লাহির রাহমানির রাহিম';bismillah.classList.add('show');}
+  if(greeting){greeting.textContent='আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু';greeting.classList.add('show');}
+  if(tagline){tagline.textContent='আপনার বেতনের হিসাব, সহজে ও নিরাপদে';tagline.classList.add('show');}
+  if(credit){credit.classList.add('show');}
+  var old=splash.querySelectorAll('.enterbtn,#enterSplash');
+  old.forEach(function(node){node.remove();});
+  var button=document.createElement('button');
+  button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';
+  button.setAttribute('aria-label','শুরু করুন — অ্যাপে প্রবেশ করুন');
+  button.innerHTML='<span aria-hidden="true">▶</span><span>শুরু করুন</span>';
+  button.addEventListener('click',function(event){
+   event.preventDefault();event.stopPropagation();
+   try{
+    if(typeof window.startApp==='function')window.startApp();
+    else throw new Error('অ্যাপ চালুর ফাংশন পাওয়া যায়নি');
+   }catch(error){
+    console.error('Smart Salary entry failed:',error);
+    document.documentElement.classList.remove('splash-locked');
+    document.body.classList.remove('splash-locked');
+    splash.remove();
+    var login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');
+    if(app)app.classList.add('hidden');
+    if(nav)nav.classList.add('hidden');
+    if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important');}
+    try{if(typeof window.authTab==='function')window.authTab('l');}catch(_){}
+   }
+  },{passive:false});
+  splash.appendChild(button);
+ };
+})();
+</script>
+
+</body></html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
    return;
