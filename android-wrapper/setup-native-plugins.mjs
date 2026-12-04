@@ -77,6 +77,52 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
+    @PluginMethod
+    public void savePngToGallery(PluginCall call) {
+        String fileName = call.getString("fileName", "Smart-Salary-Payslip.png");
+        String encoded = call.getString("data");
+        if (encoded == null || encoded.length() > 24000000) {
+            call.reject("PNG image data is missing or too large");
+            return;
+        }
+        fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!fileName.toLowerCase().endsWith(".png")) fileName += ".png";
+        try {
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            if (bytes.length < 8 || bytes[0] != (byte)0x89 || bytes[1] != 0x50 ||
+                bytes[2] != 0x4E || bytes[3] != 0x47) {
+                throw new IllegalArgumentException("Invalid PNG image");
+            }
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Smart Salary App");
+                values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            }
+            Uri uri = getContext().getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IllegalStateException("Gallery image entry could not be created");
+            try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                if (output == null) throw new IllegalStateException("Gallery image could not be opened");
+                output.write(bytes);
+                output.flush();
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Images.Media.IS_PENDING, 0);
+                if (getContext().getContentResolver().update(uri, done, null, null) < 1)
+                    throw new IllegalStateException("Gallery image could not be finalized");
+            }
+            JSObject result = new JSObject();
+            result.put("uri", uri.toString());
+            result.put("fileName", fileName);
+            result.put("folder", "Pictures/Smart Salary App");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("PNG could not be saved to Gallery: " + error.getMessage(), error);
+        }
+    }
+
     public void saveToDownloads(PluginCall call) {
         String fileName = call.getString("fileName");
         String encoded = call.getString("data");
