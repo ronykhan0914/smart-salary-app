@@ -892,20 +892,13 @@ function startIntro(){
   const reveal=(el,text)=>{if(!el)return;if(text)el.textContent=text;el.classList.add('show');el.style.setProperty('display','block','important');el.style.setProperty('visibility','visible','important');el.style.setProperty('opacity','1','important');};
   playChant();
   if(portrait){portrait.style.setProperty('display','block','important');portrait.style.setProperty('visibility','visible','important');portrait.classList.add('show');}
-  if(reduced){
-    reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম');
-    reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু');
-    reveal(tagline);
-    reveal(credit);
-    ensureSplashEntryButton();
-    return;
-  }
+  // Keep the complete introduction on one screen; use only a short visual stagger.
   reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম');
-  window.setTimeout(()=>reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু'),1250);
-  window.setTimeout(()=>reveal(tagline),2550);
-  window.setTimeout(()=>reveal(credit),3850);
-  window.setTimeout(ensureSplashEntryButton,5000);
-  window.setTimeout(ensureSplashEntryButton,7600);
+  reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু');
+  reveal(tagline);
+  reveal(credit);
+  ensureSplashEntryButton();
+  window.setTimeout(ensureSplashEntryButton,700);
 }
 function ensureSplashEntryButton(){
   const splash=document.getElementById('splash');
@@ -1149,8 +1142,10 @@ function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এ�
 function buildDailyPayslipDraft(k,u){
  const entries=dayStore(k);if(!entries.length)return null;
  const groups=[...new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort(),key=groups[groups.length-1];if(!key)return null;
- const [y,m]=key.split('-').map(Number),rows=monthEntries(k,y,m),rt=ratesOf(u),bonus=monthlyAutoBonuses(k,y,m);
- const totals=rows.reduce((a,e)=>{const c=dayCalc(e,rt.perDay,rt.rate);a.sal+=c.wage;a.ot+=c.ot;a.ti+=c.ti;a.ni+=c.ni;a.tn+=c.ti+c.ni;a.hours+=Number(e.oh)||0;return a},{sal:0,ot:0,ti:0,ni:0,tn:0,hours:0});
+ const [y,m]=key.split('-').map(Number),rows=monthEntries(k,y,m),rt=ratesOf(u),bonus=monthlyAutoBonuses(k,y,m),calendar=monthWorkCalendar(k,y,m);
+  const totals=rows.reduce((a,e)=>{const c=dayCalc(e,rt.perDay,rt.rate);a.sal+=c.wage;a.ot+=c.ot;a.ti+=c.ti;a.ni+=c.ni;a.tn+=c.ti+c.ni;a.hours+=Number(e.oh)||0;return a},{sal:0,ot:0,ti:0,ni:0,tn:0,hours:0});
+  const recordedFridays=new Set(rows.filter(e=>{const p=String(e.d||'').split('-').map(Number);return p.length===3&&new Date(p[0],p[1]-1,p[2]).getDay()===5}).map(e=>e.d)).size;
+  totals.sal+=Math.max(0,(Number(calendar.fridays)||0)-recordedFridays)*rt.perDay;
  const attendance=bonus.isComplete?bonus.attendanceBonus:0,shift=bonus.isComplete?bonus.shiftBonus:0,festival=bonus.isComplete?bonus.festivalBonus:0;
  const fund=bonus.isComplete?Math.max(0,Number(u.fundDed)||0):0,transport=bonus.isComplete?Math.max(0,Number(u.busDed)||0):0,add=attendance+shift+festival+totals.ot+totals.tn,ded=fund+transport;
  return{y,m,v:2,draft:true,draftReason:bonus.isComplete?'মাসের ইনপুট সম্পূর্ণ':'মাসের ইনপুট এখনো অসম্পূর্ণ',sal:Math.round(totals.sal*100)/100,e:{basic:Math.round(totals.sal*100)/100},adj:0,bonus:attendance,shift,festival,ot:Math.round(totals.ot*100)/100,otRate:rt.rate,oh:totals.hours,ti:totals.ti,ni:totals.ni,tn:totals.tn,fund,transport,add:Math.round(add*100)/100,ded,pay:Math.round((totals.sal+add-ded)*100)/100};
@@ -1168,7 +1163,7 @@ function slip(u,S){
  const leaveData=typeof leaveAllDates==='function'?leaveAllDates().filter(x=>String(x.date||'').startsWith(monthKey)):[];
  const count=t=>leaveData.filter(x=>x.type===t).length;
  const dayRows=monthEntries(cur,r.y,r.m),absent=dayRows.filter(x=>['অনুপস্থিত','অনুপস্থিতি'].includes(x.st)).length;
- const present=dayRows.filter(x=>!['অনুপস্থিত','অনুপস্থিতি','ছুটি','সরকারি ছুটি'].includes(x.st)).length;
+ const workDateSet=new Set(daysInMonth.workingDates||[]),presentCount=new Set(dayRows.filter(x=>workDateSet.has(x.d)&&!['অনুপস্থিত','অনুপস্থিতি','ছুটি','সরকারি ছুটি'].includes(x.st)).map(x=>x.d)).size,present=Math.min(Number(daysInMonth.workingDays)||0,presentCount),presentShown=Math.min(Number(daysInMonth.workingDays)||0,present||Number(u.present)||0);
  const leaveCount=count('leave')+count('illness')+count('compensatory')+count('earned')+count('unpaid')+count('umrah')+count('special');
  const hours=monthOtHours(cur,r.y,r.m,r),otRate=ratesOf(u).rate;
  // SS-PAYSLIP-FINAL: legacy fund aliases are treated as one and only one deduction.
@@ -1180,16 +1175,16 @@ function slip(u,S){
  const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:Number(r.sal??Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
  const ti=manualReceivedOnly?0:billTotals.ti,ni=manualReceivedOnly?0:billTotals.ni,tn=ti+ni;
- const salaryTotal=salaryBase+tn;
- const gross=salaryTotal+arrears+bonus+shift+ot+Math.max(0,adjustment);
+ const salaryTotal=salaryBase;
+  const gross=salaryTotal+tn+arrears+bonus+shift+ot+Math.max(0,adjustment);
  const relativeDed=Number(r.relativeDed)||0,loan=Number(r.loan)||0,qsDed=Number(r.qsDed)||0,advance=Number(r.advance)||0,absenceDed=Number(r.absenceDed)||0,tax=Number(r.incomeTax)||0,stamp=Number(r.stamp)||0,unpaidDed=Number(r.unpaidDed)||0;
  const deductions=fund+bus+relativeDed+loan+qsDed+maternityAdjustment+advance+absenceDed+tax+stamp+unpaidDed+Math.max(0,-adjustment);
  const net=gross-deductions;
- const leaveRows=[pv('কার্য দিন',num(daysInMonth.workingDays)),pv('হাজিরা',num(present||u.present||0)),pv('কম্পেনসেটরি ছুটি',num(count('compensatory'))),pv('নৈমিত্তিক ছুটি',num(count('leave'))),pv('অর্জিত ছুটি',num(count('earned'))),pv('বিনা বেতন ছুটি',num(count('unpaid'))),pv('উমরাহ হজ্জ্ব ছুটি',num(count('umrah'))),pv('অসুস্থতা ছুটি',num(count('illness'))),pv('স্পেশাল ছুটি',num(count('special'))),pv('অনুপস্থিতি',num(absent||count('absence'))),pv('কিউ এস',num(qs)),pv('ওভারটাইম ঘন্টা',num(hours)),pv('ওভারটাইম/ঘন্টা:',cash(otRate))].join('');
+ const leaveRows=[pv('কার্য দিন',num(daysInMonth.workingDays)),pv('হাজিরা',num(presentShown)),pv('কম্পেনসেটরি ছুটি',num(count('compensatory'))),pv('নৈমিত্তিক ছুটি',num(count('leave'))),pv('অর্জিত ছুটি',num(count('earned'))),pv('বিনা বেতন ছুটি',num(count('unpaid'))),pv('উমরাহ হজ্জ্ব ছুটি',num(count('umrah'))),pv('অসুস্থতা ছুটি',num(count('illness'))),pv('স্পেশাল ছুটি',num(count('special'))),pv('অনুপস্থিতি',num(absent||count('absence'))),pv('কিউ এস',num(qs)),pv('ওভারটাইম ঘন্টা',num(hours)),pv('ওভারটাইম/ঘন্টা:',cash(otRate))].join('');
  const profile=[['Name',u.ename||u.name],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div],['Department',u.dept],['Section',u.sec],['Unit/Floor',u.floor||u.unit],['Line',u.line],['Grade',u.grade],['DOJ',u.doj]];
  const profileRows=profile.map(x=>pv(x[0],x[1]||'—')).join('');
  const componentValue=k=>manualReceivedOnly?0:val(k);
- const earnings=[pv('মূল মজুরী',cash(componentValue('basic'))),pv('বাড়ি ভাড়া',cash(componentValue('house'))),pv('চিকিৎসা ভাতা',cash(componentValue('medical'))),pv('যাতায়াত ভাতা',cash(componentValue('travel'))),pv('খাদ্য ভাতা',cash(componentValue('food'))),pv('টিফিন বিল',cash(ti)),pv('নাইট বিল',cash(ni)),pv('মোট বেতন',cash(salaryTotal),'office-subtotal'),pv('বকেয়া',cash(arrears)),pv('উপস্থিতি বোনাস',cash(bonus)),pv('শিফট ভাতা',cash(shift)),pv('মোট ওভারটাইম প্রদেয়',cash(ot)),pv('মোট প্রদেয়',cash(gross),'office-grand-total')].join('');
+ const earnings=[pv('মূল মজুরী',cash(componentValue('basic'))),pv('বাড়ি ভাড়া',cash(componentValue('house'))),pv('চিকিৎসা ভাতা',cash(componentValue('medical'))),pv('যাতায়াত ভাতা',cash(componentValue('travel'))),pv('খাদ্য ভাতা',cash(componentValue('food'))),pv('মোট বেতন',cash(salaryTotal),'office-subtotal'),'<div class="office-row office-subtotal"><span>অর্জিত আয় (মোট বেতনের বাইরে)</span><i></i><b></b></div>',pv('টিফিন বিল',cash(ti)),pv('নাইট বিল',cash(ni)),pv('বকেয়া',cash(arrears)),pv('উপস্থিতি বোনাস',cash(bonus)),pv('শিফট ভাতা',cash(shift)),pv('মোট ওভারটাইম প্রদেয়',cash(ot)),pv('মোট প্রদেয়',cash(gross),'office-grand-total')].join('');
  const deductionsRows=[pv('বাস ভাড়া কর্তন',cash(bus)),pv('স্বজন কর্তন',cash(relativeDed)),pv('অগ্রিম ঋণ',cash(loan)),pv('কিউ এস কর্তন',cash(qsDed)),pv('মাতৃত্বকালীন সমন্বয়',cash(maternityAdjustment)),pv('অগ্রিম',cash(advance)),pv('সমন্বয়',cash(Math.abs(adjustment))),pv('অনুপস্থিত',cash(absenceDed)),pv('ভবিষ্যৎ তহবিল কর্তন',cash(fund)),pv('আয়কর',cash(tax)),pv('রেভেনিউ স্ট্যাম্প',cash(stamp)),pv('বিনা বেতনে কর্তন:',cash(unpaidDed)),pv('মোট কর্তন:',cash(deductions),'office-subtotal'),pv('নেট প্রদেয়',cash(net),'office-grand-total')].join('');
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(Number(y)===Number(slipYear)?'selected':'')+'>'+bnYear(y)+'</option>').join('');
  const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
@@ -1816,7 +1811,7 @@ function calcPrev(){
   return{st,oh,sh,ti,ni};
 }
 function dayCalc(e,perDay,rate){
-  const absent=e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি';const wage=absent?0:perDay,ot=(+e.oh||0)*rate;
+   const absent=e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি';const parts=String(e.d||'').split('-').map(Number),isFriday=parts.length===3&&new Date(parts[0],parts[1]-1,parts[2]).getDay()===5;const wage=isFriday?perDay:(absent?0:perDay),ot=(+e.oh||0)*rate;
   const allowance=dailyAllowances(e.sh,+e.oh||0),ti=allowance.ti,ni=allowance.ni;
   return{wage,ot,ti,ni,tot:wage+ot+ti+ni};
 }
@@ -4858,9 +4853,10 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
   let net='';
   if(monthEnd&&monthComplete.isComplete){
    const otHours=entries.reduce((n,e)=>n+(Number(e.oh)||0),0),otBill=otHours*rt.rate;
-   const attendance=Number(monthComplete.attendanceBonus)||0,shift=Number(monthComplete.shiftBonus)||0;
-   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
-   const takeHome=Math.round((rt.sal+attendance+shift+otBill-fund-transport)*100)/100;
+    const attendance=Number(monthComplete.attendanceBonus)||0,shift=Number(monthComplete.shiftBonus)||0;
+    const dailyBills=entries.reduce((n,e)=>{const c=dayCalc(e,0,rt.rate);return n+c.ti+c.ni;},0);
+    const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+    const takeHome=Math.round((rt.sal+attendance+shift+otBill+dailyBills-fund-transport)*100)/100;
    net='<section class="home-month-net"><span>মাস শেষে হাতে প্রাপ্য টাকা</span><strong>'+tk(takeHome)+'</strong></section>';
   }
   return base;
@@ -4878,8 +4874,9 @@ body.smart-app-active #weatherLiveLayer{display:block!important}
    const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m),hours=all.reduce((n,e)=>n+(Number(e.oh)||0),0),ot=hours*rate;
    const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0),salary=ratesOf(u).sal;
    const attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
-   const pay=Math.round((salary+attendance+shift+ot-fund-transport)*100)/100;
-   const record={y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal:salary,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,ot,otRate:rate,oh:hours,fund,transport,add:attendance+shift+ot,ded:fund+transport,pay};
+   const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),ti=all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni=all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0);
+    const pay=Math.round((salary+attendance+shift+ot+dailyBills-fund-transport)*100)/100;
+    const record={y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal:salary,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,ot,otRate:rate,oh:hours,ti,ni,tn:dailyBills,fund,transport,add:attendance+shift+ot+dailyBills,ded:fund+transport,pay};
    if(put('rec_'+k,[...saved(k),record]))created++;
   }
   return created;
@@ -5204,4 +5201,20 @@ body{isolation:isolate}
 @media(max-height:600px){#splash.silver-minimal-intro{gap:5px!important;padding-top:8px!important}#splash.silver-minimal-intro #splashPortrait{width:clamp(72px,17vh,104px)!important;height:clamp(72px,17vh,104px)!important}#splash.silver-minimal-intro #ln2,#splash.silver-minimal-intro #ln1{font-size:clamp(.82rem,2.5vh,1rem)!important}#splash.silver-minimal-intro #ln3{font-size:clamp(.75rem,2.1vh,.9rem)!important;line-height:1.4!important}#splash.silver-minimal-intro #ownerCredit{font-size:.72rem!important;padding:5px 9px!important}#splash.silver-minimal-intro #enterSplash{min-height:40px!important;margin-top:4px!important}}
 @media(max-height:460px){#splash.silver-minimal-intro{gap:3px!important;padding-top:5px!important}#splash.silver-minimal-intro #splashPortrait{width:64px!important;height:64px!important}#splash.silver-minimal-intro #ln3{line-height:1.25!important}#splash.silver-minimal-intro #ownerCredit{display:none!important}}
 @media(prefers-reduced-motion:reduce){#splash.silver-minimal-intro #splashPortrait{animation:none!important}}
+</style>
+
+
+<!-- SS-FINAL-FIX-20261205: one-screen splash and responsive intro layout. -->
+<style id="ss-final-one-screen-intro-20261205">
+#splash.silver-minimal-intro{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(5px,1.15vh,11px)!important;height:100dvh!important;min-height:0!important;padding:clamp(8px,1.8vh,18px) 14px calc(8px + env(safe-area-inset-bottom))!important;overflow:hidden!important;box-sizing:border-box!important}
+#splash.silver-minimal-intro #splashPortrait,#splash.silver-minimal-intro #ln2,#splash.silver-minimal-intro #ln1,#splash.silver-minimal-intro #ln3,#splash.silver-minimal-intro #ownerCredit,#splash.silver-minimal-intro #enterSplash{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;flex:0 0 auto!important;box-sizing:border-box!important}
+#splash.silver-minimal-intro #splashPortrait{order:1!important;width:clamp(64px,13vh,104px)!important;height:clamp(64px,13vh,104px)!important;margin:0 auto 2px!important;display:block!important;visibility:visible!important;opacity:1!important;object-fit:cover!important;animation:ssSilverHalo 5s ease-in-out infinite!important}
+#splash.silver-minimal-intro #ln2{order:2!important;width:min(94%,560px)!important;margin:0!important;font-size:clamp(.9rem,2.35vh,1.2rem)!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;animation:silverTextIn .55s ease-out both!important}
+#splash.silver-minimal-intro #ln1{order:3!important;width:min(94%,560px)!important;margin:0!important;font-size:clamp(.88rem,2.25vh,1.16rem)!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;animation:silverTextIn .65s ease-out both!important}
+#splash.silver-minimal-intro #ln3{order:4!important;width:min(94%,560px)!important;margin:0!important;font-size:clamp(.82rem,2.05vh,1.05rem)!important;line-height:1.4!important;white-space:normal!important;overflow-wrap:anywhere!important;animation:silverTextIn .75s ease-out both!important}
+#splash.silver-minimal-intro #ownerCredit{order:5!important;width:min(94%,420px)!important;min-height:0!important;margin:0!important;padding:6px 10px!important;font-size:.78rem!important;line-height:1.3!important;animation:silverTextIn .85s ease-out both!important}
+#splash.silver-minimal-intro #ownerCredit .owner-role,#splash.silver-minimal-intro #ownerCredit .owner-signature{display:block!important;line-height:1.35!important}
+#splash.silver-minimal-intro #enterSplash{order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(64vw,190px)!important;min-width:0!important;max-width:190px!important;height:38px!important;min-height:38px!important;max-height:38px!important;margin:auto 0 0!important;padding:5px 14px!important;font-size:.82rem!important;line-height:1.2!important;transform:none!important;animation:silverButtonIn .65s ease-out both!important}
+@media(max-height:600px){#splash.silver-minimal-intro{gap:3px!important;padding-top:5px!important}#splash.silver-minimal-intro #splashPortrait{width:58px!important;height:58px!important}#splash.silver-minimal-intro #ln2,#splash.silver-minimal-intro #ln1{font-size:clamp(.78rem,2.1vh,.95rem)!important}#splash.silver-minimal-intro #ln3{font-size:clamp(.72rem,1.9vh,.88rem)!important}#splash.silver-minimal-intro #ownerCredit{padding:4px 8px!important;font-size:.7rem!important}#splash.silver-minimal-intro #enterSplash{height:34px!important;min-height:34px!important;max-height:34px!important}}
+@media(prefers-reduced-motion:reduce){#splash.silver-minimal-intro #splashPortrait,#splash.silver-minimal-intro #ln2,#splash.silver-minimal-intro #ln1,#splash.silver-minimal-intro #ln3,#splash.silver-minimal-intro #ownerCredit,#splash.silver-minimal-intro #enterSplash{animation:none!important}}
 </style>
