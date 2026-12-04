@@ -1231,26 +1231,7 @@ async function printCurrentPage(documentName='Smart Salary'){
   try{
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\\n');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'
-<style id="ss-premium-gold-entry-sequence-20261204">
-/* Isolated startup-only premium gold fingerprint button and ordered intro. */
-#splash.intro-started #enterSplash.fingerprint-enter{
-  color:#fff5cf!important;
-  background:linear-gradient(135deg,#5b3b08 0%,#a87918 18%,#f8df8a 38%,#b98520 58%,#704708 78%,#e8c66c 100%)!important;
-  border:1px solid rgba(255,231,164,.95)!important;
-  box-shadow:0 0 0 3px rgba(205,160,57,.16),0 8px 28px rgba(0,0,0,.48),0 0 28px rgba(232,190,86,.34),inset 0 1px 0 rgba(255,250,220,.8)!important;
-  text-shadow:0 1px 2px rgba(45,27,2,.8)!important;
-}
-#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-disc{
-  color:#4d3106!important;
-  background:radial-gradient(circle at 32% 24%,#fff8d8 0%,#f5d77e 32%,#c18b25 70%,#80550d 100%)!important;
-  border:1px solid rgba(255,246,205,.95)!important;
-  box-shadow:0 2px 10px rgba(39,23,2,.5),inset 0 1px 3px rgba(255,255,255,.8)!important;
-}
-#splash.intro-started #enterSplash.fingerprint-enter .fingerprint-label{color:#fff7df!important;font-weight:800!important;letter-spacing:.02em!important}
-#splash.intro-started #enterSplash.fingerprint-enter:focus-visible{outline:2px solid #ffe9a6!important;outline-offset:6px!important}
-</style>
-</body>
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
 <!-- SS-STARTUP-GOLD-SEQUENCE-20261204: final isolated splash-only overrides. -->
 <style id="ss-startup-gold-sequence-final">
 #splash.intro-started #enterSplash.fingerprint-enter{
