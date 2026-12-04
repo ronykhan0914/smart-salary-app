@@ -1518,7 +1518,7 @@ function regForm(){
     ${fld('ব্যবহারকারীর বাংলা নাম *',inp('rName','নিজের বাংলা নাম লিখুন'))}
     ${fld('অফিস আইডি কার্ড *','<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">📷 ফোনের গ্যালারি খুলুন — অফিস আইডি কার্ডের ছবি বাছাই করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">কার্ডের সামনে অংশ পরিষ্কারভাবে নির্বাচন করুন।</small><div id="rOcrStatus" class="register-note" role="status">বাংলা ও ইংরেজি—দুই ভাষায় কার্ড যাচাই করে তথ্য পূরণ হবে।</div></div>')}
     ${fld('ব্যবহারকারীর ইংরেজি নাম',inp('rEName','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
-    ${fld('আইডি নাম্বার *',inp('rId','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
+    ${fld('কার্ড নম্বর *',inp('rId','অফিস কার্ডে থাকা নম্বর লিখুন'))}
     ${fld('পদবি',inp('rDesig','আইডি কার্ড থেকে পূরণ হবে'))}
     ${fld('বিভাগ',inp('rDept','আইডি কার্ড থেকে পূরণ হবে'))}
     ${fld('শাখা',inp('rDiv','আইডি কার্ড থেকে পূরণ হবে'))}
@@ -1577,7 +1577,7 @@ function showErr(m){
 async function regNow(){
   await loadSignupSalaryConfig();updateRegisterSalaryTotal();
   const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','বাংলা নাম'],['rId','আইডি নাম্বার'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length&&registrationOcrResult?.employeeId){const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId&&typedId&&cardId!==typedId)return E('OCR-এ পড়া আইডি এবং আপনার লেখা আইডি মিলছে না। কার্ড দেখে সঠিক আইডি লিখুন অথবা ছবি আবার যাচাই করুন।')}
+  const req=[['rName','বাংলা নাম'],['rId','কার্ড নম্বর'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length&&registrationOcrResult?.employeeId){const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId&&typedId&&cardId!==typedId)return E('OCR-এ পড়া আইডি এবং আপনার লেখা আইডি মিলছে না। কার্ড দেখে সঠিক আইডি লিখুন অথবা ছবি আবার যাচাই করুন।')}
   if(!$('#rIdCard')?.files?.length)return E('অফিস আইডি কার্ডের ছবি নির্বাচন করুন');
   const miss=req.find(([i])=>!v(i));
   if(miss)return E(miss[1]+' লিখুন');
@@ -1585,9 +1585,9 @@ async function regNow(){
   if(n('rPF')<0||n('rPF')>100)return E('PF কর্তনের হার ০ থেকে ১০০ শতাংশের মধ্যে লিখুন');
   const user=v('rUser').toLowerCase();
   if(!/^[a-z0-9._-]{3,80}$/.test(user))return E('ইউজারনেম ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)');
-  if(v('rId').length>80)return E('কর্মী কোড সর্বোচ্চ ৮০ অক্ষরের হতে পারবে');
+  if(v('rId').length>80)return E('কার্ড নম্বর সর্বোচ্চ ৮০ অক্ষরের হতে পারবে');
   if(allKeys().some(k=>creds(k).user===user))return E('এই ইউজারনেম আগে থেকেই ব্যবহৃত হচ্ছে');
-  if(allKeys().some(k=>getU(k).id===v('rId')))return E('এই কোড নম্বরে ইতিমধ্যে হিসাব আছে');
+  if(allKeys().some(k=>getU(k).id===v('rId')))return E('এই কার্ড নম্বরে ইতিমধ্যে হিসাব আছে');
   if(v('rEmail')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('rEmail')))return E('সঠিক ইমেইল ঠিকানা লিখুন');
   if(v('rEmail')&&allKeys().some(k=>String(getU(k).email||'').toLowerCase()===v('rEmail').toLowerCase()))return E('এই ইমেইল ঠিকানাটি এই ফোনে অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে');
   if(v('rPw').length<8)return E('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে');
