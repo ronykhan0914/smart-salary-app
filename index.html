@@ -904,6 +904,11 @@ async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);
   const local=store('fund_hist_'+k)||{};
   if(firstSync){
     const merged={...b.fund,...local};
+    for(const [year,localValues] of Object.entries(local)){
+      if(!Array.isArray(localValues))continue;
+      const remoteValues=Array.isArray(b.fund[year])?b.fund[year]:[];
+      if(localValues.some((value,index)=>Number(value)!==0&&Number(value)!==Number(remoteValues[index]||0)))localOnly=true;
+    }
     for(const [year,remoteValues] of Object.entries(b.fund)){
       const lv=Array.isArray(local[year])?local[year]:[],rv=Array.isArray(remoteValues)?remoteValues:[];
       const length=Math.max(lv.length,rv.length);
@@ -917,7 +922,13 @@ async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);
   }else put('fund_hist_'+k,b.fund);
 }if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
-function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));setTimeout(()=>{if(document.visibilityState==='visible')cloudPoll(k)},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k)cloudPoll(k)})}
+function startCloudSync(k){
+ if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;
+ cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));
+ setTimeout(()=>{if(document.visibilityState==='visible')cloudPoll(k)},8000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k){if(localStorage.getItem('cloud_sync_pending_'+k)==='1')queueCloudSync(k);else cloudPoll(k)}});
+ window.addEventListener('online',()=>{if(cur!==k)return;if(localStorage.getItem('cloud_sync_pending_'+k)==='1')queueCloudSync(k);else cloudPoll(k)});
+}
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);try{await cloudRestore(k)}catch(syncErr){console.warn('Login succeeded; cloud restore deferred:',syncErr);note('লগইন সফল হয়েছে। তবে ক্লাউডের তথ্য এখনো সিঙ্ক হয়নি; Dashboard ব্যবহার করতে পারবেন।')}if(cur===k&&currentPage!=='dash')show('dash');return}catch(e){
