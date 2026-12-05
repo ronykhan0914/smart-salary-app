@@ -101,7 +101,7 @@ jobs:
               {d:'2026-12-15',st:'সরকারি ছুটি'},
               {d:'2026-12-16',st:'অন্যান্য ছুটি'}
             ]));
-            window.leaveCalY=2026;window.leaveCalM=12;
+            leaveCalY=2026;leaveCalM=12;
             const c = window.monthWorkCalendar(testKey,2026,12);
             const html = window.leaveView(), tpl = document.createElement('template'); tpl.innerHTML=html;
             const official=tpl.content.querySelector('[data-holiday-field="official"]');
