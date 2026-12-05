@@ -4163,6 +4163,7 @@ window.openLatestPayslip=function(){
    return previousStart.apply(this,arguments);
   };
  }
+ window.showHistFromNov=function(){if(typeof window.show==='function')window.show('hist')};
  /* Month 11 must be selectable even if no November record exists yet. Never display another month's pay as November. */
  const previousSlip=window.slip;
  if(typeof previousSlip==='function'&&!window.__ssNovMonthWrapped){
