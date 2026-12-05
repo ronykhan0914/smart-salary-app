@@ -4125,14 +4125,21 @@ if(portrait)portrait.classList.add('ss-revealed');audio.addEventListener('timeup
 function showAll(){items.forEach(el=>el&&el.classList.add('ss-revealed'))}
 function init(){startAudio().then(ok=>{if(!ok){showAll();root.addEventListener('pointerdown',()=>startAudio(),{once:true,passive:true})}});sync()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-button.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;audio.pause();root.style.setProperty('pointer-events','none','important');try{if(typeof window.startApp==='function')window.startApp();
+button.addEventListener('click',function(ev){
+ ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;
+ try{audio.pause()}catch(_){}
+ /* Remove the intro layer synchronously on every viewport before session/login routing. */
  document.body.classList.remove('ss-startup-active');
- const login=document.getElementById('login'),app=document.getElementById('app');
+ root.style.removeProperty('pointer-events');
+ const liveSplash=document.getElementById('splash');if(liveSplash)liveSplash.remove();
+ try{if(typeof window.startApp==='function')window.startApp()}catch(e){console.error('Smart Salary entry routing:',e)}
+ const login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');
  if(login&&app&&login.classList.contains('hidden')&&app.classList.contains('hidden')){
   login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important');
-  try{if(typeof window.authTab==='function')window.authTab('l')}catch(_){}
+  if(nav)nav.classList.add('hidden');
+  try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){console.error('Smart Salary login fallback:',e)}
  }
- return;}catch(e){console.error('Smart Salary entry:',e)}root.style.removeProperty('pointer-events');button.disabled=false;entered=false});
+});
 })();
 </script>
 <style id="ss-dec05-smooth-motion-final">html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}button,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#splash.ss-emerald-final .ss-emerald-particle{contain:layout style}#main .page{animation:pg .22s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#main .page{animation:none!important}}</style>
