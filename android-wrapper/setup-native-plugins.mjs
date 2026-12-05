@@ -77,6 +77,63 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void savePngToDownloads(PluginCall call) {
+        String fileName = call.getString("fileName", "Smart-Salary-Payslip.png");
+        String encoded = call.getString("data");
+        if (encoded == null || encoded.length() > 24000000) {
+            call.reject("PNG image data is missing or too large");
+            return;
+        }
+        fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!fileName.toLowerCase().endsWith(".png")) fileName += ".png";
+        try {
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            if (bytes.length < 8 || bytes[0] != (byte)0x89 || bytes[1] != 0x50 ||
+                bytes[2] != 0x4E || bytes[3] != 0x47) {
+                throw new IllegalArgumentException("Invalid PNG image");
+            }
+            Uri uri;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Smart Salary App");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new IllegalStateException("Android could not create the payslip file");
+                try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Could not open the payslip file");
+                    output.write(bytes);
+                    output.flush();
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                if (getContext().getContentResolver().update(uri, done, null, null) < 1)
+                    throw new IllegalStateException("Payslip file could not be finalized");
+                try (java.io.InputStream verify = getContext().getContentResolver().openInputStream(uri)) {
+                    if (verify == null || verify.read() == -1) throw new IllegalStateException("Saved payslip file is empty");
+                }
+            } else {
+                File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Smart Salary App");
+                if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Downloads folder could not be created");
+                File file = new File(folder, fileName);
+                try (FileOutputStream output = new FileOutputStream(file)) {
+                    output.write(bytes);
+                    output.flush();
+                }
+                uri = Uri.fromFile(file);
+            }
+            JSObject result = new JSObject();
+            result.put("uri", uri.toString());
+            result.put("fileName", fileName);
+            result.put("folder", "Downloads/Smart Salary App");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Payslip PNG could not be saved to Downloads: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
     public void savePngToGallery(PluginCall call) {
         String fileName = call.getString("fileName", "Smart-Salary-Payslip.png");
         String encoded = call.getString("data");
