@@ -1641,6 +1641,10 @@ function enterApp(k,freshLogin=false){
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
 function startApp(){
+  document.documentElement.classList.remove('ss-startup-lock');
+  document.body.classList.remove('ss-startup-lock');
+  document.documentElement.style.removeProperty('overflow');
+  document.body.style.removeProperty('overflow');
   // Hide the splash at both the class and inline-style levels so later theme CSS
   // cannot keep an invisible overlay above the login screen or dashboard.
   const splash=$('#splash');
@@ -3484,18 +3488,894 @@ window.openLatestPayslip=function(){
  const priorCalendarR3=window.monthWorkCalendar;
  window.monthWorkCalendar=function(k,y,m){
   const base=priorCalendarR3.call(this,k,y,m),data=store('calendar_holidays_'+k)||{},row=data[Number(y)+'-'+String(m).padStart(2,'0')]||{};
-  const official=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)]);
-  const other=new Set((row.other||[]).filter(date=>!official.has(date)));
-  const isValid=date=>new RegExp('^'+y+'-'+String(m).padStart(2,'0')+'-\\d{2}$').test(String(date));
-  const count=set=>[...set].filter(date=>isValid(date)&&new Date(y,m-1,Number(String(date).slice(8))).getDay()!==5).length;
-  const officialHolidayCount=count(official),otherHolidayCount=count(other),fridays=base.fridays;
-  const workingDates=[];
+  const entries=Array.isArray(base.entries)?base.entries:[],byDate=new Map(entries.map(e=>[String(e.d),e]));
+  const monthPrefix=Number(y)+'-'+String(m).padStart(2,'0')+'-';
+  const valid=date=>new RegExp('^'+y+'-'+String(m).padStart(2,'0')+'-\\d{2}
+ /* SS-HOME-01: remove the former detailed salary panels from home. */
+ const priorHomeR3=window.homeView;
+ window.homeView=function(u,R){
+  const html=priorHomeR3.call(this,u,R),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
+  const marker='— এক নজরে</h4>',markerAt=html.indexOf(marker),cardAt=markerAt>=0?html.lastIndexOf('  <div class="card">',markerAt):-1;
+  const base=cardAt>=0?html.slice(0,cardAt):html;
+  const entries=monthEntries(cur,y,m),rates=ratesOf(u);
+  let earned=0;
+  const rows=entries.map(e=>{
+   const c=dayCalc(e,rates.perDay,rates.rate);earned+=c.tot;
+   const day=Number(String(e.d).slice(8));
+   return '<div class="row"><span>'+bn(day)+' '+MONTHS[m-1]+' · '+(e.st||'কাজ')+'</span><b>'+tk(+c.tot.toFixed(2))+'</b></div>';
+  }).join('');
+  const daily='<section class="card home-daily-summary"><h4>দৈনিক মোট আয়</h4><div class="row"><span>আজ পর্যন্ত মোট আয়</span><b>'+tk(+earned.toFixed(2))+'</b></div>'+(rows||'<p class="muted">এ মাসে এখনো কোনো ডিউটি এন্ট্রি নেই।</p>')+'</section>';
+  const monthEnd=new Date(y,m-1,days(y,m),0,0,0,0),bonus=monthlyAutoBonuses(cur,y,m);
+  let net='';
+  if(now>=monthEnd&&bonus.isComplete){
+   const record=recs(cur).find(r=>Number(r.y)===y&&Number(r.m)===m);
+   const all=entries,otHours=all.reduce((n,e)=>n+(Number(e.oh)||0),0),otBill=otHours*rates.rate;
+   const attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
+   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+   const amount=record&&record.autoFinalized?Number(record.pay):Math.round((rates.sal+attendance+shift+otBill-fund-transport)*100)/100;
+   net='<section class="home-month-net"><span>মাস শেষে হাতে প্রাপ্য মোট টাকা</span><strong>'+tk(amount)+'</strong></section>';
+  }
+  return base+daily+net+'<div class="card"><button class="loginbtn" onclick="openLatestPayslip()">🧾 পে স্লিপ দেখুন</button><p class="muted" style="margin-top:8px">সর্বশেষ সংরক্ষিত মাসের পে স্লিপ সরাসরি খুলুন</p></div>';
+ };
+})();
+</script>
+
+
+
+<!-- SMART SALARY REQUEST FIX SET R4 -->
+<style id="smart-salary-r4">/* SS-WEATHER-02: moving weather particles stay behind the transparent app UI. */
+#weatherLiveLayer{position:fixed!important;inset:0!important;z-index:2!important;display:none;overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;isolation:isolate!important}body.smart-app-active #weatherLiveLayer{display:block!important}#app{position:relative!important;z-index:3!important;background:transparent!important}#nav{position:relative!important;z-index:4!important}#main,.page{background:transparent!important}#main .card,#main .hero{background:linear-gradient(135deg,rgba(7,20,12,.66),rgba(4,12,8,.76))!important;backdrop-filter:blur(3px)!important}#weatherLiveLayer .live-weather-particle{position:absolute;left:-20vw;top:var(--wy);font-size:clamp(25px,6vw,54px);line-height:1;opacity:var(--wo,.72);filter:drop-shadow(0 3px 9px #0009);will-change:transform;animation:salaryWeatherAcross var(--wd,22s) linear var(--wdelay,0s) infinite}#weatherLiveLayer .live-weather-particle:nth-child(even){animation-name:salaryWeatherReverse}
+@keyframes salaryWeatherAcross{0%{transform:translate3d(-20vw,0,0) rotate(-14deg)}50%{transform:translate3d(50vw,-20px,0) rotate(13deg)}100%{transform:translate3d(122vw,12px,0) rotate(-10deg)}}
+@keyframes salaryWeatherReverse{0%{transform:translate3d(122vw,8px,0) rotate(12deg)}50%{transform:translate3d(50vw,-16px,0) rotate(-12deg)}100%{transform:translate3d(-20vw,0,0) rotate(15deg)}}
+@media(prefers-reduced-motion:reduce){#weatherLiveLayer .live-weather-particle{animation:none!important}}
+@media print{#weatherLiveLayer{display:none!important}}/* SS-HOME-02: compact daily totals only; no salary-component breakdown on the home page. */
+.home-daily-summary{margin-top:12px;border:1px solid rgba(216,182,107,.28)!important}.home-daily-summary .row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}.home-daily-summary .row:last-child{border-bottom:0}.home-month-net{margin-top:12px;padding:14px;border:1px solid rgba(143,240,178,.55);border-radius:16px;background:linear-gradient(145deg,rgba(14,48,29,.88),rgba(5,16,10,.92))}.home-month-net strong{display:block;font-size:clamp(1.7rem,7vw,2.35rem);font-weight:900;color:#8ff0b2;margin-top:5px}
+</style>
+<script id="smart-salary-request-fixes-r4">
+(function(){
+ const pad=n=>String(n).padStart(2,'0');
+  /* SS-WEATHER-02: create and rotate live animated weather scenes, not a hidden placeholder. */
+ function installWeather(){
+  let layer=document.getElementById('weatherLiveLayer');
+  if(!layer){layer=document.createElement('div');layer.id='weatherLiveLayer';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);}
+  const scenes=[
+   {name:'সোনালি রোদ',icons:['☀️','🌤️','✨','🌞','☁️','🌼','🦋','🌤️']},
+   {name:'বৃষ্টি',icons:['🌧️','💧','☔','🌦️','💧','🌧️','☁️','💦']},
+   {name:'বজ্রঝড়',icons:['🌩️','⚡','☁️','🌧️','✨','🌩️','💨','🌧️']},
+   {name:'কুয়াশা',icons:['🌫️','☁️','🌁','🌫️','🍃','☁️','🌫️','🌁']},
+   {name:'শীত ও তুষার',icons:['❄️','🌨️','⛄','❄️','🌬️','❄️','🌨️','✨']},
+   {name:'বসন্ত',icons:['🌸','🐦','🌼','🦋','🌿','🌺','🍃','🌸']},
+   {name:'শরৎ',icons:['🍂','🍁','🌾','🍃','🍂','🌤️','🍁','🍃']}
+  ];
+  let scene=0,timer=0;
+  const paint=()=>{
+   const current=scenes[scene];layer.dataset.scene=String(scene);
+   layer.innerHTML=current.icons.map((icon,i)=>'<span class="live-weather-particle" style="--wy:'+((i*13+7)%88)+'%;--wd:'+(19+(i%4)*5)+'s;--wdelay:'+(-i*3.4)+'s;--wo:'+(0.46+(i%3)*0.13)+'">'+icon+'</span>').join('');
+   scene=(scene+1)%scenes.length;
+  };
+  paint();if(timer)clearInterval(timer);timer=window.setInterval(paint,28000);
+  const sync=()=>{
+   const app=document.getElementById('app'),splash=document.getElementById('splash');
+   const active=!!app&&!app.classList.contains('hidden')&&(!splash||splash.classList.contains('hidden'));
+   document.body.classList.toggle('smart-app-active',active);
+  };
+  sync();
+  const app=document.getElementById('app');
+  if(app&&window.MutationObserver){new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});}
+  if(window.MutationObserver){new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
+  window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);
+  window.setInterval(sync,1500);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installWeather,{once:true});else installWeather();
+ /* SS-HOME-02: month-to-date earnings plus each day's total only. */
+ const priorHome=window.homeView;
+ window.homeView=function(u,R){
+  let html=priorHome.call(this,u,R);
+  const stripSection=(source,cls)=>{let pos=source.indexOf('<section class="'+cls+'"');while(pos>=0){const close=source.indexOf('</section>',pos);if(close<0)break;source=source.slice(0,pos)+source.slice(close+10);pos=source.indexOf('<section class="'+cls+'"')}return source};
+  ['card home-daily-summary','home-month-net','card home-net-summary'].forEach(cls=>{html=stripSection(html,cls)});
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=days(y,m);
+  const marker='— এক নজরে</h4>',at=html.indexOf(marker),cut=at>=0?html.lastIndexOf('  <div class="card">',at):-1;
+  const base=cut>=0?html.slice(0,cut):html;
+  const entries=monthEntries(cur,y,m),rt=ratesOf(u),today=now.getDate();
+  let earned=0;
+  const rows=entries.map(e=>{
+   const c=dayCalc(e,rt.perDay,rt.rate),d=Number(String(e.d||'').slice(8));
+   if(d<=today)earned+=c.tot;
+   return '<div class="row"><span>'+bn(d)+' '+MONTHS[m-1]+'</span><b>'+tk(+c.tot.toFixed(2))+'</b></div>';
+  }).join('');
+  const daily='<section class="card home-daily-summary"><h4>দৈনিক মোট টাকা</h4><div class="row"><span>আজ পর্যন্ত মোট আয়</span><b>'+tk(+earned.toFixed(2))+'</b></div>'+(rows||'<p class="muted">এ মাসে এখনো কোনো ডিউটি এন্ট্রি নেই।</p>')+'</section>';
+  const monthComplete=monthlyAutoBonuses(cur,y,m),monthEnd=now>=new Date(y,m-1,dim+1,0,0,0,0);
+  let net='';
+  if(monthEnd&&monthComplete.isComplete){
+   const otHours=entries.reduce((n,e)=>n+(Number(e.oh)||0),0),otBill=otHours*rt.rate;
+    const attendance=Number(monthComplete.attendanceBonus)||0,shift=Number(monthComplete.shiftBonus)||0;
+    const dailyBills=entries.reduce((n,e)=>{const c=dayCalc(e,0,rt.rate);return n+c.ti+c.ni;},0);
+    const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+    const takeHome=Math.round((rt.sal+attendance+shift+otBill+dailyBills-fund-transport)*100)/100;
+   net='<section class="home-month-net"><span>মাস শেষে হাতে প্রাপ্য টাকা</span><strong>'+tk(takeHome)+'</strong></section>';
+  }
+  return base;
+ };
+ /* SS-PAY-02: saved month-end records use the exact requested take-home formula. */
+ const previousFinalize=window.autoFinalizeCompletedMonths;
+ window.autoFinalizeCompletedMonths=function(k,now=new Date()){
+  if(!k)return 0;
+  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));let created=0;
+  for(const key of groups){
+   const [ys,ms]=key.split('-'),y=Number(ys),m=Number(ms),end=new Date(y,m,1,0,0,0,0);
+   if(now<end)continue;
+   const bonus=monthlyAutoBonuses(k,y,m);
+   if(!bonus.isComplete||recs(k).some(r=>Number(r.y)===y&&Number(r.m)===m))continue;
+   const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m),hours=all.reduce((n,e)=>n+(Number(e.oh)||0),0),ot=hours*rate;
+   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0),salary=ratesOf(u).sal;
+   const attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
+   const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),ti=all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni=all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0);
+    const pay=Math.round((salary+attendance+shift+ot+dailyBills-fund-transport)*100)/100;
+    const record={y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal:salary,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,ot,otRate:rate,oh:hours,ti,ni,tn:dailyBills,fund,transport,add:attendance+shift+ot+dailyBills,ded:fund+transport,pay};
+   if(put('rec_'+k,[...saved(k),record]))created++;
+  }
+  return created;
+ };
+})();
+</script>
+
+
+
+<!-- SS-STARTUP-05: remove the obsolete first-start curtain and enter the audio/photo intro directly. -->
+
+<script id="ss-startup-home-cleanup-final">
+(function(){
+  // The final Emerald startup controller owns the intro; never re-enable the legacy overflow layout.
+
+  // Remove only the duplicate payslip shortcut card from the home page.
+  // The dedicated payslip menu and the payslip screen remain untouched.
+  const previousHome=window.homeView;
+  if(typeof previousHome==='function'){
+    window.homeView=function(){
+      const html=String(previousHome.apply(this,arguments)||'');
+      const template=document.createElement('template');
+      template.innerHTML=html;
+      const targets=[...template.content.querySelectorAll('[onclick*="openLatestPayslip"]')];
+      targets.forEach(node=>{
+        const card=node.closest('.card')||node.closest('section')||node;
+        if(card&&card.parentNode)card.remove();
+      });
+      [...template.content.querySelectorAll('.card,section')].forEach(card=>{
+        const label=String(card.textContent||'');
+        if(/পে স্লিপ দেখুন/.test(label)&&/সর্বশেষ সংরক্ষিত মাসের পে স্লিপ/.test(label))card.remove();
+      });
+      return template.innerHTML;
+    };
+    window.homeView.__ssHomePayslipShortcutRemoved=true;
+  }
+})();
+</script>
+
+<script id="SS-HOME-WORKDAYS-FORMULA-01">
+(function(){
+  const previousHomeView=window.homeView;
+  if(typeof previousHomeView!=='function'||typeof window.monthWorkCalendar!=='function')return;
+  window.homeView=function(u,R){
+    let html=String(previousHomeView.call(this,u,R)||'');
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
+    const calendar=window.monthWorkCalendar(cur,y,m);
+    const totalDays=Number(calendar.calendarDays)||0;
+    const fridays=Number(calendar.fridays)||0;
+    const official=Number(calendar.officialHolidayCount)||0;
+    const other=Number(calendar.otherHolidayCount)||0;
+    const workingDays=Math.max(0,totalDays-(fridays+official+other));
+    const box='<div class="home-day-box"><strong>'+bn(workingDays)+'</strong><small>মোট কার্যদিবস</small></div>';
+    const pattern=/<div class="home-day-box"><strong>[^<]*<\/strong><small>মোট (?:কর্ম|কার্য)দিবস<\/small><\/div>/;
+    if(pattern.test(html))html=html.replace(pattern,box);
+    else{
+      const grid=html.indexOf('<div class="home-days-grid">');
+      if(grid>=0){const end=html.indexOf('</div>',grid);if(end>=0)html=html.slice(0,end)+box+html.slice(end);}
+    }
+    return html;
+  };
+})();
+</script>
+
+<!-- User-requested removal: government/other holiday submenus from Leave Calculation -->
+<script id="remove-official-other-holiday-submenus">
+(function(){
+ const previousLeaveView=window.leaveView;
+ if(typeof previousLeaveView!=='function')return;
+ window.leaveView=function(){
+  const html=previousLeaveView.apply(this,arguments);
+  const marker='<div class="leave-wrap holiday-submenus">';
+  const at=html.indexOf(marker);
+  return at<0?html:html.slice(0,at);
+ };
+})();
+</script>
+
+
+<!-- SS-SEASONAL-EMERALD-ATMOSPHERE-02: six Bangladesh seasons, decorative layer only -->
+<style id="ss-seasonal-floating-atmosphere-style">body{isolation:isolate}#ss-seasonal-atmosphere{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none!important;contain:strict;isolation:isolate;opacity:.82}#ss-seasonal-atmosphere *{pointer-events:none!important}#ss-seasonal-atmosphere .ss-season-particle{position:absolute;top:-12vh;left:var(--x);width:var(--w,8px);height:var(--h,8px);opacity:var(--o,.26);background:var(--c,#a8e8c4);border-radius:var(--shape,50%);transform:rotate(var(--rot,0deg));will-change:transform;animation:var(--anim,ss-season-drift) var(--duration,15s) linear var(--delay,0s) infinite}#ss-seasonal-atmosphere.ss-summer:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 12%,rgba(255,211,111,.07),transparent 42%),linear-gradient(180deg,rgba(255,194,90,.025),transparent 50%);animation:ss-season-glow 9s ease-in-out infinite alternate}#ss-seasonal-atmosphere.ss-rain .ss-season-particle{border-radius:4px;background:linear-gradient(transparent,rgba(157,215,255,.58));}#ss-seasonal-atmosphere.ss-autumn .ss-season-particle{border-radius:85% 0 85% 0}#ss-seasonal-atmosphere.ss-lateautumn .ss-season-particle{border-radius:90% 25% 90% 25%}#ss-seasonal-atmosphere.ss-winter:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 15%,rgba(210,240,255,.055) 48%,transparent 78%);background-size:220% 100%;animation:ss-season-mist 20s ease-in-out infinite alternate}#ss-seasonal-atmosphere.ss-spring .ss-season-particle{border-radius:80% 10% 80% 10%}#ss-seasonal-atmosphere .ss-season-particle.ss-ring{width:var(--w,12px);height:var(--w,12px);background:transparent;border:1px solid rgba(160,222,255,.38);border-radius:50%;animation-name:ss-season-ripple}
+@keyframes ss-season-drift{0%{transform:translate3d(0,-12vh,0) rotate(var(--rot,0deg))}100%{transform:translate3d(var(--move,35px),115vh,0) rotate(var(--spin,260deg))}}
+@keyframes ss-season-rain{0%{transform:translate3d(0,-12vh,0)}100%{transform:translate3d(-42px,115vh,0)}}
+@keyframes ss-season-ripple{0%{transform:translateY(0) scale(.45);opacity:0}25%{opacity:.3}100%{transform:translateY(75vh) scale(1.8);opacity:0}}
+@keyframes ss-season-mist{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes ss-season-glow{from{opacity:.35}to{opacity:1}}
+@media(max-width:600px){#ss-seasonal-atmosphere{opacity:.65}}
+@media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere .ss-season-particle,#ss-seasonal-atmosphere:after{animation:none!important;display:none!important}}
+@media print{#ss-seasonal-atmosphere{display:none!important}}
+</style>
+<script id="ss-seasonal-floating-atmosphere">
+(function(){
+ 'use strict';
+ if(window.__ssSeasonalAtmosphereStarted)return;
+ window.__ssSeasonalAtmosphereStarted=true;
+ var MONTHS={};
+ function dhakaDate(){
+  try{
+   var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+   var out={};parts.forEach(function(p){if(p.type!=='literal')out[p.type]=Number(p.value);});
+   return {month:out.month,day:out.day};
+  }catch(e){var d=new Date();return {month:d.getMonth()+1,day:d.getDate()};}
+ }
+ function seasonNow(){
+  var d=dhakaDate(),m=d.month,day=d.day;
+  // Bangladesh's six traditional seasons, mapped to approximate Gregorian boundaries.
+  if((m===4&&day>=14)||m===5||(m===6&&day<15))return 'summer';
+  if((m===6&&day>=15)||m===7||(m===8&&day<16))return 'rain';
+  if((m===8&&day>=16)||m===9||(m===10&&day<16))return 'autumn';
+  if((m===10&&day>=16)||m===11||(m===12&&day<16))return 'lateautumn';
+  if((m===12&&day>=16)||m===1||(m===2&&day<14))return 'winter';
+  return 'spring';
+ }
+ var sets={
+  summer:{count:36,colors:['#f2d18b','#d5efb2','#a8e8c4'],types:['orb','orb','glint'],opacity:.30},
+  rain:{count:54,colors:['#a9dfff','#d4f0ff','#7bb8e8'],types:['drop','drop','ring'],opacity:.38},
+  autumn:{count:40,colors:['#c4d99a','#a9c78a','#d9b77c'],types:['leaf','leaf','leaf'],opacity:.36},
+  lateautumn:{count:36,colors:['#e6c77a','#c6d69a','#d9ad67'],types:['grain','grain','leaf'],opacity:.33},
+  winter:{count:43,colors:['#d9f2ff','#a9dff0','#f2fbff'],types:['frost','frost','orb'],opacity:.36},
+  spring:{count:46,colors:['#f1b8d0','#e8c5f0','#a8d9a2'],types:['petal','petal','leaf'],opacity:.38}
+ };
+ function addParticle(layer,cfg,season,i){
+  var p=document.createElement('span'),type=cfg.types[i%cfg.types.length];
+  p.className='ss-season-particle'+(type==='ring'?' ss-ring':'');
+  p.setAttribute('aria-hidden','true');
+  var size=type==='drop'?2+(i%2):type==='ring'?9+(i%5)*3:5+(i%5)*3;
+  p.style.setProperty('--x',((i*37+7)%100)+'%');
+  p.style.setProperty('--w',size+'px');
+  p.style.setProperty('--h',(type==='drop'?17+(i%5)*7:size)+'px');
+  p.style.setProperty('--c',cfg.colors[i%cfg.colors.length]);
+  p.style.setProperty('--o',String(cfg.opacity+(i%3)*.035));
+  p.style.setProperty('--duration',(type==='drop'?4+(i%6):11+(i%10))+'s');
+  p.style.setProperty('--delay',(-((i*3)%19))+'s');
+  p.style.setProperty('--move',(((i%2)?1:-1)*(12+(i%6)*9))+'px');
+  p.style.setProperty('--spin',((i%2)?230:-230)+'deg');
+  p.style.setProperty('--rot',(i*29)+'deg');
+  if(type==='drop')p.style.setProperty('--anim','ss-season-rain');
+  if(type==='ring')p.style.setProperty('--anim','ss-season-ripple');
+  if(type==='grain'){p.style.setProperty('--w',(3+i%3)+'px');p.style.setProperty('--h',(12+i%8)+'px');}
+  if(type==='frost'){p.style.borderRadius='1px';p.style.transform='rotate(45deg)';}
+  layer.appendChild(p);
+ }
+ function build(){
+  if(!document.body)return;
+  var season=seasonNow(),cfg=sets[season],old=document.getElementById('ss-seasonal-atmosphere');
+  if(old&&old.getAttribute('data-season')===season)return;
+  if(old)old.remove();
+  var layer=document.createElement('div');
+  layer.id='ss-seasonal-atmosphere';layer.className='ss-'+season;
+  layer.setAttribute('data-season',season);layer.setAttribute('aria-hidden','true');
+  var mobile=window.matchMedia&&window.matchMedia('(max-width:600px)').matches;
+  var count=mobile?Math.min(16,Math.round(cfg.count*.35)):Math.min(22,cfg.count);
+  for(var i=0;i<count;i++)addParticle(layer,cfg,season,i);
+  document.body.appendChild(layer);
+ }
+ function start(){
+  build();
+  window.addEventListener('pageshow',build);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)build();});
+  // Re-check often enough to switch automatically at a season boundary.
+  window.setInterval(build,15*60*1000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
+
+<!-- SS-EMERALD-SEASON-SMOOTH-03: selected Emerald palette, richer six-season motion, single intro layer, Android-safe stacking. -->
+<style id="ss-emerald-season-smooth-final">:root{--bg:#071b16;--card:#102c23;--line:#39785f;--gold:#4db58a;--mint:#5ccf9a;--rose:#9be0b7;--tx:#e7fff3;--mt:#b7d5c1}#ss-seasonal-atmosphere{z-index:0!important;opacity:.9!important}#ss-seasonal-atmosphere .ss-season-particle{will-change:transform;contain:layout style;}#login,#setup{position:relative!important;z-index:3!important}#app{position:relative!important;z-index:3!important}#nav{position:relative!important;z-index:4!important}
+@media(max-width:600px){#ss-seasonal-atmosphere{opacity:.76!important}}
+@media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere{display:none!important}}
+</style>
+
+
+<style id="SS-EMERALD-LOGIN-PALETTE-FIX-20261203">/* Emerald palette fix: login/setup previously hard-coded Gold variables over root Emerald. */
+#login,#setup{--gold:#4db58a!important;--mint:#5ccf9a!important;--rose:#9be0b7!important;--line:rgba(77,181,138,.34)!important;--card:#102c23!important;--tx:#e7fff3!important;--mt:#b7d5c1!important;background:radial-gradient(ellipse at 50% 0%,rgba(77,181,138,.16),transparent 48%),linear-gradient(160deg,#071b16 0%,#102c23 52%,#030806 100%)!important;color:var(--tx)!important}#login .btn-primary,#setup .btn-primary,#login button.primary,#setup button.primary{background:linear-gradient(135deg,#4db58a,#237653)!important;color:#f4fff9!important;border-color:#5ccf9a!important}
+</style>
+
+
+<style id="SS-SEASONAL-LAYER-VISIBILITY-FIX-20261203">/* Keep seasonal particles visible over opaque login/app panels without blocking taps. */
+#ss-seasonal-atmosphere{
+  position:fixed!important;
+  z-index:6!important;
+  opacity:.38!important;
+  mix-blend-mode:screen;
+  pointer-events:none!important;
+}#ss-seasonal-atmosphere .ss-season-particle{
+  pointer-events:none!important;
+}#login,#setup,#app{z-index:3!important}#nav{position:relative!important;z-index:8!important}
+@media(max-width:600px){#ss-seasonal-atmosphere{opacity:.30!important}}/* Office payslip reproduction — reference structure and order */
+#slipBox.office-slip{box-sizing:border-box;width:min(100%,720px);margin:12px auto 18px;padding:22px clamp(18px,5vw,38px);border:0;border-radius:2px;background:#fdfdfb;color:#111;box-shadow:0 14px 36px rgba(0,0,0,.34);font-family:Arial,"Noto Sans Bengali",sans-serif;font-size:clamp(13px,3.35vw,17px);line-height:1.22}#slipBox.office-slip .office-slip-head{text-align:center;margin-bottom:4px}#slipBox.office-slip .pv-company{font-size:1.25em;font-weight:800;color:#111;line-height:1.25;overflow-wrap:anywhere}#slipBox.office-slip .pv-title{font-size:1.08em;font-weight:800;color:#111;margin:5px 0}#slipBox.office-slip .office-dash{height:0;border-top:2px dashed #222;margin:7px 0}#slipBox.office-slip .office-slip-profile,#slipBox.office-slip .office-slip-section{margin:5px 0}#slipBox.office-slip .office-row{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(72px,.95fr);align-items:baseline;gap:5px;padding:2px 0;min-width:0;color:#111}#slipBox.office-slip .office-row span{min-width:0;overflow-wrap:anywhere}#slipBox.office-slip .office-row i{font-style:normal;text-align:center}#slipBox.office-slip .office-row b{font-weight:500;text-align:left;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}#slipBox.office-slip .office-subtotal{border-top:1px dashed #555;margin-top:4px;padding-top:4px;font-weight:800}#slipBox.office-slip .office-subtotal b,#slipBox.office-slip .office-grand-total b{font-weight:800}#slipBox.office-slip .office-grand-total{font-size:1.05em;font-weight:900;border-top:1px solid #222;padding-top:5px}#slipBox.office-slip .office-slip-footer{text-align:center;font-weight:600;margin-top:8px;line-height:1.55}#slipBox.office-slip .office-slip-footer .office-dash{margin:7px 0}#slipBox.office-slip.t-dark{background:#0b140f;color:#f3f9f6}#slipBox.office-slip.t-dark .pv-company,#slipBox.office-slip.t-dark .pv-title,#slipBox.office-slip.t-dark .office-row{color:#f3f9f6}#slipBox.office-slip.t-dark .office-dash{border-color:#b8e9ca}#slipBox.office-slip.t-modern{border-top:8px solid #2bc36a}#slipBox.office-slip.t-emerald{border-top:8px solid #116b37}#slipBox.office-slip.t-purple{border-top:8px solid #28d972}#slipBox.office-slip.t-orange{border-top:8px solid #22d46c}#slipBox.office-slip.t-navy{border-top:8px solid #1e8a4b}#slipBox.office-slip.t-rose{border-top:8px solid #1eb85e}#slipBox.office-slip.t-teal{border-top:8px solid #13723b}#slipBox.office-slip.t-minimal{box-shadow:none;border:1px solid #ddd}.office-slip-actions{display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:18px!important;margin:14px auto 28px;padding:14px!important;width:min(100%,720px);background:linear-gradient(145deg,#06110b,#10251a)!important;border:1px solid rgba(93,229,150,.28)!important}.office-slip-actions .office-action{flex:1;max-width:220px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:15px;border:1px solid rgba(93,229,150,.48);background:linear-gradient(145deg,#173c27,#07120b);color:#dfffea;font:inherit;font-weight:800;letter-spacing:.02em;box-shadow:0 8px 20px #0006,inset 0 1px 0 #ffffff18;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer}.office-slip-actions .office-action:active{transform:scale(.96)}.office-slip-actions .office-action:hover{box-shadow:0 10px 26px rgba(39,210,112,.2),inset 0 1px 0 #ffffff22}.office-slip-actions .office-action-icon{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(145deg,#6ee7a0,#24a85e);color:#06130a;font-size:20px;font-weight:900;line-height:1}
+@media(max-width:380px){.office-slip-actions{gap:12px!important;padding:10px!important}.office-slip-actions .office-action{min-height:50px;font-size:.9rem;gap:7px}}
+@media print{#slipBox.office-slip{width:100%;max-width:none;margin:0;padding:8mm 10mm;box-shadow:none;border-radius:0;font-size:12pt}.office-slip-actions{display:none!important}}/* Pattern 09 — Silver Minimal: single{background:radial-gradient(ellipse at 50% 32%,#303944 0%,#151b23 42%,#080b10 100%)!important;color:#f1f4f7!important;overflow:hidden!important;isolation:isolate!important}
+@keyframes silverOrbit{to{rotate:360deg}}
+@keyframes silverTextIn{from{opacity:0;filter:blur(7px);transform:translateX(-50%) translateY(24px)}to{opacity:1;filter:blur(0);transform:translateX(-50%) translateY(0)}}
+@keyframes silverButtonIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}#slipBox.slip-v2 .pv-company-label{display:block;font-size:.68rem;font-weight:600;letter-spacing:.08em;color:#64748b;margin-bottom:3px}#slipBox.slip-v2 .pv-company-name{display:block;font-size:1.08rem;font-weight:800;overflow-wrap:anywhere}#slipBox.slip-v2 .pv-title{font-size:.9rem;font-weight:700;line-height:1.5;margin-top:5px}#slipBox.slip-v2 .office-slip-footer{font-size:.72rem;letter-spacing:.02em;text-align:center;line-height:1.6}
+</style>
+
+
+<style id="ss-silver-minimal-layout-fix">
+@keyframes ssSilverHalo{0%,100%{box-shadow:0 0 0 6px rgba(200,215,230,.06),0 12px 30px rgba(0,0,0,.38)}50%{box-shadow:0 0 0 10px rgba(200,215,230,.12),0 12px 36px rgba(0,0,0,.44)}}#main{max-width:100%;overflow-x:hidden!important}.page{width:100%;max-width:100%;box-sizing:border-box}#weatherAmbience,#weatherLiveLayer{display:none!important}#ss-seasonal-atmosphere{z-index:0!important;opacity:.14!important}#ss-seasonal-atmosphere *{pointer-events:none!important}
+</style>
+
+
+<!-- SS-FINAL-FIX-20261205: one-screen splash and responsive intro layout. -->
+
+
+
+
+
+<style id="ss-slip-month-under-company">#slipBox.office-slip .pv-title{display:block!important;margin:5px 0 9px!important;padding-top:4px!important;border-top:1px solid #bbb!important;text-align:center!important;font-size:.92em!important;font-weight:700!important;line-height:1.45!important;white-space:normal!important}#slipBox.office-slip .pv-company-name{display:block!important;text-align:center!important;line-height:1.35!important}
+</style>
+
+<!-- SS-STARTUP-PDF-PERFORMANCE-FIX-20261205: final cascade wins over older absolute-position overrides. -->
+<!-- SS-DASHBOARD-WEATHER-ONLY + STARTUP + PDF FINAL FIX -->
+<style id="ss-dashboard-weather-startup-pdf-final-20261205">
+/* Weather is deliberately confined to the first dashboard identity card. */
+#weatherAmbience,#weatherLiveLayer{display:none!important}
+#main .identity-card{position:relative!important;overflow:hidden!important;isolation:isolate!important}
+#main .identity-card>.ss-dashboard-weather{position:absolute!important;inset:0!important;z-index:0!important;display:block!important;overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;opacity:.32!important}
+#main .identity-card>.ss-dashboard-weather~*{position:relative;z-index:1}
+#main .identity-card .ss-dashboard-weather span{position:absolute;left:-14%;top:var(--weather-y);font-size:clamp(18px,5vw,34px);line-height:1;opacity:var(--weather-o,.5);filter:drop-shadow(0 2px 5px #0007);will-change:transform;animation:ssDashboardWeather var(--weather-duration,17s) linear var(--weather-delay,0s) infinite}
+#main .identity-card .ss-dashboard-weather span:nth-child(even){animation-name:ssDashboardWeatherReverse}
+@keyframes ssDashboardWeather{0%{transform:translate3d(-10vw,10px,0) rotate(-12deg)}50%{transform:translate3d(42vw,-12px,0) rotate(10deg)}100%{transform:translate3d(108vw,8px,0) rotate(-8deg)}}
+@keyframes ssDashboardWeatherReverse{0%{transform:translate3d(108vw,8px,0) rotate(12deg)}50%{transform:translate3d(48vw,-10px,0) rotate(-10deg)}100%{transform:translate3d(-12vw,4px,0) rotate(14deg)}}
+/* Final startup layout: a true vertical stack; no conflicting absolute-position rules. */
+#splash.ss-clean-splash{position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:clamp(5px,1.1vh,10px)!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:clamp(8px,1.6vh,15px) 13px!important;box-sizing:border-box!important}
+#splash.ss-clean-splash>*{box-sizing:border-box!important;flex:0 0 auto!important}
+#splash.ss-clean-splash>#ss-solar-system{position:absolute!important;display:block!important;left:50%!important;top:53%!important;right:auto!important;bottom:auto!important;width:min(76vw,46vh)!important;height:min(76vw,46vh)!important;transform:translate(-50%,-50%)!important;z-index:0!important;pointer-events:none!important;opacity:.78!important}
+#splash.ss-clean-splash>#ss-seasonal-atmosphere{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;opacity:.18!important}
+#splash.ss-clean-splash>#splashPortrait{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;order:1!important;width:clamp(72px,14vh,112px)!important;height:clamp(72px,14vh,112px)!important;max-width:28vw!important;max-height:28vw!important;margin:0 auto!important;transform:none!important;z-index:3!important}
+#splash.ss-clean-splash>#ln2{position:relative!important;inset:auto!important;order:2!important;width:min(94vw,560px)!important;max-width:100%!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(16px,4.4vw,22px)!important;line-height:1.32!important;z-index:3!important}
+#splash.ss-clean-splash>#ln1{position:relative!important;inset:auto!important;order:3!important;width:min(96vw,580px)!important;max-width:100%!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;letter-spacing:0!important;font-size:clamp(9px,2.8vw,14px)!important;line-height:1.4!important;z-index:3!important}
+#splash.ss-clean-splash>#ln3{position:relative!important;inset:auto!important;order:4!important;width:min(94vw,560px)!important;max-width:100%!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(12px,3.2vw,16px)!important;line-height:1.4!important;z-index:3!important}
+#splash.ss-clean-splash>#ownerCredit{position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%!important;margin:0!important;gap:2px!important;text-align:center!important;z-index:3!important}
+#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(14px,3.8vw,18px)!important;line-height:1.3!important}
+#splash.ss-clean-splash>#enterSplash{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(66vw,218px)!important;min-height:40px!important;margin:2px auto 0!important;transform:none!important;z-index:4!important}
+#splash.ss-clean-splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:5!important}
+#splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{display:inline-block!important;opacity:0;animation:ssIntroDrop .48s cubic-bezier(.16,.82,.24,1) both!important;animation-delay:var(--intro-delay,0ms)!important}
+@media(max-height:620px){#splash.ss-clean-splash{gap:3px!important;padding:4px 9px 19px!important}#splash.ss-clean-splash>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-clean-splash>#ln2{font-size:15px!important}#splash.ss-clean-splash>#ln1{font-size:8.5px!important}#splash.ss-clean-splash>#ln3{font-size:11px!important}#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:13px!important}#splash.ss-clean-splash>#enterSplash{min-height:35px!important}}
+@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation:ssIntroDrop .48s ease-out both!important;opacity:1!important}#splash.ss-clean-splash .ss-solar-orbit{animation:ssSolarOrbit var(--ss-orbit-speed) linear infinite!important}}
+@media print{#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}#ss-pdf-page{width:190mm!important;height:277mm!important;max-height:277mm!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}}
+</style>
+<script id="ss-dashboard-weather-only-20261205">
+(function(){
+ const sceneByMonth=[
+  ['🌫️','☁️','🍃','✨','🌤️'],['🌫️','❄️','☁️','🌬️','✨'],['🌸','🌼','🦋','🐦','🌿'],['☀️','🌤️','🌼','🦋','✨'],['🌦️','🌧️','💧','☁️','🌿'],['🌧️','☔','💧','🌩️','☁️'],['🌧️','💦','☔','🌦️','🌿'],['🌧️','☁️','💧','🌈','🍃'],['🌤️','🌦️','🌿','🦋','☁️'],['🍂','🍁','🌾','🍃','🌤️'],['🍂','🌫️','🌾','🍃','☁️'],['🌫️','❄️','🌬️','☁️','✨']
+ ];
+ function seasonIcons(){return sceneByMonth[new Date().getMonth()]||sceneByMonth[0]}
+ function paintCard(){
+  const card=document.querySelector('#main .identity-card');
+  if(!card)return;
+  let layer=card.querySelector(':scope > .ss-dashboard-weather');
+  if(!layer){layer=document.createElement('div');layer.className='ss-dashboard-weather';layer.setAttribute('aria-hidden','true');card.insertBefore(layer,card.firstChild)}
+  if(layer.dataset.month===String(new Date().getMonth()))return;
+  layer.dataset.month=String(new Date().getMonth());
+  layer.innerHTML=seasonIcons().map((icon,i)=>'<span style="--weather-y:'+((i*19+7)%78)+'%;--weather-duration:'+(16+(i%3)*3)+'s;--weather-delay:'+(-i*3.2)+'s;--weather-o:'+(i%2?.48:.65)+'">'+icon+'</span>').join('');
+ }
+ function boot(){
+  paintCard();
+  const main=document.getElementById('main');
+  if(main){new MutationObserver(paintCard).observe(main,{childList:true,subtree:true})}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintCard()});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+
+
+<!-- SS-DEC05-USER-FEEDBACK-REPAIR -->
+<style id="ss-dec05-startup-sequence-repair">
+/* One clean splash: portrait, Bismillah, Salam, message, owner, then entry button. */
+#splash.ss-clean-splash{
+ position:fixed!important;inset:0!important;z-index:999!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:clamp(11px,2.1vh,20px)!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;
+ padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 44px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;
+}
+#splash.ss-clean-splash>*{box-sizing:border-box!important;flex:0 0 auto!important;min-width:0!important}
+#splash.ss-clean-splash>#ss-solar-system{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:min(78vw,48vh)!important;height:min(78vw,48vh)!important;transform:translate(-50%,-50%)!important;z-index:0!important;pointer-events:none!important;opacity:.7!important}
+#splash.ss-clean-splash>#splashPortrait{position:relative!important;inset:auto!important;order:1!important;display:block!important;width:clamp(82px,13vh,116px)!important;height:clamp(82px,13vh,116px)!important;max-width:31vw!important;max-height:31vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important;z-index:3!important}
+#splash.ss-clean-splash>#ln2{position:relative!important;inset:auto!important;order:2!important;width:min(94vw,560px)!important;max-width:100%!important;margin:0!important;padding:0 4px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:clamp(17px,4.5vw,23px)!important;line-height:1.55!important;z-index:3!important}
+#splash.ss-clean-splash>#ln1{position:relative!important;inset:auto!important;order:3!important;width:min(96vw,580px)!important;max-width:100%!important;margin:0!important;padding:0 4px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;letter-spacing:0!important;font-size:clamp(11px,3vw,15px)!important;line-height:1.75!important;z-index:3!important}
+#splash.ss-clean-splash>#ln3{position:relative!important;inset:auto!important;order:4!important;width:min(92vw,540px)!important;max-width:100%!important;margin:0!important;padding:0 6px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(13px,3.45vw,17px)!important;line-height:1.75!important;z-index:3!important}
+#splash.ss-clean-splash>#ownerCredit{position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;margin:2px 0!important;text-align:center!important;z-index:3!important}
+#splash.ss-clean-splash>#ownerCredit .owner-role{font-size:11px!important;letter-spacing:1.5px!important}
+#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(15px,4vw,19px)!important;line-height:1.5!important}
+#splash.ss-clean-splash>#enterSplash{position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(68vw,220px)!important;min-height:44px!important;margin:4px auto 0!important;padding:10px 22px!important;transform:none!important;z-index:4!important}
+#splash.ss-clean-splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:5!important}
+#splash.ss-clean-splash #audioNote{position:relative!important;inset:auto!important;order:7!important;width:100%!important;margin:0!important;z-index:5!important}
+#splash.ss-clean-splash .ss-sequence-item{opacity:0;will-change:transform,opacity,filter}
+#splash.ss-clean-splash>#splashPortrait.ss-sequence-item{animation-name:ssSplashPortrait!important}
+@keyframes ssSplashItem{0%{opacity:0;transform:translate3d(0,24px,0);filter:blur(7px)}75%{opacity:1;transform:translate3d(0,-2px,0);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes ssSplashPortrait{0%{opacity:0;transform:scale(.72) rotate(-9deg);filter:blur(10px)}75%{opacity:1;transform:scale(1.04) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@media(max-height:690px){
+ #splash.ss-clean-splash{gap:clamp(6px,1.25vh,10px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 36px)!important}
+ #splash.ss-clean-splash>#splashPortrait{width:68px!important;height:68px!important}
+ #splash.ss-clean-splash>#ln2{font-size:16px!important;line-height:1.35!important}
+ #splash.ss-clean-splash>#ln1{font-size:10px!important;line-height:1.45!important}
+ #splash.ss-clean-splash>#ln3{font-size:12px!important;line-height:1.45!important}
+ #splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:14px!important}
+ #splash.ss-clean-splash>#enterSplash{min-height:38px!important}
+}
+@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash .ss-sequence-item{animation-duration:.78s!important;animation-iteration-count:1!important}}
+</style>
+<style id="ss-dec05-dashboard-weather-visible">
+/* Seasonal weather is visible only inside the first dashboard identity card. */
+#weatherAmbience,#weatherLiveLayer,#ss-seasonal-atmosphere{display:none!important}
+#main .identity-card{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+#main .identity-card>.ss-dashboard-weather{position:absolute!important;inset:0!important;z-index:1!important;display:block!important;overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;opacity:.9!important;border-radius:inherit!important;background:radial-gradient(ellipse at 12% 18%,rgba(105,190,255,.14),transparent 34%),radial-gradient(ellipse at 88% 78%,rgba(120,235,174,.13),transparent 40%)!important}
+#main .identity-card>*:not(.ss-dashboard-weather){position:relative!important;z-index:2!important}
+#main .identity-card>.ss-dashboard-weather span{position:absolute!important;display:block!important;left:var(--weather-x,0)!important;top:var(--weather-y,0)!important;font-size:clamp(20px,6vw,36px)!important;line-height:1!important;opacity:var(--weather-o,.72)!important;filter:drop-shadow(0 2px 5px #0009)!important;will-change:transform;animation:ssWeatherCardDrift var(--weather-duration,15s) ease-in-out var(--weather-delay,0s) infinite alternate!important}
+#main .identity-card>.ss-dashboard-weather span:nth-child(even){animation-name:ssWeatherCardFloat!important}
+@keyframes ssWeatherCardDrift{0%{transform:translate3d(-8px,12px,0) rotate(-12deg) scale(.9)}100%{transform:translate3d(30px,-15px,0) rotate(14deg) scale(1.12)}}
+@keyframes ssWeatherCardFloat{0%{transform:translate3d(8px,-10px,0) rotate(12deg) scale(1.05)}100%{transform:translate3d(-28px,16px,0) rotate(-13deg) scale(.88)}}
+@media(prefers-reduced-motion:reduce){#main .identity-card>.ss-dashboard-weather span{animation-duration:15s!important;animation-iteration-count:infinite!important}}
+</style>
+<style id="ss-dec05-a4-no-clipping">
+@media print{
+ @page{size:210mm 297mm!important;margin:5mm!important}
+ html,body{margin:0!important;padding:0!important;width:200mm!important;background:#fff!important}
+ #ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:287mm!important;overflow:hidden!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ #ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;transform-origin:top left!important}
+ #ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ #ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}
+ #ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}
+ #ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}
+ #ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}
+ .office-slip-actions,.noprint{display:none!important}
+}
+</style>
+<script id="ss-dec05-functional-repair">
+(function(){
+ 'use strict';
+ const $=s=>document.querySelector(s);
+ const splash=$('#splash');
+ function sequenceSplash(){
+  const root=$('#splash');if(!root)return;
+  root.classList.add('ss-clean-splash');
+  const ids=['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
+  const delays=[120,620,1280,1960,2640,3260];
+  ids.forEach((id,i)=>{
+   const el=document.getElementById(id);if(!el)return;
+   if(el.parentElement!==root)root.appendChild(el);
+   el.classList.remove('ss-intro-item','ss-sequence-item');
+   el.style.removeProperty('--intro-delay');
+   el.style.setProperty('--seq-delay',delays[i]+'ms');
+   void el.offsetWidth;
+   el.classList.add('ss-sequence-item');
+  });
+  const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
+  ['ln1','ln2','ln3'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=el.textContent});
+  const credit=document.getElementById('ownerCredit');if(credit)[...credit.children].forEach(el=>{el.textContent=el.textContent});
+  const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
+ }
+ if(splash){
+  window.startIntro=sequenceSplash;
+  sequenceSplash();
+ }
+ /* Keep the splash strictly one-time; the actual app/login view is never a second splash. */
+ const previousStart=window.startApp;
+ if(typeof previousStart==='function'&&!window.__ssDec05StartWrapped){
+  window.__ssDec05StartWrapped=true;
+  window.startApp=function(){
+   const node=$('#splash');if(node)node.remove();
+   return previousStart.apply(this,arguments);
+  };
+ }
+ window.showHistFromNov=function(){if(typeof window.show==='function')window.show('hist')};
+ /* Month 11 must be selectable even if no November record exists yet. Never display another month's pay as November. */
+ const previousSlip=window.slip;
+ if(typeof previousSlip==='function'&&!window.__ssNovMonthWrapped){
+  window.__ssNovMonthWrapped=true;
+  window.slip=function(u,S){
+   const rows=Array.isArray(S)?S:[];
+   const y=Number(slipYear),m=Number(slipMonth);
+   const has=rows.some(r=>Number(r.y)===y&&Number(r.m)===m);
+   if(m===11&&!has){
+    const years=[...new Set(rows.map(r=>Number(r.y)).filter(Boolean))].sort((a,b)=>a-b);
+    const yearOptions=years.map(v=>'<option value="'+v+'" '+(v===y?'selected':'')+'>'+bnYear(v)+'</option>').join('');
+    const monthOptions=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===11?'selected':'')+'>'+v+'</option>').join('');
+    return '<section class="card noprint"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+monthOptions+'</select></div></div><h4 style="margin-top:18px">নভেম্বর মাসের পে স্লিপ</h4><p class="muted">নভেম্বর মাসের বেতন তথ্য এখনো সংরক্ষিত নেই। বেতন ইতিহাসে নভেম্বরের প্রাপ্ত বেতন ও ভবিষ্যৎ তহবিলের তথ্য যোগ করে আবার পে স্লিপ খুলুন।</p><button class="loginbtn" type="button" onclick="showHistFromNov()">বেতন ইতিহাসে তথ্য যোগ করুন</button></section>';
+   }
+   let html=String(previousSlip.apply(this,arguments)||'');
+   const options=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
+   return html.replace(/(<select onchange="selectSlipMonth\(this\.value\)">)[\s\S]*?(<\/select>)/, '$1'+options+'$2');
+  };
+ }
+ /* The first dashboard identity card is rendered dynamically; attach/re-attach its own season layer. */
+ const weatherByMonth=[
+  ['🌫️','☁️','🍃','✨','🌤️','🌬️'],['🌫️','❄️','☁️','🌬️','✨','🌨️'],
+  ['🌸','🌼','🦋','🐦','🌿','🌷'],['☀️','🌤️','🌼','🦋','✨','🌱'],
+  ['🌦️','🌧️','💧','☁️','🌿','🌈'],['🌧️','☔','💧','🌩️','☁️','🌬️'],
+  ['🌧️','💦','☔','🌦️','🌿','🌈'],['🌧️','☁️','💧','🌈','🍃','🌦️'],
+  ['🌤️','🌦️','🌿','🦋','☁️','🌼'],['🍂','🍁','🌾','🍃','🌤️','🍄'],
+  ['🍂','🌫️','🌾','🍃','☁️','🌬️'],['🌫️','❄️','🌬️','☁️','✨','🌨️']
+ ];
+ function dhakaMonth(){try{return Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Dhaka',month:'numeric'}).format(new Date()))-1}catch(e){return new Date().getMonth()}}
+ function paintWeather(){
+  const card=$('#main .identity-card');if(!card)return;
+  let layer=card.querySelector(':scope > .ss-dashboard-weather');
+  if(!layer){layer=document.createElement('div');layer.className='ss-dashboard-weather';layer.setAttribute('aria-hidden','true');card.insertBefore(layer,card.firstChild)}
+  const month=dhakaMonth();if(layer.dataset.dec05Month===String(month))return;
+  layer.dataset.dec05Month=String(month);
+  layer.innerHTML=weatherByMonth[month].map((glyph,i)=>'<span style="--weather-x:'+((i*17+5)%84)+'%;--weather-y:'+((i*23+8)%74)+'%;--weather-duration:'+(10+(i%4)*3)+'s;--weather-delay:'+(-i*1.7)+'s;--weather-o:'+(i%2?.72:.9)+'">'+glyph+'</span>').join('');
+ }
+ function watchWeather(){
+  const main=$('#main');if(!main)return;
+  paintWeather();
+  if(!window.__ssDec05WeatherObserver){
+   window.__ssDec05WeatherObserver=new MutationObserver(()=>paintWeather());
+   window.__ssDec05WeatherObserver.observe(main,{childList:true,subtree:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchWeather,{once:true});else watchWeather();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintWeather()});
+ window.addEventListener('pageshow',paintWeather);
+ /* Rebind when the home page is entered after login or navigation. */
+ const priorShow=window.show;
+ if(typeof priorShow==='function'&&!window.__ssDec05ShowWrapped){
+  window.__ssDec05ShowWrapped=true;
+  window.show=function(){const result=priorShow.apply(this,arguments);if(arguments[0]==='dash')requestAnimationFrame(paintWeather);return result};
+ }
+ /* One-page A4 fit uses the real rendered clone height and a small safety allowance. */
+ window.printCurrentPage=async function(documentName='Smart Salary Payslip'){
+  const box=$('#slipBox');if(!box){if(typeof note==='function')note('পে স্লিপ পাওয়া যায়নি');return}
+  try{
+   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const pageW=200,pageH=287,probe=box.cloneNode(true);
+   probe.style.cssText+=';position:fixed!important;left:-30000px!important;top:0!important;display:block!important;visibility:hidden!important;width:'+pageW+'mm!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;transform:none!important;font-size:10pt!important;line-height:1.16!important;overflow:visible!important';
+   document.body.appendChild(probe);
+   const rect=probe.getBoundingClientRect();
+   const childBottom=[...probe.children].reduce((n,el)=>Math.max(n,el.offsetTop+el.offsetHeight),0);
+   const contentH=Math.max(probe.scrollHeight,probe.offsetHeight,rect.height,childBottom,1);
+   probe.remove();
+   const pagePx=pageH*96/25.4;
+   const scale=Math.max(.18,Math.min(1,(pagePx-28)/(contentH+16)));
+   const styles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+   const printCss='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;background:#fff!important;color:#111!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:287mm!important;overflow:hidden!important;margin:0!important;padding:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;height:'+contentH+'px!important;transform:scale('+scale.toFixed(4)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+styles+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+   const native=window.Capacitor?.Plugins?.NativePrint;
+   if(window.Capacitor?.isNativePlatform?.()&&native?.print){
+    await native.print({documentName,html});
+    if(typeof note==='function')note('A4 PDF: 210 × 297 মিমি, Portrait, এক পাতায় সম্পূর্ণ পে স্লিপ ফিট করা হয়েছে।');
+    return;
+   }
+   const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
+   wrap.id='ss-pdf-page';fit.id='ss-pdf-fit';wrap.appendChild(fit);parent.insertBefore(wrap,box);fit.appendChild(box);
+   wrap.style.cssText='position:relative;width:200mm;height:287mm;max-height:287mm;overflow:hidden;margin:0 auto';
+   fit.style.cssText='position:absolute;left:0;top:0;width:200mm;height:'+contentH+'px;transform:scale('+scale.toFixed(4)+');transform-origin:top left';
+   box.style.setProperty('width','200mm','important');box.style.setProperty('max-width','200mm','important');box.style.setProperty('margin','0','important');box.style.setProperty('padding','6mm','important');box.style.setProperty('font-size','10pt','important');box.style.setProperty('line-height','1.16','important');
+   const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,next&&next.parentNode===parent?next:wrap);wrap.remove()}document.body.classList.remove('smart-print-slip')};
+   document.body.classList.add('smart-print-slip');window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
+  }catch(error){console.error('A4 payslip print failed',error);if(typeof note==='function')note('PDF তৈরি করা যায়নি: '+(error.message||'প্রিন্ট সার্ভিস পরীক্ষা করুন।'))}
+ };
+})();
+</script>
+
+
+<!-- SS DEC 05 FOLLOW-UP: staggered splash, all months, visible dashboard weather, uncropped A4 -->
+<style id="ss-dec05-followup-layout">
+/* Startup: one contained vertical sequence, with no absolute-positioned portrait. */
+#splash.ss-clean-splash.ss-splash-v2{
+ position:fixed!important;inset:0!important;z-index:1000!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:clamp(9px,2.1vh,19px)!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;overflow:hidden!important;overflow-y:auto!important;
+ padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 42px)!important;
+ box-sizing:border-box!important;
+}
+#splash.ss-clean-splash.ss-splash-v2>#ss-solar-system{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
+#splash.ss-clean-splash.ss-splash-v2>#splashPortrait{
+ position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ order:1!important;flex:0 0 auto!important;width:clamp(88px,23vw,126px)!important;height:clamp(88px,23vw,126px)!important;
+ max-width:30vw!important;max-height:30vw!important;object-fit:cover!important;transform:none!important;margin:0 auto!important;
+}
+#splash.ss-clean-splash.ss-splash-v2>#ln2{order:2!important}
+#splash.ss-clean-splash.ss-splash-v2>#ln1{order:3!important}
+#splash.ss-clean-splash.ss-splash-v2>#ln3{order:4!important}
+#splash.ss-clean-splash.ss-splash-v2>#ownerCredit{order:5!important;position:relative!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;margin:0 auto!important}
+#splash.ss-clean-splash.ss-splash-v2>#enterSplash{order:6!important;position:relative!important;inset:auto!important;flex:0 0 auto!important;margin:4px auto 0!important}
+#splash.ss-clean-splash.ss-splash-v2>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important}
+#splash.ss-clean-splash.ss-splash-v2 .iline{
+ position:relative!important;inset:auto!important;flex:0 0 auto!important;
+ display:block!important;width:min(94%,560px)!important;max-width:94%!important;
+ white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
+ text-align:center!important;line-height:1.55!important;letter-spacing:normal!important;
+}
+#splash.ss-clean-splash.ss-splash-v2 #ln1{font-size:clamp(12px,3.7vw,17px)!important}
+#splash.ss-clean-splash.ss-splash-v2 #ln2{font-size:clamp(17px,4.8vw,24px)!important}
+#splash.ss-clean-splash.ss-splash-v2 #ln3{font-size:clamp(13px,3.8vw,18px)!important}
+#splash.ss-clean-splash.ss-splash-v2 .ss-sequence-item{
+ opacity:unset!important;
+ animation:ssSplashRevealV2 .82s cubic-bezier(.18,.82,.24,1) both!important;
+ animation-delay:var(--seq-delay,0ms)!important;
+ will-change:transform,opacity,filter;
+}
+#splash.ss-clean-splash.ss-splash-v2>#splashPortrait.ss-sequence-item{animation-name:ssSplashPortraitV2!important}
+@keyframes ssSplashRevealV2{
+ from{opacity:0;transform:translate3d(0,25px,0);filter:blur(7px)}
+ 72%{opacity:1;transform:translate3d(0,-2px,0);filter:blur(0)}
+ to{opacity:1;transform:none;filter:none}
+}
+@keyframes ssSplashPortraitV2{
+ from{opacity:0;transform:scale(.72) rotate(-8deg);filter:blur(9px)}
+ 72%{opacity:1;transform:scale(1.04) rotate(2deg);filter:blur(0)}
+ to{opacity:1;transform:scale(1) rotate(0);filter:none}
+}
+@media(max-height:680px){
+ #splash.ss-clean-splash.ss-splash-v2{gap:clamp(5px,1.15vh,9px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important}
+ #splash.ss-clean-splash.ss-splash-v2>#splashPortrait{width:72px!important;height:72px!important}
+ #splash.ss-clean-splash.ss-splash-v2 #ln1{font-size:11px!important}
+ #splash.ss-clean-splash.ss-splash-v2 #ln2{font-size:16px!important}
+ #splash.ss-clean-splash.ss-splash-v2 #ln3{font-size:12px!important}
+ #splash.ss-clean-splash.ss-splash-v2>#enterSplash{min-height:36px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #splash.ss-clean-splash.ss-splash-v2 .ss-sequence-item{animation-duration:.82s!important}
+}
+/* Dashboard seasonal effects: visibly layered over the card background, behind its text. */
+#main .identity-card{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+#main .identity-card>.ss-dashboard-weather{
+ position:absolute!important;inset:0!important;z-index:1!important;display:block!important;
+ overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;
+ opacity:1!important;border-radius:inherit!important;
+ background:radial-gradient(ellipse at 15% 15%,rgba(106,190,255,.18),transparent 40%),radial-gradient(ellipse at 85% 80%,rgba(116,238,169,.18),transparent 45%)!important;
+}
+#main .identity-card>.ss-dashboard-weather~*{position:relative!important;z-index:2!important}
+#main .identity-card>.ss-dashboard-weather span{
+ position:absolute!important;display:block!important;left:var(--wx,0%)!important;top:var(--wy,0%)!important;
+ font-size:clamp(22px,6vw,38px)!important;line-height:1!important;opacity:var(--wo,.78)!important;
+ filter:drop-shadow(0 2px 6px #000b)!important;pointer-events:none!important;
+ animation:ssWeatherVisibleV2 var(--wd,13s) ease-in-out var(--wdelay,0s) infinite alternate!important;
+}
+@keyframes ssWeatherVisibleV2{0%{transform:translate3d(-9px,12px,0) rotate(-12deg) scale(.9)}100%{transform:translate3d(24px,-15px,0) rotate(14deg) scale(1.12)}}
+/* A4 page dimensions are fixed, but the full payslip is scaled into the printable area.
+   Keep overflow visible so a measurement discrepancy never silently cuts off the footer. */
+@media print{
+ @page{size:210mm 297mm!important;margin:5mm!important}
+ #ss-pdf-page{width:200mm!important;height:287mm!important;max-height:287mm!important;overflow:visible!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ #ss-pdf-fit{width:200mm!important;overflow:visible!important;transform-origin:top left!important}
+}
+</style>
+<script id="ss-dec05-followup-functional">
+(function(){
+ 'use strict';
+ const $=s=>document.querySelector(s);
+ function arrangeSplash(){
+  const root=$('#splash');if(!root||root.dataset.splashV2==='1')return;
+  root.dataset.splashV2='1';root.classList.add('ss-clean-splash','ss-splash-v2');
+  const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
+  const ids=['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
+  const delays=[80,560,1120,1740,2320,2900];
+  ids.forEach((id,i)=>{
+   const el=document.getElementById(id);if(!el)return;
+   root.appendChild(el);
+   el.classList.remove('ss-sequence-item','ss-intro-item');
+   el.style.setProperty('--seq-delay',delays[i]+'ms');
+   void el.offsetWidth;
+   el.classList.add('ss-sequence-item');
+  });
+  const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrangeSplash,{once:true});else arrangeSplash();
+ window.addEventListener('pageshow',arrangeSplash);
+ const enter=$('#enterSplash');
+ if(enter&&!enter.dataset.splashV2Bound){enter.dataset.splashV2Bound='1';enter.addEventListener('click',()=>{const root=$('#splash');if(root){root.style.setProperty('pointer-events','none','important');setTimeout(()=>root.remove(),80)}},{capture:true});}
+ /* Repaint weather after dashboard render/navigation; no global weather layer is used. */
+ const scenes=[
+  ['🌫️','☁️','🍃','✨','🌤️'],['🌫️','❄️','☁️','🌬️','✨'],['🌸','🌼','🦋','🐦','🌿'],['☀️','🌤️','🌼','🦋','✨'],
+  ['🌦️','🌧️','💧','☁️','🌿'],['🌧️','☔','💧','🌩️','☁️'],['🌧️','💦','☔','🌦️','🌿'],['🌧️','☁️','💧','🌈','🍃'],
+  ['🌤️','🌦️','🌿','🦋','☁️'],['🍂','🍁','🌾','🍃','🌤️'],['🍂','🌫️','🌾','🍃','☁️'],['🌫️','❄️','🌬️','☁️','✨']
+ ];
+ function paintWeather(){
+  const card=$('#main .identity-card');if(!card)return;
+  card.style.setProperty('position','relative','important');card.style.setProperty('overflow','hidden','important');card.style.setProperty('isolation','isolate','important');
+  let layer=card.querySelector(':scope > .ss-dashboard-weather');
+  if(!layer){layer=document.createElement('div');layer.className='ss-dashboard-weather';layer.setAttribute('aria-hidden','true');card.insertBefore(layer,card.firstChild)}
+  const month=new Date().getMonth();if(layer.dataset.weatherV2===String(month))return;
+  layer.dataset.weatherV2=String(month);
+  layer.innerHTML=(scenes[month]||scenes[0]).map((g,i)=>'<span style="--wx:'+((i*17+5)%86)+'%;--wy:'+((i*19+8)%76)+'%;--wd:'+(11+(i%4)*2)+'s;--wdelay:'+(-i*1.8)+'s;--wo:'+(i%2?.72:.9)+'">'+g+'</span>').join('');
+  [...card.children].forEach(el=>{if(el!==layer){el.style.setProperty('position','relative','important');el.style.setProperty('z-index','2','important')}});
+ }
+ function observeDashboard(){
+  const main=$('#main');if(!main)return;
+  paintWeather();
+  if(!window.__ssWeatherV2Observer){
+   window.__ssWeatherV2Observer=new MutationObserver(()=>{if($('#main .identity-card'))paintWeather()});
+   window.__ssWeatherV2Observer.observe(main,{childList:true,subtree:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeDashboard,{once:true});else observeDashboard();
+ const oldShow=window.show;
+ if(typeof oldShow==='function'&&!window.__ssWeatherV2Show){
+  window.__ssWeatherV2Show=true;
+  window.show=function(){const r=oldShow.apply(this,arguments);if(arguments[0]==='dash')requestAnimationFrame(paintWeather);return r};
+ }
+ /* All twelve months remain selectable. Months without saved data get an honest empty state. */
+ const oldSlip=window.slip;
+ if(typeof oldSlip==='function'&&!window.__ssAllMonthsSlip){
+  window.__ssAllMonthsSlip=true;
+  window.slip=function(u,S){
+   const rows=Array.isArray(S)?S.slice():[];
+   const draft=typeof buildDailyPayslipDraft==='function'?buildDailyPayslipDraft(cur,u):null;
+   if(draft&&!rows.some(x=>Number(x.y)===Number(draft.y)&&Number(x.m)===Number(draft.m)))rows.push(draft);
+   const y=Number(slipYear)||Number(rows[rows.length-1]?.y),m=Number(slipMonth)||Number(rows[rows.length-1]?.m)||1;
+   const has=rows.some(x=>Number(x.y)===y&&Number(x.m)===m);
+   if(!has){
+    const years=[...new Set(rows.map(x=>Number(x.y)).filter(Number.isFinite))].sort((a,b)=>a-b);
+    const yearOpts=years.map(v=>'<option value="'+v+'" '+(v===y?'selected':'')+'>'+bnYear(v)+'</option>').join('');
+    const monthOpts=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
+    return '<section class="card noprint"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOpts+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+monthOpts+'</select></div></div><h4 style="margin-top:18px">'+MONTHS[m-1]+' মাসের পে স্লিপ</h4><p class="muted">'+MONTHS[m-1]+' '+bnYear(y)+' মাসের বেতন তথ্য এখনো সংরক্ষিত নেই। অন্য কোনো মাসের বেতন এখানে দেখানো হচ্ছে না। বেতন ইতিহাসে তথ্য যোগ করে আবার পে স্লিপ খুলুন।</p><button class="loginbtn" type="button" onclick="show(\'hist\')">বেতন ইতিহাসে তথ্য যোগ করুন</button></section>';
+   }
+   let html=String(oldSlip.apply(this,arguments)||'');
+   const opts=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
+   html=html.replace(/(<select onchange="selectSlipMonth\(this\.value\)">)[\s\S]*?(<\/select>)/,'$1'+opts+'$2');
+   return html;
+  };
+ }
+ /* Print the full payslip at exact A4 portrait size without clipping the footer. */
+ window.printCurrentPage=async function(documentName='Smart Salary Payslip'){
+  const box=$('#slipBox');if(!box){if(typeof note==='function')note('পে স্লিপ পাওয়া যায়নি');return}
+  let probe=null;
+  try{
+   if(document.fonts?.ready)await document.fonts.ready;
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const pageWidth=200,pageHeight=287,pxPerMm=96/25.4;
+   probe=box.cloneNode(true);
+   probe.id='slipBox';probe.setAttribute('data-ss-pdf-measure-probe','1');
+   probe.style.cssText='position:absolute!important;left:-100000px!important;top:0!important;display:block!important;visibility:hidden!important;width:'+pageWidth+'mm!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;transform:none!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important';
+   document.body.appendChild(probe);
+   const rect=probe.getBoundingClientRect();
+   let bottom=0;
+   for(const el of probe.querySelectorAll('*')){const r=el.getBoundingClientRect();bottom=Math.max(bottom,r.bottom-rect.top)}
+   const fullHeight=Math.max(probe.scrollHeight,probe.offsetHeight,rect.height,bottom,1);
+   probe.remove();probe=null;
+   const printablePx=pageHeight*pxPerMm;
+   const scale=Math.max(.25,Math.min(1,(printablePx-14)/(fullHeight+4)));
+   const allStyles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+   const css='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;max-height:none!important;overflow:visible!important;transform:scale('+scale.toFixed(5)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+   const native=window.Capacitor?.Plugins?.NativePrint;
+   if(window.Capacitor?.isNativePlatform?.()&&native?.print){await native.print({documentName,html});if(typeof note==='function')note('A4 Portrait (210 × 297 মিমি): পুরো পে স্লিপ উচ্চতা মেপে এক পাতায় ফিট করা হয়েছে।');return}
+   const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
+   wrap.id='ss-pdf-page';fit.id='ss-pdf-fit';wrap.appendChild(fit);parent.insertBefore(wrap,box);fit.appendChild(box);
+   wrap.style.setProperty('position','relative','important');wrap.style.setProperty('width','200mm','important');wrap.style.setProperty('height','287mm','important');wrap.style.setProperty('overflow','visible','important');wrap.style.setProperty('margin','0 auto','important');
+   fit.style.setProperty('position','absolute','important');fit.style.setProperty('left','0','important');fit.style.setProperty('top','0','important');fit.style.setProperty('width','200mm','important');fit.style.setProperty('overflow','visible','important');fit.style.setProperty('transform','scale('+scale.toFixed(5)+')','important');fit.style.setProperty('transform-origin','top left','important');
+   box.style.setProperty('width','200mm','important');box.style.setProperty('max-width','200mm','important');box.style.setProperty('height','auto','important');box.style.setProperty('max-height','none','important');box.style.setProperty('overflow','visible','important');box.style.setProperty('margin','0','important');box.style.setProperty('padding','6mm','important');box.style.setProperty('font-size','10pt','important');box.style.setProperty('line-height','1.16','important');
+   const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,next&&next.parentNode===parent?next:wrap);wrap.remove()}document.body.classList.remove('smart-print-slip')};
+   document.body.classList.add('smart-print-slip');window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
+  }catch(error){if(probe?.parentNode)probe.remove();console.error('A4 full-fit print failed',error);if(typeof note==='function')note('PDF তৈরি করা যায়নি: '+(error.message||'প্রিন্ট সার্ভিস পরীক্ষা করুন।'))}
+ };
+})();
+</script>
+
+
+<!-- SS-FINAL-DEC05-REPAIR-V3 -->
+<!-- SS-STARTUP-STABLE-REPAIR-04: single responsive intro controller -->
+<style id="ss-emerald-halo-final">
+#splash.ss-emerald-final{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:clamp(8px,1.8vh,18px)!important;box-sizing:border-box!important;overflow:hidden!important;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 62px)!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 45%,#153d2b 0%,#0a1d14 45%,#030806 100%)!important}
+#splash.ss-emerald-final:before{content:"";position:absolute;z-index:0;pointer-events:none;left:5%;top:8%;width:90%;height:78%;border-radius:50%;background:radial-gradient(ellipse,#198b5c55 0%,#13784922 42%,transparent 72%);filter:blur(24px);opacity:.8;animation:ssEmeraldGlow 7s ease-in-out infinite alternate}
+#splash.ss-emerald-final:after{content:"";position:absolute;z-index:0;pointer-events:none;left:50%;top:50%;width:min(84vw,430px);aspect-ratio:1;border:1px solid #74d49a55;border-radius:50%;box-shadow:0 0 28px #31a96a22,inset 0 0 26px #31a96a18;transform:translate(-50%,-50%);animation:ssEmeraldOrbit 24s linear infinite}
+#splash.ss-emerald-final>*{box-sizing:border-box!important;flex:0 0 auto!important;position:relative!important;inset:auto!important;z-index:2!important;max-width:100%!important}
+#splash.ss-emerald-final>.ss-emerald-particles{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important;pointer-events:none!important;overflow:hidden!important}
+#splash.ss-emerald-final .ss-emerald-particle{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#f0fff5 0%,#8cf2b0 36%,#36c878 62%,transparent 82%);opacity:0;filter:drop-shadow(0 0 10px #7cf5aa);will-change:transform,opacity;animation:ssEmeraldFloat var(--duration) ease-in-out var(--delay) infinite}
+#splash.ss-emerald-final>#splashPortrait{order:1!important;width:clamp(108px,19vh,158px)!important;height:clamp(108px,19vh,158px)!important;max-width:34vw!important;max-height:34vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important;border:2px solid #78d6a0!important;box-shadow:0 0 0 7px #16865a28,0 0 34px #16865a70!important;opacity:0!important;transform:scale(.9)!important;transition:opacity .75s ease,transform .75s cubic-bezier(.2,.8,.2,1)!important}
+#splash.ss-emerald-final>#splashPortrait.ss-revealed{opacity:1!important;transform:scale(1)!important}
+#splash.ss-emerald-final>.iline{display:block!important;position:relative!important;order:initial!important;flex:0 0 auto!important;width:min(96%,650px)!important;max-width:100%!important;margin:0!important;padding:0 4px!important;text-align:center!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;opacity:0!important;transform:translateY(16px) scale(.985)!important;transition:opacity .85s ease,transform .85s cubic-bezier(.2,.8,.2,1)!important;text-shadow:0 2px 18px #0009!important}
+#splash.ss-emerald-final>.iline.ss-revealed{opacity:1!important;transform:translateY(0) scale(1)!important}
+#splash.ss-emerald-final>#ln1{order:2!important;font-size:clamp(17px,4.8vw,24px)!important;letter-spacing:.1px!important;font-weight:800!important;color:#f0fff4!important}
+#splash.ss-emerald-final>#ln2{order:3!important;font-size:clamp(27px,7.2vw,39px)!important;font-weight:850!important;color:#b9f2ce!important}
+#splash.ss-emerald-final>#ln3{order:4!important;font-size:clamp(22px,5.8vw,31px)!important;font-weight:700!important;color:#e4f8ea!important}
+#splash.ss-emerald-final>#ownerCredit{order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;margin:0!important;text-align:center!important;opacity:0!important;transform:translateY(16px)!important;transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)!important}
+#splash.ss-emerald-final>#ownerCredit.ss-revealed{opacity:1!important;transform:translateY(0)!important}
+#splash.ss-emerald-final>#ownerCredit .owner-role{font-size:17px!important;color:#b9d9c2!important}
+#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:clamp(24px,6.2vw,33px)!important;line-height:1.4!important;color:#f0dba8!important;text-shadow:0 0 20px #c5a45a33!important}
+#splash.ss-emerald-final>#enterSplash{order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:13px!important;width:min(72vw,250px)!important;min-height:50px!important;margin:0 auto!important;padding:12px 24px!important;border:1px solid #8bd9a5!important;border-radius:30px!important;background:linear-gradient(120deg,#286a49,#17452f)!important;color:#f5fff7!important;font-size:18px!important;font-weight:800!important;box-shadow:0 0 24px #25824c50,0 8px 24px #0005!important;opacity:0!important;transform:translateY(14px)!important;pointer-events:none!important;transition:opacity .8s ease,transform .8s ease,box-shadow .3s ease!important}
+#splash.ss-emerald-final>#enterSplash.ss-revealed{opacity:1!important;transform:translateY(0)!important;pointer-events:auto!important}
+#splash.ss-emerald-final>#enterSplash .ss-enter-icon{display:inline-block;font-size:24px;color:#e0f7d8;animation:ssEmeraldArrow 1.15s ease-in-out infinite}
+#splash.ss-emerald-final>#splashVersion{position:absolute!important;left:auto!important;top:auto!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important;z-index:5!important;border:1px solid #64a47b88!important;border-radius:24px!important;padding:7px 12px!important;background:#0b1a13ed!important;color:#d9eddf!important;font-size:12px!important;font-weight:800!important;box-shadow:0 3px 14px #0008!important}
+#splash.ss-emerald-final #audioNote{display:none!important}
+@media(max-height:650px){#splash.ss-emerald-final{justify-content:space-around!important;padding-top:calc(env(safe-area-inset-top,0px) + 7px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 48px)!important}#splash.ss-emerald-final>#splashPortrait{width:clamp(82px,15vh,116px)!important;height:clamp(82px,15vh,116px)!important}#splash.ss-emerald-final>#ln1{font-size:clamp(14px,4vw,19px)!important}#splash.ss-emerald-final>#ln2{font-size:clamp(23px,6vw,32px)!important}#splash.ss-emerald-final>#ln3{font-size:clamp(18px,4.8vw,25px)!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:clamp(21px,5.4vw,28px)!important}#splash.ss-emerald-final>#enterSplash{min-height:42px!important;font-size:16px!important}}
+@media(max-height:500px){#splash.ss-emerald-final{justify-content:flex-start!important;gap:8px!important;padding-top:8px!important;padding-bottom:42px!important;overflow-y:auto!important}#splash.ss-emerald-final>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-emerald-final>#ln1{font-size:12px!important}#splash.ss-emerald-final>#ln2{font-size:18px!important}#splash.ss-emerald-final>#ln3{font-size:14px!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:16px!important}#splash.ss-emerald-final>#enterSplash{min-height:36px!important;padding:6px 14px!important}}
+@media(prefers-reduced-motion:reduce){#splash.ss-emerald-final:before,#splash.ss-emerald-final:after,#splash.ss-emerald-final .ss-emerald-particle,#splash.ss-emerald-final>#enterSplash .ss-enter-icon{animation:none!important}#splash.ss-emerald-final>*{transition:none!important}}
+@keyframes ssEmeraldGlow{to{transform:translate(2%,3%) scale(1.12);opacity:1}}@keyframes ssEmeraldOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ssEmeraldArrow{50%{transform:translateX(7px)}}@keyframes ssEmeraldFloat{0%{opacity:0;transform:translate3d(0,18px,0) scale(.65)}18%{opacity:.75}55%{opacity:.4;transform:translate3d(var(--drift),-42px,0) scale(1.15)}100%{opacity:0;transform:translate3d(calc(var(--drift)*-1),-92px,0) scale(.45)}}
+</style>
+<style id="ss-emerald-spread-and-startup-lock">
+html.ss-startup-lock,body.ss-startup-lock{width:100%!important;height:100%!important;min-height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+body.ss-startup-lock>*:not(#splash):not(#bgm):not(script):not(style){display:none!important;visibility:hidden!important;pointer-events:none!important}
+#splash.ss-emerald-final{position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-around!important;gap:clamp(10px,2.1vh,22px)!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 54px)!important;box-sizing:border-box!important;isolation:isolate!important;contain:layout paint style!important;background:radial-gradient(ellipse at 50% 45%,#174a32 0%,#0a2016 43%,#020805 100%)!important}
+#splash.ss-emerald-final:before{content:"";position:absolute;z-index:0;pointer-events:none;inset:5% -18%;border-radius:50%;background:radial-gradient(ellipse at 50% 48%,#28bd7650 0%,#138d5228 40%,transparent 72%);filter:blur(22px);opacity:.95;animation:ssEmeraldGlow 6s ease-in-out infinite alternate}
+#splash.ss-emerald-final:after{content:"";position:absolute;z-index:0;pointer-events:none;left:50%;top:50%;width:min(94vw,72vh,560px);aspect-ratio:1;border:1px solid #86e8ad88;border-radius:50%;box-shadow:0 0 35px #31d77a35,inset 0 0 42px #31d77a25;transform:translate(-50%,-50%);animation:ssEmeraldOrbit 20s linear infinite}
+#splash.ss-emerald-final>*{box-sizing:border-box!important;flex:0 0 auto!important;position:relative!important;inset:auto!important;z-index:2!important;max-width:100%!important}
+#splash.ss-emerald-final>.ss-emerald-particles{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important;pointer-events:none!important;overflow:hidden!important}
+#splash.ss-emerald-final .ss-emerald-particle{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#fff 0%,#b8ffd0 30%,#48e88b 62%,transparent 84%);opacity:0;filter:drop-shadow(0 0 12px #7cf5aa);will-change:transform,opacity;animation:ssEmeraldFloat var(--duration) ease-in-out var(--delay) infinite}
+#splash.ss-emerald-final>#splashPortrait{order:1!important;width:clamp(116px,22vh,174px)!important;height:clamp(116px,22vh,174px)!important;max-width:39vw!important;max-height:39vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important;border:2px solid #8cebb1!important;box-shadow:0 0 0 8px #16865a38,0 0 42px #16865a90!important;opacity:0!important;transform:scale(.88)!important;transition:opacity .75s ease,transform .75s cubic-bezier(.2,.8,.2,1)!important}
+#splash.ss-emerald-final>#splashPortrait.ss-revealed{opacity:1!important;transform:scale(1)!important}
+#splash.ss-emerald-final>.iline{display:block!important;position:relative!important;order:initial!important;flex:0 0 auto!important;width:min(96%,700px)!important;max-width:100%!important;margin:0!important;padding:0 6px!important;text-align:center!important;line-height:1.48!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;opacity:0!important;transform:translateY(18px) scale(.98)!important;transition:opacity .85s ease,transform .85s cubic-bezier(.2,.8,.2,1)!important;text-shadow:0 2px 22px #000b!important}
+#splash.ss-emerald-final>.iline.ss-revealed{opacity:1!important;transform:translateY(0) scale(1)!important}
+#splash.ss-emerald-final>#ln1{order:2!important;font-size:clamp(19px,5.2vw,28px)!important;letter-spacing:.15px!important;font-weight:850!important;color:#f2fff6!important}
+#splash.ss-emerald-final>#ln2{order:3!important;font-size:clamp(29px,7.8vw,43px)!important;font-weight:900!important;color:#c5f8d7!important}
+#splash.ss-emerald-final>#ln3{order:4!important;font-size:clamp(23px,6.2vw,34px)!important;font-weight:750!important;color:#e4f8ea!important}
+#splash.ss-emerald-final>#ownerCredit{order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;margin:0!important;text-align:center!important;opacity:0!important;transform:translateY(18px)!important;transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)!important}
+#splash.ss-emerald-final>#ownerCredit.ss-revealed{opacity:1!important;transform:translateY(0)!important}
+#splash.ss-emerald-final>#ownerCredit .owner-role{font-size:clamp(15px,3.8vw,19px)!important;color:#b9d9c2!important}
+#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:clamp(26px,6.7vw,36px)!important;line-height:1.35!important;color:#f0dba8!important;text-shadow:0 0 22px #c5a45a55!important}
+#splash.ss-emerald-final>#enterSplash{order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;width:min(74vw,270px)!important;min-height:52px!important;margin:0 auto!important;padding:12px 24px!important;border:1px solid #9ae9b6!important;border-radius:30px!important;background:linear-gradient(120deg,#286a49,#17452f)!important;color:#f5fff7!important;font-size:19px!important;font-weight:850!important;box-shadow:0 0 28px #25824c70,0 8px 24px #0007!important;opacity:0!important;transform:translateY(14px)!important;pointer-events:none!important;transition:opacity .8s ease,transform .8s ease,box-shadow .3s ease!important}
+#splash.ss-emerald-final>#enterSplash.ss-revealed{opacity:1!important;transform:translateY(0)!important;pointer-events:auto!important}
+#splash.ss-emerald-final>#enterSplash .ss-enter-icon{display:inline-block;font-size:26px;color:#e0f7d8;animation:ssEmeraldArrow 1.15s ease-in-out infinite}
+#splash.ss-emerald-final>#splashVersion{position:absolute!important;left:auto!important;top:auto!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important;z-index:5!important;border:1px solid #64a47b88!important;border-radius:24px!important;padding:7px 12px!important;background:#0b1a13ed!important;color:#d9eddf!important;font-size:12px!important;font-weight:800!important;box-shadow:0 3px 14px #0008!important}
+@media(max-height:650px){#splash.ss-emerald-final{gap:clamp(5px,1.1vh,10px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 7px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 46px)!important}#splash.ss-emerald-final>#splashPortrait{width:clamp(82px,15vh,116px)!important;height:clamp(82px,15vh,116px)!important}#splash.ss-emerald-final>#ln1{font-size:clamp(15px,4.2vw,21px)!important}#splash.ss-emerald-final>#ln2{font-size:clamp(23px,6.3vw,34px)!important}#splash.ss-emerald-final>#ln3{font-size:clamp(18px,5vw,27px)!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:clamp(20px,5.2vw,28px)!important}#splash.ss-emerald-final>#enterSplash{min-height:42px!important;font-size:16px!important}}
+@media(max-height:500px){#splash.ss-emerald-final{justify-content:flex-start!important;gap:7px!important;padding-top:7px!important;padding-bottom:42px!important;overflow-y:auto!important}#splash.ss-emerald-final>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-emerald-final>#ln1{font-size:12px!important}#splash.ss-emerald-final>#ln2{font-size:18px!important}#splash.ss-emerald-final>#ln3{font-size:14px!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:16px!important}#splash.ss-emerald-final>#enterSplash{min-height:36px!important;padding:6px 14px!important}}
+@media(prefers-reduced-motion:reduce){#splash.ss-emerald-final:before,#splash.ss-emerald-final:after,#splash.ss-emerald-final .ss-emerald-particle,#splash.ss-emerald-final>#enterSplash .ss-enter-icon{animation:none!important}#splash.ss-emerald-final>*{transition:none!important}}
+@keyframes ssEmeraldGlow{to{transform:translate(2%,3%) scale(1.12);opacity:1}}@keyframes ssEmeraldOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ssEmeraldArrow{50%{transform:translateX(7px)}}@keyframes ssEmeraldFloat{0%{opacity:0;transform:translate3d(0,18px,0) scale(.55)}18%{opacity:.95}55%{opacity:.58;transform:translate3d(var(--drift),-48px,0) scale(1.2)}100%{opacity:0;transform:translate3d(calc(var(--drift)*-1),-104px,0) scale(.4)}}
+</style>
+<script id="ss-emerald-halo-final-controller">
+(function(){'use strict';
+const $=id=>document.getElementById(id),root=$('splash'),audio=$('bgm');if(!root||!audio)return;
+document.documentElement.classList.add('ss-startup-lock');document.body.classList.add('ss-startup-lock');
+root.classList.remove('ss-clean-splash','ss-final-sequence','ss-splash-v2','ss-stable-startup');root.classList.add('ss-emerald-final');root.removeAttribute('aria-hidden');root.style.setProperty('display','flex','important');root.style.setProperty('visibility','visible','important');root.style.setProperty('opacity','1','important');
+const legacy=$('ss-legacy-galaxy-removed');if(legacy)legacy.remove();const season=$('ss-seasonal-atmosphere');if(season)season.remove();
+const app=$('app'),login=$('login'),nav=$('nav');if(app)app.classList.add('hidden');if(login)login.classList.add('hidden');if(nav)nav.classList.add('hidden');
+['splashPortrait','ln1','ln2','ln3','ownerCredit','enterSplash','splashVersion'].forEach(id=>{const el=$(id);if(el&&el.parentElement!==root)root.appendChild(el)});
+let layer=root.querySelector('.ss-emerald-particles');if(!layer){layer=document.createElement('div');layer.className='ss-emerald-particles';layer.setAttribute('aria-hidden','true');root.prepend(layer);for(let i=0;i<58;i++){const p=document.createElement('i');p.className='ss-emerald-particle';p.style.setProperty('--x',((i*37)%97)+'%');p.style.setProperty('--y',((i*53)%96)+'%');p.style.setProperty('--size',(6+(i%5)*2)+'px');p.style.setProperty('--duration',(5.8+(i%7)*1.2)+'s');p.style.setProperty('--delay',(-i*.37)+'s');p.style.setProperty('--drift',(((i%7)-3)*22)+'px');layer.appendChild(p)}}
+const old=$('enterSplash');if(!old)return;const button=old.cloneNode(false);button.id='enterSplash';button.type='button';button.className='loginbtn enterbtn';button.textContent='প্রবেশ করুন ';const icon=document.createElement('span');icon.className='ss-enter-icon';icon.setAttribute('aria-hidden','true');icon.textContent='➜';button.appendChild(icon);old.replaceWith(button);
+audio.removeAttribute('autoplay');audio.autoplay=false;audio.preload='auto';audio.loop=false;audio.volume=.88;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');try{audio.pause();audio.currentTime=0}catch(_){}
+const nativePlay=audio.play.bind(audio);let started=false,entered=false,attempting=false;
+function startAudio(){if(started&&!audio.paused)return Promise.resolve(true);if(attempting)return Promise.resolve(false);attempting=true;let result;try{result=nativePlay()}catch(e){attempting=false;return Promise.resolve(false)}return Promise.resolve(result).then(()=>{started=true;attempting=false;return true},()=>{attempting=false;return false})}
+const portrait=$('splashPortrait'),ln1=$('ln1'),ln2=$('ln2'),ln3=$('ln3'),credit=$('ownerCredit'),items=[portrait,ln1,ln2,ln3,credit,button];items.forEach(el=>el&&el.classList.remove('ss-revealed'));
+const fallback=[0,1.7,4.2,7.1,10.2,12.4];function marks(){const d=audio.duration;return Number.isFinite(d)&&d>0?[0,d*.08,d*.26,d*.49,d*.72,d*.88]:fallback}
+function sync(){const t=audio.currentTime||0,m=marks();items.forEach((el,i)=>{if(el&&t>=m[i])el.classList.add('ss-revealed')})}
+if(portrait)portrait.classList.add('ss-revealed');audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('ended',()=>items.forEach(el=>el&&el.classList.add('ss-revealed')));
+function showAll(){items.forEach(el=>el&&el.classList.add('ss-revealed'))}
+function init(){startAudio().then(ok=>{if(!ok){showAll();root.addEventListener('pointerdown',()=>startAudio(),{once:true,passive:true})}});sync()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+button.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;audio.pause();root.style.setProperty('pointer-events','none','important');document.documentElement.classList.remove('ss-startup-lock');document.body.classList.remove('ss-startup-lock');try{if(typeof window.startApp==='function'){window.startApp();return}}catch(e){console.error('Smart Salary entry:',e)}root.style.removeProperty('pointer-events');button.disabled=false;entered=false});
+})();
+</script>
+<style id="ss-dec05-smooth-motion-final">html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}button,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#splash.ss-emerald-final .ss-emerald-particle{contain:layout style}#main .page{animation:pg .22s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#main .page{animation:none!important}}</style>
+).test(String(date));
+  const official=new Set([...(row.official||[]),...entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)].filter(valid));
+  const other=new Set([...(row.other||[]),...entries.filter(e=>e.st==='অন্যান্য ছুটি').map(e=>e.d)].filter(date=>valid(date)&&!official.has(date)));
+  const workingDates=[];let fridays=0,weeklyOffDays=0;
   for(let d=1;d<=base.calendarDays;d++){
-   const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-   if(new Date(y,m-1,d).getDay()===5||official.has(date)||other.has(date))continue;
+   const date=monthPrefix+String(d).padStart(2,'0'),weekday=new Date(y,m-1,d).getDay(),entry=byDate.get(date),status=String(entry?.st||'');
+   if(weekday===5)fridays++;
+   if(official.has(date)||other.has(date)||status==='সরকারি ছুটি'||status==='সাপ্তাহিক ছুটি'){
+    if(status==='সাপ্তাহিক ছুটি'&&weekday!==5)weeklyOffDays++;
+    continue;
+   }
+   // Friday is excluded by default; a recorded workday with OT adds one actual workday.
+   if(weekday===5){if(entry&&status==='কাজ'&&Number(entry.oh)>0)workingDates.push(date);continue;}
+   // Leave and absence are scheduled workdays: recording either consumes a remaining day.
    workingDates.push(date);
   }
-  return {...base,workingDates,fridays,officialHolidayCount,otherHolidayCount,holidayDays:officialHolidayCount+otherHolidayCount,workingDays:Math.max(0,base.calendarDays-fridays-officialHolidayCount-otherHolidayCount)};
+  const count=set=>[...set].filter(date=>valid(date)&&new Date(y,m-1,Number(String(date).slice(8))).getDay()!==5).length;
+  const officialHolidayCount=count(official),otherHolidayCount=count(other);
+  const holidayDays=fridays+weeklyOffDays+officialHolidayCount+otherHolidayCount;
+  return {...base,entries,workingDates,fridays,weeklyOffDays,officialHolidayCount,otherHolidayCount,holidayDays,workingDays:workingDates.length};
  };
  /* SS-HOME-01: remove the former detailed salary panels from home. */
  const priorHomeR3=window.homeView;
