@@ -4114,7 +4114,7 @@ const legacy=$('ss-legacy-galaxy-removed');if(legacy)legacy.remove();const seaso
 const app=$('app'),login=$('login'),nav=$('nav');if(app)app.classList.add('hidden');if(login)login.classList.add('hidden');if(nav)nav.classList.add('hidden');
 ['splashPortrait','ln1','ln2','ln3','ownerCredit','enterSplash','splashVersion'].forEach(id=>{const el=$(id);if(el&&el.parentElement!==root)root.appendChild(el)});
 let layer=root.querySelector('.ss-emerald-particles');if(!layer){layer=document.createElement('div');layer.className='ss-emerald-particles';layer.setAttribute('aria-hidden','true');root.prepend(layer);for(let i=0;i<34;i++){const p=document.createElement('i');p.className='ss-emerald-particle';p.style.setProperty('--x',((i*37)%97)+'%');p.style.setProperty('--y',((i*53)%96)+'%');p.style.setProperty('--size',(4+(i%4)*2)+'px');p.style.setProperty('--duration',(4.8+(i%7)*1.1)+'s');p.style.setProperty('--delay',(-i*.53)+'s');p.style.setProperty('--drift',(((i%7)-3)*18)+'px');layer.appendChild(p)}}
-const old=$('enterSplash');if(!old)return;const button=old.cloneNode(false);button.id='enterSplash';button.type='button';button.className='loginbtn enterbtn';button.textContent='প্রবেশ করুন ';const icon=document.createElement('span');icon.className='ss-enter-icon';icon.setAttribute('aria-hidden','true');icon.textContent='➜';button.appendChild(icon);old.replaceWith(button);
+const old=$('enterSplash');if(!old)return;const button=old.cloneNode(false);button.id='enterSplash';button.type='button';button.disabled=false;button.className='loginbtn enterbtn';button.style.setProperty('position','relative','important');button.style.setProperty('z-index','20','important');button.style.setProperty('pointer-events','auto','important');button.textContent='প্রবেশ করুন ';const icon=document.createElement('span');icon.className='ss-enter-icon';icon.setAttribute('aria-hidden','true');icon.textContent='➜';button.appendChild(icon);old.replaceWith(button);
 audio.removeAttribute('autoplay');audio.autoplay=false;audio.preload='auto';audio.loop=false;audio.volume=.88;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');try{audio.pause();audio.currentTime=0}catch(_){}
 const nativePlay=audio.play.bind(audio);let started=false,entered=false,attempting=false;
 function startAudio(){if(started&&!audio.paused)return Promise.resolve(true);if(attempting)return Promise.resolve(false);attempting=true;let result;try{result=nativePlay()}catch(e){attempting=false;return Promise.resolve(false)}return Promise.resolve(result).then(()=>{started=true;attempting=false;return true},()=>{attempting=false;return false})}
@@ -4125,7 +4125,7 @@ if(portrait)portrait.classList.add('ss-revealed');audio.addEventListener('timeup
 function showAll(){items.forEach(el=>el&&el.classList.add('ss-revealed'))}
 function init(){startAudio().then(ok=>{if(!ok){showAll();root.addEventListener('pointerdown',()=>startAudio(),{once:true,passive:true})}});sync()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-button.addEventListener('click',function(ev){
+const enterFromSplash=function(ev){
  ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;
  try{audio.pause()}catch(_){}
  /* Remove the intro layer synchronously on every viewport before session/login routing. */
@@ -4139,7 +4139,9 @@ button.addEventListener('click',function(ev){
   if(nav)nav.classList.add('hidden');
   try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){console.error('Smart Salary login fallback:',e)}
  }
-});
+};
+button.addEventListener('pointerup',enterFromSplash,{passive:false});
+button.addEventListener('click',enterFromSplash);
 })();
 </script>
 <style id="ss-dec05-smooth-motion-final">html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}button,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#splash.ss-emerald-final .ss-emerald-particle{contain:layout style}#main .page{animation:pg .22s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#main .page{animation:none!important}}</style>
