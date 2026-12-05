@@ -152,6 +152,7 @@ jobs:
                   target.write_text(code,encoding='utf-8')
                   count+=1
           print(f'Extracted {count} actual inline JavaScript blocks for syntax validation.')
+          PY
           find /tmp/inline-js-check -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Add Android platform
         working-directory: android-wrapper
