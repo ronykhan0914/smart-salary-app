@@ -2139,20 +2139,20 @@ function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড 
 function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
 function hist(u,R){return salaryHistoryView(u,R)}
 function monthWorkCalendar(k,y,m){
-  const entries=monthEntries(k,y,m),dim=days(y,m),entryByDate=new Map(entries.map(e=>[e.d,e]));
-  const workingDates=[];let fridays=0,officialHolidayDays=0,otherHolidayDays=0,weeklyOffDays=0;
+  const entries=monthEntries(k,y,m),dim=days(y,m),entryByDate=new Map(entries.map(e=>[String(e.d),e]));
+  const workingDates=[];let fridays=0,officialHolidayDays=0,otherHolidayDays=0,weeklyOffDays=0,fridayOvertimeDays=0;
   for(let d=1;d<=dim;d++){
     const date=`${y}-${pad(m)}-${pad(d)}`,weekday=new Date(y,m-1,d).getDay(),entry=entryByDate.get(date),status=String(entry?.st||'');
     if(weekday===5)fridays++;
     if(status==='সরকারি ছুটি'){officialHolidayDays++;continue}
     if(status==='সাপ্তাহিক ছুটি'){weeklyOffDays++;continue}
     if(status==='ছুটি'||status==='অন্যান্য ছুটি'){otherHolidayDays++;continue}
-    // Friday is normally weekly off; explicitly recorded work with OT is counted as a workday.
-    if(weekday===5){if(entry&&status==='কাজ'&&Number(entry.oh)>0)workingDates.push(date);continue}
+    // Friday is a weekly holiday by default; saved work with OT is counted as a duty day.
+    if(weekday===5){if(entry&&status==='কাজ'&&Number(entry.oh)>0){workingDates.push(date);fridayOvertimeDays++;}continue}
     workingDates.push(date);
   }
   const holidayDays=officialHolidayDays+otherHolidayDays+weeklyOffDays;
-  return{entries,workingDates,workingDays:workingDates.length,fridays,holidayDays,officialHolidayDays,otherHolidayDays,weeklyOffDays,calendarDays:dim};
+  return{entries,workingDates,workingDays:workingDates.length,fridays,fridayOvertimeDays,holidayDays,officialHolidayDays,otherHolidayDays,weeklyOffDays,calendarDays:dim};
 }
 function monthlyAutoBonuses(k,y,m){
  const calendar=monthWorkCalendar(k,y,m),entries=calendar.entries,workingDates=calendar.workingDates,dim=calendar.calendarDays;
@@ -2165,7 +2165,7 @@ function monthlyAutoBonuses(k,y,m){
  const shiftBonus=isComplete&&shiftRate!==0&&workingDays?Math.sign(shiftRate)*Math.max(0,Math.round((Math.abs(shiftRate)-shiftPenalty)*100)/100):0;
  const festivalMonths=String(u.festivalMonths||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).split(/[,،\s]+/).map(Number).filter(n=>n>=1&&n<=12);
  const festivalBonus=isComplete&&festivalMonths.includes(Number(m))?Math.max(0,Number(u.festivalBonus)||0):0;
- return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,remainingWorkdays,holidayDays:calendar.holidayDays,fridays:calendar.fridays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus,festivalBonus,attendanceRate,shiftRate};
+ return{leaveDays,absentDays,dutyDays,workingDays,recordedWorkdays,recordedCalendarDays,remainingWorkdays,holidayDays:calendar.holidayDays,officialHolidayDays:calendar.officialHolidayDays,otherHolidayDays:calendar.otherHolidayDays,weeklyOffDays:calendar.weeklyOffDays,fridays:calendar.fridays,fridayOvertimeDays:calendar.fridayOvertimeDays,calendarDays:dim,isComplete,attendanceBonus,shiftBonus,festivalBonus,attendanceRate,shiftRate};
 }
 
 /* SS-PAY-01: finalize only after month-end and every working-day entry; net = salary + attendance bonus + shift bonus + OT - transport - fund. */
@@ -2751,13 +2751,11 @@ function renderDailyInput(u){
   const choice=function(items,value,kind){return items.map(function(x){const v=typeof x==='object'?x.v:x,label=typeof x==='object'?x.label:String(x);return '<button type="button" class="input-choice'+(String(v)===String(value)?' selected':'')+'" data-choice-kind="'+kind+'" data-choice-value="'+esc(v)+'" onclick="setDailyChoice(this.dataset.kind,this.dataset.value)" data-kind="'+kind+'">'+label+'</button>'}).join('')};
   const shifts=[{v:'A',name:'A Shift',sub:'এ শিফট'},{v:'B',name:'B Shift',sub:'বি শিফট'},{v:'General',name:'General',sub:'জেনারেল'}];
   const shiftHTML=shifts.map(x=>'<button type="button" class="shift-choice'+(shift===x.v?' selected':'')+'" data-shift="'+x.v+'" onclick="chooseInputShift(this.dataset.shift)"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
-  const statusHTML=choice(['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'],status,'status');
+  const statusHTML=choice(['কাজ','ছুটি','অন্যান্য ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'],status,'status');
   const hoursHTML=choice(opts.map(x=>({v:x,label:x===0?'০':bn(x)})),hours,'hours');
-  let fridays=0;for(let d=1;d<=dim;d++)if(new Date(vY,vM-1,d).getDay()===5)fridays++;
-  const workdays=dim-fridays;
-  const currentMonth=now.getFullYear()===vY&&now.getMonth()+1===vM;
-  const pastMonth=new Date(vY,vM-1,1)<new Date(now.getFullYear(),now.getMonth(),1);
-  const remaining=currentMonth?Math.max(0,dim-now.getDate()+1):(pastMonth?0:dim);
+  const monthSummary=monthlyAutoBonuses(cur,vY,vM);
+  const workdays=monthSummary.workingDays;
+  const remaining=monthSummary.remainingWorkdays;
   const {perDay,rate}=ratesOf(u);
   const rows=entries.map(function(e){
     const d=Number(e.d.slice(8)),c=dayCalc(e,perDay,rate),date=new Date(vY,vM-1,d),wd=week[date.getDay()],st=e.st||'কাজ';
@@ -2766,7 +2764,7 @@ function renderDailyInput(u){
     return '<article class="daily-entry-row '+kind+'"><div class="de-date">'+bn(d)+' '+MONTHS[vM-1]+'<small>'+wd+'</small></div><div class="de-status">'+esc(st)+'</div><div class="de-shift">'+shiftName+'</div><div class="de-ot">OT '+bn(e.oh||0)+' ঘণ্টা</div><div class="de-bill">টিফিন '+tk(c.ti)+'</div><div class="de-bill">নাইট '+tk(c.ni)+'</div><div class="de-total">'+tk(+c.tot.toFixed(2))+'</div><div class="de-actions"><button type="button" class="input-icon-action" data-date="'+e.d+'" onclick="editInputDay(this.dataset.date)" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" data-date="'+e.d+'" onclick="delDay(this.dataset.date)" aria-label="মুছুন">⌫</button></div></article>';
   }).join('');
   return '<section class="input-modern-page">'+
-    '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><div class="input-month-total"><div><small>মোট কর্মদিবস (মাসের দিন − শুক্রবার)</small><b>'+bn(workdays)+' দিন</b></div><div><small>আজ থেকে মাসশেষ</small><b>'+bn(remaining)+' দিন</b></div></div></div>'+
+    '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ডিউটি ইনপুট</h4><div class="input-month-total"><div><small>মোট কার্যদিবস (শুক্রবার/ছুটি বাদে)</small><b>'+bn(workdays)+' দিন</b></div><div><small>অবশিষ্ট কার্যদিবস</small><b>'+bn(remaining)+' দিন</b></div></div></div>'+
     '<div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><button type="button" onclick="toggleInputCalendar(this)" aria-expanded="false">▦ ক্যালেন্ডার</button></div><div id="inputCalendar" style="display:none;margin-top:14px"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i></i>সংরক্ষিত দিন</span><span>সবুজ = নির্বাচিত</span></div></div></div>'+
     '<div class="card input-form-card"><div class="input-form-heading"><div><small>DAILY ENTRY</small><h4>'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><span class="input-date-state">'+(selectedEntry?'সংরক্ষিত তথ্য সম্পাদনা':'নতুন ইনপুট')+'</span></div>'+
     '<input type="hidden" id="iD" value="'+selected+'"><div class="input-field-block"><span class="lbl">ডিউটির অবস্থা</span><div class="choice-grid">'+statusHTML+'</div><input type="hidden" id="iSt" value="'+esc(status)+'"></div>'+
@@ -3860,6 +3858,23 @@ window.openLatestPayslip=function(){
 @media(max-height:620px){#splash.ss-clean-splash{gap:3px!important;padding:4px 9px 19px!important}#splash.ss-clean-splash>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-clean-splash>#ln2{font-size:15px!important}#splash.ss-clean-splash>#ln1{font-size:8.5px!important}#splash.ss-clean-splash>#ln3{font-size:11px!important}#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:13px!important}#splash.ss-clean-splash>#enterSplash{min-height:35px!important}}
 @media(prefers-reduced-motion:reduce){#splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation:ssIntroDrop .48s ease-out both!important;opacity:1!important}#splash.ss-clean-splash .ss-solar-orbit{animation:ssSolarOrbit var(--ss-orbit-speed) linear infinite!important}}
 @media print{#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}#ss-pdf-page{width:190mm!important;height:277mm!important;max-height:277mm!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}}
+
+/* SS-STARTUP-ANIMATION-SPACING-20261205 */
+#splash.ss-clean-splash{background:radial-gradient(ellipse at 50% 48%,rgba(20,112,75,.25),transparent 52%),linear-gradient(145deg,#020805 0%,#071b13 48%,#020806 100%)!important;gap:clamp(8px,1.7vh,15px)!important}
+#splash.ss-clean-splash::before,#splash.ss-clean-splash::after{content:"";position:absolute;inset:-28%;z-index:1;pointer-events:none;border-radius:50%;will-change:transform,opacity}
+#splash.ss-clean-splash::before{background:radial-gradient(ellipse at 22% 28%,rgba(74,224,151,.22) 0,transparent 25%),radial-gradient(ellipse at 78% 68%,rgba(34,158,111,.2) 0,transparent 28%),radial-gradient(ellipse at 48% 82%,rgba(195,238,159,.11) 0,transparent 20%);filter:blur(14px);animation:ssEmeraldDriftA 18s ease-in-out infinite alternate}
+#splash.ss-clean-splash::after{background:radial-gradient(circle at 18% 72%,rgba(186,244,208,.48) 0 2px,transparent 3px),radial-gradient(circle at 76% 24%,rgba(125,237,179,.42) 0 2px,transparent 3px),radial-gradient(circle at 58% 54%,rgba(125,237,179,.3) 0 1.5px,transparent 3px);animation:ssEmeraldDriftB 13s linear infinite;opacity:.8}
+@keyframes ssEmeraldDriftA{0%{transform:translate3d(-3%,-2%,0) rotate(0) scale(.96)}100%{transform:translate3d(3%,2%,0) rotate(18deg) scale(1.08)}}
+@keyframes ssEmeraldDriftB{0%{transform:translate3d(-2%,1%,0)}50%{transform:translate3d(2%,-2%,0)}100%{transform:translate3d(-2%,1%,0)}}
+#splash.ss-clean-splash>#splashPortrait{width:clamp(82px,17vh,132px)!important;height:clamp(82px,17vh,132px)!important}
+#splash.ss-clean-splash>#ln2{font-size:clamp(19px,5.1vw,27px)!important;line-height:1.38!important}
+#splash.ss-clean-splash>#ln1{font-size:clamp(11px,3.5vw,16px)!important;line-height:1.55!important}
+#splash.ss-clean-splash>#ln3{font-size:clamp(14px,4vw,20px)!important;line-height:1.5!important}
+#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(16px,4.2vw,21px)!important}
+#splash.ss-clean-splash>#enterSplash{min-height:42px!important;width:min(58vw,196px)!important}
+#splash.ss-clean-splash>#splashPortrait,#splash.ss-clean-splash>#ln1,#splash.ss-clean-splash>#ln2,#splash.ss-clean-splash>#ln3,#splash.ss-clean-splash>#ownerCredit,#splash.ss-clean-splash>#enterSplash{z-index:3!important}
+@media(max-height:680px){#splash.ss-clean-splash{gap:4px!important;padding:5px 10px 20px!important}#splash.ss-clean-splash>#splashPortrait{width:64px!important;height:64px!important}#splash.ss-clean-splash>#ln2{font-size:16px!important}#splash.ss-clean-splash>#ln1{font-size:9px!important}#splash.ss-clean-splash>#ln3{font-size:12px!important}#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:13px!important}}
+@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash::before,#splash.ss-clean-splash::after{animation:none!important}}
 </style>
 <script id="ss-dashboard-weather-only-20261205">
 (function(){
