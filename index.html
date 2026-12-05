@@ -2744,7 +2744,8 @@ document.addEventListener('DOMContentLoaded',function(){
   if(document.getElementById('weatherAmbience'))return;
   const layer=document.createElement('div');
   layer.id='weatherAmbience';layer.setAttribute('aria-hidden','true');
-  document.body.appendChild(layer);
+  var splash=document.getElementById('splash');
+  (splash||document.body).appendChild(layer);
   let index=Math.floor(Math.random()*scenes.length);
   function paint(){
    const scene=scenes[index];layer.dataset.scene=scene.id;
