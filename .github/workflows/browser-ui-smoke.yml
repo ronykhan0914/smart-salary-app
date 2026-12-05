@@ -72,6 +72,7 @@ jobs:
             const startOk = layout.startFunction === 'function';
             console.log(JSON.stringify({viewport:size,layout,orderOk,horizontalOk,verticalOk,overlapOk,animationOk,audioOk,startOk,pageErrors:errors}));
             if (!layout.splashVisible || !layout.buttonVisible || !orderOk || !horizontalOk || !verticalOk || !overlapOk || !animationOk || !audioOk || !startOk || errors.length) failed=true;
+            await page.locator('#enterSplash.ss-revealed').waitFor({state:'visible',timeout:30000});
             await page.locator('#enterSplash').click({timeout:10000});
             await page.waitForFunction(() => {
               const splash=document.querySelector('#splash');
@@ -89,6 +90,29 @@ jobs:
             if (!transition.splashRemoved || (!transition.loginVisible && !transition.appVisible)) failed=true;
             await page.close();
           }
+          const calcPage = await browser.newPage({viewport:{width:390,height:844}});
+          await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
+          const holidayCheck = await calcPage.evaluate(() => {
+            localStorage.setItem('calendar_holidays_smoke', JSON.stringify({
+              '2026-12': {official:['2026-12-08'], other:['2026-12-09','2026-12-11']}
+            }));
+            localStorage.setItem('day_smoke', JSON.stringify([{d:'2026-12-15',st:'সরকারি ছুটি'}]));
+            const c = window.monthWorkCalendar('smoke',2026,12);
+            const html = window.leaveView();
+            const tpl = document.createElement('template'); tpl.innerHTML=html;
+            const panel=tpl.content.querySelector('.ss-holiday-entry');
+            const closed=panel?.querySelector('#holidayCalendar')?.style.display==='none';
+            window.ssHolidayCalendarOpen=true;
+            const openHtml=window.leaveView(), openTpl=document.createElement('template');
+            openTpl.innerHTML=openHtml;
+            const opened=openTpl.content.querySelector('#holidayCalendar')?.style.display==='block';
+            return {calendarDays:c.calendarDays,fridays:c.fridays,official:c.officialHolidayCount,other:c.otherHolidayCount,workingDays:c.workingDays,holidayPanel:!!panel,calendarClosedInitially:closed,calendarCanOpen:opened};
+          });
+          console.log(JSON.stringify({holidayCheck}));
+          if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==2 ||
+             holidayCheck.other!==1 || holidayCheck.workingDays!==24 || !holidayCheck.holidayPanel ||
+             !holidayCheck.calendarClosedInitially || !holidayCheck.calendarCanOpen) failed=true;
+          await calcPage.close();
           await browser.close();
           if (failed) process.exit(1);
           console.log('PASS: startup layout, no viewport overflow/overlap, animation, single audio, and entry navigation at all tested phone sizes.');
