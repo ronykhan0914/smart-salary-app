@@ -559,7 +559,7 @@ function slip(u,S){
  const bus=Number(r.transport??u.busDed)||0,arrears=Number(r.arrears)||0;
  const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0,shift=bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0,ot=hours*otRate;
  const adjustment=Number(r.adjustment??r.adj??u.adj)||0,qs=Number(r.qs)||0;
- const manualReceivedOnly=r.manualPay===true||(r.bonus===undefined&&r.manualFields!==true&&r.v!==2&&r.pay!==undefined);
+ const manualReceivedOnly=r.manualPay===true||r.tAuto===false||(r.bonus===undefined&&r.manualFields!==true&&r.v!==2&&r.pay!==undefined);
  const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:Number(r.sal??Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
  const ti=manualReceivedOnly?0:billTotals.ti,ni=manualReceivedOnly?0:billTotals.ni,tn=ti+ni;
@@ -578,7 +578,7 @@ function slip(u,S){
  const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
  return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':'')+autoMonthStatusHtml(cur)+
  '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div>'+'<div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">' + SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('') + '</select></div>'+'</div>'+
- '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-name">'+(u.company||'Fakir Fashion Ltd.')+'</span><div class="pv-title">'+MONTHS[r.m-1]+' '+r.y+'</div></div><div class="office-dash"></div></header>'+
+ '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-name">'+(u.company||'')+'</span><div class="pv-title">'+MONTHS[r.m-1]+' '+r.y+'</div></div><div class="office-dash"></div></header>'+
  '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+leaveRows+'</section>'+
  '<section class="office-slip-section office-earnings">'+earnings+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+deductionsRows+'</section>'+
  '<footer class="office-slip-footer"><div class="office-dash"></div><div>স্মার্ট স্যালারি অ্যাপ দ্বারা স্বয়ংক্রিয়ভাবে তৈরি</div><div class="office-dash"></div></footer></div>'+
