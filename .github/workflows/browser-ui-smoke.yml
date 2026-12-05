@@ -118,7 +118,7 @@ jobs:
               calendarDays:c.calendarDays,fridays:c.fridays,official:c.officialHolidayCount,other:c.otherHolidayCount,workingDays:c.workingDays,
               separateOfficialField:!!official,separateOtherField:!!other,officialCalendarOpens:officialOpen,otherCalendarStaysClosed:otherClosed,
               manualMultiDateSave:(saved.official||[]).includes('2026-12-10')&&(saved.other||[]).includes('2026-12-11'),
-              dailyInputHolidayStatusesIgnored:!after.officialHolidayCount||after.officialHolidayCount===2,
+              dailyInputHolidayStatusesIgnored:after.officialHolidayCount===2&&after.otherHolidayCount===1,
               afterOfficial:after.officialHolidayCount,afterOther:after.otherHolidayCount,afterWorking:after.workingDays,bonusOfficial:window.monthlyAutoBonuses(testKey,2026,12).officialHolidayDays,bonusOther:window.monthlyAutoBonuses(testKey,2026,12).otherHolidayDays
             };
           });
@@ -126,7 +126,7 @@ jobs:
           if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==1 ||
              holidayCheck.other!==1 || holidayCheck.workingDays!==25 || !holidayCheck.separateOfficialField ||
              !holidayCheck.separateOtherField || !holidayCheck.officialCalendarOpens || !holidayCheck.otherCalendarStaysClosed ||
-             !holidayCheck.manualMultiDateSave || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==1 ||
+             !holidayCheck.manualMultiDateSave || !holidayCheck.dailyInputHolidayStatusesIgnored || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==1 ||
              holidayCheck.afterWorking!==24 || holidayCheck.bonusOfficial!==2 || holidayCheck.bonusOther!==1) failed=true;
           await calcPage.close();
           await browser.close();
