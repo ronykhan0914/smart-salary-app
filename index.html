@@ -141,6 +141,42 @@ html,body{max-width:100%;overflow-x:hidden!important}
 #splash>#splashPortrait{position:absolute!important;display:block!important;left:50%!important;right:auto!important;top:3.5%!important;bottom:auto!important;width:clamp(88px,22vw,136px)!important;height:clamp(88px,22vw,136px)!important;max-width:30vw!important;max-height:30vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;transform:translateX(-50%)!important;margin:0!important;flex:none!important;z-index:4!important}
 #splash>*{max-width:100%;box-sizing:border-box}
 </style>
+
+<style id="ss-startup-typography-version-final">
+/* Responsive startup typography: keep the full Salam on one line. */
+#splash.ss-clean-splash>#ln1{
+ left:1%!important;right:1%!important;width:98%!important;
+ font-size:clamp(7.5px,3vw,15px)!important;line-height:1.35!important;
+ letter-spacing:-.35px!important;white-space:nowrap!important;
+ overflow:visible!important;text-overflow:clip!important;
+}
+#splash.ss-clean-splash>#ln2{
+ left:2%!important;right:2%!important;width:96%!important;
+ font-size:clamp(18px,5.5vw,26px)!important;line-height:1.4!important;
+ white-space:nowrap!important;
+}
+#splash.ss-clean-splash>#ln3{
+ font-size:clamp(14px,4vw,19px)!important;line-height:1.45!important;
+}
+#splash.ss-clean-splash>#splashVersion{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:6px!important;min-height:28px!important;padding:5px 10px!important;
+ border:1px solid #78d9a5!important;border-radius:999px!important;
+ background:linear-gradient(135deg,rgba(7,42,27,.94),rgba(18,91,58,.92))!important;
+ color:#eafff1!important;font-size:clamp(10px,2.8vw,12px)!important;
+ line-height:1!important;font-weight:800!important;letter-spacing:.15px!important;
+ box-shadow:0 3px 14px rgba(0,0,0,.35),0 0 12px rgba(88,218,151,.2)!important;
+ right:max(10px,env(safe-area-inset-right))!important;
+ bottom:max(10px,env(safe-area-inset-bottom))!important;z-index:8!important;
+}
+#splash.ss-clean-splash>#splashVersion::before{
+ content:"◈";display:inline-block;color:#a8f2c5;font-size:14px!important;line-height:1!important;
+}
+@media(max-width:340px){
+ #splash.ss-clean-splash>#ln1{font-size:clamp(7px,2.75vw,9.5px)!important;letter-spacing:-.45px!important}
+ #splash.ss-clean-splash>#ln2{font-size:18px!important}
+}
+</style>
 </head>
 <body>
 
