@@ -556,9 +556,9 @@ function slip(u,S){
  const hours=monthOtHours(cur,r.y,r.m,r),otRate=ratesOf(u).rate;
  // SS-PAYSLIP-FINAL: legacy fund aliases are treated as one and only one deduction.
  const fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit??u.fundDed)||0),maternityAdjustment=Math.max(0,Number(r.maternityAdjustment)||0);
- const bus=Number(r.transport??u.busDed)||0,arrears=Number(r.arrears)||0;
- const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0,shift=bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0,ot=hours*otRate;
- const adjustment=Number(r.adjustment??r.adj??u.adj)||0,qs=Number(r.qs)||0;
+ const bus=manualReceivedOnly?0:(Number(r.transport??u.busDed)||0),arrears=manualReceivedOnly?0:(Number(r.arrears)||0);
+ const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0),shift=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0),ot=manualReceivedOnly?0:hours*otRate;
+ const adjustment=manualReceivedOnly?0:(Number(r.adjustment??r.adj??u.adj)||0),qs=Number(r.qs)||0;
  const manualReceivedOnly=r.manualPay===true||r.tAuto===false||(r.bonus===undefined&&r.manualFields!==true&&r.v!==2&&r.pay!==undefined);
  const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:Number(r.sal??Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
