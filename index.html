@@ -177,6 +177,7 @@ html,body{max-width:100%;overflow-x:hidden!important}
  #splash.ss-clean-splash>#ln2{font-size:18px!important}
 }
 </style>
+<style id="ss-payslip-a4-print-final">@media print{@page{size:A4 portrait;margin:8mm}#slipBox.office-slip{box-sizing:border-box!important;width:194mm!important;max-width:194mm!important;margin:0 auto!important;padding:8mm!important;box-shadow:none!important;break-inside:avoid!important}.office-slip-actions{display:none!important}}</style>
 </head>
 <body>
 
@@ -642,13 +643,38 @@ async function printCurrentPage(documentName='Smart Salary'){
   try{
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important}#slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' @page{size:A4 portrait;margin:8mm} body{margin:0;padding:0;background:#fff!important;color:#111!important}#slipBox{display:block!important;visibility:visible!important;position:static!important;width:194mm!important;max-width:194mm!important;margin:0 auto!important;padding:8mm!important;box-shadow:none!important;break-inside:avoid!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
    return;
   }catch(err){console.error('Native print failed',err);note('প্রিন্ট চালু করা যায়নি: '+(err.message||'Android Print Service পরীক্ষা করুন।'));return;}
  }
  try{document.body.classList.add('smart-print-slip');const clean=()=>document.body.classList.remove('smart-print-slip');window.addEventListener('afterprint',clean,{once:true});window.print();setTimeout(clean,60000)}catch(err){document.body.classList.remove('smart-print-slip');note('এই ডিভাইসে প্রিন্ট সুবিধা পাওয়া যায়নি।')}
+}
+function ssCanvasSafeColorCss(source){
+ const text=String(source||'');let out='',i=0;
+ while(i<text.length){
+  const lower=text.slice(i).toLowerCase();
+  const isMix=lower.startsWith('color-mix('),isColor=!isMix&&lower.startsWith('color(');
+  if(!isMix&&!isColor){out+=text[i++];continue}
+  const open=text.indexOf('(',i);let depth=0,quote='',end=open;
+  for(;end<text.length;end++){
+   const ch=text[end];
+   if(quote){if(ch===quote&&text[end-1]!=='\\\\')quote='';continue}
+   if(ch==='"'||ch==="'"){quote=ch;continue}
+   if(ch==='(')depth++;else if(ch===')'&&--depth===0)break;
+  }
+  const boundary=Math.max(text.lastIndexOf(';',i),text.lastIndexOf('{',i),text.lastIndexOf('}',i));
+  const declaration=text.slice(boundary+1,i).toLowerCase();
+  const property=(declaration.split(':')[0]||'').trim();
+  let fallback='#294638';
+  if(property.includes('shadow'))fallback='rgba(0,0,0,.18)';
+  else if(property.includes('background'))fallback='rgba(20,72,48,.10)';
+  else if(property.includes('border')||property.includes('outline'))fallback='rgba(34,112,76,.28)';
+  else if(property==='color'||property.endsWith('-color'))fallback='#244333';
+  out+=fallback;i=Math.min(text.length,end+1);
+ }
+ return out;
 }
 async function savePayslipPng(){
  const box=document.getElementById('slipBox');if(!box){note('পে স্লিপ পাওয়া যায়নি');return}
@@ -659,7 +685,10 @@ async function savePayslipPng(){
    try{await loadScript('./html2canvas.min.js')}catch(localError){if(window.Capacitor?.isNativePlatform?.())throw localError;await loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js')}
   }
   const scale=Math.min(1.5,Math.max(1,Number(window.devicePixelRatio)||1.5));
-  const canvas=await window.html2canvas(box,{backgroundColor:'#ffffff',scale,useCORS:true,allowTaint:false,logging:false,removeContainer:true});
+  const canvas=await window.html2canvas(box,{backgroundColor:'#ffffff',scale,useCORS:true,allowTaint:false,logging:false,removeContainer:true,onclone:clonedDocument=>{
+   clonedDocument.querySelectorAll('style').forEach(style=>{style.textContent=ssCanvasSafeColorCss(style.textContent)});
+   clonedDocument.querySelectorAll('[style]').forEach(node=>{const value=node.getAttribute('style');if(value)node.setAttribute('style',ssCanvasSafeColorCss(value))});
+  }});
   if(!canvas||!canvas.width||!canvas.height)throw new Error('পে স্লিপের ছবি তৈরি হয়নি');
   const dataUrl=canvas.toDataURL('image/png');
   if(!dataUrl.startsWith('data:image/png;base64,'))throw new Error('PNG ফাইল তৈরি করা যায়নি');
