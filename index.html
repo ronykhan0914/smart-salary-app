@@ -1711,6 +1711,15 @@ function salaryCard(u){
  <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="sal_busDed" type="number" min="0" step="1" value="${val('busDed')}"></div>
  <div style="grid-column:1/-1"><span class="lbl">উৎসব বোনাস প্রযোজ্য মাস (১–১২, কমা দিয়ে)</span><input class="f" id="sal_festivalMonths" type="text" inputmode="numeric" placeholder="যেমন: ৪, ১০" value="${String(u.festivalMonths||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><small class="muted">একাধিক মাস হলে কমা দিয়ে লিখুন। ফাঁকা রাখলে উৎসব বোনাস যোগ হবে না।</small></div>
  </div>
+ <h5 class="salary-structure-heading">অফিসের পে স্লিপের নমুনা</h5>
+ <div class="card" style="padding:14px;background:rgba(20,72,48,.16);border:1px dashed var(--line)">
+  <p class="muted" style="margin-bottom:10px">আপনার অফিসের পে স্লিপের পরিষ্কার ছবি দিন। ক্যামেরা অথবা গ্যালারি থেকে নির্বাচন করতে পারবেন। নমুনাটি শুধু এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
+  ${u.payslipTemplate?`<img src="${u.payslipTemplate}" alt="সংরক্ষিত অফিস পে স্লিপের নমুনা" style="display:block;width:min(100%,220px);max-height:260px;object-fit:contain;margin:0 auto 12px;border-radius:10px;background:#fff">`:`<div style="padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mt);margin-bottom:10px">এখনও কোনো নমুনা যোগ করা হয়নি</div>`}
+  <input id="officeSlipCamera" type="file" accept="image/*" capture="environment" onchange="saveOfficeSlipImage(this)" style="display:none">
+  <input id="officeSlipGallery" type="file" accept="image/*" onchange="saveOfficeSlipImage(this)" style="display:none">
+  <button class="loginbtn" type="button" style="width:100%;margin-top:4px" onclick="openOfficeSlipPicker()">📷 / 🖼️ নমুনা ছবি যোগ করুন</button>
+  ${u.payslipTemplate?`<button class="btn2" type="button" style="width:100%;margin-top:8px" onclick="removeOfficeSlipImage()">নমুনা ছবি সরান</button>`:''}
+ </div>
  <button class="loginbtn" style="margin-top:14px" onclick="saveSal()">বেতন কাঠামো সংরক্ষণ করুন</button>
  <button class="btn2" onclick="resetSal()">প্রাথমিক বেতন কাঠামো ফিরিয়ে আনুন</button>
  <p class="muted" style="margin-top:8px">হাজিরা ও শিফট ভাতাে ধনাত্মক (+) অঙ্ক দিলে যোগ হবে, ঋণাত্মক (−) অঙ্ক দিলে কর্তন হবে। উৎসব বোনাস শুধু নির্বাচিত মাসে যুক্ত হবে। ভবিষ্যৎ তহবিল হাতে প্রাপ্ত বেতন থেকে বাদ যাবে।</p></div>`;
