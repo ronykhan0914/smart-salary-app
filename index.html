@@ -4240,10 +4240,11 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
   if(!['official','other'].includes(type))return;
   const selected=[...new Set(window.holidayPickerSelections[type]||[])];
   if(!selected.length){note('ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন');return}
-  const data=store('calendar_holidays_'+cur)||{},dim=days(leaveCalY,leaveCalM);
+  const data=store('calendar_holidays_'+cur)||{};
   selected.forEach(date=>{
-   if(!validSavedDate(date,leaveCalY,leaveCalM,dim))return;
-   const key=date.slice(0,7),row=data[key]||{official:[],other:[]};
+   if(!validDate(date))return;
+   const p=date.split('-').map(Number);if(p[2]<1||p[2]>days(p[0],p[1]))return;
+   const key=p[0]+'-'+pad2(p[1]),row=data[key]||{official:[],other:[]};
    row.official=Array.isArray(row.official)?row.official:[];
    row.other=Array.isArray(row.other)?row.other:[];
    row.official=row.official.filter(x=>x!==date);
