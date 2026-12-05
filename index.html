@@ -4088,7 +4088,7 @@ window.openLatestPayslip=function(){
 #splash.ss-clean-splash>#enterSplash{position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(68vw,220px)!important;min-height:44px!important;margin:4px auto 0!important;padding:10px 22px!important;transform:none!important;z-index:4!important}
 #splash.ss-clean-splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:5!important}
 #splash.ss-clean-splash #audioNote{position:relative!important;inset:auto!important;order:7!important;width:100%!important;margin:0!important;z-index:5!important}
-#splash.ss-clean-splash .ss-sequence-item{opacity:0!important;animation:ssSplashItem .78s cubic-bezier(.18,.82,.24,1) both!important;animation-delay:var(--seq-delay,0ms)!important;will-change:transform,opacity,filter}
+#splash.ss-clean-splash .ss-sequence-item{opacity:0;will-change:transform,opacity,filter}
 #splash.ss-clean-splash>#splashPortrait.ss-sequence-item{animation-name:ssSplashPortrait!important}
 @keyframes ssSplashItem{0%{opacity:0;transform:translate3d(0,24px,0);filter:blur(7px)}75%{opacity:1;transform:translate3d(0,-2px,0);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
 @keyframes ssSplashPortrait{0%{opacity:0;transform:scale(.72) rotate(-9deg);filter:blur(10px)}75%{opacity:1;transform:scale(1.04) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
@@ -4556,7 +4556,7 @@ window.openLatestPayslip=function(){
 #splash.ss-clean-splash>#enterSplash{position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(68vw,220px)!important;min-height:46px!important;margin:7px auto 0!important;padding:10px 22px!important;transform:none!important;z-index:3!important}
 #splash.ss-clean-splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:4!important}
 #splash.ss-clean-splash #audioNote{position:relative!important;inset:auto!important;order:7!important;width:100%!important;margin:0!important;z-index:4!important}
-#splash.ss-clean-splash .ss-sequence-item{opacity:1!important;will-change:transform,opacity,filter}
+#splash.ss-clean-splash .ss-sequence-item{will-change:transform,opacity,filter}
 @media(max-height:690px){
  #splash.ss-clean-splash{gap:clamp(6px,1.2vh,10px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 7px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 39px)!important}
  #splash.ss-clean-splash>#splashPortrait{width:70px!important;height:70px!important}
