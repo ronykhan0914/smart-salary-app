@@ -4176,8 +4176,8 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
   window.monthWorkCalendar=function(k,y,m){
    const base=oldCalendar.call(this,k,y,m),data=store('calendar_holidays_'+k)||{},row=data[y+'-'+pad2(m)]||{};
    const valid=date=>validMonthDate(date,y,m)&&Number(String(date).slice(8))>=1&&Number(String(date).slice(8))<=base.calendarDays;
-   const official=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)].filter(valid));
-   const other=new Set([...(row.other||[]),...base.entries.filter(e=>e.st==='অন্যান্য ছুটি').map(e=>e.d)].filter(date=>valid(date)&&!official.has(date)));
+   const official=new Set((row.official||[]).filter(valid));
+   const other=new Set((row.other||[]).filter(date=>valid(date)&&!official.has(date)));
    const isFriday=date=>new Date(y,m-1,Number(String(date).slice(8))).getDay()===5;
    const officialHolidayCount=[...official].filter(date=>!isFriday(date)).length;
    const otherHolidayCount=[...other].filter(date=>!isFriday(date)).length;
