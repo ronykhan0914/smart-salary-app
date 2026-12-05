@@ -4523,6 +4523,7 @@ window.openLatestPayslip=function(){
    const el=document.getElementById(id);if(!el)return;
    if(el.parentElement!==root)root.appendChild(el);
    el.classList.remove('ss-sequence-item','ss-intro-item','ss-intro-word');
+   el.querySelectorAll('.ss-intro-word,.ss-intro-item').forEach(span=>{span.classList.remove('ss-intro-word','ss-intro-item');if(span.tagName==='SPAN')span.replaceWith(document.createTextNode(span.textContent||''))});
    el.classList.add('ss-final-entrance');
    el.style.setProperty('--ss-final-delay',delays[i]+'ms');
   });
@@ -4571,7 +4572,9 @@ window.openLatestPayslip=function(){
    const current=sel.value;
    monthNames.forEach((name,i)=>{let opt=[...sel.options].find(o=>Number(o.value)===i+1);if(!opt){opt=document.createElement('option');opt.value=String(i+1);opt.textContent=name;sel.appendChild(opt)}else if(!opt.textContent.trim())opt.textContent=name});
    const opts=[...sel.options].sort((a,b)=>Number(a.value)-Number(b.value));
-   opts.forEach(o=>sel.appendChild(o));
+   const ordered=opts.map(o=>o.value).join(',');
+   const live=[...sel.options].map(o=>o.value).join(',');
+   if(ordered!==live)opts.forEach(o=>sel.appendChild(o));
    if([...sel.options].some(o=>o.value===current))sel.value=current;
   });
  }
