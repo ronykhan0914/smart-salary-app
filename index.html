@@ -4555,7 +4555,7 @@ window.openLatestPayslip=function(){
   card.style.setProperty('position','relative','important');card.style.setProperty('overflow','hidden','important');card.style.setProperty('isolation','isolate','important');
   let layer=card.querySelector(':scope > .ss-dashboard-weather');
   if(!layer){layer=document.createElement('div');layer.className='ss-dashboard-weather';layer.setAttribute('aria-hidden','true');card.insertBefore(layer,card.firstChild)}
-  const m=dhakaMonth();if(layer.dataset.finalV3Month===String(m))return;
+  const m=dhakaMonth();layer.dataset.month=String(new Date().getMonth());if(layer.dataset.finalV3Month===String(m))return;
   layer.dataset.finalV3Month=String(m);
   layer.innerHTML=weatherScenes[m].map((glyph,i)=>'<span style="--wx-x:'+((i*17+6)%82)+'%;--wx-y:'+((i*19+9)%74)+'%;--wx-duration:'+(9+(i%4)*3)+'s;--wx-delay:'+(-i*1.5)+'s">'+glyph+'</span>').join('');
  }
