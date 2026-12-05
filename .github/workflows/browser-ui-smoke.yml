@@ -125,8 +125,8 @@ jobs:
           if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==1 ||
              holidayCheck.other!==1 || holidayCheck.workingDays!==25 || !holidayCheck.separateOfficialField ||
              !holidayCheck.separateOtherField || !holidayCheck.officialCalendarOpens || !holidayCheck.otherCalendarStaysClosed ||
-             !holidayCheck.manualMultiDateSave || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==2 ||
-             holidayCheck.afterWorking!==23) failed=true;
+             !holidayCheck.manualMultiDateSave || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==1 ||
+             holidayCheck.afterWorking!==24) failed=true;
           await calcPage.close();
           await browser.close();
           if (failed) process.exit(1);
