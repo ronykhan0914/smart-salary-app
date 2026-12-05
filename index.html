@@ -138,6 +138,13 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
 <div id="splash">
+  <div id="ss-solar-system" aria-hidden="true">
+  <div class="ss-solar-sun"></div>
+  <i class="ss-solar-orbit o1"><b></b></i><i class="ss-solar-orbit o2"><b></b></i>
+  <i class="ss-solar-orbit o3"><b></b></i><i class="ss-solar-orbit o4"><b></b></i>
+  <i class="ss-solar-orbit o5"><b></b></i><i class="ss-solar-orbit o6"><b></b></i>
+  <i class="ss-solar-orbit o7"><b></b></i><i class="ss-solar-orbit o8"><b></b></i>
+</div>
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
   <div class="iline nm grad" id="ln3">আপনার বেতনের হিসাব, সহজে ও নিরাপদে</div>
@@ -554,12 +561,12 @@ function slip(u,S){
  const workDateSet=new Set(daysInMonth.workingDates||[]),presentCount=new Set(dayRows.filter(x=>workDateSet.has(x.d)&&!['অনুপস্থিত','অনুপস্থিতি','ছুটি','সরকারি ছুটি'].includes(x.st)).map(x=>x.d)).size,present=Math.min(Number(daysInMonth.workingDays)||0,presentCount),presentShown=Math.min(Number(daysInMonth.workingDays)||0,present||Number(u.present)||0);
  const leaveCount=count('leave')+count('illness')+count('compensatory')+count('earned')+count('unpaid')+count('umrah')+count('special');
  const hours=monthOtHours(cur,r.y,r.m,r),otRate=ratesOf(u).rate;
+ const manualReceivedOnly=r.manualPay===true||r.tAuto===false||(r.bonus===undefined&&r.manualFields!==true&&r.v!==2&&r.pay!==undefined);
  // SS-PAYSLIP-FINAL: legacy fund aliases are treated as one and only one deduction.
  const fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit??u.fundDed)||0),maternityAdjustment=Math.max(0,Number(r.maternityAdjustment)||0);
  const bus=manualReceivedOnly?0:(Number(r.transport??u.busDed)||0),arrears=manualReceivedOnly?0:(Number(r.arrears)||0);
  const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0),shift=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0),ot=manualReceivedOnly?0:hours*otRate;
  const adjustment=manualReceivedOnly?0:(Number(r.adjustment??r.adj??u.adj)||0),qs=Number(r.qs)||0;
- const manualReceivedOnly=r.manualPay===true||r.tAuto===false||(r.bonus===undefined&&r.manualFields!==true&&r.v!==2&&r.pay!==undefined);
  const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:Number(r.sal??Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
  const ti=manualReceivedOnly?0:billTotals.ti,ni=manualReceivedOnly?0:billTotals.ni,tn=ti+ni;
@@ -2832,6 +2839,64 @@ document.addEventListener('DOMContentLoaded',function(){
 </style>
 <style id="ss-performance-stability-20261205">body::before{animation:none!important;filter:none!important;opacity:.12!important}.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:border-color .16s ease!important;box-shadow:0 7px 20px rgba(0,0,0,.22)!important}.card:hover{transform:none!important}nav button.on,nav button.on::before,nav button.on::after{animation:none!important;filter:none!important}nav button.on::before,nav button.on::after{display:none!important}nav button .nav-icon{filter:none!important}#weatherAmbience{display:none!important}.page{animation:smartPageEnter .12s ease-out both!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
 
+<style id="ss-emerald-solar-final">
+#splash.ss-clean-splash{
+ position:fixed!important;inset:0!important;display:block!important;overflow:hidden!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;
+ padding:0!important;margin:0!important;gap:0!important;isolation:isolate!important;
+ background:radial-gradient(ellipse at 50% 48%,#123b2a 0%,#071b13 49%,#020806 100%)!important;
+}
+#splash.ss-clean-splash::before{content:"";position:absolute;inset:-24%;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse at 18% 25%,#0b805038,transparent 35%),radial-gradient(ellipse at 82% 30%,#16875b2c,transparent 33%),radial-gradient(ellipse at 50% 80%,#08694a2b,transparent 40%);
+ filter:blur(15px);animation:ssSolarNebula 18s ease-in-out infinite alternate}
+#splash.ss-clean-splash::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.85;
+ background-image:radial-gradient(1px 1px at 8% 13%,#e5fff0 99%,transparent),radial-gradient(2px 2px at 77% 12%,#a7ffcf 99%,transparent),radial-gradient(1px 1px at 90% 42%,#fff 99%,transparent),radial-gradient(1px 1px at 15% 55%,#caffdf 99%,transparent),radial-gradient(2px 2px at 68% 69%,#fff 99%,transparent),radial-gradient(1px 1px at 31% 83%,#d8ffe9 99%,transparent),radial-gradient(1px 1px at 48% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 94% 81%,#b5ffda 99%,transparent);
+ animation:ssSolarTwinkle 4.5s ease-in-out infinite alternate}
+#splash.ss-clean-splash>*{box-sizing:border-box!important}
+#splash.ss-clean-splash>#ss-seasonal-atmosphere{position:absolute!important;inset:0!important;z-index:0!important;opacity:.14!important;pointer-events:none!important}
+#splash.ss-clean-splash>#ss-solar-system{position:absolute!important;display:block!important;left:50%!important;top:52%!important;transform:translate(-50%,-50%)!important;width:min(68vw,42vh)!important;height:min(68vw,42vh)!important;z-index:1!important;pointer-events:none!important}
+#splash.ss-clean-splash .ss-solar-sun{position:absolute;left:50%;top:50%;width:25px;height:25px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8c4,#f5d66b 36%,#e68c27 73%,#a94912);box-shadow:0 0 17px 6px #eeb94b88,0 0 58px 22px #eaa43b3b,0 0 100px 35px #f2a23b20;animation:ssSolarPulse 4s ease-in-out infinite}
+#splash.ss-clean-splash .ss-solar-orbit{position:absolute;left:50%;top:50%;display:block;border:1px solid #8be7b32e;border-radius:50%;transform:translate(-50%,-50%);animation:ssSolarOrbit var(--ss-orbit-speed) linear infinite}
+#splash.ss-clean-splash .ss-solar-orbit b{position:absolute;left:50%;top:0;display:block;width:var(--ss-planet-size);height:var(--ss-planet-size);transform:translate(-50%,-50%);border-radius:50%;background:var(--ss-planet-color);box-shadow:0 0 9px var(--ss-planet-color);animation:ssPlanetGlow 3s ease-in-out infinite alternate}
+#splash.ss-clean-splash .ss-solar-orbit.o1{width:20%;height:20%;--ss-orbit-speed:8s;--ss-planet-size:4px;--ss-planet-color:#c0b9a7}
+#splash.ss-clean-splash .ss-solar-orbit.o2{width:30%;height:30%;--ss-orbit-speed:13s;--ss-planet-size:6px;--ss-planet-color:#e8c58c}
+#splash.ss-clean-splash .ss-solar-orbit.o3{width:40%;height:40%;--ss-orbit-speed:19s;--ss-planet-size:7px;--ss-planet-color:#51b8a0}
+#splash.ss-clean-splash .ss-solar-orbit.o4{width:50%;height:50%;--ss-orbit-speed:27s;--ss-planet-size:6px;--ss-planet-color:#d98263}
+#splash.ss-clean-splash .ss-solar-orbit.o5{width:62%;height:62%;--ss-orbit-speed:38s;--ss-planet-size:13px;--ss-planet-color:#d5b27b}
+#splash.ss-clean-splash .ss-solar-orbit.o6{width:74%;height:74%;--ss-orbit-speed:52s;--ss-planet-size:11px;--ss-planet-color:#d7c18d}
+#splash.ss-clean-splash .ss-solar-orbit.o6 b:after{content:"";position:absolute;width:20px;height:6px;left:-5px;top:2px;border:1px solid #d5c18d;border-radius:50%;transform:rotate(-18deg)}
+#splash.ss-clean-splash .ss-solar-orbit.o7{width:86%;height:86%;--ss-orbit-speed:68s;--ss-planet-size:8px;--ss-planet-color:#7bd4d4}
+#splash.ss-clean-splash .ss-solar-orbit.o8{width:98%;height:98%;--ss-orbit-speed:86s;--ss-planet-size:8px;--ss-planet-color:#628ee8}
+#splash.ss-clean-splash>#splashPortrait{position:absolute!important;left:50%!important;top:3.5%!important;transform:translateX(-50%)!important;display:block!important;width:clamp(112px,18vh,150px)!important;height:clamp(112px,18vh,150px)!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;border:3px solid #b9e8c8!important;box-shadow:0 0 0 6px #2a79523b,0 0 34px #4ee49a55!important;z-index:4!important}
+#splash.ss-clean-splash>#ln2{position:absolute!important;left:2%!important;right:2%!important;top:22%!important;width:96%!important;margin:0!important;z-index:4!important;text-align:center!important;font-size:clamp(17px,4.5vw,22px)!important;font-weight:800!important;line-height:1.35!important;white-space:nowrap!important;color:#e0f7e7!important;text-shadow:0 0 15px #52c58b66!important}
+#splash.ss-clean-splash>#ln1{position:absolute!important;left:1%!important;right:1%!important;top:30%!important;width:98%!important;margin:0!important;z-index:4!important;text-align:center!important;font-size:clamp(8.5px,2.55vw,12px)!important;font-weight:700!important;line-height:1.4!important;white-space:nowrap!important;letter-spacing:-.25px!important;color:#f1fff5!important;text-shadow:0 0 12px #63d89b55!important}
+#splash.ss-clean-splash>#ln3{position:absolute!important;left:5%!important;right:5%!important;bottom:19%!important;width:90%!important;margin:0!important;z-index:4!important;text-align:center!important;font-size:clamp(13px,3.4vw,16px)!important;line-height:1.6!important;font-weight:650!important;color:#c8e7d2!important;text-shadow:0 1px 8px #001b0d!important}
+#splash.ss-clean-splash>#ownerCredit{position:absolute!important;left:5%!important;right:5%!important;bottom:10.5%!important;width:90%!important;margin:0!important;z-index:4!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:3px!important}
+#splash.ss-clean-splash>#ownerCredit .owner-role{font-size:11px!important;letter-spacing:1.5px!important;color:#9bc8a9!important}
+#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(17px,4.7vw,21px)!important;line-height:1.35!important;font-weight:800!important;color:#e5f7e9!important;text-shadow:0 0 15px #5ac78a55!important}
+#splash.ss-clean-splash>#enterSplash{position:absolute!important;left:50%!important;bottom:2.5%!important;transform:translateX(-50%)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(68vw,230px)!important;min-height:44px!important;margin:0!important;padding:11px 30px!important;border:1px solid #a8e0ba!important;border-radius:999px!important;background:linear-gradient(120deg,#1b6843,#0a2b1d)!important;color:#f2fff5!important;font-size:15px!important;font-weight:800!important;box-shadow:0 0 25px #2b9b6255!important;z-index:5!important;cursor:pointer!important;pointer-events:auto!important}
+#splash.ss-clean-splash>#splashVersion{position:absolute!important;z-index:5!important;right:max(10px,env(safe-area-inset-right))!important;bottom:max(7px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;font-size:9px!important;color:#7da58a!important}
+#splash.ss-clean-splash #audioNote{position:absolute!important;left:10px!important;right:10px!important;top:17%!important;bottom:auto!important;z-index:6!important;font-size:10px!important}
+#splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{position:relative;z-index:inherit}
+@keyframes ssSolarOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes ssSolarPulse{50%{box-shadow:0 0 24px 9px #eeb94ba0,0 0 75px 27px #eaa43b4a,0 0 120px 42px #f2a23b25}}
+@keyframes ssPlanetGlow{to{filter:brightness(1.4)}}
+@keyframes ssSolarNebula{to{transform:translate(5%,3%) scale(1.08)}}
+@keyframes ssSolarTwinkle{to{opacity:.48;filter:brightness(1.7)}}
+@media(max-height:620px){
+ #splash.ss-clean-splash>#splashPortrait{width:94px!important;height:94px!important;top:2.5%!important}
+ #splash.ss-clean-splash>#ln2{top:18%!important;font-size:16px!important}
+ #splash.ss-clean-splash>#ln1{top:25%!important;font-size:8px!important}
+ #splash.ss-clean-splash>#ss-solar-system{top:51%!important;width:min(65vw,39vh)!important;height:min(65vw,39vh)!important}
+ #splash.ss-clean-splash>#ln3{bottom:18%!important;font-size:12px!important}
+ #splash.ss-clean-splash>#ownerCredit{bottom:9.5%!important}
+ #splash.ss-clean-splash>#enterSplash{bottom:1.8%!important;min-height:40px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #splash.ss-clean-splash .ss-solar-orbit,#splash.ss-clean-splash::before,#splash.ss-clean-splash::after,#splash.ss-clean-splash .ss-solar-sun,#splash.ss-clean-splash .ss-solar-orbit b{animation-duration:60s!important}
+ #splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+}
+</style>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
