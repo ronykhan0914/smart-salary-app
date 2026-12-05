@@ -302,9 +302,9 @@ jobs:
           SIGNER_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK")"
           printf '%s\n' "$SIGNER_OUTPUT"
           SIGNER_SHA256="$(printf '%s\n' "$SIGNER_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print tolower($2); exit}')"
-          EXPECTED_SIGNER_SHA256="bc6f6f6beca975d3f56369ad96caa28a07f6fa8040cc4fb13afad34d6fb3caf7"
+          EXPECTED_SIGNER_SHA256="2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b"
           if [ "$SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
-            echo "::error::Refusing to publish APK: signer does not match the certificate on the owner's installed Smart Salary app. Expected $EXPECTED_SIGNER_SHA256; got ${SIGNER_SHA256:-missing}. Recover the original signing keystore before releasing."
+            echo "::error::Refusing to publish APK: signer does not match the previously installed Smart Salary release signing identity (build #180/#566). Expected $EXPECTED_SIGNER_SHA256; got ${SIGNER_SHA256:-missing}. Recover the original signing keystore before releasing."
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
