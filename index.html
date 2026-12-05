@@ -1256,109 +1256,12 @@ async function printCurrentPage(documentName='Smart Salary'){
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
    const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'
-<style id="ss-payslip-theme-color-harmony-20261205">
-/* Coordinated, readable palettes for all office-slip text and totals.
-   The original Dark palette is intentionally preserved. */
-#slipBox.office-slip:not(.t-dark){--slip-accent:#334155;--slip-head-bg:#334155;--slip-head-fg:#fff;--slip-soft:#f1f5f9;--slip-line:#94a3b8;--slip-muted:#475569}
-#slipBox.office-slip.t-classic{--slip-accent:#334155;--slip-head-bg:linear-gradient(135deg,#334155,#475569);--slip-head-fg:#fff;--slip-soft:#f1f5f9;--slip-line:#94a3b8;--slip-muted:#475569}
-#slipBox.office-slip.t-modern{--slip-accent:#1d4ed8;--slip-head-bg:linear-gradient(135deg,#1e40af,#2563eb);--slip-head-fg:#fff;--slip-soft:#eff6ff;--slip-line:#93c5fd;--slip-muted:#1e40af}
-#slipBox.office-slip.t-minimal{--slip-accent:#404040;--slip-head-bg:linear-gradient(135deg,#404040,#737373);--slip-head-fg:#fff;--slip-soft:#f5f5f5;--slip-line:#a3a3a3;--slip-muted:#525252}
-#slipBox.office-slip.t-emerald{--slip-accent:#047857;--slip-head-bg:linear-gradient(135deg,#065f46,#059669);--slip-head-fg:#fff;--slip-soft:#ecfdf5;--slip-line:#6ee7b7;--slip-muted:#065f46}
-#slipBox.office-slip.t-purple{--slip-accent:#7e22ce;--slip-head-bg:linear-gradient(135deg,#6b21a8,#9333ea);--slip-head-fg:#fff;--slip-soft:#faf5ff;--slip-line:#d8b4fe;--slip-muted:#6b21a8}
-#slipBox.office-slip.t-orange{--slip-accent:#c2410c;--slip-head-bg:linear-gradient(135deg,#9a3412,#ea580c);--slip-head-fg:#fff;--slip-soft:#fff7ed;--slip-line:#fdba74;--slip-muted:#9a3412}
-#slipBox.office-slip.t-navy{--slip-accent:#1e3a8a;--slip-head-bg:linear-gradient(135deg,#172554,#1e40af);--slip-head-fg:#fff;--slip-soft:#eff6ff;--slip-line:#93c5fd;--slip-muted:#1e3a8a}
-#slipBox.office-slip.t-rose{--slip-accent:#be123c;--slip-head-bg:linear-gradient(135deg,#9f1239,#e11d48);--slip-head-fg:#fff;--slip-soft:#fff1f2;--slip-line:#fda4af;--slip-muted:#9f1239}
-#slipBox.office-slip.t-teal{--slip-accent:#0f766e;--slip-head-bg:linear-gradient(135deg,#115e59,#0f766e);--slip-head-fg:#fff;--slip-soft:#f0fdfa;--slip-line:#5eead4;--slip-muted:#115e59}
-#slipBox.office-slip:not(.t-dark) .office-slip-head{background:var(--slip-head-bg);color:var(--slip-head-fg);padding:13px 12px 11px;margin:0 0 9px;border-radius:8px;text-align:center}
-#slipBox.office-slip:not(.t-dark) .pv-company,
-#slipBox.office-slip:not(.t-dark) .pv-company-name,
-#slipBox.office-slip:not(.t-dark) .pv-title{color:var(--slip-head-fg)!important}
-#slipBox.office-slip:not(.t-dark) .pv-company-label{color:rgba(255,255,255,.82)!important}
-#slipBox.office-slip:not(.t-dark) .office-dash{border-color:var(--slip-line)}
-#slipBox.office-slip:not(.t-dark) .office-row{color:inherit}
-#slipBox.office-slip:not(.t-dark) .office-row span{color:var(--slip-muted)}
-#slipBox.office-slip:not(.t-dark) .office-row b{color:inherit}
-#slipBox.office-slip:not(.t-dark) .office-subtotal{border-color:var(--slip-line);background:var(--slip-soft);padding:5px 6px;border-radius:4px}
-#slipBox.office-slip:not(.t-dark) .office-grand-total{color:var(--slip-accent);background:var(--slip-soft);border-top:2px solid var(--slip-accent);border-bottom:2px solid var(--slip-accent);padding:7px 6px;border-radius:4px}
-#slipBox.office-slip:not(.t-dark) .office-slip-footer{color:var(--slip-muted)}
-#slipBox.office-slip.t-dark .office-slip-head{background:transparent!important;padding:0!important;border-radius:0!important}
-@media print{#slipBox.office-slip:not(.t-dark) .office-slip-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-</style>
 
 
-<style id="ss-premium-slip-themes-v13-20261205">
-/* Fresh premium visual treatment for the existing ten selectable payslip themes.
-   Theme colors are shared across header, corner ornaments, dividers and totals.
-   Dark remains untouched and permanently selectable. */
-#slipBox.office-slip:not(.t-dark){
- position:relative!important;isolation:isolate!important;overflow:hidden!important;
- border:1px solid color-mix(in srgb,var(--slip-accent) 32%,#cbd5e1)!important;
- border-radius:15px!important;
- background:linear-gradient(155deg,#fff 0%,var(--slip-paper,#fff) 72%,var(--slip-soft) 100%)!important;
- box-shadow:0 10px 28px rgba(15,23,42,.10),inset 0 1px rgba(255,255,255,.9)!important;
-}
-#slipBox.office-slip:not(.t-dark)>:not(style){position:relative;z-index:1}
-#slipBox.office-slip:not(.t-dark)::before,
-#slipBox.office-slip:not(.t-dark)::after{
- content:"";position:absolute;z-index:0;width:76px;height:76px;pointer-events:none;opacity:.9;
-}
-#slipBox.office-slip:not(.t-dark)::before{
- top:0;right:0;border-top:5px solid var(--slip-accent);border-right:5px solid var(--slip-accent);
- border-radius:0 14px 0 0;
- background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--slip-accent) 17%,transparent),transparent 72%);
-}
-#slipBox.office-slip:not(.t-dark)::after{
- bottom:0;left:0;border-bottom:5px solid var(--slip-accent);border-left:5px solid var(--slip-accent);
- border-radius:0 0 0 14px;
- background:radial-gradient(ellipse at bottom left,color-mix(in srgb,var(--slip-accent) 15%,transparent),transparent 72%);
-}
-#slipBox.office-slip:not(.t-dark) .office-slip-head{
- position:relative!important;overflow:hidden!important;
- background:linear-gradient(118deg,var(--slip-head-a),var(--slip-head-b),var(--slip-head-a))!important;
- color:#fff!important;border-radius:11px!important;
- padding:17px 14px 14px!important;margin:8px 8px 13px!important;
- box-shadow:0 7px 16px color-mix(in srgb,var(--slip-accent) 20%,transparent),inset 0 1px rgba(255,255,255,.24)!important;
-}
-#slipBox.office-slip:not(.t-dark) .office-slip-head:after{
- content:"";position:absolute;left:16%;right:16%;bottom:7px;height:1px;
- background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent)
-}
-#slipBox.office-slip:not(.t-dark) .pv-company-label{color:rgba(255,255,255,.78)!important;letter-spacing:.14em!important}
-#slipBox.office-slip:not(.t-dark) .pv-company-name{color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.18)}
-#slipBox.office-slip:not(.t-dark) .pv-title{color:#fff!important;border-color:rgba(255,255,255,.3)!important}
-#slipBox.office-slip:not(.t-dark) .office-dash{border-color:var(--slip-line)!important}
-#slipBox.office-slip:not(.t-dark) .office-row{border-color:color-mix(in srgb,var(--slip-line) 48%,transparent)!important}
-#slipBox.office-slip:not(.t-dark) .office-row span{color:var(--slip-muted)!important}
-#slipBox.office-slip:not(.t-dark) .office-row b{color:var(--slip-ink,#172033)!important}
-#slipBox.office-slip:not(.t-dark) .office-subtotal{
- background:linear-gradient(100deg,var(--slip-soft),#fff)!important;
- border:1px solid color-mix(in srgb,var(--slip-accent) 20%,transparent)!important;
- border-left:3px solid var(--slip-accent)!important;border-radius:7px!important;padding:7px 9px!important
-}
-#slipBox.office-slip:not(.t-dark) .office-grand-total{
- color:var(--slip-accent)!important;
- background:linear-gradient(100deg,var(--slip-soft),color-mix(in srgb,var(--slip-accent) 10%,#fff))!important;
- border-top:2px solid var(--slip-accent)!important;border-bottom:2px solid var(--slip-accent)!important;
- border-radius:8px!important;padding:9px 10px!important;font-weight:900!important
-}
-#slipBox.office-slip:not(.t-dark) .office-slip-footer{color:var(--slip-muted)!important}
-#slipBox.office-slip.t-classic{--slip-accent:#536579;--slip-head-a:#26384b;--slip-head-b:#647b91;--slip-soft:#edf2f6;--slip-paper:#fbfcfd;--slip-line:#a9bac9;--slip-muted:#526477;--slip-ink:#26384b}
-#slipBox.office-slip.t-modern{--slip-accent:#2563eb;--slip-head-a:#102e69;--slip-head-b:#3985f6;--slip-soft:#eaf2ff;--slip-paper:#fbfdff;--slip-line:#a9c8fb;--slip-muted:#31578d;--slip-ink:#172f57}
-#slipBox.office-slip.t-minimal{--slip-accent:#64748b;--slip-head-a:#303b49;--slip-head-b:#8794a4;--slip-soft:#f0f2f4;--slip-paper:#fff;--slip-line:#c4cbd3;--slip-muted:#626d79;--slip-ink:#343e49}
-#slipBox.office-slip.t-emerald{--slip-accent:#0b8067;--slip-head-a:#064e3b;--slip-head-b:#13a889;--slip-soft:#e8f7f1;--slip-paper:#fbfffd;--slip-line:#91d5c1;--slip-muted:#176b59;--slip-ink:#124c40}
-#slipBox.office-slip.t-purple{--slip-accent:#8652bd;--slip-head-a:#48216f;--slip-head-b:#a06bd4;--slip-soft:#f4edfb;--slip-paper:#fffdfd;--slip-line:#d3b8eb;--slip-muted:#704596;--slip-ink:#46265e}
-#slipBox.office-slip.t-orange{--slip-accent:#c66a2b;--slip-head-a:#74330f;--slip-head-b:#e88b42;--slip-soft:#fff2e6;--slip-paper:#fffefd;--slip-line:#f0c29e;--slip-muted:#985222;--slip-ink:#613719}
-#slipBox.office-slip.t-navy{--slip-accent:#34518f;--slip-head-a:#101d42;--slip-head-b:#3f5f9f;--slip-soft:#edf1fa;--slip-paper:#fcfdff;--slip-line:#b1bfdc;--slip-muted:#405782;--slip-ink:#1b2d50}
-#slipBox.office-slip.t-rose{--slip-accent:#c04e70;--slip-head-a:#70223d;--slip-head-b:#d86b8b;--slip-soft:#fff0f4;--slip-paper:#fffdfd;--slip-line:#efb4c4;--slip-muted:#a23f5e;--slip-ink:#672b40}
-#slipBox.office-slip.t-teal{--slip-accent:#16838a;--slip-head-a:#104c54;--slip-head-b:#27aeb0;--slip-soft:#e9f7f7;--slip-paper:#fcffff;--slip-line:#9bd7d8;--slip-muted:#236e73;--slip-ink:#164b50}
-@media print{
- #slipBox.office-slip:not(.t-dark){-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
- #slipBox.office-slip:not(.t-dark)::before,#slipBox.office-slip:not(.t-dark)::after{print-color-adjust:exact}
-}
-@media(prefers-reduced-motion:reduce){#slipBox.office-slip:not(.t-dark){scroll-behavior:auto!important}}
-</style>
 
-<!-- Build trigger: premium payslip theme refresh 2026-12-05 -->
+
+
+
 </body></html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
@@ -3937,6 +3840,77 @@ html,body{max-width:100%;overflow-x:hidden}
   }
 </style>
 
+<style id="ss-premium-slip-themes-v13-20261205">
+/* Fresh premium visual treatment for the existing ten selectable payslip themes.
+   Theme colors are shared across header, corner ornaments, dividers and totals.
+   Dark remains untouched and permanently selectable. */
+#slipBox.office-slip:not(.t-dark){
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid color-mix(in srgb,var(--slip-accent) 32%,#cbd5e1)!important;
+ border-radius:15px!important;
+ background:linear-gradient(155deg,#fff 0%,var(--slip-paper,#fff) 72%,var(--slip-soft) 100%)!important;
+ box-shadow:0 10px 28px rgba(15,23,42,.10),inset 0 1px rgba(255,255,255,.9)!important;
+}
+#slipBox.office-slip:not(.t-dark)>:not(style){position:relative;z-index:1}
+#slipBox.office-slip:not(.t-dark)::before,
+#slipBox.office-slip:not(.t-dark)::after{
+ content:"";position:absolute;z-index:0;width:76px;height:76px;pointer-events:none;opacity:.9;
+}
+#slipBox.office-slip:not(.t-dark)::before{
+ top:0;right:0;border-top:5px solid var(--slip-accent);border-right:5px solid var(--slip-accent);
+ border-radius:0 14px 0 0;
+ background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--slip-accent) 17%,transparent),transparent 72%);
+}
+#slipBox.office-slip:not(.t-dark)::after{
+ bottom:0;left:0;border-bottom:5px solid var(--slip-accent);border-left:5px solid var(--slip-accent);
+ border-radius:0 0 0 14px;
+ background:radial-gradient(ellipse at bottom left,color-mix(in srgb,var(--slip-accent) 15%,transparent),transparent 72%);
+}
+#slipBox.office-slip:not(.t-dark) .office-slip-head{
+ position:relative!important;overflow:hidden!important;
+ background:linear-gradient(118deg,var(--slip-head-a),var(--slip-head-b),var(--slip-head-a))!important;
+ color:#fff!important;border-radius:11px!important;
+ padding:17px 14px 14px!important;margin:8px 8px 13px!important;
+ box-shadow:0 7px 16px color-mix(in srgb,var(--slip-accent) 20%,transparent),inset 0 1px rgba(255,255,255,.24)!important;
+}
+#slipBox.office-slip:not(.t-dark) .office-slip-head:after{
+ content:"";position:absolute;left:16%;right:16%;bottom:7px;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent)
+}
+#slipBox.office-slip:not(.t-dark) .pv-company-label{color:rgba(255,255,255,.78)!important;letter-spacing:.14em!important}
+#slipBox.office-slip:not(.t-dark) .pv-company-name{color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.18)}
+#slipBox.office-slip:not(.t-dark) .pv-title{color:#fff!important;border-color:rgba(255,255,255,.3)!important}
+#slipBox.office-slip:not(.t-dark) .office-dash{border-color:var(--slip-line)!important}
+#slipBox.office-slip:not(.t-dark) .office-row{border-color:color-mix(in srgb,var(--slip-line) 48%,transparent)!important}
+#slipBox.office-slip:not(.t-dark) .office-row span{color:var(--slip-muted)!important}
+#slipBox.office-slip:not(.t-dark) .office-row b{color:var(--slip-ink,#172033)!important}
+#slipBox.office-slip:not(.t-dark) .office-subtotal{
+ background:linear-gradient(100deg,var(--slip-soft),#fff)!important;
+ border:1px solid color-mix(in srgb,var(--slip-accent) 20%,transparent)!important;
+ border-left:3px solid var(--slip-accent)!important;border-radius:7px!important;padding:7px 9px!important
+}
+#slipBox.office-slip:not(.t-dark) .office-grand-total{
+ color:var(--slip-accent)!important;
+ background:linear-gradient(100deg,var(--slip-soft),color-mix(in srgb,var(--slip-accent) 10%,#fff))!important;
+ border-top:2px solid var(--slip-accent)!important;border-bottom:2px solid var(--slip-accent)!important;
+ border-radius:8px!important;padding:9px 10px!important;font-weight:900!important
+}
+#slipBox.office-slip:not(.t-dark) .office-slip-footer{color:var(--slip-muted)!important}
+#slipBox.office-slip.t-classic{--slip-accent:#536579;--slip-head-a:#26384b;--slip-head-b:#647b91;--slip-soft:#edf2f6;--slip-paper:#fbfcfd;--slip-line:#a9bac9;--slip-muted:#526477;--slip-ink:#26384b}
+#slipBox.office-slip.t-modern{--slip-accent:#2563eb;--slip-head-a:#102e69;--slip-head-b:#3985f6;--slip-soft:#eaf2ff;--slip-paper:#fbfdff;--slip-line:#a9c8fb;--slip-muted:#31578d;--slip-ink:#172f57}
+#slipBox.office-slip.t-minimal{--slip-accent:#64748b;--slip-head-a:#303b49;--slip-head-b:#8794a4;--slip-soft:#f0f2f4;--slip-paper:#fff;--slip-line:#c4cbd3;--slip-muted:#626d79;--slip-ink:#343e49}
+#slipBox.office-slip.t-emerald{--slip-accent:#0b8067;--slip-head-a:#064e3b;--slip-head-b:#13a889;--slip-soft:#e8f7f1;--slip-paper:#fbfffd;--slip-line:#91d5c1;--slip-muted:#176b59;--slip-ink:#124c40}
+#slipBox.office-slip.t-purple{--slip-accent:#8652bd;--slip-head-a:#48216f;--slip-head-b:#a06bd4;--slip-soft:#f4edfb;--slip-paper:#fffdfd;--slip-line:#d3b8eb;--slip-muted:#704596;--slip-ink:#46265e}
+#slipBox.office-slip.t-orange{--slip-accent:#c66a2b;--slip-head-a:#74330f;--slip-head-b:#e88b42;--slip-soft:#fff2e6;--slip-paper:#fffefd;--slip-line:#f0c29e;--slip-muted:#985222;--slip-ink:#613719}
+#slipBox.office-slip.t-navy{--slip-accent:#34518f;--slip-head-a:#101d42;--slip-head-b:#3f5f9f;--slip-soft:#edf1fa;--slip-paper:#fcfdff;--slip-line:#b1bfdc;--slip-muted:#405782;--slip-ink:#1b2d50}
+#slipBox.office-slip.t-rose{--slip-accent:#c04e70;--slip-head-a:#70223d;--slip-head-b:#d86b8b;--slip-soft:#fff0f4;--slip-paper:#fffdfd;--slip-line:#efb4c4;--slip-muted:#a23f5e;--slip-ink:#672b40}
+#slipBox.office-slip.t-teal{--slip-accent:#16838a;--slip-head-a:#104c54;--slip-head-b:#27aeb0;--slip-soft:#e9f7f7;--slip-paper:#fcffff;--slip-line:#9bd7d8;--slip-muted:#236e73;--slip-ink:#164b50}
+@media print{
+ #slipBox.office-slip:not(.t-dark){-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
+ #slipBox.office-slip:not(.t-dark)::before,#slipBox.office-slip:not(.t-dark)::after{print-color-adjust:exact}
+}
+@media(prefers-reduced-motion:reduce){#slipBox.office-slip:not(.t-dark){scroll-behavior:auto!important}}
+</style>
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
