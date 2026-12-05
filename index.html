@@ -4253,3 +4253,201 @@ window.openLatestPayslip=function(){
  };
 })();
 </script>
+
+
+<!-- SS DEC 05 FOLLOW-UP: staggered splash, all months, visible dashboard weather, uncropped A4 -->
+<style id="ss-dec05-followup-layout">
+/* Startup: one contained vertical sequence, with no absolute-positioned portrait. */
+#splash.ss-clean-splash.ss-splash-v2{
+ position:fixed!important;inset:0!important;z-index:1000!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:clamp(9px,2.1vh,19px)!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;overflow:hidden!important;overflow-y:auto!important;
+ padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 42px)!important;
+ box-sizing:border-box!important;
+}
+#splash.ss-clean-splash.ss-splash-v2>#ss-solar-system{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
+#splash.ss-clean-splash.ss-splash-v2>#splashPortrait{
+ position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ order:1!important;flex:0 0 auto!important;width:clamp(88px,23vw,126px)!important;height:clamp(88px,23vw,126px)!important;
+ max-width:30vw!important;max-height:30vw!important;object-fit:cover!important;transform:none!important;margin:0 auto!important;
+}
+#splash.ss-clean-splash.ss-splash-v2>#ln2{order:2!important}
+#splash.ss-clean-splash.ss-splash-v2>#ln1{order:3!important}
+#splash.ss-clean-splash.ss-splash-v2>#ln3{order:4!important}
+#splash.ss-clean-splash.ss-splash-v2>#ownerCredit{order:5!important;position:relative!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;margin:0 auto!important}
+#splash.ss-clean-splash.ss-splash-v2>#enterSplash{order:6!important;position:relative!important;inset:auto!important;flex:0 0 auto!important;margin:4px auto 0!important}
+#splash.ss-clean-splash.ss-splash-v2>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important}
+#splash.ss-clean-splash.ss-splash-v2 .iline{
+ position:relative!important;inset:auto!important;flex:0 0 auto!important;
+ display:block!important;width:min(94%,560px)!important;max-width:94%!important;
+ white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
+ text-align:center!important;line-height:1.55!important;letter-spacing:normal!important;
+}
+#splash.ss-clean-splash.ss-splash-v2 #ln1{font-size:clamp(12px,3.7vw,17px)!important}
+#splash.ss-clean-splash.ss-splash-v2 #ln2{font-size:clamp(17px,4.8vw,24px)!important}
+#splash.ss-clean-splash.ss-splash-v2 #ln3{font-size:clamp(13px,3.8vw,18px)!important}
+#splash.ss-clean-splash.ss-splash-v2 .ss-sequence-item{
+ opacity:unset!important;
+ animation:ssSplashRevealV2 .82s cubic-bezier(.18,.82,.24,1) both!important;
+ animation-delay:var(--seq-delay,0ms)!important;
+ will-change:transform,opacity,filter;
+}
+#splash.ss-clean-splash.ss-splash-v2>#splashPortrait.ss-sequence-item{animation-name:ssSplashPortraitV2!important}
+@keyframes ssSplashRevealV2{
+ from{opacity:0;transform:translate3d(0,25px,0);filter:blur(7px)}
+ 72%{opacity:1;transform:translate3d(0,-2px,0);filter:blur(0)}
+ to{opacity:1;transform:none;filter:none}
+}
+@keyframes ssSplashPortraitV2{
+ from{opacity:0;transform:scale(.72) rotate(-8deg);filter:blur(9px)}
+ 72%{opacity:1;transform:scale(1.04) rotate(2deg);filter:blur(0)}
+ to{opacity:1;transform:scale(1) rotate(0);filter:none}
+}
+@media(max-height:680px){
+ #splash.ss-clean-splash.ss-splash-v2{gap:clamp(5px,1.15vh,9px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important}
+ #splash.ss-clean-splash.ss-splash-v2>#splashPortrait{width:72px!important;height:72px!important}
+ #splash.ss-clean-splash.ss-splash-v2 #ln1{font-size:11px!important}
+ #splash.ss-clean-splash.ss-splash-v2 #ln2{font-size:16px!important}
+ #splash.ss-clean-splash.ss-splash-v2 #ln3{font-size:12px!important}
+ #splash.ss-clean-splash.ss-splash-v2>#enterSplash{min-height:36px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #splash.ss-clean-splash.ss-splash-v2 .ss-sequence-item{animation-duration:.82s!important}
+}
+/* Dashboard seasonal effects: visibly layered over the card background, behind its text. */
+#main .identity-card{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+#main .identity-card>.ss-dashboard-weather{
+ position:absolute!important;inset:0!important;z-index:1!important;display:block!important;
+ overflow:hidden!important;pointer-events:none!important;contain:layout paint!important;
+ opacity:1!important;border-radius:inherit!important;
+ background:radial-gradient(ellipse at 15% 15%,rgba(106,190,255,.18),transparent 40%),radial-gradient(ellipse at 85% 80%,rgba(116,238,169,.18),transparent 45%)!important;
+}
+#main .identity-card>.ss-dashboard-weather~*{position:relative!important;z-index:2!important}
+#main .identity-card>.ss-dashboard-weather span{
+ position:absolute!important;display:block!important;left:var(--wx,0%)!important;top:var(--wy,0%)!important;
+ font-size:clamp(22px,6vw,38px)!important;line-height:1!important;opacity:var(--wo,.78)!important;
+ filter:drop-shadow(0 2px 6px #000b)!important;pointer-events:none!important;
+ animation:ssWeatherVisibleV2 var(--wd,13s) ease-in-out var(--wdelay,0s) infinite alternate!important;
+}
+@keyframes ssWeatherVisibleV2{0%{transform:translate3d(-9px,12px,0) rotate(-12deg) scale(.9)}100%{transform:translate3d(24px,-15px,0) rotate(14deg) scale(1.12)}}
+/* A4 page dimensions are fixed, but the full payslip is scaled into the printable area.
+   Keep overflow visible so a measurement discrepancy never silently cuts off the footer. */
+@media print{
+ @page{size:210mm 297mm!important;margin:5mm!important}
+ #ss-pdf-page{width:200mm!important;height:287mm!important;max-height:287mm!important;overflow:visible!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ #ss-pdf-fit{width:200mm!important;overflow:visible!important;transform-origin:top left!important}
+}
+</style>
+<script id="ss-dec05-followup-functional">
+(function(){
+ 'use strict';
+ const $=s=>document.querySelector(s);
+ function arrangeSplash(){
+  const root=$('#splash');if(!root||root.dataset.splashV2==='1')return;
+  root.dataset.splashV2='1';root.classList.add('ss-clean-splash','ss-splash-v2');
+  const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
+  const ids=['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
+  const delays=[80,560,1120,1740,2320,2900];
+  ids.forEach((id,i)=>{
+   const el=document.getElementById(id);if(!el)return;
+   root.appendChild(el);
+   el.classList.remove('ss-sequence-item','ss-intro-item');
+   el.style.setProperty('--seq-delay',delays[i]+'ms');
+   void el.offsetWidth;
+   el.classList.add('ss-sequence-item');
+  });
+  const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrangeSplash,{once:true});else arrangeSplash();
+ window.addEventListener('pageshow',arrangeSplash);
+ const enter=$('#enterSplash');
+ if(enter&&!enter.dataset.splashV2Bound){enter.dataset.splashV2Bound='1';enter.addEventListener('click',()=>{const root=$('#splash');if(root){root.style.setProperty('pointer-events','none','important');setTimeout(()=>root.remove(),80)}},{capture:true});}
+ /* Repaint weather after dashboard render/navigation; no global weather layer is used. */
+ const scenes=[
+  ['🌫️','☁️','🍃','✨','🌤️'],['🌫️','❄️','☁️','🌬️','✨'],['🌸','🌼','🦋','🐦','🌿'],['☀️','🌤️','🌼','🦋','✨'],
+  ['🌦️','🌧️','💧','☁️','🌿'],['🌧️','☔','💧','🌩️','☁️'],['🌧️','💦','☔','🌦️','🌿'],['🌧️','☁️','💧','🌈','🍃'],
+  ['🌤️','🌦️','🌿','🦋','☁️'],['🍂','🍁','🌾','🍃','🌤️'],['🍂','🌫️','🌾','🍃','☁️'],['🌫️','❄️','🌬️','☁️','✨']
+ ];
+ function paintWeather(){
+  const card=$('#main .identity-card');if(!card)return;
+  card.style.setProperty('position','relative','important');card.style.setProperty('overflow','hidden','important');card.style.setProperty('isolation','isolate','important');
+  let layer=card.querySelector(':scope > .ss-dashboard-weather');
+  if(!layer){layer=document.createElement('div');layer.className='ss-dashboard-weather';layer.setAttribute('aria-hidden','true');card.insertBefore(layer,card.firstChild)}
+  const month=new Date().getMonth();if(layer.dataset.weatherV2===String(month))return;
+  layer.dataset.weatherV2=String(month);
+  layer.innerHTML=(scenes[month]||scenes[0]).map((g,i)=>'<span style="--wx:'+((i*17+5)%86)+'%;--wy:'+((i*19+8)%76)+'%;--wd:'+(11+(i%4)*2)+'s;--wdelay:'+(-i*1.8)+'s;--wo:'+(i%2?.72:.9)+'">'+g+'</span>').join('');
+  [...card.children].forEach(el=>{if(el!==layer){el.style.setProperty('position','relative','important');el.style.setProperty('z-index','2','important')}});
+ }
+ function observeDashboard(){
+  const main=$('#main');if(!main)return;
+  paintWeather();
+  if(!window.__ssWeatherV2Observer){
+   window.__ssWeatherV2Observer=new MutationObserver(()=>{if($('#main .identity-card'))paintWeather()});
+   window.__ssWeatherV2Observer.observe(main,{childList:true,subtree:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeDashboard,{once:true});else observeDashboard();
+ const oldShow=window.show;
+ if(typeof oldShow==='function'&&!window.__ssWeatherV2Show){
+  window.__ssWeatherV2Show=true;
+  window.show=function(){const r=oldShow.apply(this,arguments);if(arguments[0]==='dash')requestAnimationFrame(paintWeather);return r};
+ }
+ /* All twelve months remain selectable. Months without saved data get an honest empty state. */
+ const oldSlip=window.slip;
+ if(typeof oldSlip==='function'&&!window.__ssAllMonthsSlip){
+  window.__ssAllMonthsSlip=true;
+  window.slip=function(u,S){
+   const rows=Array.isArray(S)?S.slice():[];
+   const draft=typeof buildDailyPayslipDraft==='function'?buildDailyPayslipDraft(cur,u):null;
+   if(draft&&!rows.some(x=>Number(x.y)===Number(draft.y)&&Number(x.m)===Number(draft.m)))rows.push(draft);
+   const y=Number(slipYear)||Number(rows[rows.length-1]?.y),m=Number(slipMonth)||Number(rows[rows.length-1]?.m)||1;
+   const has=rows.some(x=>Number(x.y)===y&&Number(x.m)===m);
+   if(!has){
+    const years=[...new Set(rows.map(x=>Number(x.y)).filter(Number.isFinite))].sort((a,b)=>a-b);
+    const yearOpts=years.map(v=>'<option value="'+v+'" '+(v===y?'selected':'')+'>'+bnYear(v)+'</option>').join('');
+    const monthOpts=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
+    return '<section class="card noprint"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOpts+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+monthOpts+'</select></div></div><h4 style="margin-top:18px">'+MONTHS[m-1]+' মাসের পে স্লিপ</h4><p class="muted">'+MONTHS[m-1]+' '+bnYear(y)+' মাসের বেতন তথ্য এখনো সংরক্ষিত নেই। অন্য কোনো মাসের বেতন এখানে দেখানো হচ্ছে না। বেতন ইতিহাসে তথ্য যোগ করে আবার পে স্লিপ খুলুন।</p><button class="loginbtn" type="button" onclick="show(\'hist\')">বেতন ইতিহাসে তথ্য যোগ করুন</button></section>';
+   }
+   let html=String(oldSlip.apply(this,arguments)||'');
+   const opts=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
+   html=html.replace(/(<select onchange="selectSlipMonth\(this\.value\)">)[\s\S]*?(<\/select>)/,'$1'+opts+'$2');
+   return html;
+  };
+ }
+ /* Print the full payslip at exact A4 portrait size without clipping the footer. */
+ window.printCurrentPage=async function(documentName='Smart Salary Payslip'){
+  const box=$('#slipBox');if(!box){if(typeof note==='function')note('পে স্লিপ পাওয়া যায়নি');return}
+  let probe=null;
+  try{
+   if(document.fonts?.ready)await document.fonts.ready;
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const pageWidth=200,pageHeight=287,pxPerMm=96/25.4;
+   probe=box.cloneNode(true);
+   probe.removeAttribute('id');probe.id='ss-pdf-measure-probe';
+   probe.style.cssText='position:absolute!important;left:-100000px!important;top:0!important;display:block!important;visibility:hidden!important;width:'+pageWidth+'mm!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;transform:none!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important';
+   document.body.appendChild(probe);
+   const rect=probe.getBoundingClientRect();
+   let bottom=0;
+   for(const el of probe.querySelectorAll('*')){const r=el.getBoundingClientRect();bottom=Math.max(bottom,r.bottom-rect.top)}
+   const fullHeight=Math.max(probe.scrollHeight,probe.offsetHeight,rect.height,bottom,1);
+   probe.remove();probe=null;
+   const printablePx=pageHeight*pxPerMm;
+   const scale=Math.max(.25,Math.min(1,(printablePx-14)/(fullHeight+4)));
+   const allStyles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+   const css='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;max-height:none!important;overflow:visible!important;transform:scale('+scale.toFixed(5)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+   const native=window.Capacitor?.Plugins?.NativePrint;
+   if(window.Capacitor?.isNativePlatform?.()&&native?.print){await native.print({documentName,html});if(typeof note==='function')note('A4 Portrait (210 × 297 মিমি): পুরো পে স্লিপ উচ্চতা মেপে এক পাতায় ফিট করা হয়েছে।');return}
+   const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
+   wrap.id='ss-pdf-page';fit.id='ss-pdf-fit';wrap.appendChild(fit);parent.insertBefore(wrap,box);fit.appendChild(box);
+   wrap.style.setProperty('position','relative','important');wrap.style.setProperty('width','200mm','important');wrap.style.setProperty('height','287mm','important');wrap.style.setProperty('overflow','visible','important');wrap.style.setProperty('margin','0 auto','important');
+   fit.style.setProperty('position','absolute','important');fit.style.setProperty('left','0','important');fit.style.setProperty('top','0','important');fit.style.setProperty('width','200mm','important');fit.style.setProperty('overflow','visible','important');fit.style.setProperty('transform','scale('+scale.toFixed(5)+')','important');fit.style.setProperty('transform-origin','top left','important');
+   box.style.setProperty('width','200mm','important');box.style.setProperty('max-width','200mm','important');box.style.setProperty('height','auto','important');box.style.setProperty('max-height','none','important');box.style.setProperty('overflow','visible','important');box.style.setProperty('margin','0','important');box.style.setProperty('padding','6mm','important');box.style.setProperty('font-size','10pt','important');box.style.setProperty('line-height','1.16','important');
+   const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,next&&next.parentNode===parent?next:wrap);wrap.remove()}document.body.classList.remove('smart-print-slip')};
+   document.body.classList.add('smart-print-slip');window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
+  }catch(error){if(probe?.parentNode)probe.remove();console.error('A4 full-fit print failed',error);if(typeof note==='function')note('PDF তৈরি করা যায়নি: '+(error.message||'প্রিন্ট সার্ভিস পরীক্ষা করুন।'))}
+ };
+})();
+</script>
