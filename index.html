@@ -2901,8 +2901,14 @@ document.addEventListener('DOMContentLoaded',function(){
  #splash.ss-clean-splash>#enterSplash{bottom:1.8%!important;min-height:40px!important}
 }
 @media(prefers-reduced-motion:reduce){
- #splash.ss-clean-splash .ss-solar-orbit,#splash.ss-clean-splash::before,#splash.ss-clean-splash::after,#splash.ss-clean-splash .ss-solar-sun,#splash.ss-clean-splash .ss-solar-orbit b{animation-duration:60s!important}
- #splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+ /* The user explicitly wants the startup solar scene animated; keep it moving
+    even when the Android system preference reduces other app motion. */
+ #splash.ss-clean-splash .ss-solar-orbit{animation-duration:var(--ss-orbit-speed)!important;animation-iteration-count:infinite!important}
+ #splash.ss-clean-splash::before{animation-duration:18s!important;animation-iteration-count:infinite!important}
+ #splash.ss-clean-splash::after{animation-duration:4.5s!important;animation-iteration-count:infinite!important}
+ #splash.ss-clean-splash .ss-solar-sun{animation-duration:4s!important;animation-iteration-count:infinite!important}
+ #splash.ss-clean-splash .ss-solar-orbit b{animation-duration:3s!important;animation-iteration-count:infinite!important}
+ #splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation-duration:.48s!important;animation-iteration-count:1!important;opacity:1!important}
 }
 
 /* Keep the portrait and entry button centered after the intro transform animation finishes. */
