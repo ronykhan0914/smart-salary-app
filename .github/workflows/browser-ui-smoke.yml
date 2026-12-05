@@ -1,34 +1,25 @@
 name: Smart Salary Browser UI Smoke Test
-
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'index.html'
-      - '.github/workflows/browser-ui-smoke.yml'
-
+  workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
   browser-ui-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout source
-        uses: actions/checkout@v5
-
+        uses: actions/checkout@v4
       - name: Set up Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Install Chromium and Playwright
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-
       - name: Serve app locally
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/smart-salary-http.log 2>&1 &
@@ -39,13 +30,12 @@ jobs:
           done
           cat /tmp/smart-salary-http.log
           exit 1
-
-      - name: Check startup layout and entry navigation at phone sizes
+      - name: Check startup layout, animation and entry navigation at phone sizes
         run: |
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           const browser = await chromium.launch({ headless: true });
-          const sizes = [{width:320,height:568},{width:360,height:800},{width:390,height:844},{width:412,height:915}];
+          const sizes = [{width:320,height:480},{width:320,height:568},{width:360,height:800},{width:390,height:844},{width:412,height:915}];
           let failed = false;
           for (const size of sizes) {
             const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
@@ -59,35 +49,54 @@ jobs:
               const ids = ['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
               const rects = ids.map(id => {
                 const e = document.getElementById(id), r = e?.getBoundingClientRect();
-                return {id, top:r?.top ?? -1, bottom:r?.bottom ?? -1, left:r?.left ?? -1, right:r?.right ?? -1, visible:!!e && getComputedStyle(e).display!=='none'};
+                return {id, top:r?.top ?? -1, bottom:r?.bottom ?? -1, visible:!!e && getComputedStyle(e).display!=='none'};
               }).filter(x=>x.visible);
-              return {scrollWidth:document.documentElement.scrollWidth, clientWidth:document.documentElement.clientWidth,
+              const particle = splash?.querySelector('.ss-emerald-particle');
+              return {
+                scrollWidth:document.documentElement.scrollWidth, clientWidth:document.documentElement.clientWidth,
                 splashVisible:!!splash && getComputedStyle(splash).display!=='none',
                 buttonVisible:!!button && button.getBoundingClientRect().width>0 && button.getBoundingClientRect().height>0,
-                rects, scrollHeight:splash?.scrollHeight, clientHeight:splash?.clientHeight};
+                rects, scrollHeight:splash?.scrollHeight, clientHeight:splash?.clientHeight,
+                particleCount:splash?.querySelectorAll('.ss-emerald-particle').length||0,
+                particleAnimation:particle?getComputedStyle(particle).animationName:'none',
+                audioCount:document.querySelectorAll('#bgm').length,
+                startFunction:typeof window.startApp
+              };
             });
             const orderOk = layout.rects.every((r,i,a)=>i===0 || r.top >= a[i-1].top);
             const horizontalOk = layout.scrollWidth <= size.width;
+            const verticalOk = layout.scrollHeight <= layout.clientHeight + 1;
             const overlapOk = layout.rects.every((r,i,a)=>i===0 || r.top >= a[i-1].bottom-1);
-            console.log(JSON.stringify({viewport:size,layout,orderOk,horizontalOk,overlapOk,pageErrors:errors}));
-            if (!layout.splashVisible || !layout.buttonVisible || !orderOk || !horizontalOk || !overlapOk || errors.length) failed=true;
-            await page.locator('#enterSplash').click();
-            await page.locator('#login').waitFor({state:'visible',timeout:10000});
-            const loginVisible = await page.locator('#login').evaluate(e => getComputedStyle(e).display!=='none' && !e.classList.contains('hidden'));
-            console.log(JSON.stringify({viewport:size,loginVisible}));
-            if (!loginVisible) failed=true;
+            const animationOk = layout.particleCount >= 20 && layout.particleAnimation !== 'none';
+            const audioOk = layout.audioCount === 1;
+            const startOk = layout.startFunction === 'function';
+            console.log(JSON.stringify({viewport:size,layout,orderOk,horizontalOk,verticalOk,overlapOk,animationOk,audioOk,startOk,pageErrors:errors}));
+            if (!layout.splashVisible || !layout.buttonVisible || !orderOk || !horizontalOk || !verticalOk || !overlapOk || !animationOk || !audioOk || !startOk || errors.length) failed=true;
+            await page.locator('#enterSplash').click({timeout:10000});
+            await page.waitForFunction(() => {
+              const splash=document.querySelector('#splash');
+              const login=document.querySelector('#login');
+              const app=document.querySelector('#app');
+              return (!splash || getComputedStyle(splash).display==='none') &&
+                ((login && !login.classList.contains('hidden')) || (app && !app.classList.contains('hidden')));
+            }, {timeout:10000}).catch(()=>{failed=true});
+            const transition = await page.evaluate(() => ({
+              splashRemoved:!document.querySelector('#splash'),
+              loginVisible:!!document.querySelector('#login')&&!document.querySelector('#login').classList.contains('hidden'),
+              appVisible:!!document.querySelector('#app')&&!document.querySelector('#app').classList.contains('hidden')
+            }));
+            console.log(JSON.stringify({viewport:size,transition,pageErrors:errors}));
+            if (!transition.splashRemoved || (!transition.loginVisible && !transition.appVisible)) failed=true;
             await page.close();
           }
           await browser.close();
           if (failed) process.exit(1);
-          console.log('PASS: splash layout, no horizontal overflow/element overlap, and entry-to-login navigation at all tested phone sizes.');
+          console.log('PASS: startup layout, no viewport overflow/overlap, animation, single audio, and entry navigation at all tested phone sizes.');
           JS
-
       - name: Upload browser test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smart-salary-browser-ui-results
           path: /tmp/smart-salary-http.log
-          if-no-files-found: ignore
           retention-days: 14
