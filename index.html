@@ -4147,16 +4147,7 @@ window.openLatestPayslip=function(){
   });
   const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
   const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
-  const button=$('#enterSplash');
-  if(button&&button.dataset.dec05Bound!=='1'){
-   button.dataset.dec05Bound='1';
-   button.addEventListener('click',function(ev){
-    ev.preventDefault();ev.stopPropagation();
-    const splashNow=$('#splash');if(splashNow)splashNow.remove();
-    if(typeof window.startApp==='function')window.startApp();
-   },true);
-  }
- }
+
  if(splash){
   window.startIntro=sequenceSplash;
   sequenceSplash();
@@ -4186,7 +4177,7 @@ window.openLatestPayslip=function(){
    }
    let html=String(previousSlip.apply(this,arguments)||'');
    const options=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
-   return html.replace(/(<select onchange="selectSlipMonth\\(this\\.value\\)">)[\\s\\S]*?(<\\/select>)/, '$1'+options+'$2');
+   return html.replace(/(<select onchange="selectSlipMonth\(this\.value\)">)[\s\S]*?(<\/select>)/, '$1'+options+'$2');
   };
  }
  /* The first dashboard identity card is rendered dynamically; attach/re-attach its own season layer. */
