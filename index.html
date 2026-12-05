@@ -117,7 +117,7 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
 </style><style id="ss-intro-sequential-and-slip-header">#slipBox.t-dark .pv-company-name{font-size:clamp(1.35rem,5vw,1.9rem)!important;font-weight:900!important;letter-spacing:.02em!important;text-align:center!important}#slipBox.t-dark .pv-company{align-items:center!important;text-align:center!important;padding-top:8px!important;padding-bottom:8px!important}</style><style id="ss-single-intro-season-animation">
 #splash.ss-clean-splash{position:fixed!important;inset:0!important;z-index:50!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:clamp(9px,1.8vh,16px)!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;padding:clamp(12px,2.5vh,24px) 16px!important;background:radial-gradient(ellipse at 50% 45%,#123d25 0%,#07150d 58%,#030806 100%)!important;isolation:isolate!important}
 #splash.ss-clean-splash>#ss-seasonal-atmosphere{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;opacity:.78!important;pointer-events:none!important}
-#splash.ss-clean-splash>#ss-seasonal-atmosphere~*{z-index:1!important}
+#splash.ss-clean-splash>#splashPortrait,#splash.ss-clean-splash>#ln1,#splash.ss-clean-splash>#ln2,#splash.ss-clean-splash>#ln3,#splash.ss-clean-splash>#ownerCredit,#splash.ss-clean-splash>#enterSplash{z-index:2!important}
 #splash.ss-clean-splash>#splashPortrait{position:relative!important;order:1!important;display:block!important;width:clamp(100px,25vw,138px)!important;height:clamp(100px,25vw,138px)!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;border:3px solid #78e8a7!important;box-shadow:0 0 0 7px rgba(82,222,137,.12),0 0 28px rgba(75,220,133,.22)!important;flex:none!important}
 #splash.ss-clean-splash>#ln1{order:2!important}#splash.ss-clean-splash>#ln2{order:3!important}#splash.ss-clean-splash>#ln3{order:4!important}
 #splash.ss-clean-splash>#ownerCredit{order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;position:relative!important;z-index:2!important}
@@ -284,8 +284,6 @@ function startIntro(){
  splash.dataset.cleanBoot='1';
  splash.classList.add('ss-clean-splash');
  introStarted=true;
- const ids=['splashPortrait','ln1','ln2','ln3','ownerCredit','enterSplash','splashVersion'];
- const nodes=ids.map(id=>document.getElementById(id)).filter(Boolean);
  const button=document.getElementById('enterSplash');
  if(button&&button.dataset.bound!=='1'){
   button.dataset.bound='1';
