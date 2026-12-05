@@ -905,71 +905,24 @@ function playChant(){
   if(p&&typeof p.catch==='function')p.catch(()=>audioNote('ব্রাউজার অডিও চালু করতে পারেনি। নিচের বোতামে আবার চাপ দিন বা ফোনের মিডিয়া ভলিউম বাড়ান।',true));
 }
 let introStarted=false;
+let introStarted=false;
 function startIntro(){
-  if(introStarted)return;
-  const splash=document.getElementById('splash');
-  if(!splash)return;
-  introStarted=true;
-  // Remove obsolete pre-start/curtain layers so they cannot cover the redesigned intro.
-  splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc,.splash-curtain,.intro-curtain,.start-curtain').forEach(node=>node.remove());
-  splash.classList.add('intro-started','silver-minimal-intro');
-  const portrait=document.getElementById('splashPortrait');
-  const bismillah=document.getElementById('ln2');
-  const greeting=document.getElementById('ln1');
-  const tagline=document.getElementById('ln3');
-  const credit=document.getElementById('ownerCredit');
-  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const reveal=(el,text,delay=0)=>{if(!el)return;if(text)el.textContent=text;el.classList.add('show');el.style.setProperty('display','block','important');el.style.setProperty('visibility','visible','important');el.style.setProperty('opacity','0','important');el.style.setProperty('animation','ssIntroReveal .72s cubic-bezier(.2,.8,.2,1) '+delay+'ms both','important');};
-  playChant();
-  if(portrait){portrait.style.setProperty('display','block','important');portrait.style.setProperty('visibility','visible','important');portrait.classList.add('show');portrait.style.setProperty('opacity','0','important');portrait.style.setProperty('animation','ssIntroReveal .85s cubic-bezier(.2,.8,.2,1) 120ms both','important');}
-  // HARD RESET legacy absolute-position splash rules: force all intro items into one measured stack.
-  [portrait,bismillah,greeting,tagline,credit].forEach((el,i)=>{
-    if(!el)return;
-    el.style.setProperty('position','relative','important');
-    el.style.setProperty('inset','auto','important');
-    el.style.setProperty('top','auto','important');
-    el.style.setProperty('right','auto','important');
-    el.style.setProperty('bottom','auto','important');
-    el.style.setProperty('left','auto','important');
-    el.style.setProperty('transform','none','important');
-    el.style.setProperty('flex','0 0 auto','important');
-    el.style.setProperty('order',String(i+1),'important');
-    el.style.setProperty('max-width','94%','important');
-    el.style.setProperty('margin','0 auto','important');
-    el.style.setProperty('visibility','visible','important');
-    el.style.setProperty('opacity','1','important');
-    el.style.setProperty('filter','none','important');
-  });
-  if(portrait){portrait.style.setProperty('width','clamp(76px,13vh,112px)','important');portrait.style.setProperty('height','clamp(76px,13vh,112px)','important');portrait.style.setProperty('object-fit','cover','important');}
-  if(credit){credit.style.setProperty('order','5','important');credit.style.setProperty('width','min(94%,420px)','important');}
-  [bismillah,greeting,tagline].forEach(el=>{if(el){el.style.setProperty('display','block','important');el.style.setProperty('white-space','normal','important');el.style.setProperty('overflow-wrap','anywhere','important');el.style.setProperty('line-height','1.35','important');}});
-  splash.style.setProperty('display','flex','important');splash.style.setProperty('flex-direction','column','important');splash.style.setProperty('align-items','center','important');splash.style.setProperty('justify-content','space-evenly','important');splash.style.setProperty('gap','clamp(10px,2.2vh,22px)','important');splash.style.setProperty('height','100dvh','important');splash.style.setProperty('overflow','hidden','important');
-  // Keep the complete introduction on one screen; use only a short visual stagger.
-  reveal(bismillah,'বিসমিল্লাহির রাহমানির রাহিম',550);
-  reveal(greeting,'আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু',1050);
-  reveal(tagline,null,1550);
-  reveal(credit,null,2050);
-  window.setTimeout(ensureSplashEntryButton,2500);
-  window.setTimeout(ensureSplashEntryButton,3100);
+ if(introStarted)return;const splash=document.getElementById('splash');if(!splash)return;
+ introStarted=true;splash.classList.add('intro-started','silver-minimal-intro');
+ splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc,.splash-curtain,.intro-curtain,.start-curtain').forEach(n=>n.remove());
+ if(!document.getElementById('ss-intro-staged-reveal')){const css=document.createElement('style');css.id='ss-intro-staged-reveal';css.textContent='#splash.intro-started .intro-sequenced{opacity:0!important;visibility:hidden!important;translate:0 18px!important;transition:opacity .72s ease,translate .72s cubic-bezier(.2,.8,.2,1)!important;will-change:opacity,translate!important}#splash.intro-started .intro-sequenced.intro-reveal{opacity:1!important;visibility:visible!important;translate:0 0!important}#splash.intro-started #enterSplash.intro-sequenced{transition:opacity .55s ease,translate .55s ease,filter .55s ease!important}';document.head.appendChild(css)}
+ const portrait=document.getElementById('splashPortrait'),bismillah=document.getElementById('ln2'),greeting=document.getElementById('ln1'),tagline=document.getElementById('ln3'),credit=document.getElementById('ownerCredit');
+ if(greeting)greeting.textContent='আসসালামু আলাইকুম ওয়া রহমাতুল্লাহি ওবারাকাতুহু';if(bismillah)bismillah.textContent='বিসমিল্লাহির রাহমানির রাহিম';
+ const reveal=(el,delay,addShow=false)=>{if(!el)return;el.classList.add('intro-sequenced');if(addShow)el.classList.add('show');window.setTimeout(()=>{if(el.isConnected)el.classList.add('intro-reveal')},delay)};
+ playChant();reveal(portrait,180,true);reveal(bismillah,650);reveal(greeting,1250);reveal(tagline,1850);reveal(credit,2350);window.setTimeout(ensureSplashEntryButton,2550);window.setTimeout(ensureSplashEntryButton,3150);
 }
 function ensureSplashEntryButton(){
-  const splash=document.getElementById('splash');
-  if(!splash||!splash.isConnected)return;
-  let button=document.getElementById('enterSplash');
-  if(!button){
-    button=document.createElement('button');
-    button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';
-    button.textContent='প্রবেশ করুন';button.setAttribute('aria-label','প্রবেশ করুন — অ্যাপে প্রবেশ করুন');
-    button.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();if(typeof startApp==='function')startApp();},{once:true});
-    splash.appendChild(button);
-  }
-  button.style.setProperty('display','inline-flex','important');
-  button.style.setProperty('visibility','visible','important');
-  button.style.setProperty('opacity','1','important');
-  button.style.setProperty('pointer-events','auto','important');
-  button.style.setProperty('z-index','2147483000','important');
-  button.disabled=false;
-}async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
+ const splash=document.getElementById('splash');if(!splash||!splash.isConnected)return;let button=document.getElementById('enterSplash');
+ if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';button.textContent='প্রবেশ করুন';button.setAttribute('aria-label','প্রবেশ করুন — অ্যাপে প্রবেশ করুন');button.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();if(typeof startApp==='function')startApp()});splash.appendChild(button)}
+ button.classList.add('intro-sequenced');button.style.setProperty('display','inline-flex','important');button.style.setProperty('visibility','visible','important');button.style.setProperty('pointer-events','auto','important');button.style.setProperty('z-index','2147483000','important');button.disabled=false;
+ if(!button.dataset.revealScheduled){button.dataset.revealScheduled='1';window.setTimeout(()=>{if(button.isConnected)button.classList.add('intro-reveal')},420)}
+}
+async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
@@ -1241,7 +1194,7 @@ function slip(u,S){
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(Number(y)===Number(slipYear)?'selected':'')+'>'+bnYear(y)+'</option>').join('');
  const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
  return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':'')+autoMonthStatusHtml(cur)+
- '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><div class="muted" style="margin-top:12px;font-size:.82rem">পে স্লিপের ডিজাইন বেতন কাঠামো মেনু থেকে নির্বাচন করুন।</div></div>'+
+ '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div>'<div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">' + SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('') + '</select></div>'</div>'+
  '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-label">কোম্পানির নাম</span><span class="pv-company-name">'+(u.company||'Fakir Fashion Ltd.')+'</span><div class="pv-title">'+MONTHS[r.m-1]+' '+r.y+'</div></div><div class="office-dash"></div></header>'+
  '<section class="office-slip-profile">'+profileRows+'</section><section class="office-slip-section office-attendance">'+leaveRows+'</section>'+
  '<section class="office-slip-section office-earnings">'+earnings+'</section><div class="office-dash"></div><section class="office-slip-section office-totals">'+deductionsRows+'</section>'+
@@ -2284,16 +2237,6 @@ function salaryCard(u){
  <h5 class="salary-structure-heading">মূল বেতন ও ভাতা</h5>
  <div class="grid2">${fields.map(([k,l])=>`<div><span class="lbl">${l}</span><input class="f" id="sal_${k}" type="number" step="0.01" value="${k==='adj'?Number(u.adj)||0:Number(e[k])||0}"></div>`).join('')}</div>
  ${rw('বর্তমান মূল বেতন ও ভাতার মোট',tk(total),'mint')}
- <h5 class="salary-structure-heading">পে স্লিপ ডিজাইন নির্বাচন</h5>
- <div><span class="lbl">আপনার পছন্দের পে স্লিপ প্যাটার্ন</span><select id="sal_slipTheme" class="f" onchange="saveSalarySlipTheme(this.value)">${SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')}</select><small class="muted">নির্বাচিত ডিজাইনটি এই ব্যবহারকারীর পে স্লিপে স্বয়ংক্রিয়ভাবে প্রয়োগ হবে।</small></div>
- <h5 class="salary-structure-heading">আপনার অফিসের পে স্লিপ</h5>
- <div class="office-template-upload">
-  <button type="button" class="btn2" style="width:100%;text-align:left" onclick="openOfficeSlipPicker()">📷 আপনার অফিসের পে স্লিপ</button>
-  <small class="muted" style="display:block;margin-top:6px">আপনার অফিসের পে স্লিপ এর ছবি দিন</small>
-  <input id="officeSlipCamera" type="file" accept="image/*" capture="environment" hidden onchange="saveOfficeSlipImage(this)">
-  <input id="officeSlipGallery" type="file" accept="image/*" hidden onchange="saveOfficeSlipImage(this)">
-  ${(ovr(cur)||{}).payslipTemplate?'<div style="margin-top:10px"><img alt="সংরক্ষিত অফিস পে স্লিপের নমুনা" src="'+(ovr(cur)||{}).payslipTemplate+'" style="width:100%;max-height:260px;object-fit:contain;background:#fff;border-radius:10px;padding:6px"><small class="muted">নমুনার ছবি এই অ্যাকাউন্টে সংরক্ষিত</small><button type="button" class="btn2" onclick="removeOfficeSlipImage()">ছবি পরিবর্তন / মুছুন</button></div>':''}
- </div>
  <h5 class="salary-structure-heading">বোনাস ও কর্তন</h5>
  <div class="grid2">
  <div><span class="lbl">হাজিরা বোনাস (৳)</span><input class="f" id="sal_attB" type="number" step="0.01" value="${val('attB')}"></div>
@@ -3904,7 +3847,7 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 @media(prefers-reduced-motion:reduce){#slipBox.office-slip:not(.t-dark){scroll-behavior:auto!important}}
 </style>
-</body>
+<style id="ss-performance-stability-20261205">body::before{animation:none!important;filter:none!important;opacity:.12!important}.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:border-color .16s ease!important;box-shadow:0 7px 20px rgba(0,0,0,.22)!important}.card:hover{transform:none!important}nav button.on,nav button.on::before,nav button.on::after{animation:none!important;filter:none!important}nav button.on::before,nav button.on::after{display:none!important}nav button .nav-icon{filter:none!important}#weatherAmbience{display:none!important}.page{animation:smartPageEnter .12s ease-out both!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style></body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
 <script>
