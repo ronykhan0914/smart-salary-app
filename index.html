@@ -4146,8 +4146,10 @@ window.openLatestPayslip=function(){
    el.classList.add('ss-sequence-item');
   });
   const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
+  ['ln1','ln2','ln3'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=el.textContent});
+  const credit=document.getElementById('ownerCredit');if(credit)[...credit.children].forEach(el=>{el.textContent=el.textContent});
   const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
-
+ }
  if(splash){
   window.startIntro=sequenceSplash;
   sequenceSplash();
