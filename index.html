@@ -1255,7 +1255,37 @@ async function printCurrentPage(documentName='Smart Salary'){
   try{
    const box=document.getElementById('slipBox');
    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'</body></html>';
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' body{margin:0;padding:10px;background:#fff!important;color:#111!important} #slipBox{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:100%!important;box-shadow:none!important}</style></head><body>'+((box&&box.outerHTML)||'')+'
+<style id="ss-payslip-theme-color-harmony-20261205">
+/* Coordinated, readable palettes for all office-slip text and totals.
+   The original Dark palette is intentionally preserved. */
+#slipBox.office-slip:not(.t-dark){--slip-accent:#334155;--slip-head-bg:#334155;--slip-head-fg:#fff;--slip-soft:#f1f5f9;--slip-line:#94a3b8;--slip-muted:#475569}
+#slipBox.office-slip.t-classic{--slip-accent:#334155;--slip-head-bg:linear-gradient(135deg,#334155,#475569);--slip-head-fg:#fff;--slip-soft:#f1f5f9;--slip-line:#94a3b8;--slip-muted:#475569}
+#slipBox.office-slip.t-modern{--slip-accent:#1d4ed8;--slip-head-bg:linear-gradient(135deg,#1e40af,#2563eb);--slip-head-fg:#fff;--slip-soft:#eff6ff;--slip-line:#93c5fd;--slip-muted:#1e40af}
+#slipBox.office-slip.t-minimal{--slip-accent:#404040;--slip-head-bg:linear-gradient(135deg,#404040,#737373);--slip-head-fg:#fff;--slip-soft:#f5f5f5;--slip-line:#a3a3a3;--slip-muted:#525252}
+#slipBox.office-slip.t-emerald{--slip-accent:#047857;--slip-head-bg:linear-gradient(135deg,#065f46,#059669);--slip-head-fg:#fff;--slip-soft:#ecfdf5;--slip-line:#6ee7b7;--slip-muted:#065f46}
+#slipBox.office-slip.t-purple{--slip-accent:#7e22ce;--slip-head-bg:linear-gradient(135deg,#6b21a8,#9333ea);--slip-head-fg:#fff;--slip-soft:#faf5ff;--slip-line:#d8b4fe;--slip-muted:#6b21a8}
+#slipBox.office-slip.t-orange{--slip-accent:#c2410c;--slip-head-bg:linear-gradient(135deg,#9a3412,#ea580c);--slip-head-fg:#fff;--slip-soft:#fff7ed;--slip-line:#fdba74;--slip-muted:#9a3412}
+#slipBox.office-slip.t-navy{--slip-accent:#1e3a8a;--slip-head-bg:linear-gradient(135deg,#172554,#1e40af);--slip-head-fg:#fff;--slip-soft:#eff6ff;--slip-line:#93c5fd;--slip-muted:#1e3a8a}
+#slipBox.office-slip.t-rose{--slip-accent:#be123c;--slip-head-bg:linear-gradient(135deg,#9f1239,#e11d48);--slip-head-fg:#fff;--slip-soft:#fff1f2;--slip-line:#fda4af;--slip-muted:#9f1239}
+#slipBox.office-slip.t-teal{--slip-accent:#0f766e;--slip-head-bg:linear-gradient(135deg,#115e59,#0f766e);--slip-head-fg:#fff;--slip-soft:#f0fdfa;--slip-line:#5eead4;--slip-muted:#115e59}
+#slipBox.office-slip:not(.t-dark) .office-slip-head{background:var(--slip-head-bg);color:var(--slip-head-fg);padding:13px 12px 11px;margin:0 0 9px;border-radius:8px;text-align:center}
+#slipBox.office-slip:not(.t-dark) .pv-company,
+#slipBox.office-slip:not(.t-dark) .pv-company-name,
+#slipBox.office-slip:not(.t-dark) .pv-title{color:var(--slip-head-fg)!important}
+#slipBox.office-slip:not(.t-dark) .pv-company-label{color:rgba(255,255,255,.82)!important}
+#slipBox.office-slip:not(.t-dark) .office-dash{border-color:var(--slip-line)}
+#slipBox.office-slip:not(.t-dark) .office-row{color:inherit}
+#slipBox.office-slip:not(.t-dark) .office-row span{color:var(--slip-muted)}
+#slipBox.office-slip:not(.t-dark) .office-row b{color:inherit}
+#slipBox.office-slip:not(.t-dark) .office-subtotal{border-color:var(--slip-line);background:var(--slip-soft);padding:5px 6px;border-radius:4px}
+#slipBox.office-slip:not(.t-dark) .office-grand-total{color:var(--slip-accent);background:var(--slip-soft);border-top:2px solid var(--slip-accent);border-bottom:2px solid var(--slip-accent);padding:7px 6px;border-radius:4px}
+#slipBox.office-slip:not(.t-dark) .office-slip-footer{color:var(--slip-muted)}
+#slipBox.office-slip.t-dark .office-slip-head{background:transparent!important;padding:0!important;border-radius:0!important}
+@media print{#slipBox.office-slip:not(.t-dark) .office-slip-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+
+</body></html>';
    await native.print({documentName,html});
    note('Android প্রিন্ট/PDF স্ক্রিন খোলা হয়েছে। সেখান থেকে Save as PDF নির্বাচন করুন।');
    return;
