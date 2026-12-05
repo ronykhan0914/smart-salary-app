@@ -723,7 +723,6 @@ async function printCurrentPage(documentName='Smart Salary'){
  const pageWidthMm=190,pageHeightMm=277;
  let measuredHeight=0;
  const probe=box.cloneNode(true);
- probe.removeAttribute('id');
  probe.style.cssText+=';position:fixed!important;left:-10000px!important;top:0!important;display:block!important;visibility:hidden!important;width:'+pageWidthMm+'mm!important;max-width:none!important;margin:0!important;padding:8mm!important;box-sizing:border-box!important;transform:none!important';
  document.body.appendChild(probe);
  measuredHeight=Math.max(probe.scrollHeight,probe.getBoundingClientRect().height,1);
