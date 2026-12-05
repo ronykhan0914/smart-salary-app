@@ -93,7 +93,7 @@ jobs:
           const calcPage = await browser.newPage({viewport:{width:390,height:844}});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           const holidayCheck = await calcPage.evaluate(() => {
-            cur='smoke';const testKey='smoke';
+            window.eval("cur='smoke';leaveCalY=2026;leaveCalM=12");const testKey='smoke';
             localStorage.setItem('calendar_holidays_'+testKey, JSON.stringify({
               '2026-12': {official:['2026-12-08'], other:['2026-12-09','2026-12-11']}
             }));
@@ -101,8 +101,7 @@ jobs:
               {d:'2026-12-15',st:'সরকারি ছুটি'},
               {d:'2026-12-16',st:'অন্যান্য ছুটি'}
             ]));
-            leaveCalY=2026;leaveCalM=12;
-            const c = window.monthWorkCalendar(testKey,2026,12);
+                        const c = window.monthWorkCalendar(testKey,2026,12);
             const html = window.leaveView(), tpl = document.createElement('template'); tpl.innerHTML=html;
             const official=tpl.content.querySelector('[data-holiday-field="official"]');
             const other=tpl.content.querySelector('[data-holiday-field="other"]');
