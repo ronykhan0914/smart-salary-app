@@ -113,19 +113,22 @@ jobs:
             window.addCalendarHoliday('official');window.addCalendarHoliday('other');
             const saved=JSON.parse(localStorage.getItem('calendar_holidays_'+testKey)||'{}')['2026-12']||{};
             const after=window.monthWorkCalendar(testKey,2026,12);
+            window.eval("cur='fresh'");localStorage.removeItem('calendar_holidays_fresh');
+            window.holidayPickerSelections={official:['2026-12-18','2027-01-05'],other:[]};window.addCalendarHoliday('official');
+            const freshSaved=JSON.parse(localStorage.getItem('calendar_holidays_fresh')||'{}');
             return {
               calendarDays:c.calendarDays,fridays:c.fridays,official:c.officialHolidayCount,other:c.otherHolidayCount,workingDays:c.workingDays,
               separateOfficialField:!!official,separateOtherField:!!other,officialCalendarOpens:officialOpen,otherCalendarStaysClosed:otherClosed,
               manualMultiDateSave:(saved.official||[]).includes('2026-12-10')&&(saved.other||[]).includes('2026-12-11'),
               dailyInputHolidayStatusesIgnored:after.officialHolidayCount===2&&after.otherHolidayCount===1,
-              afterOfficial:after.officialHolidayCount,afterOther:after.otherHolidayCount,afterWorking:after.workingDays,bonusOfficial:window.monthlyAutoBonuses(testKey,2026,12).officialHolidayDays,bonusOther:window.monthlyAutoBonuses(testKey,2026,12).otherHolidayDays
+              afterOfficial:after.officialHolidayCount,afterOther:after.otherHolidayCount,afterWorking:after.workingDays,freshAccountMultiMonthSave:!!freshSaved['2026-12']?.official?.includes('2026-12-18')&&!!freshSaved['2027-01']?.official?.includes('2027-01-05'),bonusOfficial:window.monthlyAutoBonuses(testKey,2026,12).officialHolidayDays,bonusOther:window.monthlyAutoBonuses(testKey,2026,12).otherHolidayDays
             };
           });
           console.log(JSON.stringify({holidayCheck}));
           if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==1 ||
              holidayCheck.other!==1 || holidayCheck.workingDays!==25 || !holidayCheck.separateOfficialField ||
              !holidayCheck.separateOtherField || !holidayCheck.officialCalendarOpens || !holidayCheck.otherCalendarStaysClosed ||
-             !holidayCheck.manualMultiDateSave || !holidayCheck.dailyInputHolidayStatusesIgnored || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==1 ||
+             !holidayCheck.manualMultiDateSave || !holidayCheck.freshAccountMultiMonthSave || !holidayCheck.dailyInputHolidayStatusesIgnored || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==1 ||
              holidayCheck.afterWorking!==24 || holidayCheck.bonusOfficial!==2 || holidayCheck.bonusOther!==1) failed=true;
           await calcPage.close();
           await browser.close();
