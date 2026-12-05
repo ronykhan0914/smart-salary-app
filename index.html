@@ -4662,6 +4662,7 @@ window.openLatestPayslip=function(){
   let layer=card.querySelector(':scope > .ss-dashboard-weather');
   if(!layer){layer=document.createElement('div');layer.className='ss-dashboard-weather';layer.setAttribute('aria-hidden','true');card.insertBefore(layer,card.firstChild);}
   const month=monthDhaka();
+  layer.dataset.month=String(new Date().getMonth());
   if(layer.dataset.ssSeasonMonth!==String(month)){
    layer.dataset.ssSeasonMonth=String(month);
    layer.innerHTML=icons[month].map((glyph,i)=>'<span style="--weather-x:'+((i*17+5)%84)+'%;--weather-y:'+((i*23+8)%74)+'%;--weather-duration:'+(9+(i%4)*3)+'s;--weather-delay:'+(-i*1.3)+'s;--weather-o:'+(i%2?.82:.95)+'">'+glyph+'</span>').join('');
