@@ -4220,7 +4220,7 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
  }
  window.holidayPickerSelections=window.holidayPickerSelections||{official:[],other:[]};
  window.holidayPickerOpen=window.holidayPickerOpen||{official:false,other:false};
- const validSavedDate=(date,y,m,dim)=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date||''))&&String(date).slice(0,7)===y+'-'+pad2(m)&&Number(String(date).slice(8))>=1&&Number(String(date).slice(8))<=dim;
+ const validSavedDate=(date,y,m,dim)=>/^\d{4}-\d{2}-\d{2}$/.test(String(date||''))&&String(date).slice(0,7)===y+'-'+pad2(m)&&Number(String(date).slice(8))>=1&&Number(String(date).slice(8))<=dim;
  window.holidayPickerToggle=function(date,type){
   type=type==='other'?'other':'official';
   const state=window.holidayPickerSelections;
