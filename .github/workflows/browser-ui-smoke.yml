@@ -96,22 +96,37 @@ jobs:
             localStorage.setItem('calendar_holidays_smoke', JSON.stringify({
               '2026-12': {official:['2026-12-08'], other:['2026-12-09','2026-12-11']}
             }));
-            localStorage.setItem('day_smoke', JSON.stringify([{d:'2026-12-15',st:'সরকারি ছুটি'}]));
+            localStorage.setItem('day_smoke', JSON.stringify([
+              {d:'2026-12-15',st:'সরকারি ছুটি'},
+              {d:'2026-12-16',st:'অন্যান্য ছুটি'}
+            ]));
+            window.leaveCalY=2026;window.leaveCalM=12;
             const c = window.monthWorkCalendar('smoke',2026,12);
-            const html = window.leaveView();
-            const tpl = document.createElement('template'); tpl.innerHTML=html;
-            const panel=tpl.content.querySelector('.ss-holiday-entry');
-            const closed=panel?.querySelector('#holidayCalendar')?.style.display==='none';
-            window.ssHolidayCalendarOpen=true;
-            const openHtml=window.leaveView(), openTpl=document.createElement('template');
-            openTpl.innerHTML=openHtml;
-            const opened=openTpl.content.querySelector('#holidayCalendar')?.style.display==='block';
-            return {calendarDays:c.calendarDays,fridays:c.fridays,official:c.officialHolidayCount,other:c.otherHolidayCount,workingDays:c.workingDays,holidayPanel:!!panel,calendarClosedInitially:closed,calendarCanOpen:opened};
+            const html = window.leaveView(), tpl = document.createElement('template'); tpl.innerHTML=html;
+            const official=tpl.content.querySelector('[data-holiday-field="official"]');
+            const other=tpl.content.querySelector('[data-holiday-field="other"]');
+            window.toggleHolidayCalendar('official');
+            const openedHtml=window.leaveView(), openedTpl=document.createElement('template');openedTpl.innerHTML=openedHtml;
+            const officialOpen=openedTpl.content.querySelector('#holidayCalendar-official')?.style.display==='block';
+            const otherClosed=openedTpl.content.querySelector('#holidayCalendar-other')?.style.display==='none';
+            window.holidayPickerSelections={official:['2026-12-08','2026-12-10'],other:['2026-12-09','2026-12-11']};
+            window.addCalendarHoliday('official');window.addCalendarHoliday('other');
+            const saved=JSON.parse(localStorage.getItem('calendar_holidays_smoke')||'{}')['2026-12']||{};
+            const after=window.monthWorkCalendar('smoke',2026,12);
+            return {
+              calendarDays:c.calendarDays,fridays:c.fridays,official:c.officialHolidayCount,other:c.otherHolidayCount,workingDays:c.workingDays,
+              separateOfficialField:!!official,separateOtherField:!!other,officialCalendarOpens:officialOpen,otherCalendarStaysClosed:otherClosed,
+              manualMultiDateSave:(saved.official||[]).includes('2026-12-10')&&(saved.other||[]).includes('2026-12-11'),
+              dailyInputHolidayStatusesIgnored:!after.officialHolidayCount||after.officialHolidayCount===2,
+              afterOfficial:after.officialHolidayCount,afterOther:after.otherHolidayCount,afterWorking:after.workingDays
+            };
           });
           console.log(JSON.stringify({holidayCheck}));
-          if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==2 ||
-             holidayCheck.other!==1 || holidayCheck.workingDays!==24 || !holidayCheck.holidayPanel ||
-             !holidayCheck.calendarClosedInitially || !holidayCheck.calendarCanOpen) failed=true;
+          if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==1 ||
+             holidayCheck.other!==1 || holidayCheck.workingDays!==25 || !holidayCheck.separateOfficialField ||
+             !holidayCheck.separateOtherField || !holidayCheck.officialCalendarOpens || !holidayCheck.otherCalendarStaysClosed ||
+             !holidayCheck.manualMultiDateSave || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==2 ||
+             holidayCheck.afterWorking!==23) failed=true;
           await calcPage.close();
           await browser.close();
           if (failed) process.exit(1);
