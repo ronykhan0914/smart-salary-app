@@ -111,14 +111,26 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
 @media(max-width:390px){.home-admin-support{align-items:flex-start;flex-direction:column}.home-admin-support button{width:100%}}
 </style>
 
-<style id="r10326-startup-layout-luxury-gold">/* Full welcome composition: compact vertical stack{background:
- radial-gradient(ellipse at 50% 8%,rgba(216,182,107,.22),transparent 38%),
- radial-gradient(ellipse at 50% 78%,rgba(153,112,43,.12),transparent 42%),
- linear-gradient(160deg,#080806 0%,#17130b 48%,#050504 100%)!important}
-</style>
+
 
 <style id="ss-slip-month-layout">#slipBox.slip-v2 .pv-company{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;text-align:center!important}#slipBox.slip-v2 .pv-company-name{display:block!important}#slipBox.slip-v2 .pv-title{display:block!important;margin:3px 0 0!important;font-weight:700!important}
-</style><style id="ss-intro-sequential-and-slip-header">#slipBox.t-dark .pv-company-name{font-size:clamp(1.35rem,5vw,1.9rem)!important;font-weight:900!important;letter-spacing:.02em!important;text-align:center!important}#slipBox.t-dark .pv-company{align-items:center!important;text-align:center!important;padding-top:8px!important;padding-bottom:8px!important}</style></head>
+</style><style id="ss-intro-sequential-and-slip-header">#slipBox.t-dark .pv-company-name{font-size:clamp(1.35rem,5vw,1.9rem)!important;font-weight:900!important;letter-spacing:.02em!important;text-align:center!important}#slipBox.t-dark .pv-company{align-items:center!important;text-align:center!important;padding-top:8px!important;padding-bottom:8px!important}</style><style id="ss-single-intro-season-animation">
+#splash.ss-clean-splash{position:fixed!important;inset:0!important;z-index:50!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:clamp(9px,1.8vh,16px)!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;padding:clamp(12px,2.5vh,24px) 16px!important;background:radial-gradient(ellipse at 50% 45%,#123d25 0%,#07150d 58%,#030806 100%)!important;isolation:isolate!important}
+#splash.ss-clean-splash>#ss-seasonal-atmosphere{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;opacity:.78!important;pointer-events:none!important}
+#splash.ss-clean-splash>#ss-seasonal-atmosphere~*{z-index:1!important}
+#splash.ss-clean-splash>#splashPortrait{position:relative!important;order:1!important;display:block!important;width:clamp(100px,25vw,138px)!important;height:clamp(100px,25vw,138px)!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;border:3px solid #78e8a7!important;box-shadow:0 0 0 7px rgba(82,222,137,.12),0 0 28px rgba(75,220,133,.22)!important;flex:none!important}
+#splash.ss-clean-splash>#ln1{order:2!important}#splash.ss-clean-splash>#ln2{order:3!important}#splash.ss-clean-splash>#ln3{order:4!important}
+#splash.ss-clean-splash>#ownerCredit{order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;position:relative!important;z-index:2!important}
+#splash.ss-clean-splash>#enterSplash{order:6!important;display:inline-flex!important;position:relative!important;z-index:2!important;align-items:center!important;justify-content:center!important;width:min(68vw,230px)!important;min-width:0!important;min-height:44px!important;margin:8px auto 0!important;flex:none!important}
+#splash.ss-clean-splash .iline{position:relative!important;z-index:2!important;display:block!important;width:min(94vw,560px)!important;text-align:center!important;line-height:1.48!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#splash.ss-clean-splash #ln1{font-size:clamp(.92rem,3.9vw,1.2rem)!important}
+#splash.ss-clean-splash #ln2{font-size:clamp(1rem,4.2vw,1.3rem)!important}
+#splash.ss-clean-splash #ln3{font-size:clamp(1rem,4.4vw,1.35rem)!important;font-weight:700!important}
+#splash.ss-clean-splash>#splashVersion{position:absolute!important;z-index:3!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(10px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important}
+@media(max-height:620px){#splash.ss-clean-splash{gap:6px!important;padding:7px 12px!important}#splash.ss-clean-splash>#splashPortrait{width:72px!important;height:72px!important}#splash.ss-clean-splash>#enterSplash{min-height:38px!important;margin-top:2px!important}#splash.ss-clean-splash .iline{line-height:1.28!important;font-size:.86rem!important}}
+@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash>#ss-seasonal-atmosphere{display:none!important}}
+</style>
+</head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -272,15 +284,25 @@ function startIntro(){
  splash.dataset.cleanBoot='1';
  splash.classList.add('ss-clean-splash');
  introStarted=true;
+ const ids=['splashPortrait','ln1','ln2','ln3','ownerCredit','enterSplash','splashVersion'];
+ const nodes=ids.map(id=>document.getElementById(id)).filter(Boolean);
  const button=document.getElementById('enterSplash');
- if(button && button.dataset.bound!=='1'){
-   button.dataset.bound='1';
-   button.addEventListener('click',ev=>{
-     ev.preventDefault();
-     ev.stopPropagation();
-     if(typeof startApp==='function')startApp();
-   });
+ if(button&&button.dataset.bound!=='1'){
+  button.dataset.bound='1';
+  button.addEventListener('click',ev=>{
+   ev.preventDefault();ev.stopPropagation();
+   if(typeof startApp==='function')startApp();
+  });
  }
+ // Remove only known obsolete startup decorations; preserve all functional content.
+ splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc,.splash-curtain,.intro-curtain,.start-curtain').forEach(n=>n.remove());
+ // The selected intro order: portrait, Salam, Bismillah, introduction, editor, entry button.
+ const ordered=['splashPortrait','ln1','ln2','ln3','ownerCredit','enterSplash'];
+ ordered.forEach(id=>{const node=document.getElementById(id);if(node&&node.parentElement===splash)splash.appendChild(node);});
+ const version=document.getElementById('splashVersion');
+ if(version&&version.parentElement===splash)splash.appendChild(version);
+ const seasonLayer=document.getElementById('ss-seasonal-atmosphere');
+ if(seasonLayer&&seasonLayer.parentElement!==splash)splash.appendChild(seasonLayer);
  playChant();
 }
 function ensureSplashEntryButton(){startIntro();}
@@ -581,27 +603,37 @@ async function printCurrentPage(documentName='Smart Salary'){
 async function savePayslipPng(){
  const box=document.getElementById('slipBox');
  if(!box){note('পে স্লিপ পাওয়া যায়নি');return}
+ const button=Array.from(document.querySelectorAll('button')).find(b=>/ডাউনলোড|ছবি সংরক্ষণ/.test(b.textContent||'')&&b.closest('#slip'));
  try{
   if(typeof window.html2canvas!=='function'){
    await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
-    script.onload=resolve;script.onerror=()=>reject(new Error('PNG renderer unavailable'));
+    script.src='./html2canvas.min.js';script.async=true;
+    script.onload=()=>typeof window.html2canvas==='function'?resolve():reject(new Error('PNG renderer did not initialize'));
+    script.onerror=()=>reject(new Error('Local PNG renderer could not be loaded'));
     document.head.appendChild(script);
    });
   }
-  const canvas=await window.html2canvas(box,{backgroundColor:null,scale:3,useCORS:true,logging:false});
-  const dataUrl=canvas.toDataURL('image/png');
-  const fileName='Payslip-'+(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_')+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
+  const canvas=await window.html2canvas(box,{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false,removeContainer:true});
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG encoding failed')),'image/png'));
+  if(!blob||!blob.size)throw new Error('PNG image is empty');
+  const fileName='Payslip-'+String(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_')+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
   const native=window.Capacitor?.Plugins?.NativeBackup;
-  if(window.Capacitor?.isNativePlatform?.()&&native?.savePngToGallery){
-   await native.savePngToGallery({fileName,data:dataUrl.split(',')[1]});
-   note('ছবিটি গ্যালারিতে সংরক্ষণ হয়েছে');
-   return;
+  if(window.Capacitor?.isNativePlatform?.()){
+   if(!native?.savePngToDownloads)throw new Error('এই APK-তে Downloads সংরক্ষণ সুবিধা নেই; অ্যাপ আপডেট প্রয়োজন');
+   const data=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('PNG file could not be read'));
+    reader.readAsDataURL(blob);
+   });
+   const result=await native.savePngToDownloads({fileName,data});
+   note('পে স্লিপ Downloads/Smart Salary App ফোল্ডারে সংরক্ষণ হয়েছে');
+   return result;
   }
-  const link=document.createElement('a');link.href=dataUrl;link.download=fileName;document.body.appendChild(link);link.click();link.remove();
-  note('PNG ছবি ডাউনলোড হয়েছে');
- }catch(error){console.error('Payslip PNG save failed',error);note('PNG সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।')}
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=fileName;document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  note('পে স্লিপ PNG ডাউনলোড হয়েছে');
+ }catch(error){console.error('Payslip PNG save failed',error);note('পে স্লিপ ডাউনলোড হয়নি: '+(error.message||'আবার চেষ্টা করুন'))}
 }
 function printPayslip(){const box=document.getElementById('slipBox');if(!box){note('পে স্লিপের তথ্য পাওয়া যায়নি। বছর ও মাস নির্বাচন করে আবার চেষ্টা করুন।');return}return printCurrentPage('Smart Salary Payslip')}
 function openSlipForMonth(y,m){slipYear=Number(y);slipMonth=Number(m);show('slip')}
@@ -1509,8 +1541,8 @@ function startApp(){
   // cannot keep an invisible overlay above the login screen or dashboard.
   const splash=$('#splash');
   if(splash){
-    // Remove the entire welcome overlay on entry; hidden fixed overlays can
-    // still intercept compositor layers on some Android WebViews.
+    const seasonLayer=document.getElementById('ss-seasonal-atmosphere');
+    if(seasonLayer&&seasonLayer.parentElement===splash)document.body.appendChild(seasonLayer);
     splash.remove();
   }
   const login=$('#login'),app=$('#app'),nav=$('#nav');
@@ -2730,8 +2762,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 
 <!-- Owner-requested home, leave-menu and startup cleanup -->
-<style id="owner-home-startup-cleanup">html,body{max-width:100%;overflow-x:hidden}
-</style>
+
 <script id="owner-home-startup-cleanup-js">
 (function(){
  const previousHome=window.homeView;
@@ -2807,48 +2838,8 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 @media(prefers-reduced-motion:reduce){#slipBox.office-slip:not(.t-dark){scroll-behavior:auto!important}}
 </style>
-<style id="ss-performance-stability-20261205">body::before{animation:none!important;filter:none!important;opacity:.12!important}.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:border-color .16s ease!important;box-shadow:0 7px 20px rgba(0,0,0,.22)!important}.card:hover{transform:none!important}nav button.on,nav button.on::before,nav button.on::after{animation:none!important;filter:none!important}nav button.on::before,nav button.on::after{display:none!important}nav button .nav-icon{filter:none!important}#weatherAmbience{display:none!important}.page{animation:smartPageEnter .12s ease-out both!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style><style id="ss-clean-splash-reset">#slipBox.office-slip .office-slip-head{text-align:center!important;margin:0 auto 8px!important}#slipBox.office-slip .pv-company{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;width:100%!important;font-size:1.12em!important;font-weight:800!important;line-height:1.35!important;overflow-wrap:anywhere!important}#slipBox.office-slip .pv-company-label{display:none!important}#slipBox.office-slip .pv-company-name{display:block!important;order:1!important;text-align:center!important;font-size:clamp(1.1rem,4.6vw,1.5rem)!important;font-weight:900!important;line-height:1.3!important;margin:0 auto!important}#slipBox.office-slip .pv-title{order:2!important;display:block!important;text-align:center!important;margin:4px auto 0!important;padding:0!important;border:0!important;font-size:clamp(.92rem,3.7vw,1.1rem)!important;font-weight:800!important;line-height:1.4!important}#slipBox.office-slip .office-dash{display:none!important}
-</style>
-<style id="ss-splash-clean-single-animation">
-#splash.ss-clean-splash{
- position:fixed!important;inset:0!important;z-index:50!important;
- display:flex!important;flex-direction:column!important;align-items:center!important;
- justify-content:flex-start!important;gap:clamp(9px,1.8vh,15px)!important;
- box-sizing:border-box!important;width:100vw!important;height:100vh!important;height:100dvh!important;
- min-height:0!important;overflow:hidden!important;padding:clamp(12px,2.5vh,22px) 16px!important;
- background:radial-gradient(ellipse at 50% 42%,#123d25 0%,#07150d 58%,#030806 100%)!important;
- isolation:isolate!important;
-}
-#splash.ss-clean-splash::before{
- content:"";position:absolute;z-index:-1;left:50%;top:42%;width:min(78vw,340px);
- aspect-ratio:1;border:1px solid rgba(111,235,161,.2);border-radius:50%;
- box-shadow:0 0 36px rgba(75,220,133,.13),inset 0 0 36px rgba(75,220,133,.08);
- transform:translate(-50%,-50%);pointer-events:none;
- animation:ssSplashHalo 8s ease-in-out infinite alternate;
-}
-@keyframes ssSplashHalo{from{opacity:.38;scale:.94}to{opacity:.9;scale:1.04}}
-#splash.ss-clean-splash>*{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;flex:0 0 auto!important;margin:0!important;animation:none!important;transition:none!important;max-width:100%!important;box-sizing:border-box!important}
-#splash.ss-clean-splash>#splashPortrait{order:1!important;display:block!important;visibility:visible!important;opacity:1!important;width:clamp(104px,27vw,142px)!important;height:clamp(104px,27vw,142px)!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;border:3px solid #78e8a7!important;box-shadow:0 0 0 7px rgba(82,222,137,.12),0 0 28px rgba(82,222,137,.2)!important}
-#splash.ss-clean-splash>#ln2{order:2!important}
-#splash.ss-clean-splash>#ln1{order:3!important}
-#splash.ss-clean-splash>#ln3{order:4!important}
-#splash.ss-clean-splash>#ownerCredit{order:5!important}
-#splash.ss-clean-splash>#enterSplash{order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:min(68vw,230px)!important;min-width:0!important;min-height:42px!important;margin-top:clamp(6px,1.5vh,14px)!important}
-#splash.ss-clean-splash>#splashVersion,#splash.ss-clean-splash>#appVerBadge{position:absolute!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(10px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;z-index:5!important}
-#splash.ss-clean-splash .iline{display:block!important;position:relative!important;width:min(94vw,560px)!important;text-align:center!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:anywhere!important}
-#splash.ss-clean-splash #ln2{font-size:clamp(1rem,4.2vw,1.3rem)!important}
-#splash.ss-clean-splash #ln1{font-size:clamp(.92rem,3.9vw,1.2rem)!important}
-#splash.ss-clean-splash #ln3{font-size:clamp(1rem,4.4vw,1.35rem)!important;font-weight:700!important}
-#splash.ss-clean-splash #ownerCredit{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important}
-@media(max-height:620px){
- #splash.ss-clean-splash{gap:6px!important;padding:7px 12px!important}
- #splash.ss-clean-splash>#splashPortrait{width:68px!important;height:68px!important}
- #splash.ss-clean-splash #ln1,#splash.ss-clean-splash #ln2{font-size:.84rem!important;line-height:1.3!important}
- #splash.ss-clean-splash #ln3{font-size:.92rem!important;line-height:1.3!important}
- #splash.ss-clean-splash>#enterSplash{min-height:36px!important;margin-top:2px!important}
-}
-@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash::before{animation:none!important}}
-</style>
+<style id="ss-performance-stability-20261205">body::before{animation:none!important;filter:none!important;opacity:.12!important}.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:border-color .16s ease!important;box-shadow:0 7px 20px rgba(0,0,0,.22)!important}.card:hover{transform:none!important}nav button.on,nav button.on::before,nav button.on::after{animation:none!important;filter:none!important}nav button.on::before,nav button.on::after{display:none!important}nav button .nav-icon{filter:none!important}#weatherAmbience{display:none!important}.page{animation:smartPageEnter .12s ease-out both!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+
 </body>
 </html>
 <!-- Final daily calendar and settings cleanup -->
@@ -3682,18 +3673,7 @@ window.openLatestPayslip=function(){
 @media(max-width:600px){#ss-seasonal-atmosphere{opacity:.76!important}}
 @media(prefers-reduced-motion:reduce){#ss-seasonal-atmosphere{display:none!important}}
 </style>
-<script id="ss-emerald-single-intro-cleanup">
-(function(){
- function cleanupCurtain(){
-  var splash=document.getElementById('splash');if(!splash)return;
-  splash.querySelectorAll('.prestart-screen,.splash-brand,.splash-mark,.splash-title,.splash-subtitle,.play-disc').forEach(function(n){n.remove()});
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cleanupCurtain,{once:true});else cleanupCurtain();
- window.addEventListener('pageshow',cleanupCurtain);
- var layer=document.getElementById('ss-seasonal-atmosphere');
- document.addEventListener('visibilitychange',function(){if(!layer)return;layer.classList.toggle('ss-paused',document.hidden)});
-})();
-</script>
+
 
 <style id="SS-EMERALD-LOGIN-PALETTE-FIX-20261203">/* Emerald palette fix: login/setup previously hard-coded Gold variables over root Emerald. */
 #login,#setup{--gold:#4db58a!important;--mint:#5ccf9a!important;--rose:#9be0b7!important;--line:rgba(77,181,138,.34)!important;--card:#102c23!important;--tx:#e7fff3!important;--mt:#b7d5c1!important;background:radial-gradient(ellipse at 50% 0%,rgba(77,181,138,.16),transparent 48%),linear-gradient(160deg,#071b16 0%,#102c23 52%,#030806 100%)!important;color:var(--tx)!important}#login .btn-primary,#setup .btn-primary,#login button.primary,#setup button.primary{background:linear-gradient(135deg,#4db58a,#237653)!important;color:#f4fff9!important;border-color:#5ccf9a!important}
