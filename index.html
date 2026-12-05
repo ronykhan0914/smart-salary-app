@@ -4648,3 +4648,159 @@ window.openLatestPayslip=function(){
  window.addEventListener('pageshow',()=>{setupSplash();bindSplashClose();watchMain();watchMonths()});
 })();
 </script>
+
+
+<!-- SS-STARTUP-REPAIR-652: single authoritative startup layout, staged reveal, audio fallback, and safe entry -->
+<style id="ss-startup-repair-652">
+#splash.ss-startup-repair-652{
+ position:fixed!important;inset:0!important;z-index:2147483000!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:clamp(3px,.8vh,8px)!important;width:100%!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;overflow:hidden!important;
+ padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)!important;
+ box-sizing:border-box!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 42%,#17213b 0%,#080d1d 48%,#02040b 100%)!important;
+}
+#splash.ss-startup-repair-652>*{box-sizing:border-box!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important}
+#splash.ss-startup-repair-652>#ss-dynamic-galaxy{position:absolute!important;display:block!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:min(105vw,82vh)!important;height:min(105vw,82vh)!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%)!important;z-index:0!important;pointer-events:none!important;opacity:.78!important}
+#splash.ss-startup-repair-652>#splashPortrait{position:relative!important;inset:auto!important;order:1!important;display:block!important;flex:0 0 auto!important;width:clamp(58px,11vh,92px)!important;height:clamp(58px,11vh,92px)!important;max-width:23vw!important;max-height:23vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important;z-index:2!important}
+#splash.ss-startup-repair-652>#ln2{position:relative!important;inset:auto!important;order:2!important;display:block!important;flex:0 1 auto!important;width:min(94vw,560px)!important;margin:0!important;padding:0 5px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:clamp(15px,4.2vw,22px)!important;line-height:1.3!important;z-index:2!important}
+#splash.ss-startup-repair-652>#ln1{position:relative!important;inset:auto!important;order:3!important;display:block!important;flex:0 1 auto!important;width:min(95vw,580px)!important;margin:0!important;padding:0 5px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;letter-spacing:0!important;font-size:clamp(10px,2.9vw,15px)!important;line-height:1.4!important;z-index:2!important}
+#splash.ss-startup-repair-652>#ln3{position:relative!important;inset:auto!important;order:4!important;display:block!important;flex:0 1 auto!important;width:min(94vw,560px)!important;margin:0!important;padding:0 5px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(11px,3.1vw,16px)!important;line-height:1.38!important;z-index:2!important}
+#splash.ss-startup-repair-652>#ownerCredit{position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex:0 1 auto!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:100%!important;margin:0!important;text-align:center!important;z-index:2!important}
+#splash.ss-startup-repair-652>#ownerCredit .owner-role{font-size:10px!important;line-height:1.2!important}
+#splash.ss-startup-repair-652>#ownerCredit .owner-signature{font-size:clamp(13px,3.6vw,17px)!important;line-height:1.25!important}
+#splash.ss-startup-repair-652>#enterSplash{position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:min(58vw,174px)!important;min-height:38px!important;height:38px!important;margin:2px auto 0!important;padding:7px 16px!important;border-radius:12px!important;transform:none!important;z-index:3!important;pointer-events:auto!important;touch-action:manipulation!important}
+#splash.ss-startup-repair-652>#splashVersion{position:absolute!important;left:auto!important;right:max(8px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(6px,env(safe-area-inset-bottom))!important;z-index:4!important;font-size:10px!important}
+#splash.ss-startup-repair-652>#audioNote{position:absolute!important;left:10px!important;right:10px!important;top:auto!important;bottom:max(26px,calc(env(safe-area-inset-bottom) + 20px))!important;z-index:5!important;font-size:10px!important;line-height:1.3!important;text-align:center!important;pointer-events:none!important}
+#splash.ss-startup-repair-652 .ss-startup-word{display:inline-block!important;opacity:0;animation:ssStartupWordIn652 .52s cubic-bezier(.18,.78,.22,1) both!important;animation-delay:var(--ss-word-delay,0ms)!important;will-change:opacity,transform,filter}
+#splash.ss-startup-repair-652 .ss-startup-reveal{opacity:0;animation:ssStartupReveal652 .72s cubic-bezier(.18,.78,.22,1) both!important;animation-delay:var(--ss-reveal-delay,0ms)!important;will-change:opacity,transform,filter}
+@keyframes ssStartupWordIn652{0%{opacity:0;transform:translate3d(0,13px,0);filter:blur(4px)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+@keyframes ssStartupReveal652{0%{opacity:0;transform:translate3d(0,18px,0) scale(.97);filter:blur(6px)}75%{opacity:1;transform:translate3d(0,-1px,0) scale(1.01);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@media(max-height:620px){
+ #splash.ss-startup-repair-652{gap:2px!important;padding-top:calc(env(safe-area-inset-top,0px) + 4px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 17px)!important}
+ #splash.ss-startup-repair-652>#splashPortrait{width:52px!important;height:52px!important}
+ #splash.ss-startup-repair-652>#ln2{font-size:14px!important;line-height:1.2!important}
+ #splash.ss-startup-repair-652>#ln1{font-size:9px!important;line-height:1.28!important}
+ #splash.ss-startup-repair-652>#ln3{font-size:10px!important;line-height:1.25!important}
+ #splash.ss-startup-repair-652>#ownerCredit .owner-signature{font-size:12px!important}
+ #splash.ss-startup-repair-652>#enterSplash{min-height:34px!important;height:34px!important}
+}
+@media(max-width:360px){#splash.ss-startup-repair-652{gap:2px!important;padding-left:8px!important;padding-right:8px!important}#splash.ss-startup-repair-652>#splashPortrait{width:50px!important;height:50px!important}}
+@media(prefers-reduced-motion:reduce){#splash.ss-startup-repair-652 .ss-startup-word,#splash.ss-startup-repair-652 .ss-startup-reveal{animation-duration:.01ms!important;opacity:1!important}}
+</style>
+<script id="ss-startup-repair-652-js">
+(function(){
+ 'use strict';
+ if(window.__ssStartupRepair652)return;
+ window.__ssStartupRepair652=true;
+ const $=id=>document.getElementById(id);
+ const originalStart=window.startApp;
+ const root=$('splash'),audio=$('bgm');
+ let audioStarted=false,entered=false;
+ function note(message){
+  if(!root)return;
+  let el=$('audioNote');
+  if(!el){el=document.createElement('div');el.id='audioNote';root.appendChild(el)}
+  el.textContent=message;
+ }
+ function playAudio(){
+  if(!audio)return false;
+  if(audioStarted&&!audio.paused)return true;
+  try{
+   audio.preload='auto';audio.volume=.88;audio.muted=false;
+   const result=audio.play();
+   if(result&&typeof result.then==='function'){
+    result.then(()=>{audioStarted=true;const n=$('audioNote');if(n)n.remove()})
+     .catch(()=>{audioStarted=false;note('অডিও চালু করতে স্ক্রিনে একবার স্পর্শ করুন।')});
+   }else audioStarted=true;
+   return true;
+  }catch(error){audioStarted=false;note('অডিও চালু করতে স্ক্রিনে একবার স্পর্শ করুন।');return false}
+ }
+ function revealWords(node,baseDelay){
+  if(!node)return;
+  const raw=node.textContent||'';
+  const parts=raw.split(/(\s+)/),fragment=document.createDocumentFragment();
+  let word=0;
+  parts.forEach(part=>{
+   if(!part)return;
+   if(/^\s+$/.test(part)){fragment.appendChild(document.createTextNode(part));return}
+   const span=document.createElement('span');span.className='ss-startup-word';
+   span.style.setProperty('--ss-word-delay',(baseDelay+word*58)+'ms');
+   span.textContent=part;fragment.appendChild(span);word++;
+  });
+  node.textContent='';node.appendChild(fragment);
+ }
+ function setup(){
+  if(!root||root.dataset.startupRepair652==='1')return;
+  root.dataset.startupRepair652='1';
+  root.classList.remove('ss-clean-splash','ss-splash-v2','ss-final-sequence');
+  root.classList.add('ss-startup-repair-652');
+  const galaxy=$('ss-dynamic-galaxy');
+  const portrait=$('splashPortrait'),bismillah=$('ln2'),salam=$('ln1'),message=$('ln3'),credit=$('ownerCredit'),button=$('enterSplash'),version=$('splashVersion');
+  // Enforce the requested reading order while preserving the original content and image.
+  [galaxy,portrait,bismillah,salam,message,credit,button,version].forEach(node=>{if(node&&node.parentElement!==root)root.appendChild(node);else if(node)root.appendChild(node)});
+  // Remove conflicting legacy entrance classes and inline animation delays.
+  [portrait,bismillah,salam,message,credit,button].forEach(node=>{
+   if(!node)return;
+   node.classList.remove('ss-sequence-item','ss-intro-item','ss-intro-word','ss-final-entrance','ss-startup-reveal');
+   node.style.removeProperty('--intro-delay');node.style.removeProperty('--seq-delay');node.style.removeProperty('--ss-final-delay');
+   node.style.removeProperty('opacity');node.style.removeProperty('animation');
+  });
+  if(portrait){portrait.classList.add('ss-startup-reveal');portrait.style.setProperty('--ss-reveal-delay','0ms')}
+  revealWords(bismillah,580);
+  revealWords(salam,1280);
+  revealWords(message,1980);
+  if(credit){
+   [...credit.children].forEach((node,i)=>revealWords(node,2670+i*120));
+   credit.classList.add('ss-startup-reveal');credit.style.setProperty('--ss-reveal-delay','2670ms');
+  }
+  if(button){button.classList.add('ss-startup-reveal');button.style.setProperty('--ss-reveal-delay','3380ms');button.disabled=false;button.removeAttribute('disabled')}
+  if(version){version.textContent=version.textContent||('ভার্সন '+(document.querySelector('meta[name="app-version"]')?.content||''))}
+  // Keep only the known startup elements; never hide the galaxy layer.
+  root.querySelectorAll(':scope > *').forEach(node=>{
+   if(![galaxy,portrait,bismillah,salam,message,credit,button,version,$('audioNote')].includes(node)){
+    node.style.setProperty('display','none','important');
+   }
+  });
+  // Ask the WebView to begin playback on page start; if autoplay is blocked,
+  // the first user touch/click retries it under a valid user gesture.
+  if(audio){audio.setAttribute('autoplay','');audio.preload='auto';audio.addEventListener('playing',()=>{audioStarted=true;const n=$('audioNote');if(n)n.remove()},{once:true});audio.addEventListener('error',()=>note('অডিও ফাইল লোড হয়নি। সংযোগ বা অডিও ফাইল পরীক্ষা করুন।'))}
+  playAudio();
+  root.addEventListener('pointerdown',playAudio,{capture:true,passive:true,once:false});
+  root.addEventListener('touchstart',playAudio,{capture:true,passive:true,once:false});
+  if(button&&!button.dataset.startupRepair652Bound){
+   button.dataset.startupRepair652Bound='1';
+   button.addEventListener('click',function(event){
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    if(entered)return;entered=true;
+    playAudio();
+    button.disabled=true;button.textContent='প্রবেশ করা হচ্ছে…';
+    try{
+     if(typeof originalStart==='function')originalStart.apply(window,[]);
+     else{
+      if(root&&root.parentNode)root.remove();
+      const login=$('login');if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}
+      if(typeof window.authTab==='function')window.authTab('l');
+     }
+    }catch(error){
+     console.error('Startup entry failed:',error);entered=false;button.disabled=false;button.textContent='প্রবেশ করুন';
+     const login=$('login'),app=$('app');
+     if(app)app.classList.add('hidden');
+     if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important');if(typeof window.authTab==='function')window.authTab('l')}
+    }
+    if(root&&root.parentNode)root.remove();
+    setTimeout(()=>{
+     const login=$('login'),app=$('app');
+     const visible=node=>!!node&&!node.classList.contains('hidden')&&getComputedStyle(node).display!=='none';
+     if(!visible(login)&&!visible(app)){
+      if(app)app.classList.add('hidden');
+      if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important');if(typeof window.authTab==='function')window.authTab('l')}
+     }
+    },180);
+   },{capture:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+ window.addEventListener('pageshow',()=>{if(root&&root.isConnected)setup()});
+})();
+</script>
