@@ -228,8 +228,8 @@ html,body{max-width:100%;overflow-x:hidden!important}
   <div class="exit-dialog">
     <p id="exitQuestion" class="exit-question">আপনি কি অ্যাপ থেকে বের হতে চান?</p>
     <div class="exit-actions">
-      <button type="button" class="exit-yes" onclick="confirmAppExit()">হ্যাঁ</button>
-      <button type="button" class="exit-no" onclick="cancelAppExit()">না</button>
+      <button type="button" class="exit-yes" onclick="cancelAppExit()">হ্যাঁ</button>
+      <button type="button" class="exit-no" onclick="confirmAppExit()">না</button>
     </div>
   </div>
 </div>
@@ -413,21 +413,25 @@ function ensureAppHistory(){
 }
 function showExitDialog(){
   $('#exitConfirm').classList.remove('hidden');
-  const noButton=$('.exit-no');if(noButton)noButton.focus({preventScroll:true});
+  const yesButton=$('.exit-yes');if(yesButton)yesButton.focus({preventScroll:true});
 }
 function cancelAppExit(){
   $('#exitConfirm').classList.add('hidden');
 }
 function confirmAppExit(){
   const account=cur;
-  saveResumeState();
+  try{saveResumeState()}catch(e){}
   if(account){sessSave(account,10*60*1000);try{localStorage.removeItem('resume_'+account)}catch(e){}}
   cur=null;
-  $('#exitConfirm').classList.add('hidden');
-  // Rewind in-app history to the sentinel so the system back press can close the app.
-  const steps=histIdx;histIdx=0;
+  const dialog=$('#exitConfirm');if(dialog)dialog.classList.add('hidden');
+  // The "না" action means leave now: close the native Android app immediately.
+  const NativeApp=window.Capacitor?.Plugins?.App;
+  try{
+    if(NativeApp&&typeof NativeApp.exitApp==='function'){NativeApp.exitApp();return;}
+    if(window.navigator?.app&&typeof window.navigator.app.exitApp==='function'){window.navigator.app.exitApp();return;}
+  }catch(error){console.error('Native app exit failed',error)}
+  // Browser/PWA environments may block programmatic window closing.
   showClosingScreen(account);
-  if(steps>0){exitingApp=true;try{history.go(-steps)}catch(e){exitingApp=false}}
 }
 function showClosingScreen(account){
   let el=document.getElementById('appClosing');
