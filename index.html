@@ -660,7 +660,7 @@ function ssTemplateValueForLabel(label,ctx){
   [/name|নাম|employee|কর্মী/,ctx.name],[/designation|পদবি|পদ|design/,ctx.designation],[/id\\b|emp.?\\s*id|কার্ড|আইডি/,ctx.id],
   [/month|মাস|period|বেতনকাল/,ctx.period],[/basic|মূল বেতন|মজুরি/,ctx.basic],[/house|বাড়ি|বাড়ি|ভাড়া|ভাড়া/,ctx.house],[/medical|চিকিৎসা/,ctx.medical],
   [/transport|travel|যাতায়াত|যাতায়াত|বাস/,ctx.travel],[/food|খাদ্য|টিফিন/,ctx.food],[/attendance|হাজিরা/,ctx.attendance],[/overtime|over time|ওভারটাইম|ওটি/,ctx.ot],
-  [/night|নাইট/,ctx.night],[/shift|শিফট/,ctx.shift],[/bonus|বোনাস/,ctx.bonus],[/fund|provident|ভবিষ্যৎ তহবিল/,ctx.fund],
+  [/night|নাইট/,ctx.night],[/shift|শিফট/,ctx.shift],[/festival|উৎসব/,ctx.festival],[/bonus|বোনাস/,ctx.bonus],[/fund|provident|ভবিষ্যৎ তহবিল/,ctx.fund],
   [/deduct|কর্তন|কাট/,ctx.deductions],[/gross|মোট প্রদেয়|মোট প্রদেয়|মোট আয়|মোট আয়/,ctx.gross],[/net|payable|নেট|প্রাপ্ত|হাতে/,ctx.net],[/company|প্রতিষ্ঠান|কোম্পানি|অফিস/,ctx.company]
  ];
  for(const [re,val] of map)if(re.test(t)&&val!==undefined&&val!==null&&val!=='')return String(val);
@@ -697,13 +697,13 @@ function slip(u,S){
  // SS-PAYSLIP-FINAL: legacy fund aliases are treated as one and only one deduction.
  const fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit??u.fundDed)||0),maternityAdjustment=Math.max(0,Number(r.maternityAdjustment)||0);
  const bus=manualReceivedOnly?0:(Number(r.transport??u.busDed)||0),arrears=manualReceivedOnly?0:(Number(r.arrears)||0);
- const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0),shift=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0),ot=manualReceivedOnly?0:hours*otRate;
+ const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0),shift=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0),festival=manualReceivedOnly?0:(bonusCalc.isComplete?(Number(r.festival??bonusCalc.festivalBonus)||0):0),ot=manualReceivedOnly?0:hours*otRate;
  const adjustment=manualReceivedOnly?0:(Number(r.adjustment??r.adj??u.adj)||0),qs=Number(r.qs)||0;
  const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:Number(r.sal??Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
  const ti=manualReceivedOnly?0:billTotals.ti,ni=manualReceivedOnly?0:billTotals.ni,tn=ti+ni;
  const salaryTotal=salaryBase;
-  const gross=salaryTotal+tn+arrears+bonus+shift+ot+Math.max(0,adjustment);
+  const gross=salaryTotal+tn+arrears+bonus+shift+festival+ot+Math.max(0,adjustment);
  const relativeDed=Number(r.relativeDed)||0,loan=Number(r.loan)||0,qsDed=Number(r.qsDed)||0,advance=Number(r.advance)||0,absenceDed=Number(r.absenceDed)||0,tax=Number(r.incomeTax)||0,stamp=Number(r.stamp)||0,unpaidDed=Number(r.unpaidDed)||0;
  const deductions=fund+bus+relativeDed+loan+qsDed+maternityAdjustment+advance+absenceDed+tax+stamp+unpaidDed+Math.max(0,-adjustment);
  const net=gross-deductions;
@@ -711,13 +711,13 @@ function slip(u,S){
  const profile=[['Name',u.ename||u.name],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div],['Department',u.dept],['Section',u.sec],['Unit/Floor',u.floor||u.unit],['Line',u.line],['Grade',u.grade],['DOJ',u.doj]];
  const profileRows=profile.map(x=>pv(x[0],x[1]||'—')).join('');
  const componentValue=k=>manualReceivedOnly?0:val(k);
- const earnings=[pv('মূল মজুরী',cash(componentValue('basic'))),pv('বাড়ি ভাড়া',cash(componentValue('house'))),pv('চিকিৎসা ভাতা',cash(componentValue('medical'))),pv('যাতায়াত ভাতা',cash(componentValue('travel'))),pv('খাদ্য ভাতা',cash(componentValue('food'))),pv('মোট বেতন',cash(salaryTotal),'office-subtotal'),'<div class="office-row office-subtotal"><span>অর্জিত আয়</span><i></i><b></b></div>',pv('টিফিন বিল',cash(ti)),pv('নাইট বিল',cash(ni)),pv('বকেয়া',cash(arrears)),pv('উপস্থিতি বোনাস',cash(bonus)),pv('শিফট ভাতা',cash(shift)),pv('মোট ওভারটাইম প্রদেয়',cash(ot)),pv('মোট প্রদেয়',cash(gross),'office-grand-total')].join('');
+ const earnings=[pv('মূল মজুরী',cash(componentValue('basic'))),pv('বাড়ি ভাড়া',cash(componentValue('house'))),pv('চিকিৎসা ভাতা',cash(componentValue('medical'))),pv('যাতায়াত ভাতা',cash(componentValue('travel'))),pv('খাদ্য ভাতা',cash(componentValue('food'))),pv('মোট বেতন',cash(salaryTotal),'office-subtotal'),'<div class="office-row office-subtotal"><span>অর্জিত আয়</span><i></i><b></b></div>',pv('টিফিন বিল',cash(ti)),pv('নাইট বিল',cash(ni)),pv('বকেয়া',cash(arrears)),pv('উপস্থিতি বোনাস',cash(bonus)),pv('শিফট ভাতা',cash(shift)),pv('উৎসব বোনাস',cash(festival)),pv('মোট ওভারটাইম প্রদেয়',cash(ot)),pv('মোট প্রদেয়',cash(gross),'office-grand-total')].join('');
  const deductionsRows=[pv('বাস ভাড়া কর্তন',cash(bus)),pv('স্বজন কর্তন',cash(relativeDed)),pv('অগ্রিম ঋণ',cash(loan)),pv('কিউ এস কর্তন',cash(qsDed)),pv('মাতৃত্বকালীন সমন্বয়',cash(maternityAdjustment)),pv('অগ্রিম',cash(advance)),pv('সমন্বয়',cash(Math.abs(adjustment))),pv('অনুপস্থিত',cash(absenceDed)),pv('ভবিষ্যৎ তহবিল কর্তন',cash(fund)),pv('আয়কর',cash(tax)),pv('রেভেনিউ স্ট্যাম্প',cash(stamp)),pv('বিনা বেতনে কর্তন:',cash(unpaidDed)),pv('মোট কর্তন:',cash(deductions),'office-subtotal'),pv('নেট প্রদেয়',cash(net),'office-grand-total')].join('');
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(Number(y)===Number(slipYear)?'selected':'')+'>'+bnYear(y)+'</option>').join('');
  const months=MONTHS.map((label,i)=>'<option value="'+(i+1)+'" '+(i+1===Number(slipMonth)?'selected':'')+'>'+label+'</option>').join('');
  const missingMonthNotice=r._missingMonth?'<div class="card noprint" style="border:1px solid rgba(245,190,80,.45);margin:10px 0"><b>এই মাসের তথ্য নেই</b><p class="muted">'+MONTHS[r.m-1]+' '+r.y+' মাসের বেতন তথ্য এখনো সংরক্ষিত হয়নি। নিচের খালি পে স্লিপে অন্য মাসের বেতন দেখানো হচ্ছে না। বেতন ইতিহাসে তথ্য যোগ করলে এখানে সঠিক হিসাব দেখা যাবে।</p><button class="btn2" type="button" onclick="show(\'hist\')">বেতন ইতিহাসে যান</button></div>':'';
  if(u.payslipLayout?.approved){
-  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),attendance:num(presentShown),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
+  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),attendance:num(presentShown),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),festival:cash(festival),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
   const custom=ssRenderOcrPayslip(ctx);
   if(custom)return missingMonthNotice+(r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'</p></div>':'')+autoMonthStatusHtml(cur)+'<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="muted">OCR-ভিত্তিক কাস্টম আউটপুট—চূড়ান্ত জমা/প্রিন্টের আগে নাম, লেবেল ও টাকার অঙ্ক মিলিয়ে নিন।</p></div>'+custom+'<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon">▤</span><span>PDF</span></button></div><p class="muted" style="font-size:12px;line-height:1.45;margin:6px 2px 0">PDF-এর জন্য A4 Portrait (210 × 297 মিমি) রাখুন। অ্যাপ পে-স্লিপকে এক পাতার প্রিন্ট-এলাকায় স্বয়ংক্রিয়ভাবে ফিট করবে; প্রিন্ট সেটিংসে “Fit to page” নির্বাচন করুন।</p>';
  }
@@ -3432,13 +3432,7 @@ window.openLatestPayslip=function(){
   put('calendar_holidays_'+cur,data);cloudSync(cur).catch(()=>{});show('leave');
  };
  const oldLeaveView=window.leaveView;
- window.leaveView=function(){
-  const base=oldLeaveView.call(this),y=leaveCalY,m=leaveCalM,data=holidayData(cur),row=data[y+'-'+pad(m)]||{official:[],other:[]};
-  const list=(type)=>((row[type]||[]).map(date=>'<div class="row"><span>'+bn(Number(date.slice(8)))+' '+MONTHS[m-1]+'</span><button class="sb d" onclick="removeCalendarHoliday(\''+type+'\',\''+date+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো তারিখ যোগ করা হয়নি</p>');
-  const calendar=monthWorkCalendar(cur,y,m),dateValue=y+'-'+pad(m)+'-01';
-  const extra='<div class="leave-wrap holiday-submenus"><h4>সরকারি ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="officialHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'official\')">সরকারি ছুটি যোগ করুন</button>'+list('official')+'<hr style="border-color:#35674a;margin:16px 0"><h4>অন্যান্য ছুটি</h4><label class="lbl">তারিখ যোগ করুন</label><input class="leave-input" type="date" id="otherHolidayDate" value="'+dateValue+'"><button class="loginbtn" onclick="addCalendarHoliday(\'other\')">অন্যান্য ছুটি যোগ করুন</button>'+list('other')+'<div class="leave-total">মাসের মোট দিন '+bn(calendar.calendarDays)+' − শুক্রবার '+bn(calendar.fridays)+' − সরকারি ছুটি '+bn(calendar.officialHolidayCount)+' − অন্যান্য ছুটি '+bn(calendar.otherHolidayCount)+' = মোট কার্যদিবস '+bn(calendar.workingDays)+'</div></div>';
-  return base+extra;
- };
+ window.leaveView=function(){return oldLeaveView.call(this);};
  const oldMonthWorkCalendar=window.monthWorkCalendar;
  window.monthWorkCalendar=function(k,y,m){
   const base=oldMonthWorkCalendar.call(this,k,y,m),data=holidayData(k),row=data[y+'-'+pad(m)]||{official:[],other:[]};
