@@ -273,6 +273,7 @@ function getU(k){
     festivalBonus:Number(pick('festivalBonus'))||0,festivalMonths:String(pick('festivalMonths')||''),
     fundDed:Number(pick('fundDed'))||0,busDed:Number(pick('busDed'))||0,
     payslipTemplate:typeof pick('payslipTemplate')==='string'?pick('payslipTemplate'):'',
+    payslipLayout:pick('payslipLayout')&&Array.isArray(pick('payslipLayout').lines)?pick('payslipLayout'):null,
     days:Number(b.days)||26,present:Number(b.present)||0};
 }
 function ovr(k){try{return JSON.parse(localStorage.getItem('sal_'+k))}catch(e){return null}}
@@ -595,6 +596,67 @@ function buildDailyPayslipDraft(k,u){
  const fund=bonus.isComplete?Math.max(0,Number(u.fundDed)||0):0,transport=bonus.isComplete?Math.max(0,Number(u.busDed)||0):0,add=attendance+shift+festival+totals.ot+totals.tn,ded=fund+transport;
  return{y,m,v:2,draft:true,draftReason:bonus.isComplete?'মাসের ইনপুট সম্পূর্ণ':'মাসের ইনপুট এখনো অসম্পূর্ণ',sal:Math.round(totals.sal*100)/100,e:{basic:Math.round(totals.sal*100)/100},adj:0,bonus:attendance,shift,festival,ot:Math.round(totals.ot*100)/100,otRate:rt.rate,oh:totals.hours,ti:totals.ti,ni:totals.ni,tn:totals.tn,fund,transport,add:Math.round(add*100)/100,ded,pay:Math.round((totals.sal+add-ded)*100)/100};
 }
+/* Free local OCR (Tesseract.js) — image is processed in the user's WebView, not uploaded. */
+async function ssLoadTesseract(){
+ if(window.Tesseract)return window.Tesseract;
+ await new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-ss-tesseract]');
+  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return}
+  const script=document.createElement('script');script.dataset.ssTesseract='1';
+  script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  script.onload=resolve;script.onerror=()=>reject(new Error('Tesseract OCR লাইব্রেরি ডাউনলোড করা যায়নি'));document.head.appendChild(script);
+ });
+ if(!window.Tesseract)throw new Error('OCR ইঞ্জিন চালু হয়নি');return window.Tesseract;
+}
+function ssNormalizeOcrLine(text){
+ return String(text||'').replace(/[|¦]/g,'I').replace(/[•·]/g,' ').replace(/\\s+/g,' ').trim();
+}
+async function analyzePayslipTemplate(){
+ const u=getU(cur),imgData=u?.payslipTemplate;if(!imgData){note('আগে অফিসের পে স্লিপের নমুনা ছবি যোগ করুন');return}
+ const accepted=confirm('নমুনার ছবি আপনার ফোনেই বিশ্লেষণ করা হবে। OCR চালাতে বিনামূল্যের Tesseract.js ও বাংলা/ইংরেজি ভাষার ডেটা ইন্টারনেট থেকে লোড হবে। নমুনার ছবি কোনো OCR সার্ভারে আপলোড করা হবে না। বিশ্লেষণ ও লেআউট তৈরিতে সম্মতি দিচ্ছেন?');
+ if(!accepted)return;
+ note('নমুনা OCR বিশ্লেষণ শুরু হচ্ছে… প্রথমবার ইন্টারনেট লাগবে');
+ let worker;
+ try{
+  const T=await ssLoadTesseract();
+  worker=await T.createWorker('ben+eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.85)note('নমুনার লেখা শনাক্ত হচ্ছে…')}} ,{});
+  const result=await worker.recognize(imgData);
+  const words=(result.data.words||[]).filter(w=>String(w.text||'').trim()&&w.confidence>=22);
+  const grouped=new Map();
+  for(const w of words){const y=Math.round((w.bbox.y0+w.bbox.y1)/2/12)*12;const row=grouped.get(y)||[];row.push(w);grouped.set(y,row)}
+  const lines=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([y,row])=>({yNorm:Math.round(y/Math.max(1,result.data.lines?.[0]?.bbox?.y1||result.data.height||1)*1000)/10, text:ssNormalizeOcrLine(row.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join(' ')),xNorm:Math.round(Math.min(...row.map(w=>w.bbox.x0))/Math.max(1,result.data.width)*1000)/10})).filter(x=>x.text.length>1);
+  const unique=lines.filter((x,i,a)=>i===0||x.text!==a[i-1].text);
+  if(unique.length<5)throw new Error('নমুনায় পর্যাপ্ত লেখা শনাক্ত হয়নি। পরিষ্কার, সোজা ও আলোযুক্ত ছবি দিন।');
+  const layout={version:1,approved:true,createdAt:new Date().toISOString(),sourceWidth:result.data.width,sourceHeight:result.data.height,lines:unique.slice(0,70),language:'ben+eng',engine:'Tesseract.js (open source)'};
+  const old=ovr(cur)||{},next={...old,payslipLayout:layout};
+  if(!put('sal_'+cur,next))throw new Error('OCR লেআউট ফোনে সংরক্ষণ করা যায়নি');
+  cloudSync(cur).catch(()=>{});
+  note('OCR লেআউট শনাক্ত ও সংরক্ষণ হয়েছে। পে স্লিপে নমুনার শনাক্ত করা লেবেল/ক্রম অনুসারে কাস্টম লেআউট দেখানো হবে।');
+  show('slip');
+ }catch(e){console.error('Payslip OCR/layout analysis',e);note('নমুনা বিশ্লেষণ সম্পূর্ণ হয়নি: '+(e.message||'আবার চেষ্টা করুন'))}
+ finally{try{await worker?.terminate()}catch(e){}}
+}
+function ssTemplateValueForLabel(label,ctx){
+ const t=String(label||'').toLowerCase();
+ const map=[
+  [/name|নাম|employee|কর্মী/,ctx.name],[/designation|পদবি|পদ|design/,ctx.designation],[/id\\b|emp.?\\s*id|কার্ড|আইডি/,ctx.id],
+  [/month|মাস|period|বেতনকাল/,ctx.period],[/basic|মূল বেতন|মজুরি/,ctx.basic],[/house|বাড়ি|বাড়ি|ভাড়া|ভাড়া/,ctx.house],[/medical|চিকিৎসা/,ctx.medical],
+  [/transport|travel|যাতায়াত|যাতায়াত|বাস/,ctx.travel],[/food|খাদ্য|টিফিন/,ctx.food],[/attendance|হাজিরা/,ctx.attendance],[/overtime|over time|ওভারটাইম|ওটি/,ctx.ot],
+  [/night|নাইট/,ctx.night],[/shift|শিফট/,ctx.shift],[/bonus|বোনাস/,ctx.bonus],[/fund|provident|ভবিষ্যৎ তহবিল/,ctx.fund],
+  [/deduct|কর্তন|কাট/,ctx.deductions],[/gross|মোট প্রদেয়|মোট প্রদেয়|মোট আয়|মোট আয়/,ctx.gross],[/net|payable|নেট|প্রাপ্ত|হাতে/,ctx.net],[/company|প্রতিষ্ঠান|কোম্পানি|অফিস/,ctx.company]
+ ];
+ for(const [re,val] of map)if(re.test(t)&&val!==undefined&&val!==null&&val!=='')return String(val);
+ return '';
+}
+function ssRenderOcrPayslip(ctx){
+ const layout=ctx.u.payslipLayout,lines=(layout?.lines||[]).map(x=>x.text).filter(Boolean);
+ const matched=lines.map(label=>({label,value:ssTemplateValueForLabel(label,ctx)})).filter(x=>x.value);
+ if(matched.length<4)return '';
+ const rows=matched.map(x=>'<div class="office-row"><span>'+escapeHtml(x.label)+'</span><i>:</i><b>'+escapeHtml(x.value)+'</b></div>').join('');
+ const allLabels=lines.slice(0,30).map(x=>'<span class="ss-ocr-label">'+escapeHtml(x)+'</span>').join(' ');
+ return '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox" data-template-layout="ocr"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-name">'+escapeHtml(ctx.company||'')+'</span><div class="pv-title">'+escapeHtml(ctx.period)+'</div></div><div class="office-dash"></div></header><section class="office-slip-profile">'+rows+'</section><footer class="office-slip-footer"><div class="office-dash"></div><div>নমুনা থেকে OCR শনাক্ত লেবেল অনুসারে কাস্টম লেআউট · তথ্য যাচাই করুন</div><div class="office-dash"></div></footer></div>';
+}
+
 function slip(u,S){
  S=Array.isArray(S)?S.slice():[];const draft=buildDailyPayslipDraft(cur,u);if(draft&&!S.some(x=>Number(x.y)===draft.y&&Number(x.m)===draft.m))S.push(draft);
  if(!S.length)return '<div class="card hero"><h4>পে স্লিপ তৈরি করা হয়নি</h4><p class="muted">পে স্লিপে প্রকৃত বেতন দেখাতে আগে এই মাসের দৈনিক ডিউটি সংরক্ষণ করুন অথবা বেতন ইতিহাসে মাসের বেতনের তথ্য যোগ করুন।</p><div class="grid2" style="margin-top:14px"><button class="loginbtn" onclick="show(\'input\')">দৈনিক ইনপুট দিন</button><button class="btn2" onclick="show(\'hist\')">বেতন ইতিহাসে তথ্য দিন</button></div></div>';
@@ -633,6 +695,11 @@ function slip(u,S){
  const deductionsRows=[pv('বাস ভাড়া কর্তন',cash(bus)),pv('স্বজন কর্তন',cash(relativeDed)),pv('অগ্রিম ঋণ',cash(loan)),pv('কিউ এস কর্তন',cash(qsDed)),pv('মাতৃত্বকালীন সমন্বয়',cash(maternityAdjustment)),pv('অগ্রিম',cash(advance)),pv('সমন্বয়',cash(Math.abs(adjustment))),pv('অনুপস্থিত',cash(absenceDed)),pv('ভবিষ্যৎ তহবিল কর্তন',cash(fund)),pv('আয়কর',cash(tax)),pv('রেভেনিউ স্ট্যাম্প',cash(stamp)),pv('বিনা বেতনে কর্তন:',cash(unpaidDed)),pv('মোট কর্তন:',cash(deductions),'office-subtotal'),pv('নেট প্রদেয়',cash(net),'office-grand-total')].join('');
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(Number(y)===Number(slipYear)?'selected':'')+'>'+bnYear(y)+'</option>').join('');
  const months=yearRows.map(x=>'<option value="'+x.m+'" '+(Number(x.m)===Number(slipMonth)?'selected':'')+'>'+MONTHS[x.m-1]+'</option>').join('');
+ if(u.payslipLayout?.approved){
+  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),attendance:num(presentShown),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
+  const custom=ssRenderOcrPayslip(ctx);
+  if(custom)return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'</p></div>':'')+autoMonthStatusHtml(cur)+'<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="muted">OCR-ভিত্তিক কাস্টম আউটপুট—চূড়ান্ত জমা/প্রিন্টের আগে নাম, লেবেল ও টাকার অঙ্ক মিলিয়ে নিন।</p></div>'+custom+'<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon">▤</span><span>PDF</span></button></div>';
+ }
  return (r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'; মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।</p></div>':'')+autoMonthStatusHtml(cur)+
  '<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div>'+'<div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">' + SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('') + '</select></div>'+'</div>'+
  '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-name">'+(u.company||'')+'</span><div class="pv-title">'+MONTHS[r.m-1]+' '+r.y+'</div></div><div class="office-dash"></div></header>'+
@@ -1723,6 +1790,8 @@ function salaryCard(u){
   <input id="officeSlipCamera" type="file" accept="image/*" capture="environment" onchange="saveOfficeSlipImage(this)" style="display:none">
   <input id="officeSlipGallery" type="file" accept="image/*" onchange="saveOfficeSlipImage(this)" style="display:none">
   <button class="loginbtn" type="button" style="width:100%;margin-top:4px" onclick="openOfficeSlipPicker()">📷 / 🖼️ নমুনা ছবি যোগ করুন</button>
+  ${u.payslipTemplate?'<button class="btn2" type="button" style="width:100%;margin-top:8px" onclick="analyzePayslipTemplate()">✨ নমুনা বিশ্লেষণ ও পে-স্লিপ লেআউট তৈরি</button>':''}
+  ${u.payslipLayout?'<p class="muted" style="margin-top:8px">✓ নমুনার OCR লেআউট সংরক্ষিত। পে-স্লিপে প্রয়োগ হবে।</p>':''}
   ${u.payslipTemplate?`<button class="btn2" type="button" style="width:100%;margin-top:8px" onclick="removeOfficeSlipImage()">নমুনা ছবি সরান</button>`:''}
  </div>
  <button class="loginbtn" style="margin-top:14px" onclick="saveSal()">বেতন কাঠামো সংরক্ষণ করুন</button>
