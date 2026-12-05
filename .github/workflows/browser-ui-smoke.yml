@@ -51,14 +51,20 @@ jobs:
                 const e = document.getElementById(id), r = e?.getBoundingClientRect();
                 return {id, top:r?.top ?? -1, bottom:r?.bottom ?? -1, visible:!!e && getComputedStyle(e).display!=='none'};
               }).filter(x=>x.visible);
-              const particle = splash?.querySelector('.ss-emerald-particle');
+              const scene = splash?.querySelector('#ss-splash-ambience');
+              const orbit = scene?.querySelector('.ss-orbit');
+              const drift = scene?.querySelector('.ss-drift');
+              const star = scene?.querySelector('.ss-star');
               return {
                 scrollWidth:document.documentElement.scrollWidth, clientWidth:document.documentElement.clientWidth,
                 splashVisible:!!splash && getComputedStyle(splash).display!=='none',
                 buttonVisible:!!button && button.getBoundingClientRect().width>0 && button.getBoundingClientRect().height>0,
                 rects, scrollHeight:splash?.scrollHeight, clientHeight:splash?.clientHeight,
-                particleCount:splash?.querySelectorAll('.ss-emerald-particle').length||0,
-                particleAnimation:particle?getComputedStyle(particle).animationName:'none',
+                ambienceVisible:!!scene && getComputedStyle(scene).display!=='none',
+                orbitCount:scene?.querySelectorAll('.ss-orbit').length||0,
+                orbitAnimation:orbit?getComputedStyle(orbit).animationName:'none',
+                driftAnimation:drift?getComputedStyle(drift).animationName:'none',
+                starCount:scene?.querySelectorAll('.ss-star').length||0,
                 audioCount:document.querySelectorAll('#bgm').length,
                 startFunction:typeof window.startApp
               };
@@ -67,7 +73,7 @@ jobs:
             const horizontalOk = layout.scrollWidth <= size.width;
             const verticalOk = layout.scrollHeight <= layout.clientHeight + 1;
             const overlapOk = layout.rects.every((r,i,a)=>i===0 || r.top >= a[i-1].bottom-1);
-            const animationOk = layout.particleCount >= 20 && layout.particleAnimation !== 'none';
+            const animationOk = layout.ambienceVisible && layout.orbitCount >= 3 && layout.orbitAnimation !== 'none' && layout.driftAnimation !== 'none' && layout.starCount >= 4;
             const audioOk = layout.audioCount === 1;
             const startOk = layout.startFunction === 'function';
             console.log(JSON.stringify({viewport:size,layout,orderOk,horizontalOk,verticalOk,overlapOk,animationOk,audioOk,startOk,pageErrors:errors}));
@@ -133,7 +139,7 @@ jobs:
           await calcPage.close();
           await browser.close();
           if (failed) process.exit(1);
-          console.log('PASS: startup layout, no viewport overflow/overlap, animation, single audio, and entry navigation at all tested phone sizes.');
+          console.log('PASS: startup layout, no viewport overflow/overlap, animated orbital ambience, single audio, and entry navigation at all tested phone sizes.');
           JS
       - name: Upload browser test diagnostics
         if: always()
