@@ -4240,7 +4240,7 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
   if(!['official','other'].includes(type))return;
   const selected=[...new Set(window.holidayPickerSelections[type]||[])];
   if(!selected.length){note('ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন');return}
-  const data=store('calendar_holidays_'+cur)||{};
+  const rawData=store('calendar_holidays_'+cur),data=rawData&&typeof rawData==='object'&&!Array.isArray(rawData)?rawData:{};
   selected.forEach(date=>{
    if(!validDate(date))return;
    const p=date.split('-').map(Number);if(p[2]<1||p[2]>days(p[0],p[1]))return;
@@ -4261,7 +4261,7 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
  };
  window.removeCalendarHoliday=function(type,date){
   if(!['official','other'].includes(type))return;
-  const data=store('calendar_holidays_'+cur)||{},key=String(date).slice(0,7),row=data[key]||{official:[],other:[]};
+  const rawData=store('calendar_holidays_'+cur),data=rawData&&typeof rawData==='object'&&!Array.isArray(rawData)?rawData:{},key=String(date).slice(0,7),row=data[key]||{official:[],other:[]};
   row[type]=(row[type]||[]).filter(x=>x!==date);data[key]=row;
   if(put('calendar_holidays_'+cur,data)){cloudSync(cur).catch(()=>{});show('leave')}
  };
