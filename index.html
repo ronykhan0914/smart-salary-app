@@ -4280,7 +4280,7 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
    const renderField=type=>{
     const selected=window.holidayPickerSelections[type]||[],open=!!window.holidayPickerOpen[type];
     const cells=[];
-     cells.push("<button type='button' class='calendar-day"+(on?' selected':'')+"' onclick=\"holidayPickerToggle('"+date+"','"+type+"')\" aria-label='"+bn(d)+" তারিখ নির্বাচন'><b>"+bn(d)+"</b><i>"+(on?'✓':'')+"</i></button>");
+     for(let i=0;i<first;i++)cells.push('<span class="calendar-empty"></span>');
     for(let d=1;d<=dim;d++){
      const date=key+'-'+pad2(d),on=selected.includes(date);
      cells.push("<button type='button' class='calendar-day"+(on?' selected':'')+"' onclick=\"holidayPickerToggle('"+date+"','"+type+"')\" aria-label='"+bn(d)+" তারিখ নির্বাচন'><b>"+bn(d)+"</b><i>"+(on?'✓':'')+"</i></button>");
