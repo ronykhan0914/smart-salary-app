@@ -4142,6 +4142,10 @@ const enterFromSplash=function(ev){
 };
 button.addEventListener('pointerup',enterFromSplash,{passive:false});
 button.addEventListener('click',enterFromSplash);
+/* Capture taps by screen coordinates as a fallback for compact Android WebViews where a decorative layer can intercept the button target. */
+const enterHit=(ev)=>{const r=button.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)enterFromSplash(ev)};
+document.addEventListener('pointerup',enterHit,{capture:true,passive:false});
+document.addEventListener('click',enterHit,true);
 })();
 </script>
 <style id="ss-dec05-smooth-motion-final">html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}button,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#splash.ss-emerald-final .ss-emerald-particle{contain:layout style}#main .page{animation:pg .22s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#main .page{animation:none!important}}</style>
