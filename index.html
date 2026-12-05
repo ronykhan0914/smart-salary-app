@@ -178,17 +178,43 @@ html,body{max-width:100%;overflow-x:hidden!important}
 }
 </style>
 <style id="ss-payslip-a4-print-final">@media print{@page{size:A4 portrait;margin:8mm}#slipBox.office-slip{box-sizing:border-box!important;width:194mm!important;max-width:194mm!important;margin:0 auto!important;padding:8mm!important;box-shadow:none!important;break-inside:avoid!important}.office-slip-actions{display:none!important}}</style>
+<style id="ss-build644-dynamic-galaxy">
+/* Dynamic Galaxy intro — decorative only; all interactive and text layers stay above it. */
+#splash.ss-clean-splash{isolation:isolate!important;background-color:#030611!important;background-image:radial-gradient(ellipse at 50% 48%,rgba(13,26,57,.56),transparent 62%),linear-gradient(180deg,#02040b 0%,#050b18 55%,#02050c 100%)!important}
+#splash.ss-clean-splash>#ss-dynamic-galaxy{position:absolute!important;display:block!important;left:50%!important;top:53%!important;width:min(112vw,92vh)!important;height:min(112vw,92vh)!important;transform:translate(-50%,-50%)!important;z-index:1!important;pointer-events:none!important;overflow:visible!important;opacity:.82!important}
+#ss-dynamic-galaxy>div{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+#ss-dynamic-galaxy .ss-galaxy-starfield{inset:-22%!important;background-image:radial-gradient(1px 1px at 8% 18%,#fff 99%,transparent),radial-gradient(1.2px 1.2px at 22% 72%,#c6dcff 99%,transparent),radial-gradient(1px 1px at 34% 12%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 47% 84%,#d5e8ff 99%,transparent),radial-gradient(1px 1px at 63% 22%,#fff 99%,transparent),radial-gradient(1.2px 1.2px at 79% 61%,#d6d4ff 99%,transparent),radial-gradient(1px 1px at 91% 34%,#fff 99%,transparent),radial-gradient(1px 1px at 72% 91%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 14% 91%,#a9d7ff 99%,transparent),radial-gradient(1px 1px at 55% 48%,#fff 99%,transparent);background-size:100% 100%;opacity:.82;animation:ssGalaxyStarDrift 42s linear infinite,ssGalaxyTwinkle 5s ease-in-out infinite alternate}
+#ss-dynamic-galaxy .ss-galaxy-nebula{inset:9%!important;background:radial-gradient(ellipse at 28% 39%,rgba(78,86,210,.23),transparent 37%),radial-gradient(ellipse at 70% 61%,rgba(28,190,190,.18),transparent 39%),radial-gradient(ellipse at 50% 48%,rgba(160,89,220,.2),transparent 52%),radial-gradient(ellipse at 50% 50%,rgba(22,37,83,.18),transparent 68%);filter:blur(13px);animation:ssGalaxyNebula 19s ease-in-out infinite alternate}
+#ss-dynamic-galaxy .ss-galaxy-spiral{inset:12%!important;border-radius:50%;background:repeating-conic-gradient(from 8deg at 50% 50%,transparent 0deg 12deg,rgba(101,156,255,.07) 15deg,rgba(117,93,220,.23) 20deg,rgba(59,213,212,.11) 24deg,transparent 31deg 45deg);mask-image:radial-gradient(ellipse,transparent 0 10%,#000 19%,#000 52%,transparent 74%);-webkit-mask-image:radial-gradient(ellipse,transparent 0 10%,#000 19%,#000 52%,transparent 74%);filter:blur(5px);animation:ssGalaxyRotate 95s linear infinite}
+#ss-dynamic-galaxy .ss-galaxy-spiral i{position:absolute;left:50%;top:50%;width:82%;height:23%;border-radius:50%;transform:translate(-50%,-50%) rotate(var(--arm-angle));background:linear-gradient(90deg,transparent,rgba(65,151,255,.1) 22%,rgba(190,140,255,.25) 49%,rgba(78,226,224,.14) 72%,transparent);filter:blur(9px)}
+#ss-dynamic-galaxy .ss-galaxy-spiral i:nth-child(1){--arm-angle:22deg}
+#ss-dynamic-galaxy .ss-galaxy-spiral i:nth-child(2){--arm-angle:112deg}
+#ss-dynamic-galaxy .ss-galaxy-spiral i:nth-child(3){--arm-angle:202deg}
+#ss-dynamic-galaxy .ss-galaxy-spiral i:nth-child(4){--arm-angle:292deg}
+#ss-dynamic-galaxy .ss-galaxy-core{inset:37%!important;background:radial-gradient(circle,#fff 0%,#dbe7ff 3%,rgba(158,185,255,.9) 8%,rgba(124,95,235,.38) 22%,rgba(59,199,214,.13) 43%,transparent 72%);filter:blur(2px);box-shadow:0 0 28px 8px rgba(121,152,255,.24);animation:ssGalaxyCore 6s ease-in-out infinite alternate}
+#ss-dynamic-galaxy .ss-galaxy-dust{inset:22%!important;background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 13px,rgba(179,194,255,.07) 14px,transparent 17px 29px);mask-image:radial-gradient(ellipse,#000 18%,transparent 72%);-webkit-mask-image:radial-gradient(ellipse,#000 18%,transparent 72%);animation:ssGalaxyDust 34s linear infinite}
+@keyframes ssGalaxyRotate{to{transform:rotate(360deg)}}
+@keyframes ssGalaxyStarDrift{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(1.5%,-1%,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes ssGalaxyTwinkle{from{opacity:.55}to{opacity:1}}
+@keyframes ssGalaxyNebula{from{transform:scale(.94) rotate(-7deg);opacity:.65}to{transform:scale(1.08) rotate(8deg);opacity:1}}
+@keyframes ssGalaxyCore{from{transform:scale(.88);opacity:.72}to{transform:scale(1.13);opacity:1}}
+@keyframes ssGalaxyDust{to{transform:rotate(-360deg)}}
+#splash.ss-clean-splash>#splashPortrait,#splash.ss-clean-splash>#ln1,#splash.ss-clean-splash>#ln2,#splash.ss-clean-splash>#ln3,#splash.ss-clean-splash>#ownerCredit,#splash.ss-clean-splash>#enterSplash,#splash.ss-clean-splash>#splashVersion{z-index:3!important}
+@media(max-width:380px){#splash.ss-clean-splash>#ss-dynamic-galaxy{width:125vw!important;height:125vw!important;top:51%!important;opacity:.72!important}}
+@media(max-height:620px){#splash.ss-clean-splash>#ss-dynamic-galaxy{width:100vh!important;height:100vh!important;top:52%!important;opacity:.68!important}}
+@media(prefers-reduced-motion:reduce){#ss-dynamic-galaxy *{animation:none!important}}
+</style>
 </head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
 <div id="splash">
-  <div id="ss-solar-system" aria-hidden="true">
-  <div class="ss-solar-sun"></div>
-  <i class="ss-solar-orbit o1"><b></b></i><i class="ss-solar-orbit o2"><b></b></i>
-  <i class="ss-solar-orbit o3"><b></b></i><i class="ss-solar-orbit o4"><b></b></i>
-  <i class="ss-solar-orbit o5"><b></b></i><i class="ss-solar-orbit o6"><b></b></i>
-  <i class="ss-solar-orbit o7"><b></b></i><i class="ss-solar-orbit o8"><b></b></i>
+  <div id="ss-dynamic-galaxy" aria-hidden="true">
+  <div class="ss-galaxy-starfield"></div>
+  <div class="ss-galaxy-nebula"></div>
+  <div class="ss-galaxy-spiral"><i></i><i></i><i></i><i></i></div>
+  <div class="ss-galaxy-core"></div>
+  <div class="ss-galaxy-dust"></div>
 </div>
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
