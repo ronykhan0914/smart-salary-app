@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: smart-salary-android-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-release-apk:
