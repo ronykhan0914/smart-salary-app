@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="bn" class="ss-startup-boot">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -122,8 +122,7 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
 
 <style id="ss-splash-foundation">
 /* Single launch surface: stable viewport and stacking before first paint. */
-#splash{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:clamp(7px,1.55vh,15px)!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 48px)!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 45%,#153d2b 0%,#0a1d14 45%,#030806 100%)!important;scrollbar-width:none!important}
-#splash::-webkit-scrollbar{display:none!important}
+#splash{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:clamp(7px,1.55vh,15px)!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;box-sizing:border-box!important;overflow:clip!important;overscroll-behavior:none!important;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 48px)!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 45%,#153d2b 0%,#0a1d14 45%,#030806 100%)!important;scrollbar-width:none!important}
 #splash>*{box-sizing:border-box!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important;position:relative!important}
 #splash>#splashPortrait{order:1!important;width:clamp(76px,17vh,142px)!important;height:clamp(76px,17vh,142px)!important;max-width:34vw!important;max-height:34vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important}
 #splash>#ln2{order:2!important}#splash>#ln1{order:3!important}#splash>#ln3{order:4!important}#splash>#ownerCredit{order:5!important}#splash>#enterSplash{order:6!important}
@@ -136,11 +135,19 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
 @media(max-height:620px){#splash{justify-content:space-around!important;gap:clamp(4px,1vh,8px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 42px)!important}#splash>#splashPortrait{width:clamp(62px,13vh,88px)!important;height:clamp(62px,13vh,88px)!important}#splash>#ln2{font-size:clamp(18px,4.8vw,25px)!important}#splash>#ln1{font-size:clamp(11px,3.2vw,15px)!important}#splash>#ln3{font-size:clamp(13px,3.8vw,18px)!important}#splash>#ownerCredit .owner-signature{font-size:clamp(16px,4.3vw,22px)!important}#splash>#enterSplash{min-height:38px!important}}
 @media(max-height:460px){#splash{justify-content:flex-start!important;gap:5px!important;padding-top:6px!important;padding-bottom:38px!important}#splash>#splashPortrait{width:54px!important;height:54px!important}#splash>#ln2{font-size:16px!important}#splash>#ln1{font-size:10px!important}#splash>#ln3{font-size:12px!important}#splash>#ownerCredit .owner-signature{font-size:15px!important}#splash>#enterSplash{min-height:34px!important;padding:6px 14px!important}}
 </style>
+<style id="ss-startup-first-paint-guard">html.ss-startup-boot,html.ss-startup-boot body{width:100%;height:100%;min-height:100%;overflow:hidden!important}html.ss-startup-boot #login,html.ss-startup-boot #app,html.ss-startup-boot #nav,html.ss-startup-boot #sheet{display:none!important;visibility:hidden!important;pointer-events:none!important}html.ss-startup-boot #splash{display:flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;inset:0!important;z-index:2147483000!important}</style>
 </head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
-<div id="splash">
+<div id="splash">\n  <div id="ss-splash-ambience" aria-hidden="true">
+  <div class="ss-aurora ss-aurora-a"></div><div class="ss-aurora ss-aurora-b"></div>
+  <div class="ss-orbit ss-orbit-a"><i></i></div><div class="ss-orbit ss-orbit-b"><i></i></div>
+  <div class="ss-orbit ss-orbit-c"><i></i></div><div class="ss-orbit ss-orbit-d"><i></i></div>
+  <div class="ss-core-glow"></div>
+  <span class="ss-star ss-star-a">✦</span><span class="ss-star ss-star-b">✧</span><span class="ss-star ss-star-c">✦</span><span class="ss-star ss-star-d">✧</span>
+  <span class="ss-drift ss-drift-a">✧</span><span class="ss-drift ss-drift-b">✦</span><span class="ss-drift ss-drift-c">✧</span><span class="ss-drift ss-drift-d">✦</span>
+</div>
   
   <div class="iline sal grad" id="ln1">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু</div>
   <div class="iline bis grad" id="ln2">বিসমিল্লাহির রাহমানির রাহিম</div>
@@ -641,7 +648,8 @@ async function printCurrentPage(documentName='Smart Salary'){
  const scale=Math.min(1,availablePx/contentH);
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const printCss='@page{size:A4 portrait;margin:10mm}html,body{margin:0!important;padding:0!important;width:190mm!important;background:#fff!important;color:#111!important}#ss-pdf-page{position:relative!important;width:190mm!important;height:277mm!important;max-height:277mm!important;overflow:hidden!important;margin:0 auto!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:190mm!important;transform:scale('+scale.toFixed(4)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:190mm!important;max-width:190mm!important;margin:0!important;padding:8mm!important;box-sizing:border-box!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit .office-slip-actions{display:none!important}';
- const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+ const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div>
+\n</body></html>';
  const native=window.Capacitor?.Plugins?.NativePrint;
  if(window.Capacitor?.isNativePlatform?.()&&native?.print){
   try{await native.print({documentName,html});note('A4 Portrait-এ এক পাতার PDF তৈরি করার প্রিন্ট স্ক্রিন খোলা হয়েছে। Fit to page নির্বাচন রাখুন।');return}
@@ -4102,7 +4110,7 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
 #splash.ss-emerald-final>#splashVersion{position:absolute!important;left:auto!important;top:auto!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important;z-index:5!important;border:1px solid #64a47b88!important;border-radius:24px!important;padding:7px 12px!important;background:#0b1a13ed!important;color:#d9eddf!important;font-size:12px!important;font-weight:800!important;box-shadow:0 3px 14px #0008!important}
 #splash.ss-emerald-final #audioNote{display:none!important}
 @media(max-height:650px){#splash.ss-emerald-final{justify-content:space-around!important;padding-top:calc(env(safe-area-inset-top,0px) + 7px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 48px)!important}#splash.ss-emerald-final>#splashPortrait{width:clamp(82px,15vh,116px)!important;height:clamp(82px,15vh,116px)!important}#splash.ss-emerald-final>#ln1{font-size:clamp(14px,4vw,19px)!important}#splash.ss-emerald-final>#ln2{font-size:clamp(23px,6vw,32px)!important}#splash.ss-emerald-final>#ln3{font-size:clamp(18px,4.8vw,25px)!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:clamp(21px,5.4vw,28px)!important}#splash.ss-emerald-final>#enterSplash{min-height:42px!important;font-size:16px!important}}
-@media(max-height:500px){#splash.ss-emerald-final{justify-content:flex-start!important;gap:8px!important;padding-top:8px!important;padding-bottom:42px!important;overflow-y:auto!important}#splash.ss-emerald-final>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-emerald-final>#ln1{font-size:12px!important}#splash.ss-emerald-final>#ln2{font-size:18px!important}#splash.ss-emerald-final>#ln3{font-size:14px!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:16px!important}#splash.ss-emerald-final>#enterSplash{min-height:32px!important;padding:5px 12px!important}#splash.ss-emerald-final>#ownerCredit .owner-role{font-size:11px!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:14px!important}#splash.ss-emerald-final>#ln1{font-size:11px!important}#splash.ss-emerald-final>#ln2{font-size:15px!important}#splash.ss-emerald-final>#ln3{font-size:12px!important}}
+@media(max-height:500px){#splash.ss-emerald-final{justify-content:flex-start!important;gap:8px!important;padding-top:8px!important;padding-bottom:42px!important;overflow:clip!important}#splash.ss-emerald-final>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-emerald-final>#ln1{font-size:12px!important}#splash.ss-emerald-final>#ln2{font-size:18px!important}#splash.ss-emerald-final>#ln3{font-size:14px!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:16px!important}#splash.ss-emerald-final>#enterSplash{min-height:32px!important;padding:5px 12px!important}#splash.ss-emerald-final>#ownerCredit .owner-role{font-size:11px!important}#splash.ss-emerald-final>#ownerCredit .owner-signature{font-size:14px!important}#splash.ss-emerald-final>#ln1{font-size:11px!important}#splash.ss-emerald-final>#ln2{font-size:15px!important}#splash.ss-emerald-final>#ln3{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){#splash.ss-emerald-final:before,#splash.ss-emerald-final:after,#splash.ss-emerald-final .ss-emerald-particle,#splash.ss-emerald-final>#enterSplash .ss-enter-icon{animation:none!important}#splash.ss-emerald-final>*{transition:none!important}}
 @keyframes ssEmeraldGlow{to{transform:translate(2%,3%) scale(1.12);opacity:1}}@keyframes ssEmeraldOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes ssEmeraldArrow{50%{transform:translateX(7px)}}@keyframes ssEmeraldFloat{0%{opacity:0;transform:translate3d(0,18px,0) scale(.65)}18%{opacity:.75}55%{opacity:.4;transform:translate3d(var(--drift),-42px,0) scale(1.15)}100%{opacity:0;transform:translate3d(calc(var(--drift)*-1),-92px,0) scale(.45)}}
 </style>
@@ -4129,7 +4137,7 @@ const enterFromSplash=function(ev){
  ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;
  try{audio.pause()}catch(_){}
  /* Remove the intro layer synchronously on every viewport before session/login routing. */
- document.body.classList.remove('ss-startup-active');
+ document.documentElement.classList.remove('ss-startup-boot');\n document.body.classList.remove('ss-startup-active');
  root.style.removeProperty('pointer-events');
  const liveSplash=document.getElementById('splash');if(liveSplash)liveSplash.remove();
  try{if(typeof window.startApp==='function')window.startApp()}catch(e){console.error('Smart Salary entry routing:',e)}
@@ -4317,4 +4325,81 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
  }
 })();
 </script>
-<!-- /SS-FINAL-MONTHLY-CALENDAR-STARTUP -->
+<!-- /SS-FINAL-MONTHLY-CALENDAR-STARTUP -->\n<style id="ss-startup-emerald-overflow-final-20261206">
+/* First paint is locked to the splash. Login/dashboard cannot flash underneath it. */
+html.ss-startup-boot,html.ss-startup-boot body{width:100%;height:100%;min-height:100%;overflow:hidden!important}
+html.ss-startup-boot #login,html.ss-startup-boot #app,html.ss-startup-boot #nav,html.ss-startup-boot #sheet{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html.ss-startup-boot #splash{display:flex!important;visibility:visible!important;opacity:1!important}
+/* A fixed, non-scrollable viewport with responsive content: no nested/scroll overflow surface. */
+#splash{
+ position:fixed!important;inset:0!important;z-index:2147483000!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;
+ width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+ box-sizing:border-box!important;overflow:clip!important;overscroll-behavior:none!important;
+ padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 12px)!important;
+ gap:clamp(8px,1.65vh,17px)!important;isolation:isolate!important;
+ background:radial-gradient(ellipse at 50% 48%,#123e2c 0%,#092219 44%,#020906 100%)!important;
+}
+#splash>*{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;flex:0 1 auto!important}
+#splash>#ss-splash-ambience{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;z-index:0!important;overflow:clip!important;pointer-events:none!important;flex:none!important}
+#ss-splash-ambience:before,#ss-splash-ambience:after{content:"";position:absolute;inset:-28%;pointer-events:none}
+#ss-splash-ambience:before{background:radial-gradient(ellipse at 17% 24%,#12b98135,transparent 35%),radial-gradient(ellipse at 84% 32%,#4fd49a24,transparent 34%),radial-gradient(ellipse at 48% 78%,#c49b4b20,transparent 42%);filter:blur(24px);animation:ssSplashAurora 13s ease-in-out infinite alternate}
+#ss-splash-ambience:after{background-image:radial-gradient(2px 2px at 8% 16%,#e9fff4 98%,transparent),radial-gradient(2px 2px at 86% 20%,#b7f8d2 98%,transparent),radial-gradient(1px 1px at 73% 74%,#fff 98%,transparent),radial-gradient(2px 2px at 22% 81%,#c5f7d8 98%,transparent),radial-gradient(1px 1px at 51% 12%,#fff 98%,transparent),radial-gradient(1px 1px at 94% 62%,#fff 98%,transparent);opacity:.8;animation:ssSplashStars 4.2s ease-in-out infinite alternate}
+#ss-splash-ambience .ss-core-glow{position:absolute;left:50%;top:51%;width:min(46vw,34vh);height:min(46vw,34vh);border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#d5ad5b2b 0%,#24c98a15 34%,transparent 72%);filter:blur(5px);animation:ssSplashCore 5s ease-in-out infinite}
+#ss-splash-ambience .ss-orbit{position:absolute;left:50%;top:51%;width:min(78vw,66vh);height:min(78vw,66vh);border:1px solid #9cebc34a;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 20px #2ab77b16,inset 0 0 20px #2ab77b10;animation:ssSplashOrbit 26s linear infinite}
+#ss-splash-ambience .ss-orbit:before{content:"";position:absolute;inset:12%;border:1px dashed #d9c17a2e;border-radius:50%}
+#ss-splash-ambience .ss-orbit i{position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4c5,#d5a64f 55%,#9a6b27);box-shadow:0 0 16px 5px #d6ad5a75}
+#ss-splash-ambience .ss-orbit-b{width:min(92vw,76vh);height:min(49vw,42vh);border-color:#59d6a23d;transform:translate(-50%,-50%) rotate(-24deg);animation:ssSplashOrbitB 34s linear infinite}
+#ss-splash-ambience .ss-orbit-b i{background:#6de4ad;box-shadow:0 0 16px 5px #6de4ad88}
+#ss-splash-ambience .ss-orbit-c{width:min(60vw,52vh);height:min(92vw,76vh);border-color:#d6b36b36;animation-duration:42s;animation-direction:reverse}
+#ss-splash-ambience .ss-orbit-c i{width:7px;height:7px;background:#f0d18b;box-shadow:0 0 13px 4px #e6bd6b88}
+#ss-splash-ambience .ss-orbit-d{width:min(98vw,80vh);height:min(98vw,80vh);border-style:dotted;border-color:#7ad9b02c;animation-duration:58s}
+#ss-splash-ambience .ss-star,#ss-splash-ambience .ss-drift{position:absolute;color:#e4f7c8;text-shadow:0 0 13px #7de6ad;line-height:1;animation:ssSplashFloat 7s ease-in-out infinite}
+#ss-splash-ambience .ss-star{font-size:clamp(13px,3vw,22px)}
+#ss-splash-ambience .ss-star-a{left:12%;top:28%}.ss-star-b{right:13%;top:38%;animation-delay:-2s}.ss-star-c{left:18%;bottom:21%;animation-delay:-4s}.ss-star-d{right:19%;bottom:18%;animation-delay:-1s}
+#ss-splash-ambience .ss-drift{font-size:clamp(16px,4vw,28px);color:#71dca5;opacity:.62}
+#ss-splash-ambience .ss-drift-a{left:7%;top:58%;animation:ssSplashDrift 19s linear infinite}.ss-drift-b{right:7%;top:25%;animation:ssSplashDrift 23s linear -8s infinite}.ss-drift-c{left:27%;top:12%;animation:ssSplashDrift 27s linear -14s infinite}.ss-drift-d{right:28%;bottom:12%;animation:ssSplashDrift 21s linear -5s infinite}
+#splash>#splashPortrait{position:relative!important;inset:auto!important;order:1!important;display:block!important;flex:0 0 auto!important;width:clamp(94px,15.5vh,136px)!important;height:clamp(94px,15.5vh,136px)!important;max-width:31vw!important;max-height:31vw!important;object-fit:cover!important;object-position:center 28%!important;margin:0 auto!important;transform:none!important;z-index:2!important;border:3px solid #c5edcf!important;box-shadow:0 0 0 7px #54d99424,0 0 38px #54d99460!important}
+#splash>#ln2{order:2!important;font-size:clamp(21px,5.6vw,31px)!important;font-weight:800!important;color:#f2e3b6!important}
+#splash>#ln1{order:3!important;font-size:clamp(14px,3.9vw,20px)!important;font-weight:700!important;color:#e2f7e9!important}
+#splash>#ln3{order:4!important;font-size:clamp(16px,4.4vw,23px)!important;font-weight:700!important;color:#bcebd0!important}
+#splash .iline{position:relative!important;z-index:2!important;display:block!important;flex:0 1 auto!important;width:min(96%,620px)!important;max-width:100%!important;min-width:0!important;margin:0 auto!important;padding:0 5px!important;text-align:center!important;line-height:1.42!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important;text-shadow:0 2px 15px #00180d!important}
+#splash>#ownerCredit{position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;margin:0 auto!important;text-align:center!important;z-index:2!important}
+#splash>#ownerCredit .owner-role{font-size:12px!important;letter-spacing:1.5px!important;color:#a9d9b8!important}
+#splash>#ownerCredit .owner-signature{font-size:clamp(21px,5.6vw,30px)!important;line-height:1.35!important;font-weight:900!important;color:#f4e3b8!important;text-shadow:0 0 18px #d4ad6045!important;overflow-wrap:anywhere!important}
+#splash>#enterSplash{position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:min(64vw,220px)!important;min-height:46px!important;margin:0 auto!important;padding:10px 24px!important;border:1px solid #b8e8c5!important;border-radius:999px!important;background:linear-gradient(115deg,#176b49,#0d3c2a 55%,#286c4a)!important;color:#f4fff7!important;font-size:16px!important;font-weight:900!important;box-shadow:0 0 26px #37c78355,0 8px 22px #0005!important;z-index:3!important}
+#splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:4!important}
+@keyframes ssSplashOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes ssSplashOrbitB{to{transform:translate(-50%,-50%) rotate(336deg)}}
+@keyframes ssSplashAurora{to{transform:translate3d(4%,3%,0) scale(1.1);filter:blur(30px) hue-rotate(16deg)}}
+@keyframes ssSplashStars{to{opacity:.35;filter:brightness(1.8)}}
+@keyframes ssSplashCore{50%{transform:translate(-50%,-50%) scale(1.2);opacity:.55}}
+@keyframes ssSplashFloat{50%{transform:translate3d(8px,-15px,0) rotate(22deg);opacity:.4}}
+@keyframes ssSplashDrift{0%{transform:translate3d(-8vw,0,0) rotate(0)}50%{transform:translate3d(12vw,-18px,0) rotate(180deg)}100%{transform:translate3d(-8vw,0,0) rotate(360deg)}}
+@media(max-height:620px){
+ #splash{gap:clamp(4px,.8vh,8px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 5px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important}
+ #splash>#splashPortrait{width:clamp(66px,12vh,90px)!important;height:clamp(66px,12vh,90px)!important}
+ #splash>#ln2{font-size:clamp(17px,4.5vw,22px)!important}
+ #splash>#ln1{font-size:clamp(12px,3.3vw,16px)!important}
+ #splash>#ln3{font-size:clamp(13px,3.6vw,18px)!important}
+ #splash>#ownerCredit .owner-signature{font-size:clamp(17px,4.5vw,22px)!important}
+ #splash>#enterSplash{min-height:38px!important}
+}
+@media(max-height:460px){
+ #splash{justify-content:space-around!important;gap:3px!important;padding-top:4px!important;padding-bottom:5px!important}
+ #splash>#splashPortrait{width:54px!important;height:54px!important}
+ #splash>#ln2{font-size:15px!important}#splash>#ln1{font-size:10px!important}#splash>#ln3{font-size:11px!important}
+ #splash>#ownerCredit .owner-signature{font-size:14px!important}#splash>#enterSplash{min-height:32px!important;padding:5px 16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #ss-splash-ambience:before{animation:ssSplashAurora 13s ease-in-out infinite alternate!important}
+ #ss-splash-ambience:after{animation:ssSplashStars 4.2s ease-in-out infinite alternate!important}
+ #ss-splash-ambience .ss-orbit{animation:ssSplashOrbit 26s linear infinite!important}
+ #ss-splash-ambience .ss-orbit-b{animation:ssSplashOrbitB 34s linear infinite!important}
+ #ss-splash-ambience .ss-orbit-c{animation:ssSplashOrbit 42s linear infinite reverse!important}
+ #ss-splash-ambience .ss-orbit-d{animation:ssSplashOrbit 58s linear infinite!important}
+ #ss-splash-ambience .ss-core-glow{animation:ssSplashCore 5s ease-in-out infinite!important}
+ #ss-splash-ambience .ss-star,#ss-splash-ambience .ss-drift{animation:ssSplashFloat 7s ease-in-out infinite!important}
+}
+@media(max-width:360px){#splash{padding-left:9px!important;padding-right:9px!important}#splash .iline{width:98%!important}}
+</style>\n
