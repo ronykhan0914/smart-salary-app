@@ -617,13 +617,12 @@ async function savePayslipPng(){
   const employee=String(getU(cur)?.ename||'Employee').replace(/[^A-Za-z0-9-]/g,'_');
   const fileName='Payslip-'+employee+'-'+(slipYear||new Date().getFullYear())+'-'+String(slipMonth||new Date().getMonth()+1).padStart(2,'0')+'.png';
   const native=window.Capacitor?.Plugins?.NativeBackup;
-  if(window.Capacitor?.isNativePlatform?.()){
-   if(!native?.savePngToDownloads)throw new Error('Android Downloads সেভার পাওয়া যায়নি; APK-তে NativeBackup যুক্ত হয়নি');
+  if(native?.savePngToDownloads){
    const result=await native.savePngToDownloads({fileName,data});
    if(!result||!result.uri)throw new Error('Android ফাইল সংরক্ষণের নিশ্চিত ফল দেয়নি');
    note('পে স্লিপ Downloads/Smart Salary App ফোল্ডারে সংরক্ষণ হয়েছে');return result;
   }
-  if(window.Capacitor?.isNativePlatform?.())throw new Error('এই APK-তে Downloads সংরক্ষণ সুবিধা নেই; নতুন APK ইনস্টল করুন');
+  if(window.Capacitor?.isNativePlatform?.())throw new Error('Android Downloads সেভার পাওয়া যায়নি; APK-তে NativeBackup যুক্ত হয়নি');
   const link=document.createElement('a');link.href=dataUrl;link.download=fileName;document.body.appendChild(link);link.click();link.remove();note('পে স্লিপ PNG ডাউনলোড হয়েছে');
  }catch(error){console.error('Payslip PNG save failed',error);note('পে স্লিপ ডাউনলোড হয়নি: '+(error.message||'আবার চেষ্টা করুন'))}
  finally{if(saveButton){saveButton.disabled=false;saveButton.removeAttribute('aria-busy')}}
