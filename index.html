@@ -4189,7 +4189,7 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
     if(new Date(y,m-1,d).getDay()===5||official.has(date)||other.has(date))continue;
     workingDates.push(date);
    }
-   return {...base,workingDates,fridays:base.fridays,officialHolidayCount,otherHolidayCount,holidayDays:officialHolidayCount+otherHolidayCount,workingDays:Math.max(0,base.calendarDays-base.fridays-officialHolidayCount-otherHolidayCount)};
+   return {...base,workingDates,fridays:base.fridays,officialHolidayCount,otherHolidayCount,officialHolidayDays:officialHolidayCount,otherHolidayDays:otherHolidayCount,weeklyOffDays:0,holidayDays:officialHolidayCount+otherHolidayCount,workingDays:Math.max(0,base.calendarDays-base.fridays-officialHolidayCount-otherHolidayCount)};
   };
  }
  /* Displayed remaining days = calendar days - distinct daily-input dates.
