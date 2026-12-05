@@ -93,15 +93,16 @@ jobs:
           const calcPage = await browser.newPage({viewport:{width:390,height:844}});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           const holidayCheck = await calcPage.evaluate(() => {
-            localStorage.setItem('calendar_holidays_smoke', JSON.stringify({
+            const testKey=cur||'smoke';
+            localStorage.setItem('calendar_holidays_'+testKey, JSON.stringify({
               '2026-12': {official:['2026-12-08'], other:['2026-12-09','2026-12-11']}
             }));
-            localStorage.setItem('day_smoke', JSON.stringify([
+            localStorage.setItem('day_'+testKey, JSON.stringify([
               {d:'2026-12-15',st:'সরকারি ছুটি'},
               {d:'2026-12-16',st:'অন্যান্য ছুটি'}
             ]));
             window.leaveCalY=2026;window.leaveCalM=12;
-            const c = window.monthWorkCalendar('smoke',2026,12);
+            const c = window.monthWorkCalendar(testKey,2026,12);
             const html = window.leaveView(), tpl = document.createElement('template'); tpl.innerHTML=html;
             const official=tpl.content.querySelector('[data-holiday-field="official"]');
             const other=tpl.content.querySelector('[data-holiday-field="other"]');
@@ -111,14 +112,14 @@ jobs:
             const otherClosed=openedTpl.content.querySelector('#holidayCalendar-other')?.style.display==='none';
             window.holidayPickerSelections={official:['2026-12-08','2026-12-10'],other:['2026-12-09','2026-12-11']};
             window.addCalendarHoliday('official');window.addCalendarHoliday('other');
-            const saved=JSON.parse(localStorage.getItem('calendar_holidays_smoke')||'{}')['2026-12']||{};
-            const after=window.monthWorkCalendar('smoke',2026,12);
+            const saved=JSON.parse(localStorage.getItem('calendar_holidays_'+testKey)||'{}')['2026-12']||{};
+            const after=window.monthWorkCalendar(testKey,2026,12);
             return {
               calendarDays:c.calendarDays,fridays:c.fridays,official:c.officialHolidayCount,other:c.otherHolidayCount,workingDays:c.workingDays,
               separateOfficialField:!!official,separateOtherField:!!other,officialCalendarOpens:officialOpen,otherCalendarStaysClosed:otherClosed,
               manualMultiDateSave:(saved.official||[]).includes('2026-12-10')&&(saved.other||[]).includes('2026-12-11'),
               dailyInputHolidayStatusesIgnored:!after.officialHolidayCount||after.officialHolidayCount===2,
-              afterOfficial:after.officialHolidayCount,afterOther:after.otherHolidayCount,afterWorking:after.workingDays
+              afterOfficial:after.officialHolidayCount,afterOther:after.otherHolidayCount,afterWorking:after.workingDays,bonusOfficial:window.monthlyAutoBonuses(testKey,2026,12).officialHolidayDays,bonusOther:window.monthlyAutoBonuses(testKey,2026,12).otherHolidayDays
             };
           });
           console.log(JSON.stringify({holidayCheck}));
@@ -126,7 +127,7 @@ jobs:
              holidayCheck.other!==1 || holidayCheck.workingDays!==25 || !holidayCheck.separateOfficialField ||
              !holidayCheck.separateOtherField || !holidayCheck.officialCalendarOpens || !holidayCheck.otherCalendarStaysClosed ||
              !holidayCheck.manualMultiDateSave || holidayCheck.afterOfficial!==2 || holidayCheck.afterOther!==1 ||
-             holidayCheck.afterWorking!==24) failed=true;
+             holidayCheck.afterWorking!==24 || holidayCheck.bonusOfficial!==2 || holidayCheck.bonusOther!==1) failed=true;
           await calcPage.close();
           await browser.close();
           if (failed) process.exit(1);
