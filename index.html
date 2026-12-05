@@ -272,6 +272,7 @@ function getU(k){
     adj:Number(pick('adj'))||0,attB:Number(pick('attB'))||0,shiftB:Number(pick('shiftB'))||0,
     festivalBonus:Number(pick('festivalBonus'))||0,festivalMonths:String(pick('festivalMonths')||''),
     fundDed:Number(pick('fundDed'))||0,busDed:Number(pick('busDed'))||0,
+    payslipTemplate:typeof pick('payslipTemplate')==='string'?pick('payslipTemplate'):'',
     days:Number(b.days)||26,present:Number(b.present)||0};
 }
 function ovr(k){try{return JSON.parse(localStorage.getItem('sal_'+k))}catch(e){return null}}
