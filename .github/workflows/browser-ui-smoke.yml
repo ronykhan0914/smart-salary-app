@@ -93,7 +93,7 @@ jobs:
           const calcPage = await browser.newPage({viewport:{width:390,height:844}});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           const holidayCheck = await calcPage.evaluate(() => {
-            const testKey=cur||'smoke';
+            cur='smoke';const testKey='smoke';
             localStorage.setItem('calendar_holidays_'+testKey, JSON.stringify({
               '2026-12': {official:['2026-12-08'], other:['2026-12-09','2026-12-11']}
             }));
