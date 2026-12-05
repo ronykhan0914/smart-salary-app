@@ -609,12 +609,20 @@ async function ssLoadTesseract(){
  if(!window.Tesseract)throw new Error('OCR ইঞ্জিন চালু হয়নি');return window.Tesseract;
 }
 function ssNormalizeOcrLine(text){
- return String(text||'').replace(/[|¦]/g,'I').replace(/[•·]/g,' ').replace(/\\s+/g,' ').trim();
+ return String(text||'').replace(/[|¦]/g,'I').replace(/[•·]/g,' ').replace(/\s+/g,' ').trim();
+}
+function ssEscapeHtml(value){
+ return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 async function analyzePayslipTemplate(){
  const u=getU(cur),imgData=u?.payslipTemplate;if(!imgData){note('আগে অফিসের পে স্লিপের নমুনা ছবি যোগ করুন');return}
- const accepted=confirm('নমুনার ছবি আপনার ফোনেই বিশ্লেষণ করা হবে। OCR চালাতে বিনামূল্যের Tesseract.js ও বাংলা/ইংরেজি ভাষার ডেটা ইন্টারনেট থেকে লোড হবে। নমুনার ছবি কোনো OCR সার্ভারে আপলোড করা হবে না। বিশ্লেষণ ও লেআউট তৈরিতে সম্মতি দিচ্ছেন?');
- if(!accepted)return;
+ const savedConsent=(ovr(cur)||{}).payslipOcrConsent===true;
+ if(!savedConsent){
+  const accepted=confirm('নমুনার ছবি আপনার ফোনে OCR দিয়ে বিশ্লেষণ হবে। বিনামূল্যের Tesseract.js ও বাংলা/ইংরেজি ভাষার ডেটা প্রথমবার ইন্টারনেট থেকে লোড হবে। OCR ইঞ্জিনে ছবি পাঠানো হবে না; তবে অ্যাপের বিদ্যমান Cloud Sync আপনার সংরক্ষিত অ্যাকাউন্ট-তথ্য সিঙ্ক করতে পারে। একবারের অনুমোদন দিয়ে এই অ্যাকাউন্টে OCR চালু করবেন?');
+  if(!accepted)return;
+  const previous=ovr(cur)||{};
+  if(!put('sal_'+cur,{...previous,payslipOcrConsent:true})){note('OCR অনুমোদন সংরক্ষণ করা যায়নি');return}
+ }
  note('নমুনা OCR বিশ্লেষণ শুরু হচ্ছে… প্রথমবার ইন্টারনেট লাগবে');
  let worker;
  try{
@@ -624,7 +632,7 @@ async function analyzePayslipTemplate(){
   const words=(result.data.words||[]).filter(w=>String(w.text||'').trim()&&w.confidence>=22);
   const grouped=new Map();
   for(const w of words){const y=Math.round((w.bbox.y0+w.bbox.y1)/2/12)*12;const row=grouped.get(y)||[];row.push(w);grouped.set(y,row)}
-  const lines=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([y,row])=>({yNorm:Math.round(y/Math.max(1,result.data.lines?.[0]?.bbox?.y1||result.data.height||1)*1000)/10, text:ssNormalizeOcrLine(row.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join(' ')),xNorm:Math.round(Math.min(...row.map(w=>w.bbox.x0))/Math.max(1,result.data.width)*1000)/10})).filter(x=>x.text.length>1);
+  const lines=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([y,row])=>({yNorm:Math.round(y/Math.max(1,result.data.height||1)*1000)/10, text:ssNormalizeOcrLine(row.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join(' ')),xNorm:Math.round(Math.min(...row.map(w=>w.bbox.x0))/Math.max(1,result.data.width)*1000)/10})).filter(x=>x.text.length>1);
   const unique=lines.filter((x,i,a)=>i===0||x.text!==a[i-1].text);
   if(unique.length<5)throw new Error('নমুনায় পর্যাপ্ত লেখা শনাক্ত হয়নি। পরিষ্কার, সোজা ও আলোযুক্ত ছবি দিন।');
   const layout={version:1,approved:true,createdAt:new Date().toISOString(),sourceWidth:result.data.width,sourceHeight:result.data.height,lines:unique.slice(0,70),language:'ben+eng',engine:'Tesseract.js (open source)'};
@@ -652,9 +660,9 @@ function ssRenderOcrPayslip(ctx){
  const layout=ctx.u.payslipLayout,lines=(layout?.lines||[]).map(x=>x.text).filter(Boolean);
  const matched=lines.map(label=>({label,value:ssTemplateValueForLabel(label,ctx)})).filter(x=>x.value);
  if(matched.length<4)return '';
- const rows=matched.map(x=>'<div class="office-row"><span>'+escapeHtml(x.label)+'</span><i>:</i><b>'+escapeHtml(x.value)+'</b></div>').join('');
+ const rows=matched.map(x=>'<div class="office-row"><span>'+ssEscapeHtml(x.label)+'</span><i>:</i><b>'+ssEscapeHtml(x.value)+'</b></div>').join('');
  const allLabels=lines.slice(0,30).map(x=>'<span class="ss-ocr-label">'+escapeHtml(x)+'</span>').join(' ');
- return '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox" data-template-layout="ocr"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-name">'+escapeHtml(ctx.company||'')+'</span><div class="pv-title">'+escapeHtml(ctx.period)+'</div></div><div class="office-dash"></div></header><section class="office-slip-profile">'+rows+'</section><footer class="office-slip-footer"><div class="office-dash"></div><div>নমুনা থেকে OCR শনাক্ত লেবেল অনুসারে কাস্টম লেআউট · তথ্য যাচাই করুন</div><div class="office-dash"></div></footer></div>';
+ return '<div class="slip slip-v2 office-slip t-'+slipTheme+'" id="slipBox" data-template-layout="ocr"><header class="office-slip-head"><div class="pv-company"><span class="pv-company-name">'+ssEscapeHtml(ctx.company||'')+'</span><div class="pv-title">'+ssEscapeHtml(ctx.period)+'</div></div><div class="office-dash"></div></header><section class="office-slip-profile">'+rows+'</section><footer class="office-slip-footer"><div class="office-dash"></div><div>নমুনা থেকে OCR শনাক্ত লেবেল অনুসারে কাস্টম লেআউট · তথ্য যাচাই করুন</div><div class="office-dash"></div></footer></div>';
 }
 
 function slip(u,S){
