@@ -368,3 +368,5 @@ jobs:
 
 # Release build re-triggered after app version and payslip fixes.
 # Rebuild requested to include the latest main-branch salary and calendar fixes.
+
+# SS-STARTUP-CALENDAR-FIX-20261205: build latest main source after scoped UI/calendar corrections.
