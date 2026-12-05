@@ -4129,3 +4129,152 @@ button.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagat
 })();
 </script>
 <style id="ss-dec05-smooth-motion-final">html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}button,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#splash.ss-emerald-final .ss-emerald-particle{contain:layout style}#main .page{animation:pg .22s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#main .page{animation:none!important}}</style>
+
+
+<!-- SS-FINAL-MONTHLY-CALENDAR-STARTUP-2026-12-06 -->
+<style id="ss-final-monthly-holiday-startup-style">
+body.ss-startup-active{height:100dvh!important;overflow:hidden!important}
+body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active #nav,body.ss-startup-active #sheet{visibility:hidden!important;pointer-events:none!important}
+.ss-holiday-entry{display:grid;gap:14px;margin-top:14px}
+.ss-holiday-entry .calendar-card{padding:14px;margin:0}
+.ss-holiday-entry .calendar-head{display:flex;align-items:center;justify-content:space-between;text-align:center;margin-bottom:14px}
+.ss-holiday-entry .calendar-head strong{display:block;font-size:1.12rem}
+.ss-holiday-entry .calendar-head small{display:block;color:var(--mt);font-size:.75rem;margin-top:3px}
+.ss-holiday-entry .calendar-nav{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:#173b26;color:#a9f0c7;font-size:1.7rem;line-height:1}
+.ss-holiday-entry .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ss-holiday-entry .calendar-weekday{text-align:center;color:var(--mt);font-size:.72rem;padding:5px 0}
+.ss-holiday-entry .calendar-empty{min-height:38px}
+.ss-holiday-entry .calendar-day{min-width:0;min-height:39px;border:1px solid var(--line);border-radius:11px;background:#0b1710;color:var(--tx);font:inherit;font-size:.86rem}
+.ss-holiday-entry .calendar-day.selected{background:linear-gradient(120deg,#61d994,#b2f4c9);border-color:#b2f4c9;color:#07130b;font-weight:900}
+.ss-holiday-entry .holiday-list{display:grid;gap:4px}
+.ss-holiday-entry .holiday-list .row{align-items:center}
+.ss-holiday-entry .holiday-summary{padding:13px;border:1px solid rgba(91,228,148,.35);border-radius:16px;background:rgba(14,48,29,.55);line-height:1.9}
+@media(max-width:360px){.ss-holiday-entry .calendar-grid{gap:4px}.ss-holiday-entry .calendar-day{min-height:35px;font-size:.78rem}}
+</style>
+<script id="ss-final-monthly-calendar-startup-controller">
+(function(){
+ 'use strict';
+ const pad2=n=>String(n).padStart(2,'0');
+ const validMonthDate=(date,y,m)=>new RegExp('^'+y+'-'+pad2(m)+'-\\d{2}$').test(String(date||''));
+ const validDate=date=>/^\d{4}-\d{2}-\d{2}$/.test(String(date||''));
+ const oldCalendar=window.monthWorkCalendar;
+ if(typeof oldCalendar==='function'){
+  window.monthWorkCalendar=function(k,y,m){
+   const base=oldCalendar.call(this,k,y,m),data=store('calendar_holidays_'+k)||{},row=data[y+'-'+pad2(m)]||{};
+   const valid=date=>validMonthDate(date,y,m)&&Number(String(date).slice(8))>=1&&Number(String(date).slice(8))<=base.calendarDays;
+   const official=new Set([...(row.official||[]),...base.entries.filter(e=>e.st==='সরকারি ছুটি').map(e=>e.d)].filter(valid));
+   const other=new Set([...(row.other||[]),...base.entries.filter(e=>e.st==='অন্যান্য ছুটি').map(e=>e.d)].filter(date=>valid(date)&&!official.has(date)));
+   const isFriday=date=>new Date(y,m-1,Number(String(date).slice(8))).getDay()===5;
+   const officialHolidayCount=[...official].filter(date=>!isFriday(date)).length;
+   const otherHolidayCount=[...other].filter(date=>!isFriday(date)).length;
+   const workingDates=[];
+   for(let d=1;d<=base.calendarDays;d++){
+    const date=y+'-'+pad2(m)+'-'+pad2(d);
+    if(new Date(y,m-1,d).getDay()===5||official.has(date)||other.has(date))continue;
+    workingDates.push(date);
+   }
+   return {...base,workingDates,fridays:base.fridays,officialHolidayCount,otherHolidayCount,holidayDays:officialHolidayCount+otherHolidayCount,workingDays:Math.max(0,base.calendarDays-base.fridays-officialHolidayCount-otherHolidayCount)};
+  };
+ }
+ /* Displayed remaining days = calendar days - distinct daily-input dates.
+    Bonus eligibility retains its separate working-day completion rule. */
+ const oldHomeView=window.homeView;
+ if(typeof oldHomeView==='function'){
+  window.homeView=function(u,R){
+   let html=String(oldHomeView.call(this,u,R)||'');
+   const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,total=days(y,m);
+   const entries=monthEntries(cur,y,m);
+   const entered=new Set(entries.map(e=>String(e.d||'')).filter(d=>validMonthDate(d,y,m)));
+   const dutyEntryDays=entered.size,remaining=Math.max(0,total-dutyEntryDays);
+   const progress=total?Math.min(100,Math.round(dutyEntryDays/total*100)):0;
+   html=html.replace(/<div class="home-day-box"><strong>[^<]*<\/strong><small>অবশিষ্ট দিন<\/small><\/div>/,
+    '<div class="home-day-box"><strong>'+bn(remaining)+'</strong><small>অবশিষ্ট দিন</small></div>');
+   html=html.replace(/(<div class="home-earned-foot">[\s\S]*?<span>সম্পন্ন ডিউটির হিসাব<\/span><span>)[\s\S]*?(<\/span>[\s\S]*?<\/div>)/,
+    '$1'+bn(progress)+'%$2');
+   html=html.replace(/(<div class="home-progress-track"><span style="width:)[^"]*(%"><\/span>)/,
+    '$1'+progress+'$2');
+   return html;
+  };
+ }
+ window.holidayPickerDates=window.holidayPickerDates||[];
+ window.holidayPickerType=window.holidayPickerType||'official';
+ window.ssHolidayCalendarOpen=!!window.ssHolidayCalendarOpen;
+ window.holidayPickerToggle=function(date){
+  if(!validDate(date))return;
+  const selected=window.holidayPickerDates||[];
+  window.holidayPickerDates=selected.includes(date)?selected.filter(x=>x!==date):[...selected,date].sort();
+  show('leave');
+ };
+ window.holidayPickerMove=function(delta){
+  const d=new Date(leaveCalY,leaveCalM-1+Number(delta||0),1);
+  leaveCalY=d.getFullYear();leaveCalM=d.getMonth()+1;
+  show('leave');
+ };
+ window.toggleHolidayCalendar=function(){window.ssHolidayCalendarOpen=!window.ssHolidayCalendarOpen;show('leave')};
+ window.addCalendarHoliday=function(type){
+  type=type||window.holidayPickerType||'official';
+  if(!['official','other'].includes(type))return;
+  const selected=[...new Set(window.holidayPickerDates||[])].filter(validDate);
+  if(!selected.length){note('ক্যালেন্ডার থেকে এক বা একাধিক তারিখ নির্বাচন করুন');return}
+  const data=store('calendar_holidays_'+cur)||{};
+  selected.forEach(date=>{
+   const p=date.split('-').map(Number),key=p[0]+'-'+pad2(p[1]);
+   if(p[2]<1||p[2]>days(p[0],p[1]))return;
+   const row=data[key]||{official:[],other:[]};
+   row.official=Array.isArray(row.official)?row.official:[];
+   row.other=Array.isArray(row.other)?row.other:[];
+   row.official=row.official.filter(x=>x!==date);
+   row.other=row.other.filter(x=>x!==date);
+   row[type].push(date);row[type].sort();data[key]=row;
+  });
+  if(put('calendar_holidays_'+cur,data)){
+   window.holidayPickerDates=[];window.ssHolidayCalendarOpen=false;
+   cloudSync(cur).catch(()=>{});
+   note(type==='official'?'সরকারি ছুটির তারিখগুলো সংরক্ষিত':'অন্যান্য ছুটির তারিখগুলো সংরক্ষিত');
+   show('leave');
+  }else note('ছুটির তথ্য সংরক্ষণ করা যায়নি');
+ };
+ window.removeCalendarHoliday=function(type,date){
+  if(!['official','other'].includes(type))return;
+  const data=store('calendar_holidays_'+cur)||{},key=String(date).slice(0,7),row=data[key]||{official:[],other:[]};
+  row[type]=(row[type]||[]).filter(x=>x!==date);data[key]=row;
+  if(put('calendar_holidays_'+cur,data)){cloudSync(cur).catch(()=>{});show('leave')}
+ };
+ const oldLeaveView=window.leaveView;
+ if(typeof oldLeaveView==='function'){
+  window.leaveView=function(){
+   let html=String(oldLeaveView.apply(this,arguments)||'');
+   const marker='<section class="leave-wrap"><h4>সরকারি ছুটি</h4>';
+   const oldAt=html.lastIndexOf(marker);
+   if(oldAt>=0)html=html.slice(0,oldAt);
+   const y=leaveCalY,m=leaveCalM,key=y+'-'+pad2(m),data=store('calendar_holidays_'+cur)||{},row=data[key]||{official:[],other:[]};
+   const selected=window.holidayPickerDates||[],type=window.holidayPickerType==='other'?'other':'official';
+   const first=new Date(y,m-1,1).getDay(),dim=days(y,m),cells=[];
+   for(let i=0;i<first;i++)cells.push('<span class="calendar-empty"></span>');
+   for(let d=1;d<=dim;d++){
+    const date=key+'-'+pad2(d),on=selected.includes(date);
+    cells.push('<button type="button" class="calendar-day'+(on?' selected':'')+'" onclick="holidayPickerToggle(\''+date+'\')" aria-label="'+bn(d)+' তারিখ নির্বাচন"><b>'+bn(d)+'</b><i>'+(on?'✓':'')+'</i></button>');
+   }
+   const calendar='<div class="calendar-head"><button type="button" class="calendar-nav" onclick="holidayPickerMove(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[m-1]+' '+bnYear(y)+'</strong><small>একাধিক তারিখ নির্বাচন</small></div><button type="button" class="calendar-nav" onclick="holidayPickerMove(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid">'+['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(x=>'<div class="calendar-weekday">'+x+'</div>').join('')+cells.join('')+'</div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত দিন</span><span>তারিখে চাপ দিয়ে নির্বাচন/বাতিল করুন</span></div>';
+   const list=kind=>(row[kind]||[]).slice().sort().map(date=>'<div class="row"><span>'+bn(Number(date.slice(8)))+' '+MONTHS[m-1]+' '+bnYear(y)+'</span><button type="button" class="sb d" onclick="removeCalendarHoliday(\''+kind+'\',\''+date+'\')">মুছুন</button></div>').join('')||'<p class="muted">এই মাসে কোনো তারিখ যোগ করা হয়নি</p>';
+   const cal=window.monthWorkCalendar(cur,y,m),selectedLabel=selected.length?selected.map(date=>{const p=date.split('-');return bn(Number(p[2]))+' '+MONTHS[Number(p[1])-1]+' '+bnYear(p[0])}).join(' · '):'এখনো কোনো তারিখ নির্বাচন করা হয়নি';
+   const panel='<section class="card input-form-card ss-holiday-entry"><div class="input-form-heading"><div><small>MONTHLY HOLIDAY CALENDAR</small><h4>সরকারি ছুটির হিসাব</h4></div><span class="input-date-state">'+bn((row.official||[]).length+(row.other||[]).length)+' দিন সংরক্ষিত</span></div><div class="input-field-block"><span class="lbl">ছুটির ধরন</span><select class="f" id="holidayTypeSelect" onchange="window.holidayPickerType=this.value"><option value="official" '+(type==='official'?'selected':'')+'>সরকারি ছুটি</option><option value="other" '+(type==='other'?'selected':'')+'>অন্যান্য ছুটি</option></select></div><div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected.length)+' দিন</h4></div><button type="button" onclick="toggleHolidayCalendar()" aria-expanded="'+(window.ssHolidayCalendarOpen?'true':'false')+'">▦ '+(window.ssHolidayCalendarOpen?'ক্যালেন্ডার বন্ধ':'ক্যালেন্ডার খুলুন')+'</button></div><div id="holidayCalendar" style="display:'+(window.ssHolidayCalendarOpen?'block':'none')+';margin-top:14px">'+(window.ssHolidayCalendarOpen?calendar:'')+'</div><p class="muted" style="margin-top:10px;line-height:1.9">'+selectedLabel+'</p></div><button type="button" class="loginbtn input-save-btn" onclick="addCalendarHoliday(window.holidayPickerType)">নির্বাচিত ছুটি সংরক্ষণ</button><div class="card input-record-card"><h4>সরকারি ছুটির তালিকা</h4><div class="holiday-list">'+list('official')+'</div><h4 style="margin-top:16px">অন্যান্য ছুটির তালিকা</h4><div class="holiday-list">'+list('other')+'</div></div><div class="holiday-summary"><div>মাসের মোট দিন: <b>'+bn(cal.calendarDays)+'</b></div><div>মোট শুক্রবার: <b>'+bn(cal.fridays)+'</b></div><div>সরকারি ছুটি: <b>'+bn(cal.officialHolidayCount)+'</b></div><div>অন্যান্য ছুটি: <b>'+bn(cal.otherHolidayCount)+'</b></div><div>মোট কার্যদিবস: <b>'+bn(cal.workingDays)+'</b></div><small class="muted">মোট কার্যদিবস = মাসের মোট দিন − শুক্রবার − সরকারি ছুটি − অন্যান্য ছুটি</small></div></section>';
+   return html+panel;
+  };
+ }
+ if(typeof startApp==='function'){
+  const actualStart=startApp;
+  window.startApp=function(){document.body.classList.remove('ss-startup-active');return actualStart.apply(this,arguments)};
+ }
+ const splash=document.getElementById('splash');
+ if(splash){
+  document.body.classList.add('ss-startup-active');
+  const login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');
+  if(login)login.classList.add('hidden');if(app)app.classList.add('hidden');if(nav)nav.classList.add('hidden');
+  splash.setAttribute('aria-label','স্মার্ট স্যালারি পরিচিতি');
+  const audio=document.getElementById('bgm');
+  if(audio){audio.autoplay=false;audio.loop=false;audio.preload='auto';}
+ }
+})();
+</script>
+<!-- /SS-FINAL-MONTHLY-CALENDAR-STARTUP -->
