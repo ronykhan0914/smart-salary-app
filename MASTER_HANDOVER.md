@@ -6,7 +6,7 @@
 **Canonical source repository:** https://github.com/ronykhan0914/smart-salary-app  
 **APK distribution repository:** https://github.com/ronykhan0914/smart-salary-app-download
 
-> Important: source fixes committed after build #566 are not yet in a new public APK. The release workflow now intentionally blocks publication if the signing certificate does not match the certificate on the owner's installed app.
+> Important: source fixes committed after build #566 are not yet in a new public APK. The release workflow is configured to accept the established release signing identity used by earlier confirmed releases (#180/#566). The exact certificate on the APK currently installed on the owner's phone has not yet been independently re-read from that device; do not claim a guaranteed in-place update until that check is completed.
 
 ---
 
@@ -35,15 +35,13 @@ https://github.com/ronykhan0914/smart-salary-app-download/releases/tag/v1.0.566-
 
 ### Critical in-place update compatibility
 
-The previously diagnosed installed Smart Salary 9.18 APK has signer SHA-256:
+Historical notes about an alleged “9.18” installed app and the `bc6f...` certificate were not supported by an independently inspected APK from the owner's current phone and conflict with other archived diagnostics. They are not a valid source of truth and must not be used as the app's base version or signing identity.
 
-`bc6f6f6beca975d3f56369ad96caa28a07f6fa8040cc4fb13afad34d6fb3caf7`
+The established release APK identity is signer SHA-256:
 
-The uploaded historical APK `Smart-Salary°(1).apk` has the same signer fingerprint. The latest build #566 signer is `2d3123...`, so Android will reject it as an update to the installed app even though the package/application ID is the same.
+`2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b`
 
-Other signing files previously supplied in the Library have different fingerprints (including `4d24...` and `45:85...`); historical release APKs signed `399fec...` also do not match the installed `bc6f...` identity. No matching private keystore for `bc6f...` has been identified in the inspected files.
-
-**Do not uninstall the installed app.** Its signing identity is the upgrade key. A certificate or APK alone cannot recreate its private key. An in-place update requires recovering the original private keystore that produces the `bc6f...` fingerprint. Until then, the release workflow must refuse to publish an APK signed by another key.
+This fingerprint is present on previously confirmed release builds #180 and #566 and is the identity currently pinned by the release workflow. The exact currently installed phone APK still needs a device-side certificate check before promising an in-place update. Never uninstall the user's current app as a workaround.
 
 ---
 
@@ -58,7 +56,7 @@ The visible labels will be populated from the same `APP_VERSION` meta tag on the
 **Current main source commit:**  
 https://github.com/ronykhan0914/smart-salary-app/commit/5231850b8d6b85686ccc1880d7aa2a38da22c753
 
-**Current release guard:** workflow verifies the APK signer against the installed app's `bc6f...` SHA-256 fingerprint and exits before publishing/notifying users if it differs. The present configured key is `2d3123...`, so the next build is expected to stop safely until the correct original key is recovered.
+**Current release guard:** workflow verifies the APK signer against the established prior release identity `2d3123...` and exits before publishing if it differs. The physical phone's currently installed APK must still be checked before claiming update compatibility.
 
 ---
 ---
@@ -118,7 +116,7 @@ The workflow `.github/workflows/build-android-apk.yml` reads the first two numer
 
 For the verified build #414 this produced versionName `1.0.414`, tag `v1.0.414-build414`, and versionCode `415`.
 
-**Version-source caution:** At the time this handover was written, the repository's `VERSION` file contains `1.0.327`, and `package.json` contains `1.0.324`. The Android release workflow uses the major/minor components of `VERSION` plus the run number; it does not use the package.json patch version for the APK. Do not “correct” these files casually. First decide and test a consistent version policy, then keep app display, manifest, Android metadata and release tag synchronized.
+**Version-source caution:** `VERSION` is the source of the major/minor base; the Android workflow appends the unique GitHub Actions run number to produce the release version. The currently checked-in `VERSION` is `1.0.555`. The workflow does not use the `package.json` patch version for Android APK versioning. Keep app display, manifest, Android metadata and release tag synchronized.
 
 The workflow requires GitHub Actions secrets for release signing:
 - `ANDROID_KEYSTORE_BASE64`
