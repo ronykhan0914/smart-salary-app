@@ -4425,7 +4425,7 @@ window.openLatestPayslip=function(){
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
    const pageWidth=200,pageHeight=287,pxPerMm=96/25.4;
    probe=box.cloneNode(true);
-   probe.removeAttribute('id');probe.id='ss-pdf-measure-probe';
+   probe.id='slipBox';probe.setAttribute('data-ss-pdf-measure-probe','1');
    probe.style.cssText='position:absolute!important;left:-100000px!important;top:0!important;display:block!important;visibility:hidden!important;width:'+pageWidth+'mm!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;transform:none!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important';
    document.body.appendChild(probe);
    const rect=probe.getBoundingClientRect();
