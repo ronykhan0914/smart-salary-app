@@ -4137,7 +4137,8 @@ const enterFromSplash=function(ev){
  ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;
  try{audio.pause()}catch(_){}
  /* Remove the intro layer synchronously on every viewport before session/login routing. */
- document.documentElement.classList.remove('ss-startup-boot');\n document.body.classList.remove('ss-startup-active');
+ document.documentElement.classList.remove('ss-startup-boot');
+ document.body.classList.remove('ss-startup-active');
  root.style.removeProperty('pointer-events');
  const liveSplash=document.getElementById('splash');if(liveSplash)liveSplash.remove();
  try{if(typeof window.startApp==='function')window.startApp()}catch(e){console.error('Smart Salary entry routing:',e)}
