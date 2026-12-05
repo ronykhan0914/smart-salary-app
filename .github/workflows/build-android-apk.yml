@@ -354,3 +354,5 @@ jobs:
 
 # Release build re-triggered after app version and payslip fixes.
 # Rebuild requested to include the latest main-branch salary and calendar fixes.
+
+# Trigger a fresh APK build for the verified splash and entry fixes.
