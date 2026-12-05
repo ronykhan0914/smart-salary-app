@@ -2896,6 +2896,10 @@ document.addEventListener('DOMContentLoaded',function(){
  #splash.ss-clean-splash .ss-solar-orbit,#splash.ss-clean-splash::before,#splash.ss-clean-splash::after,#splash.ss-clean-splash .ss-solar-sun,#splash.ss-clean-splash .ss-solar-orbit b{animation-duration:60s!important}
  #splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
 }
+
+/* Keep the portrait and entry button centered after the intro transform animation finishes. */
+#splash.ss-clean-splash>#splashPortrait{left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;transform:none!important}
+#splash.ss-clean-splash>#enterSplash{left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;transform:none!important}
 </style>
 </body>
 </html>
