@@ -4694,6 +4694,65 @@ window.openLatestPayslip=function(){
  #splash.ss-final-sequence>#ln1,#splash.ss-final-sequence>#ln3{font-size:10px!important;line-height:1.25!important}
  #splash.ss-final-sequence>#enterSplash{min-height:34px!important}
 }
+
+/* FINAL SINGLE-SCREEN SPLASH GEOMETRY: one centered solar backdrop, one vertical content stack. */
+#splash.ss-final-sequence{
+ position:fixed!important;inset:0!important;z-index:10000!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:clamp(3px,1vh,9px)!important;width:100%!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;overflow:hidden!important;overflow-x:hidden!important;
+ padding:calc(env(safe-area-inset-top,0px) + 5px) 12px calc(env(safe-area-inset-bottom,0px) + 8px)!important;
+ box-sizing:border-box!important;isolation:isolate!important;
+}
+#splash.ss-final-sequence>#ss-solar-system{
+ position:absolute!important;display:block!important;left:50%!important;top:50%!important;
+ right:auto!important;bottom:auto!important;inset-inline:auto!important;
+ width:min(72vw,40vh)!important;height:min(72vw,40vh)!important;
+ max-width:360px!important;max-height:360px!important;transform:translate3d(-50%,-50%,0)!important;
+ margin:0!important;z-index:0!important;opacity:.34!important;pointer-events:none!important;
+}
+#splash.ss-final-sequence>#splashPortrait{
+ position:relative!important;inset:auto!important;order:1!important;flex:0 0 auto!important;
+ display:block!important;width:clamp(62px,11vh,92px)!important;height:clamp(62px,11vh,92px)!important;
+ max-width:24vw!important;max-height:24vw!important;object-fit:cover!important;
+ margin:0 auto!important;transform:none!important;z-index:2!important;
+}
+#splash.ss-final-sequence>#ln2{order:2!important}
+#splash.ss-final-sequence>#ln1{order:3!important}
+#splash.ss-final-sequence>#ln3{order:4!important}
+#splash.ss-final-sequence>#ln2,#splash.ss-final-sequence>#ln1,#splash.ss-final-sequence>#ln3{
+ position:relative!important;inset:auto!important;display:block!important;flex:0 1 auto!important;
+ width:min(94%,560px)!important;max-width:94%!important;min-width:0!important;
+ margin:0 auto!important;padding:0 4px!important;text-align:center!important;
+ white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important;
+ transform:none!important;z-index:2!important;box-sizing:border-box!important;line-height:1.25!important;
+}
+#splash.ss-final-sequence>#ln2{font-size:clamp(14px,4vw,20px)!important}
+#splash.ss-final-sequence>#ln1{font-size:clamp(10px,3vw,15px)!important}
+#splash.ss-final-sequence>#ln3{font-size:clamp(11px,3.2vw,16px)!important}
+#splash.ss-final-sequence>#ownerCredit{
+ position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex:0 0 auto!important;
+ flex-direction:column!important;align-items:center!important;gap:2px!important;width:100%!important;
+ margin:0 auto!important;text-align:center!important;transform:none!important;z-index:2!important;
+}
+#splash.ss-final-sequence>#enterSplash{
+ position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;flex:0 0 auto!important;
+ align-items:center!important;justify-content:center!important;width:min(62vw,205px)!important;
+ min-height:38px!important;margin:0 auto!important;padding:8px 20px!important;transform:none!important;z-index:3!important;
+}
+#splash.ss-final-sequence>#splashVersion{
+ position:absolute!important;left:auto!important;right:max(7px,env(safe-area-inset-right))!important;
+ top:auto!important;bottom:max(6px,env(safe-area-inset-bottom))!important;z-index:4!important;
+}
+@media(max-height:700px){
+ #splash.ss-final-sequence{gap:3px!important;padding-top:4px!important;padding-bottom:7px!important}
+ #splash.ss-final-sequence>#splashPortrait{width:58px!important;height:58px!important}
+ #splash.ss-final-sequence>#ln2{font-size:13px!important;line-height:1.2!important}
+ #splash.ss-final-sequence>#ln1,#splash.ss-final-sequence>#ln3{font-size:10px!important;line-height:1.2!important}
+ #splash.ss-final-sequence>#ownerCredit .owner-signature{font-size:12px!important}
+ #splash.ss-final-sequence>#enterSplash{min-height:34px!important}
+}
+
 </style>
 <script id="ss-focused-startup-recovery">
 (function(){
@@ -4719,21 +4778,36 @@ window.openLatestPayslip=function(){
  }
  function enter(){
   const root=$('#splash');
-  // Never leave either decorative scene layer attached to the login/dashboard.
-  const seasonal=$('#ss-seasonal-atmosphere');if(seasonal)seasonal.remove();
-  const solar=$('#ss-solar-system');if(solar)solar.remove();
+  // Remove only the splash scene; never allow its decorative layers to leak into the app.
+  document.querySelectorAll('#ss-solar-system,#ss-seasonal-atmosphere').forEach(el=>el.remove());
   if(root)root.remove();
-  const fn=window.startApp;
-  if(typeof fn==='function'){
-   try{fn.call(window);return}
-   catch(err){console.error('Startup transition failed:',err)}
-  }
-  // Last-resort recovery: reveal the existing login UI rather than a black page.
+  document.documentElement.classList.remove('splash-locked');
+  document.body.classList.remove('splash-locked');
   const app=$('#app'),nav=$('#nav'),login=$('#login');
+  let key=null;
+  try{key=typeof window.sessGet==='function'?window.sessGet():null}catch(err){console.error('Session lookup failed:',err)}
+  // Bypass stacked historical startApp wrappers and call the original app entry routine once.
+  if(key&&typeof window.enterApp==='function'){
+   try{
+    window.enterApp(key,true);
+    document.body.classList.add('smart-app-active');
+    if(app)app.classList.remove('hidden');
+    if(nav)nav.classList.remove('hidden');
+    if(login)login.classList.add('hidden');
+    return;
+   }catch(err){
+    console.error('Dashboard entry failed; returning to login:',err);
+    try{localStorage.removeItem('sess')}catch(_){}
+   }
+  }
   if(app)app.classList.add('hidden');
   if(nav)nav.classList.add('hidden');
-  if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}
-  if(typeof window.authTab==='function'){try{window.authTab('l')}catch(err){console.error(err)}}
+  document.body.classList.remove('smart-app-active');
+  if(login){
+   login.classList.remove('hidden','vanish');
+   login.style.setProperty('display','flex','important');
+  }
+  if(typeof window.authTab==='function'){try{window.authTab('l')}catch(err){console.error('Login view failed:',err)}}
  }
  function bind(){
   const button=$('#enterSplash');if(!button||button.dataset.focusedRecovery==='1')return;
