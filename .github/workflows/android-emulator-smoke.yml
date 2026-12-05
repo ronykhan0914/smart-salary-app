@@ -119,7 +119,7 @@ jobs:
         if: always()
         run: |
           mkdir -p emulator-results
-          adb logcat -d > emulator-results/logcat.txt 2>/dev/null || true
+          timeout 15s adb logcat -d > emulator-results/logcat.txt 2>/dev/null || true
 
       - name: Upload emulator screenshots and diagnostics
         if: always()
