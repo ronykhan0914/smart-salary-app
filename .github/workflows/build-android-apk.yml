@@ -356,3 +356,5 @@ jobs:
 # Rebuild requested to include the latest main-branch salary and calendar fixes.
 
 # Trigger a fresh APK build for the verified splash and entry fixes.
+
+# Trigger a fresh verified APK build after confirming release secrets.
