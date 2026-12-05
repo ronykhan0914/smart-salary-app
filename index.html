@@ -4648,3 +4648,228 @@ window.openLatestPayslip=function(){
  window.addEventListener('pageshow',()=>{setupSplash();bindSplashClose();watchMain();watchMonths()});
 })();
 </script>
+
+
+<!-- SS-STARTUP-STABLE-REPAIR-04: single responsive intro controller -->
+<style id="ss-startup-stable-repair-04">
+#splash.ss-stable-startup{
+ position:fixed!important;inset:0!important;z-index:1000!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:clamp(5px,1.25vh,12px)!important;
+ width:100%!important;max-width:100%!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;overflow:hidden!important;
+ padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 12px)!important;
+ box-sizing:border-box!important;isolation:isolate!important;
+ background:radial-gradient(ellipse at 50% 48%,rgba(19,32,76,.46),transparent 58%),linear-gradient(180deg,#02040b,#050b18 58%,#02050c)!important;
+}
+#splash.ss-stable-startup>#ss-dynamic-galaxy{
+ display:block!important;position:absolute!important;left:50%!important;top:50%!important;
+ right:auto!important;bottom:auto!important;width:min(112vw,88vh)!important;height:min(112vw,88vh)!important;
+ transform:translate(-50%,-50%)!important;z-index:0!important;pointer-events:none!important;
+}
+#splash.ss-stable-startup>#splashPortrait{
+ display:block!important;position:relative!important;inset:auto!important;order:1!important;
+ flex:0 0 auto!important;width:clamp(68px,13vh,108px)!important;height:clamp(68px,13vh,108px)!important;
+ max-width:26vw!important;max-height:26vw!important;object-fit:cover!important;object-position:center 28%!important;
+ border-radius:50%!important;margin:0 auto!important;transform:none!important;z-index:2!important;
+ border:3px solid rgba(164,207,255,.9)!important;box-shadow:0 0 0 6px rgba(104,143,255,.12),0 0 28px rgba(105,142,255,.3)!important;
+}
+#splash.ss-stable-startup>.iline{
+ display:block!important;position:relative!important;inset:auto!important;order:initial!important;
+ flex:0 0 auto!important;width:min(94%,560px)!important;max-width:100%!important;
+ margin:0!important;padding:0 6px!important;text-align:center!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+ line-height:1.42!important;z-index:2!important;
+}
+#splash.ss-stable-startup>#ln2{order:2!important;font-size:clamp(16px,4.4vw,23px)!important;font-weight:800!important}
+#splash.ss-stable-startup>#ln1{order:3!important;font-size:clamp(12px,3.45vw,17px)!important}
+#splash.ss-stable-startup>#ln3{order:4!important;font-size:clamp(13px,3.7vw,18px)!important;font-weight:700!important}
+#splash.ss-stable-startup>#ownerCredit{
+ display:flex!important;position:relative!important;inset:auto!important;order:5!important;
+ flex:0 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:3px!important;width:100%!important;max-width:100%!important;margin:0!important;text-align:center!important;z-index:2!important;
+}
+#splash.ss-stable-startup>#enterSplash{
+ display:inline-flex!important;position:relative!important;inset:auto!important;order:6!important;
+ flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+ width:min(58vw,190px)!important;min-width:0!important;min-height:42px!important;
+ margin:0 auto!important;padding:8px 18px!important;font-size:clamp(13px,3.5vw,16px)!important;
+ z-index:3!important;opacity:0;pointer-events:none;
+}
+#splash.ss-stable-startup>#splashVersion{
+ display:inline-flex!important;position:absolute!important;right:max(9px,env(safe-area-inset-right))!important;
+ bottom:max(8px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;z-index:4!important;
+}
+#splash.ss-stable-startup>#ss-seasonal-atmosphere{display:none!important}
+#splash.ss-stable-startup>.ss-startup-reveal{
+ animation:ssStableReveal .72s cubic-bezier(.18,.78,.22,1) both!important;
+ animation-delay:var(--ss-start-delay,0ms)!important;will-change:opacity,transform,filter;
+}
+#splash.ss-stable-startup>#splashPortrait.ss-startup-reveal{animation-name:ssStablePortrait!important}
+#splash.ss-stable-startup .ss-startup-word{
+ display:inline-block!important;opacity:0;animation:ssStableWord .58s cubic-bezier(.18,.78,.22,1) both!important;
+ animation-delay:var(--ss-word-delay,0ms)!important;will-change:opacity,transform,filter;
+}
+#splash.ss-stable-startup>#enterSplash.ss-startup-button-ready{opacity:1!important;pointer-events:auto!important}
+@keyframes ssStableReveal{0%{opacity:0;transform:translate3d(0,18px,0);filter:blur(5px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes ssStablePortrait{0%{opacity:0;transform:scale(.72) rotate(-8deg);filter:blur(7px)}75%{opacity:1;transform:scale(1.05) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes ssStableWord{0%{opacity:0;transform:translate3d(0,14px,0);filter:blur(4px)}100%{opacity:1;transform:none;filter:none}}
+@media(max-height:680px){
+ #splash.ss-stable-startup{gap:clamp(3px,.8vh,7px)!important;padding-top:7px!important;padding-bottom:26px!important}
+ #splash.ss-stable-startup>#splashPortrait{width:clamp(58px,11vh,76px)!important;height:clamp(58px,11vh,76px)!important}
+ #splash.ss-stable-startup>#ln2{font-size:clamp(14px,3.9vw,18px)!important;line-height:1.25!important}
+ #splash.ss-stable-startup>#ln1,#splash.ss-stable-startup>#ln3{font-size:clamp(10px,3vw,13px)!important;line-height:1.25!important}
+ #splash.ss-stable-startup>#ownerCredit{font-size:12px!important;gap:1px!important}
+ #splash.ss-stable-startup>#enterSplash{min-height:36px!important;padding:6px 14px!important}
+}
+@media(max-height:540px){
+ #splash.ss-stable-startup{gap:3px!important;padding:4px 10px 24px!important}
+ #splash.ss-stable-startup>#splashPortrait{width:50px!important;height:50px!important}
+ #splash.ss-stable-startup>#ln2{font-size:13px!important;line-height:1.15!important}
+ #splash.ss-stable-startup>#ln1,#splash.ss-stable-startup>#ln3{font-size:10px!important;line-height:1.18!important}
+ #splash.ss-stable-startup>#ownerCredit{font-size:11px!important}
+ #splash.ss-stable-startup>#enterSplash{min-height:32px!important;font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #splash.ss-stable-startup .ss-startup-reveal,#splash.ss-stable-startup .ss-startup-word{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+ #splash.ss-stable-startup>#enterSplash{opacity:1!important;pointer-events:auto!important}
+}
+</style>
+<script id="ss-startup-stable-repair-04-js">
+(function(){
+ 'use strict';
+ const byId=id=>document.getElementById(id);
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ let initialized=false,audioStarted=false,wordDelay=0;
+ function startAudio(){
+  const audio=byId('bgm');if(!audio)return false;
+  try{
+   audio.preload='auto';audio.volume=.88;audio.playsInline=true;
+   audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');
+   if(audio.ended){try{audio.currentTime=0}catch(_){}}
+   const promise=audio.play();
+   if(promise&&typeof promise.then==='function'){
+    promise.then(()=>{audioStarted=true;}).catch(error=>{audio.dataset.autoplayBlocked='1';console.info('Startup audio awaits the entry-button gesture:',error&&error.name||'blocked')});
+   }else audioStarted=true;
+   return true;
+  }catch(error){audio.dataset.autoplayBlocked='1';console.info('Startup audio could not start:',error);return false}
+ }
+ function wrapWords(element,baseDelay){
+  if(!element)return;
+  const text=element.textContent||'';if(!text.trim())return;
+  const parts=text.split(/(\s+)/),fragment=document.createDocumentFragment();
+  let local=0;
+  parts.forEach(part=>{
+   if(!part)return;
+   if(/^\s+$/.test(part)){fragment.appendChild(document.createTextNode(part));return}
+   const span=document.createElement('span');span.className='ss-startup-word';
+   span.style.setProperty('--ss-word-delay',(baseDelay+local*115)+'ms');
+   span.textContent=part;fragment.appendChild(span);local++;
+  });
+  element.replaceChildren(fragment);
+  wordDelay=Math.max(wordDelay,baseDelay+local*115+580);
+ }
+ function prepareSplash(){
+  const root=byId('splash');if(!root)return null;
+  root.classList.remove('ss-clean-splash','ss-final-sequence');
+  root.classList.add('ss-stable-startup');
+  root.removeAttribute('aria-hidden');root.style.removeProperty('display');
+  const galaxy=byId('ss-dynamic-galaxy');
+  if(galaxy){
+   galaxy.style.removeProperty('display');galaxy.style.removeProperty('position');
+   galaxy.style.removeProperty('z-index');galaxy.setAttribute('aria-hidden','true');
+  }
+  const season=byId('ss-seasonal-atmosphere');if(season)season.style.setProperty('display','none','important');
+  const audioNote=byId('audioNote');if(audioNote)audioNote.remove();
+  ['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash','splashVersion'].forEach(id=>{
+   const el=byId(id);if(!el)return;
+   el.classList.remove('ss-final-entrance','ss-intro-item','ss-intro-word','ss-sequence-item');
+   el.style.removeProperty('--ss-final-delay');el.style.removeProperty('--intro-delay');
+   el.style.removeProperty('display');el.style.removeProperty('position');el.style.removeProperty('top');
+   el.style.removeProperty('left');el.style.removeProperty('right');el.style.removeProperty('bottom');
+   if(el.parentElement!==root)root.appendChild(el);
+  });
+  const portrait=byId('splashPortrait');if(portrait){portrait.classList.add('ss-startup-reveal');portrait.style.setProperty('--ss-start-delay','0ms')}
+  const bismillah=byId('ln2'),salam=byId('ln1'),other=byId('ln3'),credit=byId('ownerCredit'),button=byId('enterSplash');
+  wordDelay=0;
+  wrapWords(bismillah,650);
+  wrapWords(salam,1650);
+  wrapWords(other,2900);
+  if(credit){
+   let d=4100;
+   [...credit.children].forEach(child=>{const text=child.textContent||'';child.textContent='';const parts=text.split(/(\s+)/);let n=0;parts.forEach(part=>{if(!part)return;if(/^\s+$/.test(part)){child.appendChild(document.createTextNode(part));return}const span=document.createElement('span');span.className='ss-startup-word';span.style.setProperty('--ss-word-delay',(d+n*115)+'ms');span.textContent=part;child.appendChild(span);n++});d+=Math.max(1,n)*115+100});
+   credit.classList.add('ss-startup-reveal');credit.style.setProperty('--ss-start-delay','4050ms');
+  }
+  if(button){
+   button.classList.remove('ss-startup-reveal','ss-startup-button-ready');
+   button.style.setProperty('opacity','0','important');button.style.setProperty('pointer-events','none','important');
+   button.addEventListener('pointerdown',startAudio,{capture:true,passive:true});
+   button.addEventListener('touchstart',startAudio,{capture:true,passive:true});
+   if(!button.dataset.ssStableBound){
+    button.dataset.ssStableBound='1';
+    button.addEventListener('click',function(event){event.preventDefault();event.stopPropagation();startAudio();window.startApp();},{capture:false});
+   }
+   const buttonDelay=Math.max(5350,wordDelay+150);
+   button.style.setProperty('--ss-start-delay',buttonDelay+'ms');
+   button.classList.add('ss-startup-reveal');
+   setTimeout(()=>{if(byId('enterSplash')===button){button.classList.add('ss-startup-button-ready');button.style.removeProperty('opacity');button.style.removeProperty('pointer-events')}},buttonDelay);
+  }
+  return root;
+ }
+ function startIntro(){
+  if(initialized)return;initialized=true;
+  /* Audio is requested before any startup text/portrait animation begins. */
+  const audio=byId('bgm');if(audio){audio.setAttribute('autoplay','');audio.preload='auto';}
+  startAudio();
+  prepareSplash();
+ }
+ function showLoginFallback(){
+  const splash=byId('splash'),login=byId('login'),app=byId('app'),nav=byId('nav');
+  if(splash)splash.remove();
+  if(app)app.classList.add('hidden');
+  if(nav){nav.classList.add('hidden');nav.style.removeProperty('display')}
+  if(login){
+   login.classList.remove('hidden','vanish');
+   login.style.setProperty('display','flex','important');
+  }
+  try{if(typeof window.authTab==='function')window.authTab('l')}catch(error){console.error('Could not prepare login form:',error)}
+  if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}
+ }
+ const originalStart=window.startApp;
+ window.startApp=function(){
+  /* A button tap is a trusted media gesture; retry playback before leaving intro. */
+  startAudio();
+  const splash=byId('splash');if(splash)splash.remove();
+  const app=byId('app'),login=byId('login'),nav=byId('nav');
+  if(nav)nav.style.removeProperty('display');
+  try{
+   const key=typeof window.sessGet==='function'?window.sessGet():null;
+   if(key&&typeof window.enterApp==='function'){
+    try{window.enterApp(key,true);return}
+    catch(error){console.error('Session restore failed; showing login instead:',error);try{localStorage.removeItem('sess')}catch(_){}}
+   }
+  }catch(error){console.error('Startup session check failed:',error);try{localStorage.removeItem('sess')}catch(_){}}
+  if(app)app.classList.add('hidden');
+  if(nav)nav.classList.add('hidden');
+  if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}
+  try{if(typeof window.authTab==='function')window.authTab('l')}catch(error){console.error('Login form initialization failed:',error)}
+  if(login){login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important')}
+  return;
+ };
+ window.startIntro=startIntro;
+ window.playChant=startAudio;
+ function initialize(){
+  /* Earlier startup patches can run first on DOMContentLoaded; normalize after them. */
+  initialized=false;startIntro();
+  const root=byId('splash'),button=byId('enterSplash');
+  if(root){root.classList.remove('ss-clean-splash','ss-final-sequence');root.classList.add('ss-stable-startup');root.style.removeProperty('display');root.removeAttribute('aria-hidden')}
+  if(button){
+   button.style.removeProperty('display');button.style.removeProperty('position');
+   button.addEventListener('pointerdown',startAudio,{capture:true,passive:true});
+   button.addEventListener('touchstart',startAudio,{capture:true,passive:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});
+ else initialize();
+})();
+</script>
