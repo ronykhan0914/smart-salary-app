@@ -16,6 +16,8 @@ const assets = [
 ];
 
 await mkdir(web, { recursive: true });
+await cp(resolve('node_modules/html2canvas/dist/html2canvas.min.js'), resolve(web, 'html2canvas.min.js'));
+console.log('Bundled: html2canvas.min.js (offline payslip PNG renderer)');
 for (const asset of assets) {
   await cp(resolve(root, asset), resolve(web, asset));
   console.log(`Bundled: ${asset}`);
