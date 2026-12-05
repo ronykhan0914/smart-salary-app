@@ -308,6 +308,20 @@ jobs:
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
+          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | head -n 3
+          EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$APP_VERSION'"
+          if ! grep -Fq "$EXPECTED_PACKAGE_LINE" <<< "$BADGING"; then
+            echo "::error::APK package metadata mismatch. Expected $EXPECTED_PACKAGE_LINE"
+            exit 1
+          fi
+          APK_BYTES="$(wc -c < "$APK")"
+          if [ "$APK_BYTES" -lt 1000000 ]; then
+            echo "::error::APK package is unexpectedly small ($APK_BYTES bytes)."
+            exit 1
+          fi
+          echo "Verified APK package metadata: com.ronykhan.smart.salary / $APP_VERSION / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
           cp "$APK" ../../Smart-Salary.apk
 
       - name: Create private source handover ZIP
