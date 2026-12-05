@@ -120,6 +120,22 @@ button[onclick*="printCurrentPage"],button[onclick*="printPayslip"]{background:l
 </style><style id="ss-intro-sequential-and-slip-header">#slipBox.t-dark .pv-company-name{font-size:clamp(1.35rem,5vw,1.9rem)!important;font-weight:900!important;letter-spacing:.02em!important;text-align:center!important}#slipBox.t-dark .pv-company{align-items:center!important;text-align:center!important;padding-top:8px!important;padding-bottom:8px!important}</style><!-- SS-OVERFLOW-GUARD-01: keep the original portrait contained from first paint on every viewport. -->
 <style id="ss-payslip-a4-print-final">@media print{@page{size:A4 portrait;margin:8mm}#slipBox.office-slip{box-sizing:border-box!important;width:194mm!important;max-width:194mm!important;margin:0 auto!important;padding:8mm!important;box-shadow:none!important;break-inside:avoid!important}.office-slip-actions{display:none!important}}</style>
 
+<style id="ss-splash-foundation">
+/* Single launch surface: stable viewport and stacking before first paint. */
+#splash{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:clamp(7px,1.55vh,15px)!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 48px)!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 45%,#153d2b 0%,#0a1d14 45%,#030806 100%)!important;scrollbar-width:none!important}
+#splash::-webkit-scrollbar{display:none!important}
+#splash>*{box-sizing:border-box!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important;position:relative!important}
+#splash>#splashPortrait{order:1!important;width:clamp(76px,17vh,142px)!important;height:clamp(76px,17vh,142px)!important;max-width:34vw!important;max-height:34vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important}
+#splash>#ln2{order:2!important}#splash>#ln1{order:3!important}#splash>#ln3{order:4!important}#splash>#ownerCredit{order:5!important}#splash>#enterSplash{order:6!important}
+#splash .iline{display:block!important;width:min(96%,650px)!important;max-width:100%!important;margin:0!important;padding:0 4px!important;text-align:center!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#splash>#ln2{font-size:clamp(22px,5.8vw,34px)!important}#splash>#ln1{font-size:clamp(13px,3.8vw,19px)!important}#splash>#ln3{font-size:clamp(16px,4.5vw,25px)!important}
+#splash>#ownerCredit{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;margin:0!important;text-align:center!important}
+#splash>#ownerCredit .owner-signature{font-size:clamp(20px,5.4vw,30px)!important;line-height:1.4!important;overflow-wrap:anywhere!important}
+#splash>#enterSplash{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(68vw,230px)!important;min-height:44px!important;margin:0 auto!important}
+#splash>#splashVersion{position:absolute!important;left:auto!important;right:max(10px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important;z-index:5!important}
+@media(max-height:620px){#splash{justify-content:space-around!important;gap:clamp(4px,1vh,8px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 42px)!important}#splash>#splashPortrait{width:clamp(62px,13vh,88px)!important;height:clamp(62px,13vh,88px)!important}#splash>#ln2{font-size:clamp(18px,4.8vw,25px)!important}#splash>#ln1{font-size:clamp(11px,3.2vw,15px)!important}#splash>#ln3{font-size:clamp(13px,3.8vw,18px)!important}#splash>#ownerCredit .owner-signature{font-size:clamp(16px,4.3vw,22px)!important}#splash>#enterSplash{min-height:38px!important}}
+@media(max-height:460px){#splash{justify-content:flex-start!important;gap:5px!important;padding-top:6px!important;padding-bottom:38px!important}#splash>#splashPortrait{width:54px!important;height:54px!important}#splash>#ln2{font-size:16px!important}#splash>#ln1{font-size:10px!important}#splash>#ln3{font-size:12px!important}#splash>#ownerCredit .owner-signature{font-size:15px!important}#splash>#enterSplash{min-height:34px!important;padding:6px 14px!important}}
+</style>
 </head>
 <body>
 
@@ -251,51 +267,7 @@ function recs(k){
 function otRate(k,r){return r.otRate||getU(k).e.basic/208*2}
 
 /* ===== LOGIN / SETUP ===== */
-function audioNote(m,canRetry=false){
-  let d=document.getElementById('audioNote');
-  if(!d){d=document.createElement('div');d.id='audioNote';
-    d.style.cssText='position:absolute;left:12px;right:12px;bottom:2.5vh;text-align:center;font-size:.78rem;color:#bff5d5;line-height:1.5;z-index:8';
-    document.getElementById('splash').appendChild(d)}
-  d.replaceChildren(document.createTextNode(m));
-  // Keep the splash to one Play control; audio errors are shown as text only.
-}
-function playChant(){
-  const a=document.getElementById('bgm');
-  if(!a){audioNote('অডিও ফাইলটি পাওয়া যায়নি। allahu-akbar.mp3 ফাইলটি সাইটে আপলোড আছে কি না দেখুন।',true);return;}
-  const old=document.getElementById('audioNote');if(old)old.remove();
-  a.volume=.9;
-  try{a.pause();a.currentTime=0;}catch(e){}
-  a.onerror=()=>audioNote('অডিও ফাইলটি লোড হয়নি। allahu-akbar.mp3 ফাইলটি index.html-এর পাশের একই ফোল্ডারে থাকতে হবে।',true);
-  const p=a.play();
-  if(p&&typeof p.catch==='function')p.catch(()=>audioNote('ব্রাউজার অডিও চালু করতে পারেনি। নিচের বোতামে আবার চাপ দিন বা ফোনের মিডিয়া ভলিউম বাড়ান।',true));
-}
-let introStarted=false;
-function animateStartupWords(){
- const splash=document.getElementById('splash');if(!splash||splash.dataset.animation9==='1')return;splash.dataset.animation9='1';
- let index=0;
- const animateText=node=>{if(!node)return;const parts=(node.textContent||'').split(/(\s+)/);const fragment=document.createDocumentFragment();parts.forEach(part=>{if(!part)return;if(/^\s+$/.test(part)){fragment.appendChild(document.createTextNode(part));return}const span=document.createElement('span');span.className='ss-intro-word';span.style.setProperty('--intro-delay',(index++*42)+'ms');span.textContent=part;fragment.appendChild(span)});node.textContent='';node.appendChild(fragment)};
- const portrait=document.getElementById('splashPortrait');if(portrait){portrait.classList.add('ss-intro-item');portrait.style.setProperty('--intro-delay',(index++*42)+'ms')}
- ['ln1','ln2','ln3'].forEach(id=>animateText(document.getElementById(id)));
- const credit=document.getElementById('ownerCredit');if(credit)Array.from(credit.children).forEach(animateText);
- const button=document.getElementById('enterSplash');if(button){button.classList.add('ss-intro-item');button.style.setProperty('--intro-delay',(index++*42)+'ms')}
-}
-function startIntro(){
- const splash=document.getElementById('splash');if(!splash||splash.dataset.cleanBoot==='1')return;
- splash.dataset.cleanBoot='1';splash.classList.add('ss-clean-splash');introStarted=true;
- const ids=['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];const ordered=ids.map(id=>document.getElementById(id)).filter(Boolean);
- let button=document.getElementById('enterSplash');if(!button){button=document.createElement('button');button.id='enterSplash';button.className='loginbtn enterbtn';button.type='button';button.textContent='প্রবেশ করুন';splash.appendChild(button);ordered.push(button)}
- if(button.dataset.bound!=='1'){button.dataset.bound='1';button.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();if(typeof window.startApp==='function')window.startApp()})}
- const version=document.getElementById('splashVersion');
- // Preserve every existing splash layer and decorative node. Only move the six
- // intended content elements into their requested reading order.
- ordered.forEach(node=>{if(node.parentElement!==splash)splash.appendChild(node);else splash.appendChild(node)});
- if(version&&version.parentElement!==splash)splash.appendChild(version);
- const seasonLayer=document.getElementById('ss-seasonal-atmosphere');
- if(seasonLayer&&seasonLayer.parentElement!==splash)splash.insertBefore(seasonLayer,splash.firstChild);
- animateStartupWords();playChant();
-}
-function ensureSplashEntryButton(){startIntro();}
-async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
+path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
@@ -3243,11 +3215,6 @@ window.openLatestPayslip=function(){
 </style>
 <script id="smart-salary-functional-updates-r1">
 (function(){
- const originalStartApp=window.startApp;
- if(typeof originalStartApp==='function'){
-  document.documentElement.classList.add('splash-locked');document.body.classList.add('splash-locked');
-  window.startApp=function(){document.documentElement.classList.remove('splash-locked');document.body.classList.remove('splash-locked');return originalStartApp.apply(this,arguments)};
- }
  /* Full-screen live weather: continuous side-to-side motion, cycling scenes. */
  const weatherScenes=[
   ['☀️','🌤️','✨','🌞','☁️','🌻','🌈','🕊️'],
@@ -3474,11 +3441,7 @@ window.openLatestPayslip=function(){
    return result;
   };
  }
- const priorStartR3=window.startApp;
- if(typeof priorStartR3==='function'){
-  window.startApp=function(){document.documentElement.classList.remove('splash-locked');document.body.classList.remove('splash-locked');return priorStartR3.apply(this,arguments);};
- }
- /* SS-HOLIDAY-01: deterministic working-day formula with no Friday double-count. */
+  /* SS-HOLIDAY-01: deterministic working-day formula with no Friday double-count. */
  const priorCalendarR3=window.monthWorkCalendar;
  window.monthWorkCalendar=function(k,y,m){
   const base=priorCalendarR3.call(this,k,y,m),data=store('calendar_holidays_'+k)||{},row=data[Number(y)+'-'+String(m).padStart(2,'0')]||{};
@@ -3841,40 +3804,8 @@ window.openLatestPayslip=function(){
 #main .identity-card .ss-dashboard-weather span:nth-child(even){animation-name:ssDashboardWeatherReverse}
 @keyframes ssDashboardWeather{0%{transform:translate3d(-10vw,10px,0) rotate(-12deg)}50%{transform:translate3d(42vw,-12px,0) rotate(10deg)}100%{transform:translate3d(108vw,8px,0) rotate(-8deg)}}
 @keyframes ssDashboardWeatherReverse{0%{transform:translate3d(108vw,8px,0) rotate(12deg)}50%{transform:translate3d(48vw,-10px,0) rotate(-10deg)}100%{transform:translate3d(-12vw,4px,0) rotate(14deg)}}
-/* Final startup layout: a true vertical stack; no conflicting absolute-position rules. */
-#splash.ss-clean-splash{position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:clamp(5px,1.1vh,10px)!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:clamp(8px,1.6vh,15px) 13px!important;box-sizing:border-box!important}
-#splash.ss-clean-splash>*{box-sizing:border-box!important;flex:0 0 auto!important}
-#splash.ss-clean-splash>#ss-solar-system{position:absolute!important;display:block!important;left:50%!important;top:53%!important;right:auto!important;bottom:auto!important;width:min(76vw,46vh)!important;height:min(76vw,46vh)!important;transform:translate(-50%,-50%)!important;z-index:0!important;pointer-events:none!important;opacity:.78!important}
-#splash.ss-clean-splash>#ss-seasonal-atmosphere{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;opacity:.18!important}
-#splash.ss-clean-splash>#splashPortrait{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;order:1!important;width:clamp(72px,14vh,112px)!important;height:clamp(72px,14vh,112px)!important;max-width:28vw!important;max-height:28vw!important;margin:0 auto!important;transform:none!important;z-index:3!important}
-#splash.ss-clean-splash>#ln2{position:relative!important;inset:auto!important;order:2!important;width:min(94vw,560px)!important;max-width:100%!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(16px,4.4vw,22px)!important;line-height:1.32!important;z-index:3!important}
-#splash.ss-clean-splash>#ln1{position:relative!important;inset:auto!important;order:3!important;width:min(96vw,580px)!important;max-width:100%!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;letter-spacing:0!important;font-size:clamp(9px,2.8vw,14px)!important;line-height:1.4!important;z-index:3!important}
-#splash.ss-clean-splash>#ln3{position:relative!important;inset:auto!important;order:4!important;width:min(94vw,560px)!important;max-width:100%!important;margin:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(12px,3.2vw,16px)!important;line-height:1.4!important;z-index:3!important}
-#splash.ss-clean-splash>#ownerCredit{position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%!important;margin:0!important;gap:2px!important;text-align:center!important;z-index:3!important}
-#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(14px,3.8vw,18px)!important;line-height:1.3!important}
-#splash.ss-clean-splash>#enterSplash{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(66vw,218px)!important;min-height:40px!important;margin:2px auto 0!important;transform:none!important;z-index:4!important}
-#splash.ss-clean-splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:5!important}
-#splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{display:inline-block!important;opacity:0;animation:ssIntroDrop .48s cubic-bezier(.16,.82,.24,1) both!important;animation-delay:var(--intro-delay,0ms)!important}
-@media(max-height:620px){#splash.ss-clean-splash{gap:3px!important;padding:4px 9px 19px!important}#splash.ss-clean-splash>#splashPortrait{width:62px!important;height:62px!important}#splash.ss-clean-splash>#ln2{font-size:15px!important}#splash.ss-clean-splash>#ln1{font-size:8.5px!important}#splash.ss-clean-splash>#ln3{font-size:11px!important}#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:13px!important}#splash.ss-clean-splash>#enterSplash{min-height:35px!important}}
-@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash .ss-intro-word,#splash.ss-clean-splash .ss-intro-item{animation:ssIntroDrop .48s ease-out both!important;opacity:1!important}#splash.ss-clean-splash .ss-solar-orbit{animation:ssSolarOrbit var(--ss-orbit-speed) linear infinite!important}}
 @media print{#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}#ss-pdf-page{width:190mm!important;height:277mm!important;max-height:277mm!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}}
 
-/* SS-STARTUP-ANIMATION-SPACING-20261205 */
-#splash.ss-clean-splash{background:radial-gradient(ellipse at 50% 48%,rgba(20,112,75,.25),transparent 52%),linear-gradient(145deg,#020805 0%,#071b13 48%,#020806 100%)!important;gap:clamp(8px,1.7vh,15px)!important}
-#splash.ss-clean-splash::before,#splash.ss-clean-splash::after{content:"";position:absolute;inset:-28%;z-index:1;pointer-events:none;border-radius:50%;will-change:transform,opacity}
-#splash.ss-clean-splash::before{background:radial-gradient(ellipse at 22% 28%,rgba(74,224,151,.22) 0,transparent 25%),radial-gradient(ellipse at 78% 68%,rgba(34,158,111,.2) 0,transparent 28%),radial-gradient(ellipse at 48% 82%,rgba(195,238,159,.11) 0,transparent 20%);filter:blur(14px);animation:ssEmeraldDriftA 18s ease-in-out infinite alternate}
-#splash.ss-clean-splash::after{background:radial-gradient(circle at 18% 72%,rgba(186,244,208,.48) 0 2px,transparent 3px),radial-gradient(circle at 76% 24%,rgba(125,237,179,.42) 0 2px,transparent 3px),radial-gradient(circle at 58% 54%,rgba(125,237,179,.3) 0 1.5px,transparent 3px);animation:ssEmeraldDriftB 13s linear infinite;opacity:.8}
-@keyframes ssEmeraldDriftA{0%{transform:translate3d(-3%,-2%,0) rotate(0) scale(.96)}100%{transform:translate3d(3%,2%,0) rotate(18deg) scale(1.08)}}
-@keyframes ssEmeraldDriftB{0%{transform:translate3d(-2%,1%,0)}50%{transform:translate3d(2%,-2%,0)}100%{transform:translate3d(-2%,1%,0)}}
-#splash.ss-clean-splash>#splashPortrait{width:clamp(82px,17vh,132px)!important;height:clamp(82px,17vh,132px)!important}
-#splash.ss-clean-splash>#ln2{font-size:clamp(19px,5.1vw,27px)!important;line-height:1.38!important}
-#splash.ss-clean-splash>#ln1{font-size:clamp(11px,3.5vw,16px)!important;line-height:1.55!important}
-#splash.ss-clean-splash>#ln3{font-size:clamp(14px,4vw,20px)!important;line-height:1.5!important}
-#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(16px,4.2vw,21px)!important}
-#splash.ss-clean-splash>#enterSplash{min-height:42px!important;width:min(58vw,196px)!important}
-#splash.ss-clean-splash>#splashPortrait,#splash.ss-clean-splash>#ln1,#splash.ss-clean-splash>#ln2,#splash.ss-clean-splash>#ln3,#splash.ss-clean-splash>#ownerCredit,#splash.ss-clean-splash>#enterSplash{z-index:3!important}
-@media(max-height:680px){#splash.ss-clean-splash{gap:4px!important;padding:5px 10px 20px!important}#splash.ss-clean-splash>#splashPortrait{width:64px!important;height:64px!important}#splash.ss-clean-splash>#ln2{font-size:16px!important}#splash.ss-clean-splash>#ln1{font-size:9px!important}#splash.ss-clean-splash>#ln3{font-size:12px!important}#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:13px!important}}
-@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash::before,#splash.ss-clean-splash::after{animation:none!important}}
 </style>
 <script id="ss-dashboard-weather-only-20261205">
 (function(){
@@ -3903,44 +3834,7 @@ window.openLatestPayslip=function(){
 
 
 <!-- SS-DEC05-USER-FEEDBACK-REPAIR -->
-<style id="ss-dec05-startup-sequence-repair">
-/* One clean splash: portrait, Bismillah, Salam, message, owner, then entry button. */
-#splash.ss-clean-splash{
- position:fixed!important;inset:0!important;z-index:999!important;
- display:flex!important;flex-direction:column!important;align-items:center!important;
- justify-content:center!important;gap:clamp(11px,2.1vh,20px)!important;
- width:100vw!important;height:100vh!important;height:100dvh!important;
- min-height:0!important;max-height:100dvh!important;
- padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 44px)!important;
- overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;
-}
-#splash.ss-clean-splash>*{box-sizing:border-box!important;flex:0 0 auto!important;min-width:0!important}
-#splash.ss-clean-splash>#ss-solar-system{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:min(78vw,48vh)!important;height:min(78vw,48vh)!important;transform:translate(-50%,-50%)!important;z-index:0!important;pointer-events:none!important;opacity:.7!important}
-#splash.ss-clean-splash>#splashPortrait{position:relative!important;inset:auto!important;order:1!important;display:block!important;width:clamp(82px,13vh,116px)!important;height:clamp(82px,13vh,116px)!important;max-width:31vw!important;max-height:31vw!important;object-fit:cover!important;object-position:center 28%!important;border-radius:50%!important;margin:0 auto!important;z-index:3!important}
-#splash.ss-clean-splash>#ln2{position:relative!important;inset:auto!important;order:2!important;width:min(94vw,560px)!important;max-width:100%!important;margin:0!important;padding:0 4px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:clamp(17px,4.5vw,23px)!important;line-height:1.55!important;z-index:3!important}
-#splash.ss-clean-splash>#ln1{position:relative!important;inset:auto!important;order:3!important;width:min(96vw,580px)!important;max-width:100%!important;margin:0!important;padding:0 4px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;letter-spacing:0!important;font-size:clamp(11px,3vw,15px)!important;line-height:1.75!important;z-index:3!important}
-#splash.ss-clean-splash>#ln3{position:relative!important;inset:auto!important;order:4!important;width:min(92vw,540px)!important;max-width:100%!important;margin:0!important;padding:0 6px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(13px,3.45vw,17px)!important;line-height:1.75!important;z-index:3!important}
-#splash.ss-clean-splash>#ownerCredit{position:relative!important;inset:auto!important;order:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;margin:2px 0!important;text-align:center!important;z-index:3!important}
-#splash.ss-clean-splash>#ownerCredit .owner-role{font-size:11px!important;letter-spacing:1.5px!important}
-#splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:clamp(15px,4vw,19px)!important;line-height:1.5!important}
-#splash.ss-clean-splash>#enterSplash{position:relative!important;inset:auto!important;order:6!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(68vw,220px)!important;min-height:44px!important;margin:4px auto 0!important;padding:10px 22px!important;transform:none!important;z-index:4!important}
-#splash.ss-clean-splash>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;z-index:5!important}
-#splash.ss-clean-splash #audioNote{position:relative!important;inset:auto!important;order:7!important;width:100%!important;margin:0!important;z-index:5!important}
-#splash.ss-clean-splash .ss-sequence-item{opacity:0;will-change:transform,opacity,filter}
-#splash.ss-clean-splash>#splashPortrait.ss-sequence-item{animation-name:ssSplashPortrait!important}
-@keyframes ssSplashItem{0%{opacity:0;transform:translate3d(0,24px,0);filter:blur(7px)}75%{opacity:1;transform:translate3d(0,-2px,0);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
-@keyframes ssSplashPortrait{0%{opacity:0;transform:scale(.72) rotate(-9deg);filter:blur(10px)}75%{opacity:1;transform:scale(1.04) rotate(2deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
-@media(max-height:690px){
- #splash.ss-clean-splash{gap:clamp(6px,1.25vh,10px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 36px)!important}
- #splash.ss-clean-splash>#splashPortrait{width:68px!important;height:68px!important}
- #splash.ss-clean-splash>#ln2{font-size:16px!important;line-height:1.35!important}
- #splash.ss-clean-splash>#ln1{font-size:10px!important;line-height:1.45!important}
- #splash.ss-clean-splash>#ln3{font-size:12px!important;line-height:1.45!important}
- #splash.ss-clean-splash>#ownerCredit .owner-signature{font-size:14px!important}
- #splash.ss-clean-splash>#enterSplash{min-height:38px!important}
-}
-@media(prefers-reduced-motion:reduce){#splash.ss-clean-splash .ss-sequence-item{animation-duration:.78s!important;animation-iteration-count:1!important}}
-</style>
+
 <style id="ss-dec05-dashboard-weather-visible">
 /* Seasonal weather is visible only inside the first dashboard identity card. */
 #weatherAmbience,#weatherLiveLayer,#ss-seasonal-atmosphere{display:none!important}
@@ -3971,40 +3865,7 @@ window.openLatestPayslip=function(){
 (function(){
  'use strict';
  const $=s=>document.querySelector(s);
- const splash=$('#splash');
- function sequenceSplash(){
-  const root=$('#splash');if(!root)return;
-  root.classList.add('ss-clean-splash');
-  const ids=['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
-  const delays=[120,620,1280,1960,2640,3260];
-  ids.forEach((id,i)=>{
-   const el=document.getElementById(id);if(!el)return;
-   if(el.parentElement!==root)root.appendChild(el);
-   el.classList.remove('ss-intro-item','ss-sequence-item');
-   el.style.removeProperty('--intro-delay');
-   el.style.setProperty('--seq-delay',delays[i]+'ms');
-   void el.offsetWidth;
-   el.classList.add('ss-sequence-item');
-  });
-  const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
-  ['ln1','ln2','ln3'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=el.textContent});
-  const credit=document.getElementById('ownerCredit');if(credit)[...credit.children].forEach(el=>{el.textContent=el.textContent});
-  const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
- }
- if(splash){
-  window.startIntro=sequenceSplash;
-  sequenceSplash();
- }
- /* Keep the splash strictly one-time; the actual app/login view is never a second splash. */
- const previousStart=window.startApp;
- if(typeof previousStart==='function'&&!window.__ssDec05StartWrapped){
-  window.__ssDec05StartWrapped=true;
-  window.startApp=function(){
-   const node=$('#splash');if(node)node.remove();
-   return previousStart.apply(this,arguments);
-  };
- }
- window.showHistFromNov=function(){if(typeof window.show==='function')window.show('hist')};
+window.showHistFromNov=function(){if(typeof window.show==='function')window.show('hist')};
  /* Month 11 must be selectable even if no November record exists yet. Never display another month's pay as November. */
  const previousSlip=window.slip;
  if(typeof previousSlip==='function'&&!window.__ssNovMonthWrapped){
@@ -4098,65 +3959,6 @@ window.openLatestPayslip=function(){
 
 <!-- SS DEC 05 FOLLOW-UP: staggered splash, all months, visible dashboard weather, uncropped A4 -->
 <style id="ss-dec05-followup-layout">
-/* Startup: one contained vertical sequence, with no absolute-positioned portrait. */
-#splash.ss-clean-splash.ss-splash-v2{
- position:fixed!important;inset:0!important;z-index:1000!important;
- display:flex!important;flex-direction:column!important;align-items:center!important;
- justify-content:center!important;gap:clamp(9px,2.1vh,19px)!important;
- width:100vw!important;height:100vh!important;height:100dvh!important;
- min-height:0!important;overflow:hidden!important;overflow-y:auto!important;
- padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 42px)!important;
- box-sizing:border-box!important;
-}
-#splash.ss-clean-splash.ss-splash-v2>#ss-solar-system{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
-#splash.ss-clean-splash.ss-splash-v2>#splashPortrait{
- position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
- order:1!important;flex:0 0 auto!important;width:clamp(88px,23vw,126px)!important;height:clamp(88px,23vw,126px)!important;
- max-width:30vw!important;max-height:30vw!important;object-fit:cover!important;transform:none!important;margin:0 auto!important;
-}
-#splash.ss-clean-splash.ss-splash-v2>#ln2{order:2!important}
-#splash.ss-clean-splash.ss-splash-v2>#ln1{order:3!important}
-#splash.ss-clean-splash.ss-splash-v2>#ln3{order:4!important}
-#splash.ss-clean-splash.ss-splash-v2>#ownerCredit{order:5!important;position:relative!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;margin:0 auto!important}
-#splash.ss-clean-splash.ss-splash-v2>#enterSplash{order:6!important;position:relative!important;inset:auto!important;flex:0 0 auto!important;margin:4px auto 0!important}
-#splash.ss-clean-splash.ss-splash-v2>#splashVersion{position:absolute!important;left:auto!important;right:max(9px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important}
-#splash.ss-clean-splash.ss-splash-v2 .iline{
- position:relative!important;inset:auto!important;flex:0 0 auto!important;
- display:block!important;width:min(94%,560px)!important;max-width:94%!important;
- white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;
- text-align:center!important;line-height:1.55!important;letter-spacing:normal!important;
-}
-#splash.ss-clean-splash.ss-splash-v2 #ln1{font-size:clamp(12px,3.7vw,17px)!important}
-#splash.ss-clean-splash.ss-splash-v2 #ln2{font-size:clamp(17px,4.8vw,24px)!important}
-#splash.ss-clean-splash.ss-splash-v2 #ln3{font-size:clamp(13px,3.8vw,18px)!important}
-#splash.ss-clean-splash.ss-splash-v2 .ss-sequence-item{
- opacity:unset!important;
- animation:ssSplashRevealV2 .82s cubic-bezier(.18,.82,.24,1) both!important;
- animation-delay:var(--seq-delay,0ms)!important;
- will-change:transform,opacity,filter;
-}
-#splash.ss-clean-splash.ss-splash-v2>#splashPortrait.ss-sequence-item{animation-name:ssSplashPortraitV2!important}
-@keyframes ssSplashRevealV2{
- from{opacity:0;transform:translate3d(0,25px,0);filter:blur(7px)}
- 72%{opacity:1;transform:translate3d(0,-2px,0);filter:blur(0)}
- to{opacity:1;transform:none;filter:none}
-}
-@keyframes ssSplashPortraitV2{
- from{opacity:0;transform:scale(.72) rotate(-8deg);filter:blur(9px)}
- 72%{opacity:1;transform:scale(1.04) rotate(2deg);filter:blur(0)}
- to{opacity:1;transform:scale(1) rotate(0);filter:none}
-}
-@media(max-height:680px){
- #splash.ss-clean-splash.ss-splash-v2{gap:clamp(5px,1.15vh,9px)!important;padding-top:calc(env(safe-area-inset-top,0px) + 6px)!important}
- #splash.ss-clean-splash.ss-splash-v2>#splashPortrait{width:72px!important;height:72px!important}
- #splash.ss-clean-splash.ss-splash-v2 #ln1{font-size:11px!important}
- #splash.ss-clean-splash.ss-splash-v2 #ln2{font-size:16px!important}
- #splash.ss-clean-splash.ss-splash-v2 #ln3{font-size:12px!important}
- #splash.ss-clean-splash.ss-splash-v2>#enterSplash{min-height:36px!important}
-}
-@media(prefers-reduced-motion:reduce){
- #splash.ss-clean-splash.ss-splash-v2 .ss-sequence-item{animation-duration:.82s!important}
-}
 /* Dashboard seasonal effects: visibly layered over the card background, behind its text. */
 #main .identity-card{position:relative!important;isolation:isolate!important;overflow:hidden!important}
 #main .identity-card>.ss-dashboard-weather{
@@ -4185,26 +3987,6 @@ window.openLatestPayslip=function(){
 (function(){
  'use strict';
  const $=s=>document.querySelector(s);
- function arrangeSplash(){
-  const root=$('#splash');if(!root||root.dataset.splashV2==='1')return;
-  root.dataset.splashV2='1';root.classList.add('ss-clean-splash','ss-splash-v2');
-  const solar=$('#ss-solar-system');if(solar&&solar.parentElement!==root)root.insertBefore(solar,root.firstChild);
-  const ids=['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
-  const delays=[80,560,1120,1740,2320,2900];
-  ids.forEach((id,i)=>{
-   const el=document.getElementById(id);if(!el)return;
-   root.appendChild(el);
-   el.classList.remove('ss-sequence-item','ss-intro-item');
-   el.style.setProperty('--seq-delay',delays[i]+'ms');
-   void el.offsetWidth;
-   el.classList.add('ss-sequence-item');
-  });
-  const version=$('#splashVersion');if(version&&version.parentElement!==root)root.appendChild(version);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrangeSplash,{once:true});else arrangeSplash();
- window.addEventListener('pageshow',arrangeSplash);
- const enter=$('#enterSplash');
- if(enter&&!enter.dataset.splashV2Bound){enter.dataset.splashV2Bound='1';enter.addEventListener('click',()=>{const root=$('#splash');if(root){root.style.setProperty('pointer-events','none','important');setTimeout(()=>root.remove(),80)}},{capture:true});}
  /* Repaint weather after dashboard render/navigation; no global weather layer is used. */
  const scenes=[
   ['🌫️','☁️','🍃','✨','🌤️'],['🌫️','❄️','☁️','🌬️','✨'],['🌸','🌼','🦋','🐦','🌿'],['☀️','🌤️','🌼','🦋','✨'],
@@ -4297,7 +4079,7 @@ window.openLatestPayslip=function(){
 <!-- SS-FINAL-DEC05-REPAIR-V3 -->
 <!-- SS-STARTUP-STABLE-REPAIR-04: single responsive intro controller -->
 <style id="ss-emerald-halo-final">
-#splash.ss-emerald-final{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:clamp(8px,1.8vh,18px)!important;box-sizing:border-box!important;overflow:hidden!important;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 62px)!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 45%,#153d2b 0%,#0a1d14 45%,#030806 100%)!important}
+#splash.ss-emerald-final{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;gap:clamp(7px,1.55vh,15px)!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 62px)!important;isolation:isolate!important;background:radial-gradient(ellipse at 50% 45%,#153d2b 0%,#0a1d14 45%,#030806 100%)!important}
 #splash.ss-emerald-final:before{content:"";position:absolute;z-index:0;pointer-events:none;left:5%;top:8%;width:90%;height:78%;border-radius:50%;background:radial-gradient(ellipse,#198b5c55 0%,#13784922 42%,transparent 72%);filter:blur(24px);opacity:.8;animation:ssEmeraldGlow 7s ease-in-out infinite alternate}
 #splash.ss-emerald-final:after{content:"";position:absolute;z-index:0;pointer-events:none;left:50%;top:50%;width:min(84vw,430px);aspect-ratio:1;border:1px solid #74d49a55;border-radius:50%;box-shadow:0 0 28px #31a96a22,inset 0 0 26px #31a96a18;transform:translate(-50%,-50%);animation:ssEmeraldOrbit 24s linear infinite}
 #splash.ss-emerald-final>*{box-sizing:border-box!important;flex:0 0 auto!important;position:relative!important;inset:auto!important;z-index:2!important;max-width:100%!important}
