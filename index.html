@@ -4144,7 +4144,9 @@ button.addEventListener('pointerup',enterFromSplash,{passive:false});
 button.addEventListener('click',enterFromSplash);
 /* Capture taps by screen coordinates as a fallback for compact Android WebViews where a decorative layer can intercept the button target. */
 const enterHit=(ev)=>{const r=button.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)enterFromSplash(ev)};
+document.addEventListener('pointerdown',enterHit,{capture:true,passive:false});
 document.addEventListener('pointerup',enterHit,{capture:true,passive:false});
+document.addEventListener('mousedown',enterHit,true);
 document.addEventListener('click',enterHit,true);
 })();
 </script>
