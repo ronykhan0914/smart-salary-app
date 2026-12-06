@@ -213,7 +213,20 @@ html.ss-startup-boot #splash{display:flex!important;visibility:visible!important
  #ss-splash-ambience .ss-star,#ss-splash-ambience .ss-drift{animation:ssSplashFloat 7s ease-in-out infinite!important}
 }
 @media(max-width:360px){#splash{padding-left:9px!important;padding-right:9px!important}#splash .iline{width:98%!important}}
-</style>\n</head>
+
+<style id="ss-startup-first-paint-guard">
+/* Prevent the intro content from flashing before the sequence controller initializes. */
+html.ss-startup-boot #splash #splashPortrait,
+html.ss-startup-boot #splash .iline,
+html.ss-startup-boot #splash #ownerCredit,
+html.ss-startup-boot #splash #enterSplash{opacity:0!important;visibility:hidden!important}
+html.ss-startup-boot #splash.ss-emerald-final #splashPortrait.ss-revealed,
+html.ss-startup-boot #splash.ss-emerald-final .iline.ss-revealed,
+html.ss-startup-boot #splash.ss-emerald-final #ownerCredit.ss-revealed,
+html.ss-startup-boot #splash.ss-emerald-final #enterSplash.ss-revealed{opacity:1!important;visibility:visible!important}
+#splash.ss-audio-pending:before{content:"অডিও চালু করতে স্ক্রিনে স্পর্শ করুন";position:absolute;z-index:30;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;color:#e7fff0;font-size:15px;font-weight:700;text-shadow:0 2px 12px #000;pointer-events:none}
+</style>
+</head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -4203,12 +4216,31 @@ const old=$('enterSplash');if(!old)return;const button=old.cloneNode(false);butt
 audio.removeAttribute('autoplay');audio.autoplay=false;audio.preload='auto';audio.loop=false;audio.volume=.88;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');try{audio.pause();audio.currentTime=0}catch(_){}
 const nativePlay=audio.play.bind(audio);let started=false,entered=false,attempting=false;
 function startAudio(){if(started&&!audio.paused)return Promise.resolve(true);if(attempting)return Promise.resolve(false);attempting=true;let result;try{result=nativePlay()}catch(e){attempting=false;return Promise.resolve(false)}return Promise.resolve(result).then(()=>{started=true;attempting=false;return true},()=>{attempting=false;return false})}
-const portrait=$('splashPortrait'),ln1=$('ln1'),ln2=$('ln2'),ln3=$('ln3'),credit=$('ownerCredit'),items=[portrait,ln1,ln2,ln3,credit,button];items.forEach(el=>el&&el.classList.remove('ss-revealed'));
-const fallback=[0,1.7,4.2,7.1,10.2,12.4];function marks(){const d=audio.duration;return Number.isFinite(d)&&d>0?[0,d*.08,d*.26,d*.49,d*.72,d*.88]:fallback}
-function sync(){const t=audio.currentTime||0,m=marks();items.forEach((el,i)=>{if(el&&t>=m[i])el.classList.add('ss-revealed')})}
-if(portrait)portrait.classList.add('ss-revealed');audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('ended',()=>items.forEach(el=>el&&el.classList.add('ss-revealed')));
-function showAll(){items.forEach(el=>el&&el.classList.add('ss-revealed'))}
-function init(){startAudio().then(ok=>{if(!ok){showAll();root.addEventListener('pointerdown',()=>startAudio(),{once:true,passive:true})}});sync()}
+const portrait=$('splashPortrait'),ln1=$('ln1'),ln2=$('ln2'),ln3=$('ln3'),credit=$('ownerCredit'),items=[portrait,ln2,ln1,ln3,credit,button];
+items.forEach(el=>el&&el.classList.remove('ss-revealed'));
+let revealStarted=false;
+function revealSequence(){
+ if(revealStarted)return;
+ revealStarted=true;
+ root.classList.remove('ss-audio-pending');
+ /* Reveal exactly once, only after the complete audio track ends. */
+ items.forEach((el,index)=>{if(el)setTimeout(()=>el.classList.add('ss-revealed'),index*420)});
+}
+audio.addEventListener('ended',revealSequence,{once:true});
+function retryAudio(){
+ startAudio().then(ok=>{
+  if(ok)root.classList.remove('ss-audio-pending');
+  else root.classList.add('ss-audio-pending');
+ });
+}
+function init(){
+ startAudio().then(ok=>{
+  if(!ok){
+   root.classList.add('ss-audio-pending');
+   root.addEventListener('pointerdown',retryAudio,{once:true,passive:true});
+  }
+ });
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 const enterFromSplash=function(ev){
  ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;
