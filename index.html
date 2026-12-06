@@ -1755,8 +1755,8 @@ async function shareApp(){
     if(nativeShare?.share){await nativeShare.share(data);return}
     // Browser/PWA fallback where Web Share API is supported.
     if(navigator.share){await navigator.share(data);return}
-    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);note('অ্যাপের শেয়ার বার্তা ও লিংক কপি হয়েছে। এখন যেকোনো জায়গায় শেয়ার করুন।');return}
-    window.prompt('অ্যাপের শেয়ার বার্তা কপি করুন:',text);
+    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text+'\\n'+url);note('একটি ডাউনলোড লিংকসহ শেয়ার বার্তা কপি হয়েছে। এখন যেকোনো জায়গায় শেয়ার করুন।');return}
+    window.prompt('অ্যাপের শেয়ার বার্তা ও একটিমাত্র ডাউনলোড লিংক কপি করুন:',text+'\\n'+url);
   }catch(e){if(e?.name!=='AbortError')note('শেয়ার করা যায়নি। আবার চেষ্টা করুন।')}
 }
 function logout(){
