@@ -4158,7 +4158,13 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
    const scale=Math.max(.25,Math.min(1,(printablePx-14)/(fullHeight+4)));
    const allStyles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
    const css='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;max-height:none!important;overflow:visible!important;transform:scale('+scale.toFixed(5)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
-   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div><style id="ss-splash-one-pass-entry-fix">
+#splash.ss-emerald-final>#splashPortrait,#splash.ss-emerald-final>.iline,#splash.ss-emerald-final>#ownerCredit,#splash.ss-emerald-final>#enterSplash{visibility:visible!important}
+#splash.ss-emerald-final>#splashPortrait.ss-revealed,#splash.ss-emerald-final>.iline.ss-revealed,#splash.ss-emerald-final>#ownerCredit.ss-revealed,#splash.ss-emerald-final>#enterSplash.ss-revealed{opacity:1!important;transform:none!important}
+#splash.ss-emerald-final>#enterSplash.ss-revealed{pointer-events:auto!important}
+#splash.ss-emerald-final.ss-entering{opacity:0!important;transition:opacity .26s ease!important}
+#splash.ss-emerald-final.ss-entering *{animation-play-state:paused!important}
+</style></body></html>';
    const native=window.Capacitor?.Plugins?.NativePrint;
    if(window.Capacitor?.isNativePlatform?.()&&native?.print){await native.print({documentName,html});if(typeof note==='function')note('A4 Portrait (210 × 297 মিমি): পুরো পে স্লিপ উচ্চতা মেপে এক পাতায় ফিট করা হয়েছে।');return}
    const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
@@ -4207,65 +4213,26 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
 <script id="ss-emerald-halo-final-controller">
 (function(){'use strict';
 const $=id=>document.getElementById(id),root=$('splash'),audio=$('bgm');if(!root||!audio)return;
-root.classList.remove('ss-clean-splash','ss-final-sequence','ss-splash-v2','ss-stable-startup');root.classList.add('ss-emerald-final');root.removeAttribute('aria-hidden');root.style.removeProperty('display');
+root.classList.remove('ss-clean-splash','ss-final-sequence','ss-splash-v2','ss-stable-startup','ss-audio-pending');root.classList.add('ss-emerald-final');root.removeAttribute('aria-hidden');root.style.removeProperty('display');
 const legacy=$('ss-legacy-galaxy-removed');if(legacy)legacy.remove();const season=$('ss-seasonal-atmosphere');if(season)season.remove();
 const app=$('app'),login=$('login'),nav=$('nav');if(app)app.classList.add('hidden');if(login)login.classList.add('hidden');if(nav)nav.classList.add('hidden');
 ['splashPortrait','ln1','ln2','ln3','ownerCredit','enterSplash','splashVersion'].forEach(id=>{const el=$(id);if(el&&el.parentElement!==root)root.appendChild(el)});
-let layer=root.querySelector('.ss-emerald-particles');if(!layer){layer=document.createElement('div');layer.className='ss-emerald-particles';layer.setAttribute('aria-hidden','true');root.prepend(layer);for(let i=0;i<34;i++){const p=document.createElement('i');p.className='ss-emerald-particle';p.style.setProperty('--x',((i*37)%97)+'%');p.style.setProperty('--y',((i*53)%96)+'%');p.style.setProperty('--size',(4+(i%4)*2)+'px');p.style.setProperty('--duration',(4.8+(i%7)*1.1)+'s');p.style.setProperty('--delay',(-i*.53)+'s');p.style.setProperty('--drift',(((i%7)-3)*18)+'px');layer.appendChild(p)}}
+let layer=root.querySelector('.ss-emerald-particles');
+if(!layer){layer=document.createElement('div');layer.className='ss-emerald-particles';layer.setAttribute('aria-hidden','true');root.prepend(layer);for(let i=0;i<34;i++){const p=document.createElement('i');p.className='ss-emerald-particle';p.style.setProperty('--x',((i*37)%97)+'%');p.style.setProperty('--y',((i*53)%96)+'%');p.style.setProperty('--size',(4+(i%4)*2)+'px');p.style.setProperty('--duration',(4.8+(i%7)*1.1)+'s');p.style.setProperty('--delay',(-i*.53)+'s');p.style.setProperty('--drift',(((i%7)-3)*18)+'px');layer.appendChild(p)}}
 const old=$('enterSplash');if(!old)return;const button=old.cloneNode(false);button.id='enterSplash';button.type='button';button.disabled=false;button.className='loginbtn enterbtn';button.style.setProperty('position','relative','important');button.style.setProperty('z-index','20','important');button.style.setProperty('pointer-events','auto','important');button.textContent='প্রবেশ করুন ';const icon=document.createElement('span');icon.className='ss-enter-icon';icon.setAttribute('aria-hidden','true');icon.textContent='➜';button.appendChild(icon);old.replaceWith(button);
 audio.removeAttribute('autoplay');audio.autoplay=false;audio.preload='auto';audio.loop=false;audio.volume=.88;audio.setAttribute('playsinline','');audio.setAttribute('webkit-playsinline','');try{audio.pause();audio.currentTime=0}catch(_){}
-const nativePlay=audio.play.bind(audio);let started=false,entered=false,attempting=false;
-function startAudio(){if(started&&!audio.paused)return Promise.resolve(true);if(attempting)return Promise.resolve(false);attempting=true;let result;try{result=nativePlay()}catch(e){attempting=false;return Promise.resolve(false)}return Promise.resolve(result).then(()=>{started=true;attempting=false;return true},()=>{attempting=false;return false})}
-const portrait=$('splashPortrait'),ln1=$('ln1'),ln2=$('ln2'),ln3=$('ln3'),credit=$('ownerCredit'),items=[portrait,ln2,ln1,ln3,credit,button];
-items.forEach(el=>el&&el.classList.remove('ss-revealed'));
-let revealStarted=false;
-function revealSequence(){
- if(revealStarted)return;
- revealStarted=true;
- root.classList.remove('ss-audio-pending');
- /* Reveal exactly once, only after the complete audio track ends. */
- items.forEach((el,index)=>{if(el)setTimeout(()=>el.classList.add('ss-revealed'),index*420)});
-}
-audio.addEventListener('ended',revealSequence,{once:true});
-function retryAudio(){
- startAudio().then(ok=>{
-  if(ok)root.classList.remove('ss-audio-pending');
-  else root.classList.add('ss-audio-pending');
- });
-}
-function init(){
- startAudio().then(ok=>{
-  if(!ok){
-   root.classList.add('ss-audio-pending');
-   root.addEventListener('pointerdown',retryAudio,{once:true,passive:true});
-  }
- });
-}
+const portrait=$('splashPortrait'),ln1=$('ln1'),ln2=$('ln2'),ln3=$('ln3'),credit=$('ownerCredit');
+/* Single simultaneous reveal; the intro never waits for audio-ended and never hides the text again. */
+[portrait,ln2,ln1,ln3,credit,button].forEach(el=>{if(el)el.classList.add('ss-revealed')});
+let started=false,attempting=false,entered=false;
+function startAudio(){if(started&&!audio.paused)return Promise.resolve(true);if(attempting)return Promise.resolve(false);attempting=true;let result;try{result=audio.play()}catch(e){attempting=false;return Promise.resolve(false)}return Promise.resolve(result).then(()=>{started=true;attempting=false;root.classList.remove('ss-audio-pending');return true},()=>{attempting=false;return false})}
+function init(){startAudio().then(ok=>{if(!ok){root.classList.add('ss-audio-pending');root.addEventListener('pointerdown',()=>startAudio().then(played=>{if(played)root.classList.remove('ss-audio-pending')}),{once:true,passive:true})}})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-const enterFromSplash=function(ev){
- ev.preventDefault();ev.stopPropagation();if(entered)return;entered=true;button.disabled=true;
- try{audio.pause()}catch(_){}
- /* Remove the intro layer synchronously on every viewport before session/login routing. */
- document.documentElement.classList.remove('ss-startup-boot');
- document.body.classList.remove('ss-startup-active');
- root.style.removeProperty('pointer-events');
- const liveSplash=document.getElementById('splash');if(liveSplash)liveSplash.remove();
- try{if(typeof window.startApp==='function')window.startApp()}catch(e){console.error('Smart Salary entry routing:',e)}
- const login=document.getElementById('login'),app=document.getElementById('app'),nav=document.getElementById('nav');
- if(login&&app&&login.classList.contains('hidden')&&app.classList.contains('hidden')){
-  login.classList.remove('hidden','vanish');login.style.setProperty('display','flex','important');
-  if(nav)nav.classList.add('hidden');
-  try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){console.error('Smart Salary login fallback:',e)}
- }
-};
-button.addEventListener('pointerup',enterFromSplash,{passive:false});
-button.addEventListener('click',enterFromSplash);
-/* Capture taps by screen coordinates as a fallback for compact Android WebViews where a decorative layer can intercept the button target. */
-const enterHit=(ev)=>{const r=button.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)enterFromSplash(ev)};
-document.addEventListener('pointerdown',enterHit,{capture:true,passive:false});
-document.addEventListener('pointerup',enterHit,{capture:true,passive:false});
-document.addEventListener('mousedown',enterHit,true);
-document.addEventListener('click',enterHit,true);
+const enterFromSplash=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}if(entered)return;entered=true;button.disabled=true;root.classList.add('ss-entering');try{audio.pause()}catch(_){}document.documentElement.classList.remove('ss-startup-boot');document.body.classList.remove('ss-startup-active');root.style.removeProperty('pointer-events');
+window.setTimeout(()=>{const live=$('splash');if(live)live.remove();try{if(typeof window.startApp==='function')window.startApp()}catch(e){console.error('Smart Salary entry routing:',e)}const l=$('login'),a=$('app'),n=$('nav');if(l&&a&&l.classList.contains('hidden')&&a.classList.contains('hidden')){l.classList.remove('hidden','vanish');l.style.setProperty('display','flex','important');if(n)n.classList.add('hidden');try{if(typeof window.authTab==='function')window.authTab('l')}catch(e){console.error('Smart Salary login fallback:',e)}}},260)};
+button.addEventListener('click',enterFromSplash);button.addEventListener('pointerup',enterFromSplash,{passive:false});
+const hit=ev=>{const r=button.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)enterFromSplash(ev)};
+document.addEventListener('pointerdown',hit,{capture:true,passive:false});document.addEventListener('pointerup',hit,{capture:true,passive:false});document.addEventListener('mousedown',hit,true);document.addEventListener('click',hit,true);
 })();
 </script>
 <style id="ss-dec05-smooth-motion-final">html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}button,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#splash.ss-emerald-final .ss-emerald-particle{contain:layout style}#main .page{animation:pg .22s cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#main .page{animation:none!important}}</style>
