@@ -1746,7 +1746,8 @@ function startApp(){
 async function shareApp(){
   // Use GitHub's permanent latest-release asset URL directly; no API/Render redirect is required.
   const url='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
-  const text='Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা। APK ডাউনলোড করুন: '+url;
+  const text='Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা। সর্বশেষ APK ডাউনলোড করুন।';
+  // Share one canonical URI only; do not embed the same URL in text and url fields.
   const data={title:'স্মার্ট স্যালারি অ্যাপ ডাউনলোড',text,url};
   try{
     // Android Capacitor WebView: invoke native Android Sharesheet explicitly.
