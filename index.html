@@ -763,8 +763,7 @@ async function printCurrentPage(documentName='Smart Salary'){
  const scale=Math.min(1,availablePx/contentH);
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const printCss='@page{size:A4 portrait;margin:10mm}html,body{margin:0!important;padding:0!important;width:190mm!important;background:#fff!important;color:#111!important}#ss-pdf-page{position:relative!important;width:190mm!important;height:277mm!important;max-height:277mm!important;overflow:hidden!important;margin:0 auto!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:190mm!important;transform:scale('+scale.toFixed(4)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:190mm!important;max-width:190mm!important;margin:0!important;padding:8mm!important;box-sizing:border-box!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit .office-slip-actions{display:none!important}';
- const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div>\n
-</body></html>';
+ const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div>\n</body></html>';
  const native=window.Capacitor?.Plugins?.NativePrint;
  if(window.Capacitor?.isNativePlatform?.()&&native?.print){
   try{await native.print({documentName,html});note('A4 Portrait-এ এক পাতার PDF তৈরি করার প্রিন্ট স্ক্রিন খোলা হয়েছে। Fit to page নির্বাচন রাখুন।');return}
