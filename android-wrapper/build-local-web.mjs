@@ -7,6 +7,7 @@ const assets = [
   'index.html',
   'admin.html',
   'daily.html',
+  'namaz-module.js',
   'api-config.js',
   'manifest.webmanifest',
   'sw.js',
