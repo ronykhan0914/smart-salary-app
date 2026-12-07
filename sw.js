@@ -1,4 +1,4 @@
-const CACHE = 'smart-salary-emerald-season-20261204-r26';
+const CACHE = 'smart-salary-emerald-season-20261207-r27';
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./api-config.js','./Ronykhan_Salaryapp_launcher_2.png','./Ronykhan_Salaryapp_launcher_1.png?v=9.14','./allahu-akbar.mp3','./daily.html'];
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
