@@ -28,8 +28,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Check backend JavaScript syntax
-        run: node --check server.js
+      - name: Check backend and prayer module JavaScript syntax
+        run: |
+          node --check server.js
+          node --check namaz-module.js
 
       - name: Advisory live API and notification check
         continue-on-error: true
