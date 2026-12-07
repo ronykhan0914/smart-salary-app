@@ -180,6 +180,46 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void pickBackupFile(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/json", "text/json", "application/octet-stream" });
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(call, intent, "handleBackupFilePicker");
+    }
+
+    @ActivityCallback
+    private void handleBackupFilePicker(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result == null || result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("ফাইল নির্বাচন বাতিল হয়েছে");
+            return;
+        }
+        Uri uri = result.getData().getData();
+        try (java.io.InputStream input = getContext().getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (input == null) throw new IllegalStateException("নির্বাচিত ফাইলটি খোলা যায়নি");
+            byte[] buffer = new byte[8192];
+            int count, total = 0;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > 8 * 1024 * 1024) throw new IllegalArgumentException("ব্যাকআপ ফাইল ৮ MB-এর বেশি");
+                output.write(buffer, 0, count);
+            }
+            byte[] bytes = output.toByteArray();
+            if (bytes.length == 0) throw new IllegalArgumentException("ব্যাকআপ ফাইলটি খালি");
+            JSObject response = new JSObject();
+            response.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP));
+            response.put("fileName", uri.getLastPathSegment() == null ? "backup.json" : uri.getLastPathSegment());
+            response.put("mimeType", getContext().getContentResolver().getType(uri));
+            call.resolve(response);
+        } catch (Exception error) {
+            call.reject("ব্যাকআপ ফাইল পড়া যায়নি: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
     public void saveToDownloads(PluginCall call) {
         String fileName = call.getString("fileName");
         String encoded = call.getString("data");
