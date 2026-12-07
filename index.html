@@ -300,6 +300,21 @@ window.addEventListener('load',bindNavScroll);
 const USERS={};
 const LBL={basic:'মূল বেতন',house:'বাড়ি ভাড়া ভাতা',medical:'চিকিৎসা ভাতা',travel:'যাতায়াত ভাতা',food:'খাদ্য ভাতা'};
 const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'1.0.555';
+function releaseNoticePending(){try{return localStorage.getItem('smart_salary_update_ack_'+APP_VERSION)!=='yes'}catch(e){return false}}
+function releaseNoticeView(){return `<section class="card" role="dialog" aria-labelledby="releaseNoticeTitle" style="margin:24px auto 18px;max-width:520px;padding:20px;text-align:center;border:1px solid rgba(74,226,145,.48);background:linear-gradient(155deg,#102b1d,#07140d);box-shadow:0 18px 44px rgba(0,0,0,.42)">
+  <img src="Ronykhan_Salaryapp_launcher_2.png" alt="Smart Salary App" style="display:block;width:112px;height:112px;object-fit:contain;margin:4px auto 16px;border-radius:24px;filter:drop-shadow(0 8px 18px rgba(50,220,130,.18))">
+  <div style="font-size:.78rem;font-weight:800;letter-spacing:.12em;color:#75e6a4">SMART SALARY · VERSION ${APP_VERSION}</div>
+  <h2 id="releaseNoticeTitle" style="font-size:1.3rem;margin:10px 0 8px;color:#eafff1">নতুন আপডেটে যা যুক্ত হয়েছে</h2>
+  <p style="color:#bdd8c6;font-size:.9rem;line-height:1.7;margin-bottom:16px">এই সংস্করণে নতুন সুবিধা ও সংশোধন:</p>
+  <div style="text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;margin-bottom:18px">
+   <div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#eafff1"><span style="color:#63e69c">✓</span><span><b>ফাইল থেকে ব্যাকআপ পুনরুদ্ধার</b><br><small style="color:#bdd8c6">ফোনের ফাইল থেকে আগের সংরক্ষিত তথ্য বেছে নিয়ে ফিরিয়ে আনার সুবিধা আরও নির্ভরযোগ্য করা হয়েছে।</small></span></div>
+   <div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#eafff1"><span style="color:#63e69c">✓</span><span><b>নিরাপদ তথ্য পুনরুদ্ধার</b><br><small style="color:#bdd8c6">ব্যাকআপ ফাইল যাচাই, ব্যবহারকারী মিল পরীক্ষা এবং ব্যর্থ হলে আগের তথ্য ফিরিয়ে রাখার সুরক্ষা যোগ হয়েছে।</small></span></div>
+   <div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#eafff1"><span style="color:#63e69c">✓</span><span><b>আপডেটের পরিবর্তন এক নজরে</b><br><small style="color:#bdd8c6">নতুন সংস্করণে প্রথম প্রবেশে এই তথ্যকার্ড দেখায়; স্বীকার করলে ড্যাশবোর্ড আগের মতো খুলে যায়।</small></span></div>
+  </div>
+  <button type="button" class="loginbtn" style="max-width:260px" onclick="acknowledgeReleaseNotice()">ঠিক আছে</button>
+ </section>`}
+function acknowledgeReleaseNotice(){try{localStorage.setItem('smart_salary_update_ack_'+APP_VERSION,'yes')}catch(e){}show('dash',false,true,0)}
+
 const splashVersion=document.getElementById('splashVersion');if(splashVersion)splashVersion.textContent='ভার্সন '+APP_VERSION;const appVersionCorner=document.getElementById('appVersionCorner');if(appVersionCorner)appVersionCorner.textContent='ভার্সন '+APP_VERSION;
 const MONTHS=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const DAY_ST=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
@@ -541,7 +556,8 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     if(u&&cur)autoFinalizeCompletedMonths(cur);
     const R=recs(cur);
     if(!u)throw new Error('অ্যাকাউন্টের প্রোফাইল পাওয়া যায়নি');
-    if(p==='dash')h=homeView(u,R);
+    if(p==='dash'&&releaseNoticePending())h=releaseNoticeView();
+    else if(p==='dash')h=homeView(u,R);
     else if(p==='leave')h=leaveView();
     else if(p==='reports')h=reportsView(u,R);
     else if(p==='salaryhub')h=salaryHubView(u);
@@ -562,7 +578,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
-  if(p==='dash')$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
+  if(p==='dash'&&!releaseNoticePending())$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
   if(p==='themes'){setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
@@ -922,11 +938,31 @@ function clearDriveSession(){gTok=null;gExp=0;gTokUser=null;gTokEmail=''}
 
 function bkData(){const k=cur;return{app:'salary',v:7,user:k,googleEmail:gTokEmail||null,at:new Date().toISOString(),rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),profile:(()=>{const u=getU(k);if(!u)return null;const x={...u};delete x.pw;delete x.password;return x})(),idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
 function applyBk(b){
-  if(!b||b.app!=='salary'||!Array.isArray(b.rec))throw new Error('ফাইলটি সঠিক ব্যাকআপ নয়');
-  const expected=String(getU(cur).email||'').toLowerCase(),source=String(b.profile?.email||'').toLowerCase();if(expected&&source&&expected!==source)throw new Error('এই ব্যাকআপটি অন্য ইমেইল/ব্যবহারকারীর। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।');
-  if(!confirm('এই অ্যাকাউন্টের বর্তমান তথ্য ব্যাকআপের তথ্য দিয়ে আপডেট হবে। আগে বর্তমান তথ্য Export করে রেখেছেন? Restore চালাবেন?'))return;
-  put('rec_'+cur,b.rec);put('day_'+cur,b.day||[]);if(Array.isArray(b.leave))put('leave_'+cur,b.leave);if(b.fund)put('fund_hist_'+cur,b.fund);if(b.idCard)localStorage.setItem('idcard_'+cur,b.idCard);if(b.photo)localStorage.setItem('photo_'+cur,b.photo);if(b.profile){const all=custom();all[cur]={...(all[cur]||{}),...b.profile};delete all[cur].pw;put('accts',all);}
-  cloudSync(cur).catch(()=>{});note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
+  if(!b||typeof b!=='object'||b.app!=='salary'||!Array.isArray(b.rec))throw new Error('ফাইলটি সঠিক Smart Salary ব্যাকআপ নয়');
+  if(b.rec.length>20000||b.rec.some(x=>!x||typeof x!=='object'))throw new Error('ব্যাকআপের বেতন-তথ্যের গঠন সঠিক নয়');
+  if(b.day!==undefined&&!Array.isArray(b.day))throw new Error('ব্যাকআপের দৈনিক তথ্য সঠিক নয়');
+  if(b.leave!==undefined&&!Array.isArray(b.leave))throw new Error('ব্যাকআপের ছুটির তথ্য সঠিক নয়');
+  if(b.fund!==undefined&&b.fund!==null&&!Array.isArray(b.fund)&&typeof b.fund!=='object')throw new Error('ব্যাকআপের তহবিল তথ্য সঠিক নয়');
+  if(b.profile!==undefined&&b.profile!==null&&typeof b.profile!=='object')throw new Error('ব্যাকআপের প্রোফাইল তথ্য সঠিক নয়');
+  const expected=String(getU(cur)?.email||'').toLowerCase(),source=String(b.profile?.email||'').toLowerCase();
+  if(expected&&source&&expected!==source)throw new Error('এই ব্যাকআপটি অন্য ইমেইল/ব্যবহারকারীর। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।');
+  if(!confirm('এই অ্যাকাউন্টের বর্তমান তথ্য ব্যাকআপের তথ্য দিয়ে আপডেট হবে। নিরাপত্তার জন্য আগে বর্তমান তথ্যের ব্যাকআপ রাখা আছে কি? Restore চালাবেন?'))return;
+  const keys=['rec_'+cur,'day_'+cur,'leave_'+cur,'fund_hist_'+cur,'idcard_'+cur,'photo_'+cur,'accts'];
+  const before=new Map(keys.map(k=>[k,localStorage.getItem(k)]));
+  try{
+    localStorage.setItem('rec_'+cur,JSON.stringify(b.rec));
+    localStorage.setItem('day_'+cur,JSON.stringify(b.day||[]));
+    if(Array.isArray(b.leave))localStorage.setItem('leave_'+cur,JSON.stringify(b.leave));
+    if(b.fund!==undefined)localStorage.setItem('fund_hist_'+cur,JSON.stringify(b.fund));
+    if(b.idCard)localStorage.setItem('idcard_'+cur,b.idCard);
+    if(b.photo)localStorage.setItem('photo_'+cur,b.photo);
+    if(b.profile){const all=custom(),profile={...b.profile};delete profile.pw;delete profile.password;all[cur]={...(all[cur]||{}),...profile};localStorage.setItem('accts',JSON.stringify(all));}
+  }catch(error){
+    for(const [key,value] of before){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch(rollbackError){console.error('Backup restore rollback failed for',key,rollbackError)}}
+    throw new Error('ফোনে পর্যাপ্ত জায়গা না থাকায় পুনরুদ্ধার সম্পন্ন হয়নি। আগের তথ্য পুনরুদ্ধার করা হয়েছে। '+(error?.message||''));
+  }
+  cloudSync(cur).catch(error=>console.warn('Restored data cloud sync pending',error));
+  note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
 async function bkFile(){
   const stamp=new Date().toISOString().replace(/[:.]/g,'-'),filename=`salary-backup-${cur}-${stamp}.json`,json=JSON.stringify(bkData(),null,2),cap=window.Capacitor;
@@ -935,10 +971,27 @@ async function bkFile(){
   const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);localStorage.setItem('bk_at_'+cur,new Date().toLocaleString('bn-BD'));note('ব্যাকআপ ডাউনলোড শুরু হয়েছে। Downloads ফোল্ডার পরীক্ষা করুন।');show('dash');
 }
 function bkImport(ev){
-  const f=ev.target.files[0];if(!f)return;
+  const input=ev?.target,f=input?.files?.[0];if(!f)return;
+  if(f.size>8*1024*1024){note('ব্যাকআপ ফাইল ৮ MB-এর বেশি। ছোট/সঠিক JSON ব্যাকআপ নির্বাচন করুন।');input.value='';return;}
   const rd=new FileReader();
-  rd.onload=()=>{try{applyBk(JSON.parse(rd.result))}catch(e){note(e.message||'ফাইল পড়া যায়নি')}};
+  rd.onload=()=>{try{applyBk(JSON.parse(String(rd.result||'')))}catch(e){note(e.message||'ফাইল পড়া যায়নি')}finally{if(input)input.value=''}};
+  rd.onerror=()=>{note('ফাইলটি পড়া যায়নি। আবার নির্বাচন করুন।');if(input)input.value=''};
   rd.readAsText(f);
+}
+async function bkPick(){
+  const native=window.Capacitor?.Plugins?.NativeBackup;
+  if(window.Capacitor?.isNativePlatform?.()&&native?.pickBackupFile){
+    try{
+      const picked=await native.pickBackupFile();
+      if(!picked?.data)throw new Error('কোনো ব্যাকআপ ফাইল নির্বাচন করা হয়নি');
+      const raw=atob(picked.data),bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      applyBk(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+    }catch(error){if(error?.message&&!/cancel|canceled|cancelled/i.test(error.message))note(error.message);else if(error?.message)note('ফাইল নির্বাচন বাতিল হয়েছে');}
+    return;
+  }
+  const input=document.getElementById('bkFileIn');
+  if(input){input.value='';input.click();}
 }
 async function verifyDriveIdentity(token){const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('Google অ্যাকাউন্ট যাচাই করা যায়নি');const j=await r.json();if(!j.email||j.email_verified!==true)throw new Error('Google ইমেইল যাচাই করা যায়নি');const expected=String(getU(cur).email||'').trim().toLowerCase();if(!expected)throw new Error('প্রোফাইলে আগে ব্যক্তিগত Google ইমেইল যোগ করুন');if(j.email.toLowerCase()!==expected)throw new Error('এই ব্যবহারকারীর নির্ধারিত ইমেইল '+expected+'। Google-এ '+j.email+' নির্বাচিত হয়েছে। সঠিক অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন।');return j.email.toLowerCase()}
 let googleIdentityPromise=null;
@@ -1003,9 +1056,9 @@ function backupCard(){
       <button class="loginbtn" onclick="gBackup()">☁ Google Drive Backup</button>
       <button class="btn2" style="margin-top:0" onclick="gRestore()">↩ Google Drive Restore</button>
       <button class="btn2" onclick="bkFile()">📥 ফোনে ব্যাকআপ</button>
-      <button class="btn2" onclick="$('#bkFileIn').click()">📤 ফাইল থেকে Restore</button>
+      <button class="btn2" onclick="bkPick()">📤 ফাইল থেকে Restore</button>
     </div>
-    <input type="file" id="bkFileIn" accept="application/json" onchange="bkImport(event)" style="display:none">
+    <input type="file" id="bkFileIn" accept="application/json,.json" onchange="bkImport(event)" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
     <p class="muted">প্রথমবার Google অ্যাকাউন্ট নির্বাচন ও অনুমতি দিন। অন্য ব্যক্তির Google অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না। OAuth Client ID কনফিগার না থাকলে ফোনে JSON ব্যাকআপ ব্যবহার করুন।</p>
   </div>`;
 }
