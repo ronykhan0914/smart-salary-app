@@ -32,6 +32,7 @@ jobs:
         run: |
           node --check server.js
           node --check namaz-module.js
+          node --check diagnostics.js
 
       - name: Advisory live API and notification check
         continue-on-error: true
