@@ -10,6 +10,7 @@ const plugin = `package com.ronykhan.smart.salary;
 import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.ClipData;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -121,16 +122,33 @@ public class NativeBackupPlugin extends Plugin {
             if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
                 Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
                 settings.setData(Uri.parse("package:" + getContext().getPackageName()));
-                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(settings);
-                JSObject out = new JSObject(); out.put("permissionRequired", true); call.resolve(out); return;
+                if (settings.resolveActivity(getContext().getPackageManager()) == null)
+                    throw new IllegalStateException("এই Android সংস্করণে APK ইনস্টল অনুমতি সেটিংস খোলা যাচ্ছে না");
+                getActivity().startActivity(settings);
+                JSObject out = new JSObject(); out.put("permissionRequired", true); out.put("message", "Install unknown apps অনুমতি চালু করে অ্যাপে ফিরে আসুন"); call.resolve(out); return;
             }
             Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
             install.setDataAndType(apkUri, "application/vnd.android.package-archive");
             install.putExtra(Intent.EXTRA_RETURN_RESULT, true);
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(install);
-            JSObject out = new JSObject(); out.put("installerLaunched", true); out.put("uri", apkUri.toString()); call.resolve(out);
+            install.setClipData(ClipData.newRawUri("Smart Salary APK", apkUri));
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (install.resolveActivity(getContext().getPackageManager()) == null) {
+                install.setAction(Intent.ACTION_VIEW);
+                install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                install.setClipData(ClipData.newRawUri("Smart Salary APK", apkUri));
+                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            if (install.resolveActivity(getContext().getPackageManager()) == null)
+                throw new IllegalStateException("Android Package Installer পাওয়া যায়নি");
+            getActivity().runOnUiThread(() -> {
+                try {
+                    getActivity().startActivity(install);
+                    JSObject out = new JSObject(); out.put("installerLaunched", true); out.put("uri", apkUri.toString()); call.resolve(out);
+                } catch (Exception launchError) {
+                    call.reject("ইনস্টলার চালু হয়নি: " + launchError.getMessage(), launchError);
+                }
+            });
+            return;
         } catch (Exception error) { call.reject("Android APK installer could not be launched: " + error.getMessage(), error); }
     }
 
