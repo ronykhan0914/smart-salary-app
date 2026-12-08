@@ -6,7 +6,7 @@
 <script id="ss-low-memory-device-tier">(function(){try{var ua=navigator.userAgent||"";var nativeAndroid=/Android/i.test(ua)&&((window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||/; wv\)/i.test(ua));var ram=Number(navigator.deviceMemory)||0;var cores=Number(navigator.hardwareConcurrency)||0;if(nativeAndroid&&((ram>0&&ram<=3)||(cores>0&&cores<=4)))document.documentElement.classList.add("ss-low-end");}catch(_){}})();</script>
 <meta name="app-release-tag" content="__SMART_SALARY_RELEASE_TAG__">
 <!-- SS-VERSION-01: build workflow stamps the same run-specific version into splash and app footer. -->
-<meta name="app-version" content="1.0.555">
+<meta name="app-version" content="1.0.555">\n<meta name="app-release-notes" content="[]">
 <title>স্মার্ট স্যালারি — 1.0.555</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -303,18 +303,21 @@ const USERS={};
 const LBL={basic:'মূল বেতন',house:'বাড়ি ভাড়া ভাতা',medical:'চিকিৎসা ভাতা',travel:'যাতায়াত ভাতা',food:'খাদ্য ভাতা'};
 const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'1.0.555';
 function releaseNoticePending(){try{return localStorage.getItem('smart_salary_update_ack_'+APP_VERSION)!=='yes'}catch(e){return false}}
-function releaseNoticeView(){return `<section class="card" role="dialog" aria-labelledby="releaseNoticeTitle" style="margin:24px auto 18px;max-width:520px;padding:20px;text-align:center;border:1px solid rgba(74,226,145,.48);background:linear-gradient(155deg,#102b1d,#07140d);box-shadow:0 18px 44px rgba(0,0,0,.42)">
-  <img src="Ronykhan_Salaryapp_launcher_2.png" alt="Smart Salary App" style="display:block;width:112px;height:112px;object-fit:contain;margin:4px auto 16px;border-radius:24px;filter:drop-shadow(0 8px 18px rgba(50,220,130,.18))">
-  <div style="font-size:.78rem;font-weight:800;letter-spacing:.12em;color:#75e6a4">SMART SALARY · VERSION ${APP_VERSION}</div>
-  <h2 id="releaseNoticeTitle" style="font-size:1.3rem;margin:10px 0 8px;color:#eafff1">নতুন আপডেটে যা যুক্ত হয়েছে</h2>
-  <p style="color:#bdd8c6;font-size:.9rem;line-height:1.7;margin-bottom:16px">এই সংস্করণে নতুন সুবিধা ও সংশোধন:</p>
-  <div style="text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;margin-bottom:18px">
-   <div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#eafff1"><span style="color:#63e69c">✓</span><span><b>ফাইল থেকে ব্যাকআপ পুনরুদ্ধার</b><br><small style="color:#bdd8c6">ফোনের ফাইল থেকে আগের সংরক্ষিত তথ্য বেছে নিয়ে ফিরিয়ে আনার সুবিধা আরও নির্ভরযোগ্য করা হয়েছে।</small></span></div>
-   <div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#eafff1"><span style="color:#63e69c">✓</span><span><b>নিরাপদ তথ্য পুনরুদ্ধার</b><br><small style="color:#bdd8c6">ব্যাকআপ ফাইল যাচাই, ব্যবহারকারী মিল পরীক্ষা এবং ব্যর্থ হলে আগের তথ্য ফিরিয়ে রাখার সুরক্ষা যোগ হয়েছে।</small></span></div>
-   <div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:#eafff1"><span style="color:#63e69c">✓</span><span><b>আপডেটের পরিবর্তন এক নজরে</b><br><small style="color:#bdd8c6">নতুন সংস্করণে প্রথম প্রবেশে এই তথ্যকার্ড দেখায়; স্বীকার করলে ড্যাশবোর্ড আগের মতো খুলে যায়।</small></span></div>
-  </div>
-  <button type="button" class="loginbtn" style="max-width:260px" onclick="acknowledgeReleaseNotice()">ঠিক আছে</button>
- </section>`}
+function getReleaseNotes(){try{const m=document.querySelector('meta[name="app-release-notes"]');const a=JSON.parse(m?.content||'[]');return Array.isArray(a)?a.slice(0,5):[]}catch(e){return[]}}
+function releaseNoticeView(){
+ const notes=getReleaseNotes(),v=Number((APP_VERSION.match(/\\d+$/)||[])[0]||0),skin=v%4;
+ const palettes=[['#55e69a','#07351d','#b8ffd5'],['#65d7ff','#102e54','#c4f3ff'],['#e9bd67','#4a2b08','#ffedb9'],['#c39cff','#30165b','#eadcff']];
+ const c=palettes[skin],items=notes.length?notes:[{title:'এই বিল্ডের পরিবর্তন-তথ্য পাওয়া যায়নি',detail:'পরিবর্তনের তালিকা তৈরি না হওয়ায় নির্দিষ্ট ফিচার দাবি করা হচ্ছে না।'}];
+ const rows=items.map((n,i)=>'<article class="release-note-row"><span class="release-note-index">'+String(i+1).padStart(2,'0')+'</span><div><b>'+escapeReleaseText(n.title||'পরিবর্তন')+'</b><p>'+escapeReleaseText(n.detail||'এই বিল্ডে সংশ্লিষ্ট পরিবর্তন অন্তর্ভুক্ত হয়েছে।')+'</p></div></article>').join('');
+ const layouts=[
+  '<div class="release-art"><span>SMART SALARY</span><strong>UPDATE '+escapeReleaseText(APP_VERSION)+'</strong><small>BUILD '+v+'</small></div><div class="release-head"><span>নতুন সংস্করণ</span><h2>কী বদলেছে</h2></div>',
+  '<div class="release-split"><div class="release-art"><span>SS</span><strong>'+escapeReleaseText(APP_VERSION)+'</strong><small>NEW RELEASE</small></div><div><span>SMART SALARY</span><h2>আপডেটের বিবরণ</h2><p>এই বিল্ডে অন্তর্ভুক্ত পরিবর্তনসমূহ</p></div></div>',
+  '<div class="release-head"><span>BUILD '+v+' · CHANGELOG</span><h2>নতুন সংযোজন ও সংশোধন</h2><p>এই সংস্করণে যা বাস্তবে পরিবর্তিত হয়েছে</p></div>',
+  '<div class="release-head release-head-center"><div class="release-orbit">✦</div><span>SMART SALARY / '+escapeReleaseText(APP_VERSION)+'</span><h2>রিলিজ হাইলাইটস</h2></div>'
+ ];
+ return '<section id="releaseNoticeCard" class="release-notice skin-'+skin+'" role="dialog" aria-labelledby="releaseNoticeTitle" style="--release-accent:'+c[0]+';--release-deep:'+c[1]+';--release-soft:'+c[2]+'">'+layouts[skin]+'<div class="release-notes">'+rows+'</div><button type="button" class="release-ack" onclick="acknowledgeReleaseNotice()">ড্যাশবোর্ডে প্রবেশ করুন</button></section>';
+}
+function escapeReleaseText(v){return String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function acknowledgeReleaseNotice(){try{localStorage.setItem('smart_salary_update_ack_'+APP_VERSION,'yes')}catch(e){}show('dash',false,true,0)}
 
 const splashVersion=document.getElementById('splashVersion');if(splashVersion)splashVersion.textContent='ভার্সন '+APP_VERSION;const appVersionCorner=document.getElementById('appVersionCorner');if(appVersionCorner)appVersionCorner.textContent='ভার্সন '+APP_VERSION;
@@ -2484,26 +2487,28 @@ function saveMonth(){
   }
   return false;
  }
- function showUpdate(tag,releaseName){
+ function showUpdate(tag,releaseName,releaseBody){
   if(document.getElementById('apkUpdateNotice'))return;
   const wrap=document.createElement('section');wrap.id='apkUpdateNotice';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','নতুন আপডেট');
   const panel=document.createElement('div');panel.className='update-panel';
-  const icon=document.createElement('div');icon.className='update-icon';icon.textContent='⚠';
-  const title=document.createElement('div');title.className='update-title';title.textContent='নতুন আপডেট এসেছে!';
-  const detail=document.createElement('div');detail.className='update-detail';detail.textContent=(releaseName||'Smart Salary App')+' · '+tag+' — নতুন ফিচার ও উন্নত অভিজ্ঞতার জন্য APK আপডেট করুন।';
+  const icon=document.createElement('div');icon.className='update-icon';icon.textContent='⬆';
+  const title=document.createElement('div');title.className='update-title';title.textContent='Smart Salary '+tag+' আপডেট';
+  const detail=document.createElement('div');detail.className='update-detail';detail.textContent=(releaseName||'নতুন সংস্করণ')+' — ডাউনলোড ও ইনস্টলার প্রস্তুতি';
+  const changes=document.createElement('div');changes.className='update-changes';changes.style.cssText='white-space:pre-wrap;text-align:left;font-size:.86rem;line-height:1.65;color:#d9e8ff;max-height:22vh;overflow:auto;margin:0 0 18px';changes.textContent=(releaseBody||'এই রিলিজের বিস্তারিত পরিবর্তন-তালিকা প্রকাশিত হয়নি।').slice(0,4500);
+  const progress=document.createElement('div');progress.className='update-progress';progress.style.cssText='height:8px;border-radius:8px;background:#ffffff20;overflow:hidden;margin:10px 0 8px;display:none';
+  const bar=document.createElement('div');bar.style.cssText='height:100%;width:0;background:linear-gradient(90deg,#58e6a0,#5de4f1);transition:width .25s';progress.appendChild(bar);
   const actions=document.createElement('div');actions.className='update-actions';
-  const update=document.createElement('button');update.type='button';update.className='update-now';update.textContent='এখনই আপডেট করুন';
-  update.onclick=async()=>{
-   const native=window.Capacitor?.Plugins?.NativeBackup;
-   if(native?.downloadApk){
-    update.disabled=true;update.textContent='ডাউনলোড শুরু হচ্ছে…';
-    try{const result=await native.downloadApk({url:APK_URL,fileName:'Smart-Salary.apk'});detail.textContent='APK ডাউনলোড শুরু হয়েছে। ডাউনলোড শেষ হলে Android নোটিফিকেশন থেকে ফাইলটি খুলে আপডেট ইনস্টল করুন।';update.textContent='ডাউনলোড শুরু হয়েছে ✓';}
-    catch(error){update.disabled=false;update.textContent='আবার চেষ্টা করুন';detail.textContent='ডাউনলোড শুরু হয়নি: '+(error?.message||'নেটওয়ার্ক সমস্যা');}
-   }else{window.open(APK_URL,'_blank','noopener');}
-  };
+  const update=document.createElement('button');update.type='button';update.className='update-now';update.textContent='ডাউনলোড ও আপডেট';
   const later=document.createElement('button');later.type='button';later.className='update-later';later.textContent='পরে';
-  later.onclick=()=>wrap.remove();
-  actions.append(update,later);panel.append(icon,title,detail,actions);wrap.append(panel);document.body.appendChild(wrap);
+  let downloadId=null,pollTimer=null,installLaunched=false,permissionWait=false;
+  const native=()=>window.Capacitor?.Plugins?.NativeBackup;
+  async function launchInstaller(){const n=native();if(!n||!downloadId||installLaunched)return;try{const r=await n.installDownloadedApk({downloadId});if(r?.permissionRequired){permissionWait=true;detail.textContent='Android-এর “Install unknown apps” অনুমতি চালু করুন। ফিরে এলে ইনস্টলার নিজে খুলবে।';update.textContent='অনুমতি যাচাই';return}if(r?.installerLaunched){installLaunched=true;permissionWait=false;detail.textContent='Android ইনস্টলার খুলেছে। সিস্টেমের Install বোতামে চাপ দিয়ে আপডেট সম্পন্ন করুন।';update.textContent='ইনস্টলার চালু ✓';update.disabled=true;clearInterval(pollTimer);return}detail.textContent=r?.message||'ইনস্টলার খোলা যায়নি। আবার চেষ্টা করুন।'}catch(e){detail.textContent='ইনস্টলার চালু হয়নি: '+(e?.message||'Android ত্রুটি');update.disabled=false}}
+  async function pollDownload(){if(!downloadId||installLaunched)return;try{const st=await native().getApkDownloadStatus({downloadId});if(st.status==='running'||st.status==='pending'){progress.style.display='block';bar.style.width=(st.progress||0)+'%';detail.textContent='APK ডাউনলোড হচ্ছে… '+(st.progress||0)+'%';update.textContent='ডাউনলোড '+(st.progress||0)+'%';return}if(st.status==='successful'){clearInterval(pollTimer);bar.style.width='100%';detail.textContent='ডাউনলোড সম্পন্ন। Android ইনস্টলার খোলা হচ্ছে…';update.textContent='ইনস্টলার প্রস্তুত';await launchInstaller();return}if(st.status==='failed'){clearInterval(pollTimer);detail.textContent='ডাউনলোড ব্যর্থ হয়েছে। নেটওয়ার্ক ঠিক করে আবার চেষ্টা করুন।';update.disabled=false;update.textContent='আবার ডাউনলোড';downloadId=null}}catch(e){detail.textContent='ডাউনলোডের অবস্থা যাচাই হচ্ছে…'}}
+  update.onclick=async()=>{const n=native();if(downloadId&&permissionWait){try{const allowed=await n.canInstallApk();if(allowed?.allowed){await launchInstaller();return}await launchInstaller()}catch(e){detail.textContent=e.message||'অনুমতি যাচাই ব্যর্থ'}}else if(downloadId&& !installLaunched){await pollDownload()}else{if(!n?.downloadApk){detail.textContent='এই সংস্করণে স্বয়ংক্রিয় APK ইনস্টলার ব্রিজ নেই।';return}update.disabled=true;update.textContent='ডাউনলোড শুরু হচ্ছে…';progress.style.display='block';try{const result=await n.downloadApk({url:APK_URL,fileName:'Smart-Salary.apk'});downloadId=String(result.downloadId);detail.textContent='ডাউনলোড চলছে। শেষ হলে Android ইনস্টলার নিজে খুলবে।';pollTimer=setInterval(pollDownload,1200);await pollDownload()}catch(error){update.disabled=false;update.textContent='আবার চেষ্টা করুন';detail.textContent='ডাউনলোড শুরু হয়নি: '+(error?.message||'নেটওয়ার্ক সমস্যা')}}};
+  const resumeInstall=async()=>{if(!permissionWait||installLaunched||!downloadId)return;try{const allowed=await native().canInstallApk();if(allowed?.allowed)await launchInstaller()}catch(e){}};
+  window.addEventListener('focus',resumeInstall);document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeInstall()});
+  later.onclick=()=>{clearInterval(pollTimer);wrap.remove();window.removeEventListener('focus',resumeInstall)};
+  actions.append(update,later);panel.append(icon,title,detail,changes,progress,actions);wrap.append(panel);document.body.appendChild(wrap);
  }
  async function checkForApkUpdate(force){
   if(checking)return;
@@ -2516,7 +2521,7 @@ function saveMonth(){
    const release=await response.json(),latest=String(release.tag_name||'');
    lastCheck=Date.now();
    const hasApk=(release.assets||[]).some(x=>x.name==='Smart-Salary.apk');
-   if(latest&&hasApk&&isNewer(latest,installed))showUpdate(latest,release.name||'');
+   if(latest&&hasApk&&isNewer(latest,installed))showUpdate(latest,release.name||'',release.body||'');
   }catch(error){console.info('APK update check will retry later:',error?.message||error)}
   finally{checking=false}
  }
@@ -4476,3 +4481,7 @@ html.ss-low-end #ss-seasonal-atmosphere .ss-season-particle{will-change:auto!imp
 html.ss-low-end #ss-seasonal-atmosphere:after{animation:none!important}
 html.ss-low-end #ss-splash-ambience:before,html.ss-low-end #ss-splash-ambience .ss-core-glow{filter:none!important;animation:none!important}
 html.ss-low-end #ss-splash-ambience .ss-orbit-b,html.ss-low-end #ss-splash-ambience .ss-orbit-c{animation:none!important}</style>
+\n<style>/* Per-build changelog card: four distinct version-driven compositions. */
+.release-notice{max-width:520px;margin:24px auto;padding:20px;border:1px solid color-mix(in srgb,var(--release-accent),white 20%);border-radius:28px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--release-accent),transparent 78%),transparent 65%),linear-gradient(150deg,var(--release-deep),#070b0a);box-shadow:0 22px 55px #0008;color:#f4fff8;overflow:hidden}
+.release-notice h2{font-size:clamp(1.25rem,5vw,1.8rem);color:var(--release-soft);margin:8px 0}.release-head>span,.release-split span{font-size:.72rem;font-weight:900;letter-spacing:.12em;color:var(--release-accent)}.release-art{display:flex;flex-direction:column;gap:5px;padding:18px;border-radius:20px;margin-bottom:16px;background:linear-gradient(120deg,var(--release-accent),var(--release-deep));color:#07110b;box-shadow:inset 0 1px #fff7}.release-art span{font-size:.7rem;letter-spacing:.18em;font-weight:900}.release-art strong{font-size:1.65rem;overflow-wrap:anywhere}.release-art small{font-weight:800;opacity:.8}.release-split{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:14px;margin-bottom:16px}.release-split .release-art{min-height:125px;justify-content:center;margin:0;padding:12px}.release-split .release-art span{font-size:1.4rem}.release-split .release-art strong{font-size:1rem}.release-split p,.release-head p{font-size:.85rem;color:#c3d9ca;line-height:1.6}.release-notes{display:grid;gap:10px;margin:18px 0}.release-note-row{display:flex;gap:12px;padding:13px;border:1px solid #ffffff14;border-radius:16px;background:#ffffff08}.release-note-index{display:grid;place-items:center;min-width:36px;height:36px;border-radius:12px;background:var(--release-accent);color:var(--release-deep);font-weight:900}.release-note-row b{display:block;color:var(--release-soft);line-height:1.5}.release-note-row p{font-size:.84rem;color:#c8d9cf;line-height:1.65;margin-top:4px}.release-head-center{text-align:center}.release-orbit{font-size:2.5rem;color:var(--release-accent);text-shadow:0 0 22px var(--release-accent);animation:releaseOrbit 5s linear infinite}@keyframes releaseOrbit{to{transform:rotate(360deg)}}.skin-1 .release-notes{grid-template-columns:1fr 1fr}.skin-1 .release-note-row{padding:10px;gap:8px}.skin-2{border-radius:12px 28px 12px 28px;border-left:7px solid var(--release-accent)}.skin-2 .release-note-row{border-radius:8px 18px 18px 8px}.skin-3 .release-note-row:nth-child(odd){transform:translateX(5px)}.release-ack{width:100%;min-height:50px;border:0;border-radius:15px;background:linear-gradient(100deg,var(--release-accent),var(--release-soft));color:var(--release-deep);font:inherit;font-weight:900;cursor:pointer}@media(max-width:380px){.skin-1 .release-notes{grid-template-columns:1fr}.release-notice{padding:14px}.release-split{grid-template-columns:36% 1fr}}
+</style>\n
