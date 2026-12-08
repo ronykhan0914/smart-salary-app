@@ -305,7 +305,7 @@ const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'
 function releaseNoticePending(){try{return localStorage.getItem('smart_salary_update_ack_'+APP_VERSION)!=='yes'}catch(e){return false}}
 function getReleaseNotes(){try{const m=document.querySelector('meta[name="app-release-notes"]');const a=JSON.parse(m?.content||'[]');return Array.isArray(a)?a.slice(0,5):[]}catch(e){return[]}}
 function releaseNoticeView(){
- const notes=getReleaseNotes(),v=Number((APP_VERSION.match(/\\d+$/)||[])[0]||0),skin=v%4;
+ const notes=getReleaseNotes(),v=Number((APP_VERSION.match(/\\d+$/)||[])[0]||0);let releaseSeed=notes.map(n=>String(n.title||'')+' '+String(n.detail||'')).join('|')||APP_VERSION,releaseHash=2166136261;for(let i=0;i<releaseSeed.length;i++){releaseHash^=releaseSeed.charCodeAt(i);releaseHash=Math.imul(releaseHash,16777619)>>>0}const skin=releaseHash%4;
  const palettes=[['#55e69a','#07351d','#b8ffd5'],['#65d7ff','#102e54','#c4f3ff'],['#e9bd67','#4a2b08','#ffedb9'],['#c39cff','#30165b','#eadcff']];
  const c=palettes[skin],items=notes.length?notes:[{title:'এই বিল্ডের পরিবর্তন-তথ্য পাওয়া যায়নি',detail:'পরিবর্তনের তালিকা তৈরি না হওয়ায় নির্দিষ্ট ফিচার দাবি করা হচ্ছে না।'}];
  const rows=items.map((n,i)=>'<article class="release-note-row"><span class="release-note-index">'+String(i+1).padStart(2,'0')+'</span><div><b>'+escapeReleaseText(n.title||'পরিবর্তন')+'</b><p>'+escapeReleaseText(n.detail||'এই বিল্ডে সংশ্লিষ্ট পরিবর্তন অন্তর্ভুক্ত হয়েছে।')+'</p></div></article>').join('');
