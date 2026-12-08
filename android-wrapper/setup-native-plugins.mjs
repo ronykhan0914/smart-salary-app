@@ -294,20 +294,33 @@ await writeFile(resolve(javaDir, 'NativeBackupPlugin.java'), plugin, 'utf8');
 const mainPath = resolve(javaDir, 'MainActivity.java');
 let main = await readFile(mainPath, 'utf8');
 if (!main.includes('NativeBackupPlugin.class')) {
-  main = main.replace('import com.getcapacitor.BridgeActivity;', 'import android.app.ActivityManager;
+  main = main.replace('import com.getcapacitor.BridgeActivity;', `import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Build;
 import android.view.View;
-import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;');
-  main = main.replace(/public class MainActivity extends BridgeActivity\s*\{\s*\}/, 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(NativeBackupPlugin.class);\n        super.onCreate(savedInstanceState);\n        // SS-LOW-RAM-WEBVIEW-SOFTWARE-FALLBACK: reduce GPU compositor pressure on low-RAM / 32-bit devices.
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;`);
+  main = main.replace(/public class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/, `public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativeBackupPlugin.class);
+        super.onCreate(savedInstanceState);
+        // SS-LOW-RAM-WEBVIEW-SOFTWARE-FALLBACK: reduce GPU compositor pressure on low-RAM / 32-bit devices.
         if (getBridge() != null && getBridge().getWebView() != null) {
             ActivityManager activityManager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
             ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
             if (activityManager != null) activityManager.getMemoryInfo(memoryInfo);
-            boolean lowRam = memoryInfo.lowMemory || (memoryInfo.totalMem > 0 && memoryInfo.totalMem <= 3L * 1024L * 1024L * 1024L) || Build.SUPPORTED_64_BIT_ABIS.length == 0;
+            boolean lowRam = memoryInfo.lowMemory
+                || (memoryInfo.totalMem > 0 && memoryInfo.totalMem <= 3L * 1024L * 1024L * 1024L)
+                || Build.SUPPORTED_64_BIT_ABIS.length == 0;
             if (lowRam) getBridge().getWebView().setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
-        // Allow requested startup audio without a preliminary Play screen.\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);\n        }\n    }\n}');
+        // Allow requested startup audio without a preliminary Play screen.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
+    }
+}`);
   if (!main.includes('NativeBackupPlugin.class')) throw new Error('Could not register NativeBackupPlugin in MainActivity');
   await writeFile(mainPath, main, 'utf8');
 }
