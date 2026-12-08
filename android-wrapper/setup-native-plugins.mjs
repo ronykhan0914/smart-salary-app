@@ -237,7 +237,7 @@ public class NativeBackupPlugin extends Plugin {
         try { bytes = Base64.decode(encoded, Base64.DEFAULT); }
         catch (Exception error) { call.reject("Backup data could not be decoded", error); return; }
         try {
-            Uri uri;
+            Uri uri = null;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 String relativePath = Environment.DIRECTORY_DOWNLOADS + "/Smart Salary App";
                 String[] projection = { MediaStore.MediaColumns._ID };
