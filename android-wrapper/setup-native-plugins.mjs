@@ -127,7 +127,8 @@ public class NativeBackupPlugin extends Plugin {
             }
             Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
             install.setDataAndType(apkUri, "application/vnd.android.package-archive");
-            install.putExtra(Intent.EXTRA_RETURN_RESULT, true);\n            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            install.putExtra(Intent.EXTRA_RETURN_RESULT, true);
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(install);
             JSObject out = new JSObject(); out.put("installerLaunched", true); out.put("uri", apkUri.toString()); call.resolve(out);
         } catch (Exception error) { call.reject("Android APK installer could not be launched: " + error.getMessage(), error); }
