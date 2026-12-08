@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Check backend and prayer module JavaScript syntax
         run: |
@@ -89,7 +91,7 @@ jobs:
       - name: Stamp visible app version into frontend files
         run: |
           python - <<'PY'
-          import os, re
+          import os, re, json, html, subprocess
           from pathlib import Path
           version=os.environ['APP_VERSION']
           release_tag=os.environ['APP_RELEASE_TAG']
@@ -107,6 +109,30 @@ jobs:
               s=re.sub(r"""(?<=ভার্সন )1\.0\.[0-9]+""",version,s)
               p.write_text(s,encoding='utf-8')
           print(f'Visible frontend version/release tag stamped: {version} / {release_tag}')
+          # Build a truthful, per-build changelog from actual repository commits.
+          raw=subprocess.check_output(['git','log','-10','--pretty=format:%s%x1f%b%x1e'],text=True)
+          notes=[]
+          for record in raw.split('\x1e'):
+              if not record.strip(): continue
+              parts=record.strip().split('\x1f',1)
+              title=parts[0].strip()
+              body=(parts[1].strip() if len(parts)>1 else '')
+              if re.match(r'^(build|rebuild|release build|re-trigger|trigger release)\b',title,re.I): continue
+              detail=' '.join(body.split())[:420] if body else f'এই বিল্ডে “{title}” পরিবর্তনটি অন্তর্ভুক্ত।'
+              if title and all(n['title']!=title for n in notes): notes.append({'title':title[:180],'detail':detail})
+              if len(notes)>=5: break
+          if not notes: notes=[{'title':'এই বিল্ডের সোর্স পরিবর্তন','detail':subprocess.check_output(['git','log','-1','--pretty=%s'],text=True).strip()}]
+          notes_json=json.dumps(notes,ensure_ascii=False,separators=(',',':'))
+          body='## এই আপডেটে অন্তর্ভুক্ত পরিবর্তন\\n\\n'+'\\n'.join(f'- **{n["title"]}** — {n["detail"]}' for n in notes)
+          for name in ['index.html','admin.html','daily.html']:
+              p=Path(name)
+              if not p.exists(): continue
+              s=p.read_text(encoding='utf-8')
+              s=re.sub(r'(<meta\\s+name="app-release-notes"\\s+content=")[^"]*(")',lambda m:m.group(1)+html.escape(notes_json,quote=True)+m.group(2),s,flags=re.I)
+              p.write_text(s,encoding='utf-8')
+          with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as env:
+              env.write('APP_RELEASE_BODY<<SS_RELEASE_NOTES\\n'+body+'\\nSS_RELEASE_NOTES\\n')
+          print('Generated release notes from '+str(len(notes))+' source commits.')
           PY
 
       - name: Bundle app frontend into local Android assets
@@ -360,6 +386,7 @@ jobs:
         with:
           tag_name: ${{ env.APP_RELEASE_TAG }}
           name: Smart Salary App Source ${{ env.APP_RELEASE_TAG }}
+          body: ${{ env.APP_RELEASE_BODY }}
           files: Smart-Salary-Source.zip
           fail_on_unmatched_files: true
 
@@ -371,6 +398,7 @@ jobs:
           token: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
           tag_name: ${{ env.APP_RELEASE_TAG }}
           name: Smart Salary App ${{ env.APP_RELEASE_TAG }}
+          body: ${{ env.APP_RELEASE_BODY }}
           make_latest: true
           files: Smart-Salary.apk
           fail_on_unmatched_files: true
