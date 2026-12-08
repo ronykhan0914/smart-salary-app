@@ -1772,10 +1772,11 @@ function enterApp(k,freshLogin=false){
   $('#av').textContent=getU(k).ename[0];
   let resume=null;try{resume=freshLogin?null:JSON.parse(localStorage.getItem('resume_'+k)||'null');if(freshLogin)localStorage.removeItem('resume_'+k)}catch(e){}
   const allowed=['dash','input','hist','settings','profile','slip'];
-  const page=resume&&allowed.includes(resume.page)?resume.page:'dash';
+  const page=freshLogin?'dash':(resume&&allowed.includes(resume.page)?resume.page:'dash');
   ensureAppHistory();
-  show(page,!!resume);
-  if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
+  // First authentication/registration always lands at the top of the dashboard, never a stale form scroll offset.
+  show(page,!!resume,!!freshLogin,0);
+  if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}const resetScroll=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const app=document.getElementById('app'),main=document.getElementById('main');if(app)app.scrollTop=0;if(main)main.scrollTop=0};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,160);setTimeout(resetScroll,420)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
   armExitConfirmation();
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
