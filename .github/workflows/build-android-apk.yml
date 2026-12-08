@@ -123,7 +123,7 @@ jobs:
               if len(notes)>=5: break
           if not notes: notes=[{'title':'এই বিল্ডের সোর্স পরিবর্তন','detail':subprocess.check_output(['git','log','-1','--pretty=%s'],text=True).strip()}]
           notes_json=json.dumps(notes,ensure_ascii=False,separators=(',',':'))
-          body='## এই আপডেটে অন্তর্ভুক্ত পরিবর্তন\\n\\n'+'\\n'.join(f'- **{n["title"]}** — {n["detail"]}' for n in notes)
+          body='## এই আপডেটে অন্তর্ভুক্ত পরিবর্তন\n\n'+'\n'.join(f'- **{n["title"]}** — {n["detail"]}' for n in notes)
           for name in ['index.html','admin.html','daily.html']:
               p=Path(name)
               if not p.exists(): continue
