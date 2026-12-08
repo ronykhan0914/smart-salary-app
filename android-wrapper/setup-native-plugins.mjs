@@ -53,31 +53,84 @@ public class NativeBackupPlugin extends Plugin {
     @PluginMethod
     public void downloadApk(PluginCall call) {
         String url = call.getString("url");
-        String fileName = call.getString("fileName", "Smart-Salary.apk");
+        String fileName = call.getString("fileName", "Smart-Salary-update.apk");
         if (url == null || !(url.startsWith("https://github.com/") || url.startsWith("https://objects.githubusercontent.com/"))) {
-            call.reject("A trusted HTTPS APK download URL is required");
-            return;
+            call.reject("A trusted HTTPS APK download URL is required"); return;
         }
         try {
             DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Android Download Manager is unavailable");
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             request.setTitle("Smart Salary App update");
-            request.setDescription("নতুন Smart Salary APK ডাউনলোড হচ্ছে");
+            request.setDescription("Smart Salary APK ডাউনলোড হচ্ছে; শেষ হলে Android installer খুলবে");
             request.setMimeType("application/vnd.android.package-archive");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setAllowedOverMetered(true);
-            request.setAllowedOverRoaming(false);
+            request.setAllowedOverMetered(true); request.setAllowedOverRoaming(false);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
             long downloadId = manager.enqueue(request);
-            JSObject result = new JSObject();
-            result.put("downloadId", downloadId);
-            result.put("fileName", fileName);
-            result.put("folder", "Downloads");
+            JSObject result = new JSObject(); result.put("downloadId", downloadId);
+            result.put("fileName", fileName); result.put("folder", "Downloads");
             call.resolve(result);
-        } catch (Exception error) {
-            call.reject("APK download could not be started: " + error.getMessage(), error);
-        }
+        } catch (Exception error) { call.reject("APK download could not be started: " + error.getMessage(), error); }
+    }
+
+    @PluginMethod
+    public void getApkDownloadStatus(PluginCall call) {
+        long id = call.getLong("downloadId", -1L);
+        if (id < 0) { call.reject("Valid Android download ID is required"); return; }
+        DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+        if (manager == null) { call.reject("Android Download Manager is unavailable"); return; }
+        try (android.database.Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cursor == null || !cursor.moveToFirst()) { call.reject("Download record not found"); return; }
+            int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            long done = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            String state = status == DownloadManager.STATUS_SUCCESSFUL ? "successful" :
+                status == DownloadManager.STATUS_FAILED ? "failed" :
+                status == DownloadManager.STATUS_PAUSED ? "paused" :
+                status == DownloadManager.STATUS_RUNNING ? "running" : "pending";
+            JSObject out = new JSObject(); out.put("status", state);
+            out.put("downloadedBytes", done); out.put("totalBytes", total);
+            out.put("progress", total > 0 ? Math.max(0, Math.min(100, (int)(done * 100 / total))) : 0);
+            if (status == DownloadManager.STATUS_SUCCESSFUL) out.put("uri", manager.getUriForDownloadedFile(id).toString());
+            call.resolve(out);
+        } catch (Exception error) { call.reject("Could not query APK download: " + error.getMessage(), error); }
+    }
+
+    @PluginMethod
+    public void canInstallApk(PluginCall call) {
+        boolean allowed = Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls();
+        JSObject out = new JSObject(); out.put("allowed", allowed); call.resolve(out);
+    }
+
+    @PluginMethod
+    public void installDownloadedApk(PluginCall call) {
+        long id = call.getLong("downloadId", -1L);
+        if (id < 0) { call.reject("Valid Android download ID is required"); return; }
+        try {
+            DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Android Download Manager is unavailable");
+            int status;
+            try (android.database.Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+                if (cursor == null || !cursor.moveToFirst()) throw new IllegalStateException("APK download record not found");
+                status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            }
+            if (status != DownloadManager.STATUS_SUCCESSFUL) throw new IllegalStateException("APK download has not completed");
+            Uri apkUri = manager.getUriForDownloadedFile(id);
+            if (apkUri == null) throw new IllegalStateException("Android did not provide a safe APK content URI");
+            if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                settings.setData(Uri.parse("package:" + getContext().getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settings);
+                JSObject out = new JSObject(); out.put("permissionRequired", true); call.resolve(out); return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(install);
+            JSObject out = new JSObject(); out.put("installerLaunched", true); out.put("uri", apkUri.toString()); call.resolve(out);
+        } catch (Exception error) { call.reject("Android APK installer could not be launched: " + error.getMessage(), error); }
     }
 
     @PluginMethod
@@ -394,8 +447,11 @@ if (!main.includes('NativePrintPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-if (!manifest.includes('android.permission.POST_NOTIFICATIONS')) {
-  manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
-  await writeFile(manifestPath, manifest, 'utf8');
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.REQUEST_INSTALL_PACKAGES'];
+for (const permission of requiredPermissions) {
+  if (!manifest.includes(permission)) {
+    manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="' + permission + '" />');
+  }
 }
+await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
