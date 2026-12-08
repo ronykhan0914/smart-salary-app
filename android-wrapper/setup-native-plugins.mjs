@@ -300,7 +300,7 @@ import android.os.Build;
 import android.view.View;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;`);
-  main = main.replace(/public class MainActivity extends BridgeActivity\\s*\\{\\s*\\}/, `public class MainActivity extends BridgeActivity {
+  main = main.replace(/public class MainActivity extends BridgeActivity\s*\{\s*\}/, `public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativeBackupPlugin.class);
