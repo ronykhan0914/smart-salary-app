@@ -472,11 +472,11 @@ for (const permission of requiredPermissions) {
     manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="' + permission + '" />');
   }
 }
-// Keep app data out of Android's automatic device/cloud backup.
+// Preserve Android system automatic backup (user explicitly requires it).
 if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
   manifest = manifest.replace(/(<application\b[^>]*\ballowBackup\s*=\s*")[^"]*(")/, '$1false$2');
 } else {
-  manifest = manifest.replace(/<application\b/, '<application android:allowBackup="false"');
+  manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
 await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
