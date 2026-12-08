@@ -355,6 +355,7 @@ jobs:
         run: git archive --format=zip --output=Smart-Salary-Source.zip HEAD
 
       - name: Publish source ZIP to private repository release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_RELEASE_TAG }}
@@ -363,6 +364,7 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Publish APK to public download repository
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           repository: ronykhan0914/smart-salary-app-download
@@ -374,6 +376,7 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Notify existing app users about the new APK
+        if: github.ref == 'refs/heads/main'
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
