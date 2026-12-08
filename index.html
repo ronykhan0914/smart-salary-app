@@ -4225,19 +4225,7 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
    const scale=Math.max(.25,Math.min(1,(printablePx-14)/(fullHeight+4)));
    const allStyles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
    const css='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;max-height:none!important;overflow:visible!important;transform:scale('+scale.toFixed(5)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
-   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div><style id="ss-low-end-webview-rendering">/* SS-LOW-END-WEBVIEW-RENDERING: preserve app functions while reducing GPU/compositor pressure. */
-html.ss-low-end body::before{animation:none!important;filter:none!important;opacity:.28!important}
-html.ss-low-end .card,html.ss-low-end #main .card,html.ss-low-end #main .hero,html.ss-low-end nav,html.ss-low-end #app header,html.ss-low-end .exit-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.ss-low-end .card{box-shadow:0 5px 16px rgba(0,0,0,.24)!important}
-html.ss-low-end #weatherAmbience{display:none!important}
-html.ss-low-end #weatherLiveLayer .live-weather-particle{filter:none!important;will-change:auto!important}
-html.ss-low-end #weatherLiveLayer .live-weather-particle:nth-child(n+4){display:none!important}
-html.ss-low-end #ss-seasonal-atmosphere .ss-season-particle:nth-child(n+7){display:none!important}
-html.ss-low-end #ss-seasonal-atmosphere .ss-season-particle{will-change:auto!important}
-html.ss-low-end #ss-seasonal-atmosphere:after{animation:none!important}
-html.ss-low-end #ss-splash-ambience:before,html.ss-low-end #ss-splash-ambience .ss-core-glow{filter:none!important;animation:none!important}
-html.ss-low-end #ss-splash-ambience .ss-orbit-b,html.ss-low-end #ss-splash-ambience .ss-orbit-c{animation:none!important}</style>
-</body></html>';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
    const native=window.Capacitor?.Plugins?.NativePrint;
    if(window.Capacitor?.isNativePlatform?.()&&native?.print){await native.print({documentName,html});if(typeof note==='function')note('A4 Portrait (210 × 297 মিমি): পুরো পে স্লিপ উচ্চতা মেপে এক পাতায় ফিট করা হয়েছে।');return}
    const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
@@ -4476,3 +4464,15 @@ body.ss-startup-active #login,body.ss-startup-active #app,body.ss-startup-active
 })();
 </script>
 <!-- /SS-FINAL-MONTHLY-CALENDAR-STARTUP -->
+<style id="ss-low-end-webview-rendering">/* SS-LOW-END-WEBVIEW-RENDERING: preserve app functions while reducing GPU/compositor pressure. */
+html.ss-low-end body::before{animation:none!important;filter:none!important;opacity:.28!important}
+html.ss-low-end .card,html.ss-low-end #main .card,html.ss-low-end #main .hero,html.ss-low-end nav,html.ss-low-end #app header,html.ss-low-end .exit-overlay{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.ss-low-end .card{box-shadow:0 5px 16px rgba(0,0,0,.24)!important}
+html.ss-low-end #weatherAmbience{display:none!important}
+html.ss-low-end #weatherLiveLayer .live-weather-particle{filter:none!important;will-change:auto!important}
+html.ss-low-end #weatherLiveLayer .live-weather-particle:nth-child(n+4){display:none!important}
+html.ss-low-end #ss-seasonal-atmosphere .ss-season-particle:nth-child(n+7){display:none!important}
+html.ss-low-end #ss-seasonal-atmosphere .ss-season-particle{will-change:auto!important}
+html.ss-low-end #ss-seasonal-atmosphere:after{animation:none!important}
+html.ss-low-end #ss-splash-ambience:before,html.ss-low-end #ss-splash-ambience .ss-core-glow{filter:none!important;animation:none!important}
+html.ss-low-end #ss-splash-ambience .ss-orbit-b,html.ss-low-end #ss-splash-ambience .ss-orbit-c{animation:none!important}</style>
