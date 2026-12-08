@@ -474,7 +474,7 @@ for (const permission of requiredPermissions) {
 }
 // Preserve Android system automatic backup (user explicitly requires it).
 if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
-  manifest = manifest.replace(/(<application\b[^>]*\ballowBackup\s*=\s*")[^"]*(")/, '$1false$2');
+  manifest = manifest.replace(/(<application\b[^>]*\ballowBackup\s*=\s*")[^"]*(")/, '$1true$2');
 } else {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
