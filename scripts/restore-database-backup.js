@@ -56,7 +56,7 @@ try {
     const sequence = await client.query('SELECT pg_get_serial_sequence($1,$2) AS seq', ['public."' + name + '"', 'id']);
     if (sequence.rows[0]?.seq) {
       const max = await client.query('SELECT COALESCE(MAX(id),1)::bigint AS value FROM public."' + name + '"');
-      await client.query('SELECT setval($1, $2, $3)', [sequence.rows[0].seq, max.rows[0].value, rows.length > 0]);
+      await client.query('SELECT setval($1::regclass, $2, $3)', [sequence.rows[0].seq, max.rows[0].value, rows.length > 0]);
     }
   }
   await client.query('COMMIT');
