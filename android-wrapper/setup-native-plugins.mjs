@@ -239,14 +239,27 @@ public class NativeBackupPlugin extends Plugin {
         try {
             Uri uri;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                String relativePath = Environment.DIRECTORY_DOWNLOADS + "/Smart Salary App";
+                String[] projection = { MediaStore.MediaColumns._ID };
+                try (android.database.Cursor cursor = getContext().getContentResolver().query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection,
+                    MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+                    new String[] { fileName, relativePath }, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        uri = android.content.ContentUris.withAppendedId(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)));
+                    }
+                }
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Smart Salary App");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
                 values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                else getContext().getContentResolver().update(uri, values, null, null);
                 if (uri == null) throw new IllegalStateException("Android could not create the backup file");
-                try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                try (OutputStream output = getContext().getContentResolver().openOutputStream(uri, "wt")) {
                     if (output == null) throw new IllegalStateException("Could not open backup file");
                     output.write(bytes);
                     output.flush();
