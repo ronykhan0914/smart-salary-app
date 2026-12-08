@@ -1,0 +1,30 @@
+name: Daily encrypted Smart Salary database backup
+
+on:
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-salary-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Create encrypted database backup in Admin Google Drive
+        env:
+          API_BASE_URL: https://smart-salary-app.onrender.com
+          BACKUP_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+        run: |
+          test -n "$BACKUP_CRON_SECRET" || { echo "PUSH_CRON_SECRET repository secret is missing"; exit 1; }
+          curl --fail --silent --show-error --retry 2 --retry-delay 10 \
+            -X POST "$API_BASE_URL/api/backup/drive/run" \
+            -H "x-backup-secret: $BACKUP_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
