@@ -34,7 +34,7 @@
 
 ## Restore
 
-Encrypted `.ssbak` ফাইল ডাউনলোড করে নিরাপদ কম্পিউটার/টার্মিনালে restore utility চালানো যায়:
+Encrypted `.ssbak` ফাইল ডাউনলোড করে নিরাপদ কম্পিউটার/টার্মিনালে restore utility চালানো যায়। একেবারে নতুন/খালি PostgreSQL database হলে আগে repository-র `schema.sql` প্রয়োগ করুন; তারপর backup restore করুন:
 
 ```bash
 DATABASE_URL='target-postgresql-url' \
