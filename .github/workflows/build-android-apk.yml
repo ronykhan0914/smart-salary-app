@@ -128,7 +128,7 @@ jobs:
               p=Path(name)
               if not p.exists(): continue
               s=p.read_text(encoding='utf-8')
-              s=re.sub(r'(<meta\\s+name="app-release-notes"\\s+content=")[^"]*(")',lambda m:m.group(1)+html.escape(notes_json,quote=True)+m.group(2),s,flags=re.I)
+              s=re.sub(r'(<meta\s+name="app-release-notes"\s+content=")[^"]*(")',lambda m:m.group(1)+html.escape(notes_json,quote=True)+m.group(2),s,flags=re.I)
               p.write_text(s,encoding='utf-8')
           with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as env:
               env.write('APP_RELEASE_BODY<<SS_RELEASE_NOTES\\n'+body+'\\nSS_RELEASE_NOTES\\n')
