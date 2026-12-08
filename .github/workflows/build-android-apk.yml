@@ -131,7 +131,7 @@ jobs:
               s=re.sub(r'(<meta\s+name="app-release-notes"\s+content=")[^"]*(")',lambda m:m.group(1)+html.escape(notes_json,quote=True)+m.group(2),s,flags=re.I)
               p.write_text(s,encoding='utf-8')
           with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as env:
-              env.write('APP_RELEASE_BODY<<SS_RELEASE_NOTES\\n'+body+'\\nSS_RELEASE_NOTES\\n')
+              env.write('APP_RELEASE_BODY<<SS_RELEASE_NOTES\n'+body+'\nSS_RELEASE_NOTES\n')
           print('Generated release notes from '+str(len(notes))+' source commits.')
           PY
 
