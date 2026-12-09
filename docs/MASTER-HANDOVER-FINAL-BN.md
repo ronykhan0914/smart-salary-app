@@ -1,36 +1,52 @@
-# Smart Salary — Master Handover Project (বাংলা)
+# Smart Salary — Master Handover Project (সর্বশেষ যাচাইকৃত snapshot)
 
-**Snapshot date:** ৯ ডিসেম্বর ২০২৬  
-**Canonical repository:** https://github.com/ronykhan0914/smart-salary-app  
-**Branch:** main (প্রকল্পের নিজস্ব policy অনুযায়ী একমাত্র active branch)  
-**Current root VERSION:** 1.0.672 — GitHub main-এর VERSION ফাইল থেকে সরাসরি যাচাই করা।  
-**Package identity (handover documentation):** com.ronykhan.smart.salary — release artifact/signature independently verify না করে update-compatible বলা যাবে না।
+**তারিখ:** ৯ ডিসেম্বর ২০২৬  
+**প্রকল্প:** Smart Salary  
+**মালিক/ডেভেলপার:** আব্দুর রহিম খান (রনি)  
+**Canonical source:** https://github.com/ronykhan0914/smart-salary-app  
+**Branch:** main  
+**সর্বশেষ source commit:** `b346a6874b09e7c5b31a9b129d881993e5be56db`  
+**সর্বশেষ প্রকাশিত Android APK:** `v1.0.796-build796` (Build #796)  
+**Package:** `com.ronykhan.smart.salary`
 
-> এই নথি source-of-truth repository-র বর্তমান VERSION এবং project documentation-এর উপর ভিত্তি করে। পুরোনো conversation/release notes-এ থাকা version/tag-কে current main version ধরে নেওয়া হয়নি।
+> Source snapshot ও published APK একই জিনিস নয়। সর্বশেষ main commit-এ handover/video documentation update আছে; সর্বশেষ প্রকাশিত APK Build #796। এই snapshot-এ নতুন APK build বা বাস্তব ফোনে install test সম্পন্ন হয়েছে—এমন দাবি করা হচ্ছে না।
 
-## 1. Source of truth এবং স্থাপত্য
-- Frontend/PWA source: `index.html`, `sw.js`, `build-frontend.mjs`
-- Backend: `server.js`
-- Database schema: `schema.sql` এবং সংশ্লিষ্ট migration/source files
-- Android wrapper/build: `android-wrapper/` এবং workflow configuration
-- Automated workflows: `.github/workflows/`
-- Root VERSION-ই source version; release-এ versionName/versionCode, package identity এবং signing lineage আলাদাভাবে মিলিয়ে নিতে হবে।
+## 1. সর্বশেষ release তথ্য
+- Release: https://github.com/ronykhan0914/smart-salary-app-download/releases/tag/v1.0.796-build796
+- APK: https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.796-build796/Smart-Salary.apk
+- APK size: 6,281,628 bytes
+- SHA-256: `d5a3389a62f67b098863f4d216dade3127f214110f98d596855aec19951b4e6d`
+- Release notes-এ Android update installer flow, dynamic update notice, low-RAM WebView fallback, automatic phone backup এবং encrypted Admin Google Drive backup work, এবং Design 06 Namaz/Prayer Tracker bundle অন্তর্ভুক্ত থাকার কথা উল্লেখ আছে।
+- Android versionName/versionCode, signing fingerprint এবং installed-phone compatibility নতুন APK বা owner device-এ আলাদাভাবে যাচাই করতে হবে। Build #796-এর artifact hash-ই এখানে নিশ্চিত release evidence; এটিকে M Horse 16 Pro Max-এ tested বলা হচ্ছে না।
 
-## 2. Live deployment references (নথিভুক্ত)
-- Frontend: https://smart-salary-frontend-914.onrender.com
-- Backend API: https://smart-salary-app.onrender.com
-- Render service ও DB plan/expiry/status Dashboard-এ fresh verification ছাড়া স্থায়ী/সক্রিয় ধরে নেওয়া যাবে না।
-- GitHub commit, Render deploy LIVE, এবং real Android device test—তিনটি আলাদা verification checkpoint।
+## 2. Versioning — গুরুত্বপূর্ণ পার্থক্য
+- Root `VERSION` file: `1.0.672` (base/source version input)।
+- Android workflow run number যোগ করে release version তৈরি করে; Build #796-এর release label `1.0.796`।
+- তাই root VERSION-কে সরাসরি সর্বশেষ APK version বলা যাবে না। নতুন build হলে workflow-generated versionName, versionCode, package ID, signing certificate ও release tag মিলিয়ে নিতে হবে।
+- পুরোনো version label hardcode করা যাবে না।
 
-## 3. App functionality / owner-approved rules
-- Salary, duty/attendance, overtime এবং allowance calculation.
-- Leave/holiday calendar; Friday/holiday/workday calculations.
-- Payslip generation; existing selectable themes must be preserved. Office-style arrangement and profile-derived company name are requirements; implementation status must be tested against current source.
-- Quran/Hadith daily content and scheduled notifications (scheduled workflow success does not prove end-to-end phone delivery).
-- Account/admin flows and user data isolation.
-- PWA cache/offline behavior, cloud sync/backup and Google Drive integration require end-to-end checks.
+## 3. Project structure
+- `index.html`: মূল app UI, salary logic, login/session, navigation.
+- `admin.html`: Admin interface.
+- `daily.html`: Quran/Hadith daily content.
+- `server.js`: Node.js/Express API.
+- `schema.sql` ও সংশ্লিষ্ট migration: PostgreSQL schema.
+- `sw.js`, `manifest.webmanifest`: PWA cache/metadata.
+- `android-wrapper/`: Capacitor Android shell/native bridge.
+- `.github/workflows/`: Android build, browser/emulator smoke tests, scheduled backup ও notifications.
+- `docs/`: handover, release, backup, regression ও intro video documentation.
 
-### Confirmed salary/allowance regression cases
+## 4. Feature scope and owner requirements
+- Employee account/login, daily attendance, shift, overtime, salary summary, history and profile.
+- Salary structure: attendance bonus, shift bonus, festival bonus, PF deduction; preserve approved calculations.
+- Leave/holiday calendar and working-day count.
+- Payslip preview, existing theme selector/options, office-style content arrangement, profile-based dynamic company name, print/PDF and PNG save. Theme selector must never be removed.
+- Quran/Hadith daily content and scheduled notifications.
+- Namaz/Prayer Tracker (Design 06) integrated in the app bundle/navigation. Each prayer should support separate Sunnah/Fard/Nafl completion tracking where implemented; the current exact screen and sub-options must be captured from the actual app.
+- Automatic local backup, cloud/Drive backup and restore need real end-to-end evidence; workflow/code presence alone is not proof of a successful restore.
+- Preserve all existing user accounts, salary entries, history, payslip themes and app identity. No destructive DB changes without verified backup and explicit approval.
+
+## 5. Approved salary regression cases
 | Shift | OT | Tiffin | Night |
 |---|---:|---:|---:|
 | General | 5h | ৳22 | ৳0 |
@@ -41,59 +57,42 @@
 | B Shift | 5h | ৳0 | ৳45 |
 | B Shift | 5.5h | ৳0 | ৳45 |
 
-These examples are owner-approved regression expectations; they are not a claim that every historical account record has been recalculated.
+These are regression expectations, not proof that every production account/history record has been recalculated and reconciled.
 
-## 4. Data, security, backup
-- Never place DB URLs/passwords, JWT/VAPID/OAuth secrets, signing keystores, user salary records or private keys in repository/docs.
-- Before schema migration: encrypted/secure DB backup, documented migration, and restore test.
-- Git history is source backup only—not a backup of user salary/attendance data.
-- Android backup/Google Drive backup must be tested with actual export and restore, including account ownership and duplicate handling.
-- No destructive reset/drop/truncate or user-data deletion without explicit authorization.
+## 6. Infrastructure and data protection
+- Frontend reference: https://smart-salary-frontend-914.onrender.com
+- Backend reference: https://smart-salary-app.onrender.com
+- Health endpoint: https://smart-salary-app.onrender.com/api/health
+- Current Render deploy, DB plan/expiry and backup state must be checked in the owner dashboard; historic references are not live verification.
+- Never include `.env`, database URLs/passwords, JWT/VAPID/OAuth secrets, Firebase service-account JSON, signing keystore/password, or real user data in source ZIP/handover.
+- GitHub source ZIP is not a database backup. Database export, encrypted storage and a successful restore test are separate requirements.
+- Do not advise disabling Play Protect. Investigate the exact warning label, verify signature and artifact provenance, inspect permissions/dependencies, and use official Play distribution/signing where applicable.
 
-## 5. Release / update compatibility
-Before declaring an APK release-ready, verify:
-1. applicationId/package name;
-2. release signing certificate fingerprint matches installed app;
-3. versionCode monotonically increases and versionName matches release metadata;
-4. signed APK/AAB build completes and checksum is recorded;
-5. clean install and in-place update on supported Android versions;
-6. Play Protect/Play Console warning details are investigated from exact detection text—not bypassed;
-7. installation/update behavior respects Android user-consent restrictions.
+## 7. Known testing status / open verification
+- Browser UI smoke test and Android emulator smoke test previously showed failures. The emulator failure was boot/device availability timeout (ADB could not see emulator); this is not proof of app crash.
+- Browser smoke reported splash transition assertions failing at some viewport sizes and holiday-calendar assertions requiring exact trace review. PageErrors were not reported in the summarized run.
+- A new browser UI run for source commit `b346a687` was in progress when this snapshot was checked; no passing result is claimed.
+- Real Android install/launch, update over an existing install, salary/payslip regression, notifications, backup/restore and M Horse 16 Pro Max acceptance remain device-side gates.
+- Android normally requires user confirmation for sideload APK installation. A web app cannot silently bypass the Android installer prompt.
 
-## 6. Current validation gates
-- Responsive browser smoke across small and large viewport.
-- Intro: portrait/text ordering, one Start/Play control, no overflow/duplicate splash, accessible login/app state after activation.
-- Login/register, session restoration, Back navigation.
-- Salary cases listed above; holiday/Friday count and monthly workday calculation.
-- Payslip preview, theme selection, print/PDF and PNG export (verify each independently).
-- Account isolation and data persistence after refresh/reopen.
-- PWA cache update and offline/reopen.
-- Notifications on real phone; backup/restore round trip.
-- Android emulator AND physical handset installation/launch; logcat crash review.
-- Production deployment LIVE and rollback commit recorded.
+## 8. Release acceptance checklist
+1. Review latest main commit and changed paths.
+2. Run HTML/JS syntax and browser regression tests.
+3. Verify salary, leave, calendar, payslip themes and Namaz tracker.
+4. Build signed APK through canonical workflow.
+5. Verify package ID, versionName, versionCode, signer fingerprint, APK signature, size and SHA-256.
+6. Install/update on physical Android without uninstalling or clearing app data as a casual workaround.
+7. Test M Horse 16 Pro Max separately; record Android version, WebView version, RAM, resolution and logcat.
+8. Test local backup and Drive backup with an actual restore round trip.
+9. Verify Render deploy and database backup independently.
+10. Record exact pass/fail evidence and rollback point.
 
-## 7. Recorded CI status from previous investigation (not current run)
-Previously recorded Browser UI Smoke Test and Android Emulator Smoke Test failures. Android runner reported emulator boot/device availability timeout (e.g. adb device missing); that is runner/device provisioning failure evidence, not proof of app crash. Browser smoke reported intermittent splash transition assertion failures across viewports, with no pageErrors reported in the summarized output. Holiday-calendar assertions also failed/need exact assertion trace. Re-run current workflows and preserve full logs before declaring resolved.
+## 9. Intro video production
+See `docs/SMART-SALARY-INTRO-VIDEO-BN.md` and `docs/SCREENSHOT-CAPTURE-LIST-BN.md`. The final video must use current real screenshots; the new Namaz Tracker screen is a dedicated capture. The Bangla voice-over script is prepared scene-by-scene. Actual final MP4/WAV/SRT rendering is not claimed until screenshots are supplied and reviewed.
 
-## 8. M Horse 16 Pro Max compatibility
-No physical device validation is asserted in this handover. A broad Android/WebView matrix can reduce risk, but exact compatibility requires handset test. Collect Android version, WebView/Chrome version, RAM, install source, screen dimensions, and logcat on failure. Optimize startup and memory use without removing product features. Do not promise auto-install of sideload updates: Android normally requires user confirmation unless the device is managed/system-privileged.
-
-## 9. Play Protect investigation
-A warning is not automatically proof of malware, nor can its cause be inferred from “APK sideload” alone. Obtain exact warning screen/detection label, verify signing identity and source, scan artifact, inspect permissions/dependencies, and use Play Console/App Signing where applicable. Never advise turning off Play Protect as a fix.
-
-## 10. Intro video project
-See `docs/SMART-SALARY-INTRO-VIDEO-BN.md` for the proposed scene plan, clean Bengali voice-over script, visual capture checklist and approval gate. Scenes must use actual current app captures; mockups/generated screens must not be presented as real product evidence. Narration and video generation remain pending owner approval of the script and visuals.
-
-## 11. Delivery/change log template
-For every cycle record:
-- Changed paths + reason
-- Commit SHA
-- Workflow run URL and results
-- Render deploy ID/status (if relevant)
-- APK package/version/signature/checksum (if produced)
-- Devices/Android/WebView tested
-- Backup/restore evidence
-- Known limitations and rollback point
-
-## 12. Handover acceptance
-A handover is operationally complete only when source snapshot, build/release artifacts, secure data backup, tested restore, live deploy state, and real-device verification are individually recorded. This document consolidates the project; it does not claim those unverified gates passed.
+## 10. Safe handover rules
+- Continue on the existing `main` branch; do not create a parallel app/package/repository.
+- Work in batches of no more than three changes, then review.
+- Keep current UI and working features; preview major UI changes.
+- Never overwrite/delete user data, credentials, signing identity or production settings without authorization and verified rollback.
+- Every completion report lists changed files, commit, workflow result, deployment status, APK evidence and untested items.
