@@ -5,7 +5,7 @@
 **মালিক/ডেভেলপার:** আব্দুর রহিম খান (রনি)  
 **Canonical source:** https://github.com/ronykhan0914/smart-salary-app  
 **Branch:** main  
-**সর্বশেষ source commit:** `b346a6874b09e7c5b31a9b129d881993e5be56db`  
+**সর্বশেষ source commit:** `ca6db5ff97ce83814a3e3023a2c5c22e52c5383e`  
 **সর্বশেষ প্রকাশিত Android APK:** `v1.0.796-build796` (Build #796)  
 **Package:** `com.ronykhan.smart.salary`
 
@@ -87,10 +87,15 @@ These are regression expectations, not proof that every production account/histo
 9. Verify Render deploy and database backup independently.
 10. Record exact pass/fail evidence and rollback point.
 
-## 9. Intro video production
+## 9. Screenshot and intro-video handoff
+- Numbered screenshot list is maintained at `docs/SCREENSHOT-CAPTURE-LIST-BN.md`; it contains 12 exact filenames. Item 10 is the dedicated `10_Namaz-Tracker-New.png` capture.
+- Scene-by-scene Bengali voice-over, durations and editing specifications are maintained at `docs/SMART-SALARY-INTRO-VIDEO-BN.md`.
+- The owner will capture the actual screens and assemble the numbered PNGs into `Smart-Salary-Screenshots-v1.0.796.zip`. Do not create synthetic screenshots or claim the final video is rendered before receiving and reviewing them.
+
+## 10. Intro video production
 See `docs/SMART-SALARY-INTRO-VIDEO-BN.md` and `docs/SCREENSHOT-CAPTURE-LIST-BN.md`. The final video must use current real screenshots; the new Namaz Tracker screen is a dedicated capture. The Bangla voice-over script is prepared scene-by-scene. Actual final MP4/WAV/SRT rendering is not claimed until screenshots are supplied and reviewed.
 
-## 10. Safe handover rules
+## 11. Safe handover rules
 - Continue on the existing `main` branch; do not create a parallel app/package/repository.
 - Work in batches of no more than three changes, then review.
 - Keep current UI and working features; preview major UI changes.
