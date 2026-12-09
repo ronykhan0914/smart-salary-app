@@ -1,48 +1,62 @@
 # Smart Salary — Bengali Intro Video Production Pack
 
-**Purpose:** 75–90 second product introduction for Bangladeshi users.  
-**Style:** clean mobile-app walkthrough, dark/black base with restrained Luxury Gold accents, crisp Bengali typography, soft instrumental bed, calm clear Bangla narration.  
-**Frame:** 16:9 master; create 9:16 social cut only after master approval.  
-**Evidence rule:** capture real current app screens. Do not fabricate screens, feature states, salary amounts, backup success or device compatibility.
+**Video duration:** 90–105 seconds  
+**Master format:** 16:9, 1920×1080; social cut: 9:16 after master approval  
+**Look:** current Smart Salary UI, dark/black base with Luxury Gold accents; use actual app footage, restrained transitions and legible Bengali captions.  
+**Voice:** natural Bangladesh Bengali, calm confident male/female neutral delivery, moderate pace, clear consonants; no synthetic overacting.  
+**Music:** optional licensed/royalty-free instrumental, speech remains clearly dominant.  
+**Evidence rule:** never fabricate app screens, salary figures, backup success, notification delivery or handset compatibility.
 
-## Scene-by-scene plan (estimated)
-1. **0–6s | Hook + logo** — Smart Salary title, phone silhouette, understated gold line animation. VO: “দৈনিক হাজিরা, ওভারটাইম আর বেতনের হিসাব—এক জায়গায় গুছিয়ে রাখুন।”
-2. **6–15s | Intro / sign-in** — actual intro and login/register screen; show safe demo account only, never personal credentials. VO: “Smart Salary-তে নিজের অ্যাকাউন্টে প্রবেশ করুন, অথবা প্রয়োজন অনুযায়ী নতুন অ্যাকাউন্ট তৈরি করুন।”
-3. **15–27s | Home and daily entry** — real home screen, daily duty/shift and OT entry; no real user salary data. VO: “প্রতিদিনের ডিউটি, শিফট ও ওভারটাইমের তথ্য নির্দিষ্ট দিনে সংরক্ষণ করুন।”
-4. **27–38s | Salary calculations** — salary structure and monthly summary, highlight attendance/allowance fields only if visible and validated. VO: “বেতন কাঠামো ও প্রযোজ্য ভাতার তথ্য থেকে মাসের হিসাব দেখুন—এন্ট্রি এবং নিয়ম ঠিক আছে কি না মিলিয়ে নিন।”
-5. **38–49s | Leave and holiday calendar** — real calendar view and selected dates. VO: “ছুটি ও ক্যালেন্ডারের এন্ট্রি দেখে কার্যদিবসের হিসাব যাচাই করুন।”
-6. **49–61s | Payslip** — actual payslip preview and theme selector; do not imply PNG/print unless those buttons work in the captured build. VO: “পে-স্লিপ প্রিভিউতে বেতনের তথ্য দেখুন এবং উপলব্ধ থিম থেকে পছন্দের ডিজাইন বেছে নিন।”
-7. **61–71s | Quran/Hadith** — actual daily content screen and notification entry only if present. VO: “কোরআন ও হাদিসের নির্ধারিত দৈনিক কনটেন্টও অ্যাপের সংশ্লিষ্ট অংশে পাওয়া যায়।”
-8. **71–82s | Privacy/backup caveat + close** — account screen, app logo, author credit. Do not show “backup complete” unless a real verified backup flow is captured. VO: “নিজের তথ্য নিরাপদে রাখুন, আর ব্যাকআপের অবস্থা সফলভাবে যাচাই করুন। Smart Salary—হিসাব থাকুক সহজ, পরিষ্কার ও সংগঠিত।”
+## Scene plan and complete Bengali voice-over
 
-## Clean narration script (speech only)
-দৈনিক হাজিরা, ওভারটাইম আর বেতনের হিসাব—এক জায়গায় গুছিয়ে রাখুন।
+| Scene | Duration | Screen / footage | Bengali voice-over |
+|---|---:|---|---|
+| 01 — Opening | 0–6s | Actual intro/logo, portrait, Bismillah/Salam and entry control; avoid duplicate splash | “দৈনিক হাজিরা, ওভারটাইম আর বেতনের হিসাব—এবার এক জায়গায়, Smart Salary-তে।” |
+| 02 — Sign in | 6–14s | Login/register, demo account only | “নিজের অ্যাকাউন্টে প্রবেশ করুন, অথবা প্রয়োজন অনুযায়ী নতুন অ্যাকাউন্ট তৈরি করুন।” |
+| 03 — Home | 14–22s | Actual home screen and dynamic version label | “হোম স্ক্রিন থেকেই প্রয়োজনীয় বিভাগে যান এবং মাসের হিসাবের অগ্রগতি দেখুন।” |
+| 04 — Daily entry | 22–32s | Daily attendance, shift, overtime entry | “প্রতিদিনের ডিউটি, শিফট ও ওভারটাইমের তথ্য নির্দিষ্ট তারিখে সংরক্ষণ করুন।” |
+| 05 — Salary structure | 32–41s | Salary structure and allowance/deduction fields | “বেতন কাঠামোতে মূল বেতন, প্রযোজ্য বোনাস, ভাতা এবং কর্তনের তথ্য সাজিয়ে রাখুন।” |
+| 06 — Monthly calculation | 41–49s | Actual monthly summary; use demo values only | “সংরক্ষিত এন্ট্রি ও নির্ধারিত নিয়ম অনুযায়ী মাসের আয়-ব্যয়ের হিসাব মিলিয়ে নিন।” |
+| 07 — Leave calendar | 49–57s | Leave/holiday calendar, workday counts | “ক্যালেন্ডারে ছুটি ও কার্যদিবসের তথ্য দেখুন, প্রয়োজনীয় তারিখ যাচাই করুন।” |
+| 08 — Payslip | 57–67s | Payslip preview and existing theme selector | “পে-স্লিপ প্রিভিউ দেখুন, আর বিদ্যমান ডিজাইনগুলোর মধ্য থেকে পছন্দের থিম নির্বাচন করুন।” |
+| 09 — Namaz Tracker | 67–79s | New Design 06 Namaz/Prayer Tracker; show separate prayer rows/options only if visible | “নামাজ ট্র্যাকার থেকে প্রতিটি ওয়াক্তের অগ্রগতি আলাদাভাবে চিহ্নিত করুন। সুন্নত, ফরজ ও নফলের হিসাবও আলাদা করে দেখুন—যে অপশনগুলো আপনার সংস্করণে সক্রিয় রয়েছে।” |
+| 10 — Quran & Hadith | 79–87s | Actual Quran/Hadith page; notification only if confirmed | “কোরআন ও হাদিসের দৈনিক কনটেন্ট অ্যাপের নির্দিষ্ট বিভাগে দেখুন।” |
+| 11 — Backup / profile | 87–96s | Actual backup status/profile; do not display success unless restore was verified | “প্রোফাইল ও ব্যাকআপের অবস্থা পরীক্ষা করুন। ব্যাকআপ সম্পন্ন হয়েছে—এমন দাবি কেবল সফল যাচাইয়ের পরই দেখানো হবে।” |
+| 12 — Closing | 96–105s | App logo, developer credit | “Smart Salary—হিসাব থাকুক সহজ, পরিষ্কার ও সংগঠিত। পরিকল্পনা ও নির্মাণে: আব্দুর রহিম খান (রনি)।” |
 
-Smart Salary-তে নিজের অ্যাকাউন্টে প্রবেশ করুন, অথবা প্রয়োজন অনুযায়ী নতুন অ্যাকাউন্ট তৈরি করুন।
+## Clean Bengali voice-over script (speech-only recording)
 
-প্রতিদিনের ডিউটি, শিফট ও ওভারটাইমের তথ্য নির্দিষ্ট দিনে সংরক্ষণ করুন।
+দৈনিক হাজিরা, ওভারটাইম আর বেতনের হিসাব—এবার এক জায়গায়, Smart Salary-তে।
 
-বেতন কাঠামো ও প্রযোজ্য ভাতার তথ্য থেকে মাসের হিসাব দেখুন—এন্ট্রি এবং নিয়ম ঠিক আছে কি না মিলিয়ে নিন।
+নিজের অ্যাকাউন্টে প্রবেশ করুন, অথবা প্রয়োজন অনুযায়ী নতুন অ্যাকাউন্ট তৈরি করুন।
 
-ছুটি ও ক্যালেন্ডারের এন্ট্রি দেখে কার্যদিবসের হিসাব যাচাই করুন।
+হোম স্ক্রিন থেকেই প্রয়োজনীয় বিভাগে যান এবং মাসের হিসাবের অগ্রগতি দেখুন।
 
-পে-স্লিপ প্রিভিউতে বেতনের তথ্য দেখুন এবং উপলব্ধ থিম থেকে পছন্দের ডিজাইন বেছে নিন।
+প্রতিদিনের ডিউটি, শিফট ও ওভারটাইমের তথ্য নির্দিষ্ট তারিখে সংরক্ষণ করুন।
 
-কোরআন ও হাদিসের নির্ধারিত দৈনিক কনটেন্টও অ্যাপের সংশ্লিষ্ট অংশে পাওয়া যায়।
+বেতন কাঠামোতে মূল বেতন, প্রযোজ্য বোনাস, ভাতা এবং কর্তনের তথ্য সাজিয়ে রাখুন।
 
-নিজের তথ্য নিরাপদে রাখুন, আর ব্যাকআপের অবস্থা সফলভাবে যাচাই করুন।
+সংরক্ষিত এন্ট্রি ও নির্ধারিত নিয়ম অনুযায়ী মাসের আয়-ব্যয়ের হিসাব মিলিয়ে নিন।
 
-Smart Salary—হিসাব থাকুক সহজ, পরিষ্কার ও সংগঠিত।
+ক্যালেন্ডারে ছুটি ও কার্যদিবসের তথ্য দেখুন, প্রয়োজনীয় তারিখ যাচাই করুন।
 
-## Capture checklist
-- Record current production build, timestamp, viewport and app version.
-- Use demo account/data; redact name, phone, email, salary, employer and personal photo.
-- Capture every scene directly from actual app; retain unedited originals.
-- Validate each narrated feature before inclusion; remove unsupported claims.
-- Captions: Bengali, high contrast, two lines maximum, safe margins.
-- Narration: natural Bangladesh Bengali accent, moderate pace; avoid robotic emphasis.
-- Music stays below speech; no copyrighted track unless licensed.
-- Deliver: MP4 master, vertical cut, WAV narration, SRT subtitles, scene assets, project/source notes and final SHA-256.
+পে-স্লিপ প্রিভিউ দেখুন, আর বিদ্যমান ডিজাইনগুলোর মধ্য থেকে পছন্দের থিম নির্বাচন করুন।
 
-## Approval required before generation
-Owner approval needed for this complete spoken script and storyboard. After approval, generate the Bangla voice-over and render scenes using actual screen captures. The project file is prepared; no final rendered video is claimed yet.
+নামাজ ট্র্যাকার থেকে প্রতিটি ওয়াক্তের অগ্রগতি আলাদাভাবে চিহ্নিত করুন। সুন্নত, ফরজ ও নফলের হিসাবও আলাদা করে দেখুন—যে অপশনগুলো আপনার সংস্করণে সক্রিয় রয়েছে।
+
+কোরআন ও হাদিসের দৈনিক কনটেন্ট অ্যাপের নির্দিষ্ট বিভাগে দেখুন।
+
+প্রোফাইল ও ব্যাকআপের অবস্থা পরীক্ষা করুন। ব্যাকআপ সম্পন্ন হয়েছে—এমন দাবি কেবল সফল যাচাইয়ের পরই দেখানো হবে।
+
+Smart Salary—হিসাব থাকুক সহজ, পরিষ্কার ও সংগঠিত। পরিকল্পনা ও নির্মাণে: আব্দুর রহিম খান (রনি)।
+
+## Audio and editing specifications
+- Record one clean WAV master (48 kHz, 24-bit preferred); export AAC audio for MP4.
+- Keep narration peaks controlled, no clipping; remove room noise and long silences.
+- Music, if used, stays at least clearly below speech; duck music during every sentence.
+- Add Bengali subtitles from the approved script; maximum two lines at a time with safe margins.
+- Use actual screenshots as scene plates; gentle zoom/pan is acceptable but do not distort UI text or invent interactions.
+- Deliverables: 16:9 MP4 master, 9:16 social cut, clean WAV voice-over, SRT subtitles, editable timeline/project, original screenshots, and SHA-256 checksums.
+
+## Production gate
+The numbered original screenshots listed in `docs/SCREENSHOT-CAPTURE-LIST-BN.md` are required before final edit. Use demo account/data; blur/redact names, phone, email, company identifiers, salary and personal photo. Capture the Namaz Tracker screen as a separate dedicated item. Keep originals unedited; send the numbered files together in one ZIP. No final rendered video is claimed at this stage.
