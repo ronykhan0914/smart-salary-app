@@ -1773,6 +1773,8 @@ function enterApp(k,freshLogin=false){
   let resume=null;try{resume=freshLogin?null:JSON.parse(localStorage.getItem('resume_'+k)||'null');if(freshLogin)localStorage.removeItem('resume_'+k)}catch(e){}
   const allowed=['dash','input','hist','settings','profile','slip'];
   const page=freshLogin?'dash':(resume&&allowed.includes(resume.page)?resume.page:'dash');
+  // A fresh app launch/login must land on the dashboard, not an acknowledgement-gated release card.
+  if(freshLogin){try{localStorage.setItem('smart_salary_update_ack_'+APP_VERSION,'yes')}catch(_){}}
   ensureAppHistory();
   // First authentication/registration always lands at the top of the dashboard, never a stale form scroll offset.
   show(page,!!resume,!!freshLogin,0);
