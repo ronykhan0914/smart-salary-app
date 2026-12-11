@@ -235,7 +235,23 @@ html.ss-startup-boot #splash.ss-emerald-final #enterSplash.ss-revealed{opacity:1
 #splash.ss-emerald-final>#enterSplash.ss-revealed{pointer-events:auto!important}
 #splash.ss-emerald-final.ss-entering{opacity:0!important;transition:opacity .26s ease!important}
 #splash.ss-emerald-final.ss-entering *{animation-play-state:paused!important}
-</style></head>
+</style><style id="ss-master-emerald-gold-shell">
+/* Main Smart Salary shell palette matches the approved Emerald Green + Luxury Gold design. Prayer module markup and layout remain locked. */
+:root{--bg:#07170f;--card:#0c2418;--line:#8b7438;--gold:#e5c15b;--mint:#5ccf9a}
+body{background:radial-gradient(ellipse at 16% 0%,rgba(28,92,56,.42),transparent 48%),radial-gradient(ellipse at 100% 18%,rgba(197,163,69,.08),transparent 36%),#06130c!important}
+.card,#main .card{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#0c2418!important;border:1px solid rgba(197,163,69,.30)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.045)!important}
+.card.hero,#main .hero{background:radial-gradient(120% 120% at 100% 0%,rgba(197,163,69,.13),transparent 48%),linear-gradient(145deg,#123a28,#071c12)!important;border-color:rgba(229,193,91,.48)!important}
+.card h4{color:#f5e7b8}
+.brand,.big{color:var(--gold)}
+.loginbtn,.tab.on{background:linear-gradient(105deg,#b99137,#f4dc83 52%,#c9a64c)!important;color:#102015!important;box-shadow:0 8px 22px rgba(197,163,69,.22)!important}
+.btn2{border-color:rgba(229,193,91,.55)!important;color:#f0d47e!important}
+nav button[data-p=dash],nav button[data-p=input],nav button[data-p=hist],nav button[data-p=settings]{background:linear-gradient(145deg,#17432d,#0a2115)!important;border:1px solid rgba(197,163,69,.38)!important;color:#f4f7ef!important;text-shadow:none!important}
+nav button.on{background:linear-gradient(105deg,#b99137,#f4dc83)!important;color:#102015!important;border-color:#f4dc83!important;box-shadow:0 8px 24px rgba(197,163,69,.28)!important}
+select,input.f{border-color:rgba(197,163,69,.28)!important}
+select:focus,input.f:focus{border-color:rgba(229,193,91,.68)!important;box-shadow:0 0 0 3px rgba(229,193,91,.12)!important}
+.acc{background:linear-gradient(145deg,#123a28,#0b1b12)!important;border:1px solid rgba(197,163,69,.24)!important}
+</style>
+</head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -4235,22 +4251,7 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
    const scale=Math.max(.25,Math.min(1,(printablePx-14)/(fullHeight+4)));
    const allStyles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
    const css='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;max-height:none!important;overflow:visible!important;transform:scale('+scale.toFixed(5)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
-   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style><style id="ss-master-emerald-gold-shell">
-/* Main Smart Salary shell palette matches the approved Emerald Green + Luxury Gold design. Prayer module markup and layout remain locked. */
-:root{--bg:#07170f;--card:#0c2418;--line:#8b7438;--gold:#e5c15b;--mint:#5ccf9a}
-body{background:radial-gradient(ellipse at 16% 0%,rgba(28,92,56,.42),transparent 48%),radial-gradient(ellipse at 100% 18%,rgba(197,163,69,.08),transparent 36%),#06130c!important}
-.card,#main .card{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#0c2418!important;border:1px solid rgba(197,163,69,.30)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.045)!important}
-.card.hero,#main .hero{background:radial-gradient(120% 120% at 100% 0%,rgba(197,163,69,.13),transparent 48%),linear-gradient(145deg,#123a28,#071c12)!important;border-color:rgba(229,193,91,.48)!important}
-.card h4{color:#f5e7b8}
-.brand,.big{color:var(--gold)}
-.loginbtn,.tab.on{background:linear-gradient(105deg,#b99137,#f4dc83 52%,#c9a64c)!important;color:#102015!important;box-shadow:0 8px 22px rgba(197,163,69,.22)!important}
-.btn2{border-color:rgba(229,193,91,.55)!important;color:#f0d47e!important}
-nav button[data-p=dash],nav button[data-p=input],nav button[data-p=hist],nav button[data-p=settings]{background:linear-gradient(145deg,#17432d,#0a2115)!important;border:1px solid rgba(197,163,69,.38)!important;color:#f4f7ef!important;text-shadow:none!important}
-nav button.on{background:linear-gradient(105deg,#b99137,#f4dc83)!important;color:#102015!important;border-color:#f4dc83!important;box-shadow:0 8px 24px rgba(197,163,69,.28)!important}
-select,input.f{border-color:rgba(197,163,69,.28)!important}
-select:focus,input.f:focus{border-color:rgba(229,193,91,.68)!important;box-shadow:0 0 0 3px rgba(229,193,91,.12)!important}
-.acc{background:linear-gradient(145deg,#123a28,#0b1b12)!important;border:1px solid rgba(197,163,69,.24)!important}
-</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
    const native=window.Capacitor?.Plugins?.NativePrint;
    if(window.Capacitor?.isNativePlatform?.()&&native?.print){await native.print({documentName,html});if(typeof note==='function')note('A4 Portrait (210 × 297 মিমি): পুরো পে স্লিপ উচ্চতা মেপে এক পাতায় ফিট করা হয়েছে।');return}
    const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
