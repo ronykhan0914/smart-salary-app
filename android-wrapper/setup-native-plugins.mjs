@@ -99,60 +99,6 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void canInstallApk(PluginCall call) {
-        boolean allowed = Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls();
-        JSObject out = new JSObject(); out.put("allowed", allowed); call.resolve(out);
-    }
-
-    @PluginMethod
-    public void installDownloadedApk(PluginCall call) {
-        long id = call.getLong("downloadId", -1L);
-        if (id < 0) { call.reject("Valid Android download ID is required"); return; }
-        try {
-            DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            if (manager == null) throw new IllegalStateException("Android Download Manager is unavailable");
-            int status;
-            try (android.database.Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
-                if (cursor == null || !cursor.moveToFirst()) throw new IllegalStateException("APK download record not found");
-                status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-            }
-            if (status != DownloadManager.STATUS_SUCCESSFUL) throw new IllegalStateException("APK download has not completed");
-            Uri apkUri = manager.getUriForDownloadedFile(id);
-            if (apkUri == null) throw new IllegalStateException("Android did not provide a safe APK content URI");
-            if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
-                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
-                settings.setData(Uri.parse("package:" + getContext().getPackageName()));
-                if (settings.resolveActivity(getContext().getPackageManager()) == null)
-                    throw new IllegalStateException("এই Android সংস্করণে APK ইনস্টল অনুমতি সেটিংস খোলা যাচ্ছে না");
-                getActivity().startActivity(settings);
-                JSObject out = new JSObject(); out.put("permissionRequired", true); out.put("message", "Install unknown apps অনুমতি চালু করে অ্যাপে ফিরে আসুন"); call.resolve(out); return;
-            }
-            Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
-            install.setDataAndType(apkUri, "application/vnd.android.package-archive");
-            install.putExtra(Intent.EXTRA_RETURN_RESULT, true);
-            install.setClipData(ClipData.newRawUri("Smart Salary APK", apkUri));
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            if (install.resolveActivity(getContext().getPackageManager()) == null) {
-                install.setAction(Intent.ACTION_VIEW);
-                install.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                install.setClipData(ClipData.newRawUri("Smart Salary APK", apkUri));
-                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            }
-            if (install.resolveActivity(getContext().getPackageManager()) == null)
-                throw new IllegalStateException("Android Package Installer পাওয়া যায়নি");
-            getActivity().runOnUiThread(() -> {
-                try {
-                    getActivity().startActivity(install);
-                    JSObject out = new JSObject(); out.put("installerLaunched", true); out.put("uri", apkUri.toString()); call.resolve(out);
-                } catch (Exception launchError) {
-                    call.reject("ইনস্টলার চালু হয়নি: " + launchError.getMessage(), launchError);
-                }
-            });
-            return;
-        } catch (Exception error) { call.reject("Android APK installer could not be launched: " + error.getMessage(), error); }
-    }
-
-    @PluginMethod
     public void savePngToDownloads(PluginCall call) {
         String fileName = call.getString("fileName", "Smart-Salary-Payslip.png");
         String encoded = call.getString("data");
@@ -466,8 +412,9 @@ if (!main.includes('NativePrintPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.REQUEST_INSTALL_PACKAGES'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS'];
 for (const permission of requiredPermissions) {
+  if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
     manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="' + permission + '" />');
   }
@@ -478,5 +425,6 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
 } else {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
+manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
 await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
