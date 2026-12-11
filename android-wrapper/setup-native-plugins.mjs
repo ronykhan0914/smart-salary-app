@@ -7,7 +7,6 @@ await mkdir(javaDir, { recursive: true });
 
 const plugin = `package com.ronykhan.smart.salary;
 
-import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.ClipData;
@@ -49,53 +48,6 @@ public class NativeBackupPlugin extends Plugin {
         } catch (Exception error) {
             call.reject("Notification settings could not be opened", error);
         }
-    }
-
-    @PluginMethod
-    public void downloadApk(PluginCall call) {
-        String url = call.getString("url");
-        String fileName = call.getString("fileName", "Smart-Salary-update.apk");
-        if (url == null || !(url.startsWith("https://github.com/") || url.startsWith("https://objects.githubusercontent.com/"))) {
-            call.reject("A trusted HTTPS APK download URL is required"); return;
-        }
-        try {
-            DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-            if (manager == null) throw new IllegalStateException("Android Download Manager is unavailable");
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-            request.setTitle("Smart Salary App update");
-            request.setDescription("Smart Salary APK ডাউনলোড হচ্ছে; শেষ হলে Android installer খুলবে");
-            request.setMimeType("application/vnd.android.package-archive");
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setAllowedOverMetered(true); request.setAllowedOverRoaming(false);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-            long downloadId = manager.enqueue(request);
-            JSObject result = new JSObject(); result.put("downloadId", downloadId);
-            result.put("fileName", fileName); result.put("folder", "Downloads");
-            call.resolve(result);
-        } catch (Exception error) { call.reject("APK download could not be started: " + error.getMessage(), error); }
-    }
-
-    @PluginMethod
-    public void getApkDownloadStatus(PluginCall call) {
-        long id = call.getLong("downloadId", -1L);
-        if (id < 0) { call.reject("Valid Android download ID is required"); return; }
-        DownloadManager manager = (DownloadManager) getContext().getSystemService(android.content.Context.DOWNLOAD_SERVICE);
-        if (manager == null) { call.reject("Android Download Manager is unavailable"); return; }
-        try (android.database.Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
-            if (cursor == null || !cursor.moveToFirst()) { call.reject("Download record not found"); return; }
-            int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-            long done = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-            long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-            String state = status == DownloadManager.STATUS_SUCCESSFUL ? "successful" :
-                status == DownloadManager.STATUS_FAILED ? "failed" :
-                status == DownloadManager.STATUS_PAUSED ? "paused" :
-                status == DownloadManager.STATUS_RUNNING ? "running" : "pending";
-            JSObject out = new JSObject(); out.put("status", state);
-            out.put("downloadedBytes", done); out.put("totalBytes", total);
-            out.put("progress", total > 0 ? Math.max(0, Math.min(100, (int)(done * 100 / total))) : 0);
-            if (status == DownloadManager.STATUS_SUCCESSFUL) out.put("uri", manager.getUriForDownloadedFile(id).toString());
-            call.resolve(out);
-        } catch (Exception error) { call.reject("Could not query APK download: " + error.getMessage(), error); }
     }
 
     @PluginMethod
