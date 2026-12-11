@@ -5,12 +5,12 @@ const PRAYERS=[{id:'fajr',name:'ফজর'},{id:'dhuhr',name:'জোহর'},{id
 const LOCATIONS=[['mosque','মসজিদ'],['home','বাড়ি'],['other','অন্য স্থান']],METHODS=[['jamaat','জামাতে'],['alone','একা']];
 let selectedDate=localDate(),reportMonth=selectedDate.slice(0,7),reportYear=selectedDate.slice(0,4);
 function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function accountKey(){let id='guest';try{id=String(cur||'guest')}catch(e){}return 'ss_namaz_design06_v1_'+encodeURIComponent(id)}
+function accountKey(){let id='guest';try{id=String(cur||'guest')}catch(e){}return 'namaz_'+id}
 function emptyPrayer(){return {sunnah:false,fard:false,nafl:false,location:'',method:''}}
 function emptyDay(date){const prayers={};PRAYERS.forEach(p=>prayers[p.id]=emptyPrayer());return {date,prayers}}
-function load(){try{const d=JSON.parse(localStorage.getItem(accountKey())||'{}');if(!d||typeof d!=='object')return {days:{},qada:[]};if(!d.days||typeof d.days!=='object')d.days={};if(!Array.isArray(d.qada))d.qada=[];return d}catch(e){return {days:{},qada:[]}}}
+function load(){try{let raw=localStorage.getItem(accountKey());if(!raw){const legacy=localStorage.getItem('ss_namaz_design06_v1_'+encodeURIComponent(String(cur||'guest')));if(legacy)raw=legacy}const d=JSON.parse(raw||'{}');if(!d||typeof d!=='object')return {days:{},qada:[]};if(!d.days||typeof d.days!=='object')d.days={};if(!Array.isArray(d.qada))d.qada=[];return d}catch(e){return {days:{},qada:[]}}}
 let activeKey=accountKey();let store=load();function ensureAccount(){const key=accountKey();if(key!==activeKey){activeKey=key;store=load()}}
-function save(){ensureAccount();try{localStorage.setItem(accountKey(),JSON.stringify(store));return true}catch(e){if(typeof note==='function')note('নামাজের তথ্য সংরক্ষণ হয়নি। ফোনের স্টোরেজ খালি আছে কি না দেখুন।');return false}}
+function save(){ensureAccount();try{if(typeof put==='function'){const ok=put(accountKey(),store);if(!ok&&typeof note==='function')note('নামাজের তথ্য সংরক্ষণ হয়নি। ফোনের স্টোরেজ খালি আছে কি না দেখুন।');return ok}localStorage.setItem(accountKey(),JSON.stringify(store));return true}catch(e){if(typeof note==='function')note('নামাজের তথ্য সংরক্ষণ হয়নি। ফোনের স্টোরেজ খালি আছে কি না দেখুন।');return false}}
 function day(date,create){if(!store.days[date]&&create)store.days[date]=emptyDay(date);const d=store.days[date];if(d){if(!d.prayers)d.prayers={};PRAYERS.forEach(p=>{if(!d.prayers[p.id])d.prayers[p.id]=emptyPrayer();else d.prayers[p.id]={...emptyPrayer(),...d.prayers[p.id]}})}return d}
 function bn(n){try{return new Intl.NumberFormat('bn-BD').format(n)}catch(e){return String(n)}}
 function fmtDate(s){const [y,m,d]=s.split('-').map(Number);return bn(d)+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][m-1]+' '+bn(y)}
