@@ -96,7 +96,7 @@ jobs:
             if (!transition.splashRemoved || (!transition.loginVisible && !transition.appVisible)) failed=true;
             await page.close();
           }
-          // Returning-install regression: a saved account must bypass the intro/release card and open the dashboard at scroll position zero.
+          // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
           const dashboardPage = await browser.newPage({viewport:{width:390,height:844}});
           await dashboardPage.addInitScript(() => {
             localStorage.setItem('accts', JSON.stringify({smokeUser:{
@@ -106,20 +106,51 @@ jobs:
             localStorage.setItem('sess', JSON.stringify({k:'smokeUser',exp:Date.now()+86400000}));
           });
           await dashboardPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
+          await dashboardPage.locator('#splash').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
+          const introVisible=await dashboardPage.evaluate(()=>({
+            splash:!!document.querySelector('#splash')&&getComputedStyle(document.querySelector('#splash')).display!=='none',
+            portrait:!!document.querySelector('#splashPortrait')&&getComputedStyle(document.querySelector('#splashPortrait')).opacity!=='0',
+            bismillah:document.querySelector('#ln2')?.innerText||'',
+            salam:document.querySelector('#ln1')?.innerText||'',
+            button:!!document.querySelector('#enterSplash')&&document.querySelector('#enterSplash').getBoundingClientRect().width>0
+          }));
+          console.log(JSON.stringify({introVisible}));
+          if(!introVisible.splash||!introVisible.portrait||!introVisible.bismillah||!introVisible.salam||!introVisible.button)failed=true;
+          await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(() => {
             const app=document.querySelector('#app');
             return app && !app.classList.contains('hidden') && !document.querySelector('#splash');
           }, {timeout:15000}).catch(()=>{failed=true});
-          const directDashboard = await dashboardPage.evaluate(() => ({
+          const restoredDashboard = await dashboardPage.evaluate(() => ({
             appVisible:!!document.querySelector('#app')&&!document.querySelector('#app').classList.contains('hidden'),
             loginHidden:!!document.querySelector('#login')&&document.querySelector('#login').classList.contains('hidden'),
             splashRemoved:!document.querySelector('#splash'),
-            releaseCard:!!document.querySelector('#releaseNoticeCard'),
-            scrollY:window.scrollY,
             mainText:document.querySelector('#main')?.innerText?.slice(0,240)||''
           }));
-          console.log(JSON.stringify({directDashboard}));
-          if(!directDashboard.appVisible||!directDashboard.loginHidden||!directDashboard.splashRemoved||directDashboard.releaseCard||directDashboard.scrollY!==0||!directDashboard.mainText)failed=true;
+          console.log(JSON.stringify({restoredDashboard}));
+          if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
+
+          // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
+          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.getByText('দৈনিক নামাজ হিসাব',{exact:true}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const prayerHome=await dashboardPage.evaluate(()=>({
+            moduleLoaded:typeof window.namazView==='function'&&typeof window.nmGo==='function',
+            dailyCards:document.querySelectorAll('.nm-main-card').length
+          }));
+          console.log(JSON.stringify({prayerHome}));
+          if(!prayerHome.moduleLoaded||prayerHome.dailyCards<4)failed=true;
+          await dashboardPage.getByText('দৈনিক হিসাব',{exact:true}).click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          if(await dashboardPage.locator('.nm-prayer-row').count()!==5)failed=true;
+          await dashboardPage.locator('.nm-prayer-row').first().click({timeout:10000}).catch(()=>{failed=true});
+          if(await dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]').count()!==3)failed=true;
+          await dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]').nth(1).check({timeout:10000}).catch(()=>{failed=true});
+          const prayerSaved=await dashboardPage.evaluate(()=>{
+            const v=JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}');
+            return !!v.days&&Object.values(v.days).some(d=>d.prayers?.fajr?.fard===true);
+          });
+          console.log(JSON.stringify({prayerSaved}));
+          if(!prayerSaved)failed=true;
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844}});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
