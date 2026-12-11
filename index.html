@@ -2532,7 +2532,8 @@ function saveMonth(){
   finally{checking=false}
  }
  function start(){
-  // The updater never changes the user's selected app theme.
+  // Reapply the saved theme without forcing or replacing the user's selection.
+  try{const savedTheme=localStorage.getItem('smart_salary_theme');if(savedTheme&&typeof setAppTheme==='function')setAppTheme(savedTheme)}catch(e){}
   setTimeout(()=>checkForApkUpdate(true),1800);setInterval(()=>checkForApkUpdate(false),60*60*1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForApkUpdate(false)});
   window.addEventListener('focus',()=>checkForApkUpdate(false));window.addEventListener('online',()=>checkForApkUpdate(false));
