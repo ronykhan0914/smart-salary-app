@@ -96,6 +96,31 @@ jobs:
             if (!transition.splashRemoved || (!transition.loginVisible && !transition.appVisible)) failed=true;
             await page.close();
           }
+          // Returning-install regression: a saved account must bypass the intro/release card and open the dashboard at scroll position zero.
+          const dashboardPage = await browser.newPage({viewport:{width:390,height:844}});
+          await dashboardPage.addInitScript(() => {
+            localStorage.setItem('accts', JSON.stringify({smokeUser:{
+              name:'Smoke Test',ename:'S',user:'smoke',pw:'test',id:'QA',dept:'QA',grade:'QA',
+              days:26,present:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]
+            }}));
+            localStorage.setItem('sess', JSON.stringify({k:'smokeUser',exp:Date.now()+86400000}));
+          });
+          await dashboardPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
+          await dashboardPage.waitForFunction(() => {
+            const app=document.querySelector('#app');
+            return app && !app.classList.contains('hidden') && !document.querySelector('#splash');
+          }, {timeout:15000}).catch(()=>{failed=true});
+          const directDashboard = await dashboardPage.evaluate(() => ({
+            appVisible:!!document.querySelector('#app')&&!document.querySelector('#app').classList.contains('hidden'),
+            loginHidden:!!document.querySelector('#login')&&document.querySelector('#login').classList.contains('hidden'),
+            splashRemoved:!document.querySelector('#splash'),
+            releaseCard:!!document.querySelector('#releaseNoticeCard'),
+            scrollY:window.scrollY,
+            mainText:document.querySelector('#main')?.innerText?.slice(0,240)||''
+          }));
+          console.log(JSON.stringify({directDashboard}));
+          if(!directDashboard.appVisible||!directDashboard.loginHidden||!directDashboard.splashRemoved||directDashboard.releaseCard||directDashboard.scrollY!==0||!directDashboard.mainText)failed=true;
+          await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844}});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           const holidayCheck = await calcPage.evaluate(() => {
