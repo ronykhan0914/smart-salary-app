@@ -1776,7 +1776,7 @@ function enterApp(k,freshLogin=false){
   ensureAppHistory();
   // First authentication/registration always lands at the top of the dashboard, never a stale form scroll offset.
   show(page,!!resume,!!freshLogin,0);
-  if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}const resetScroll=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;const app=document.getElementById('app'),main=document.getElementById('main');if(app)app.scrollTop=0;if(main)main.scrollTop=0};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,160);setTimeout(resetScroll,420)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
+  if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container]').forEach(el=>{el.scrollTop=0;el.scrollLeft=0})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
   armExitConfirmation();
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
@@ -1807,6 +1807,9 @@ function startApp(){
   }
   try{authTab('l')}catch(err){console.error('Smart Salary login screen failed:',err)}
 }
+// Returning users with a valid saved session bypass the intro screen and open the dashboard immediately.
+(function(){let launched=false;const boot=()=>{if(launched)return;try{if(typeof sessGet==='function'&&sessGet()&&typeof startApp==='function'){launched=true;startApp();}}catch(error){console.error('Smart Salary automatic dashboard entry failed:',error)}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else setTimeout(boot,0);})();
+
 async function shareApp(){
   // Use GitHub's permanent latest-release asset URL directly; no API/Render redirect is required.
   const url='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
