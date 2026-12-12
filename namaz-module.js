@@ -38,11 +38,11 @@ function calendarLabels(date){
 function ramadanCountdown(){
  try{
   const now=new Date();now.setHours(12,0,0,0);
-  const fmt=new Intl.DateTimeFormat('en-u-ca-islamic',{month:'long',day:'numeric',timeZone:'Asia/Dhaka'});
+  const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:'Asia/Dhaka'});
   for(let i=0;i<370;i++){
    const d=new Date(now);d.setDate(now.getDate()+i);
    const p=fmt.formatToParts(d),month=p.find(x=>x.type==='month')?.value||'',day=Number(p.find(x=>x.type==='day')?.value||0);
-   if(/ramadan/i.test(month)&&day===1)return i;
+   if(/ramadan/i.test(month)&&day===1)return i+1;
   }
  }catch(e){}
  return null;
