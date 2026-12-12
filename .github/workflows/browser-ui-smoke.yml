@@ -199,6 +199,8 @@ jobs:
           console.log(JSON.stringify({banglaDate}));
           if(!banglaDate?.includes('পৌষ')||!banglaDate.includes('১৪৩৩'))failed=true;
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
+          await dashboardPage.evaluate(()=>window.nmGo('home'));
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           const hijriDate=await dashboardPage.locator('.nm-date-card b').nth(1).textContent();
           console.log(JSON.stringify({hijriDate}));
           if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
