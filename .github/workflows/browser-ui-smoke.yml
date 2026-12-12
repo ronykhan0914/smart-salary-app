@@ -187,10 +187,10 @@ jobs:
           if(timetable.rows!==7||!timetable.next||!timetable.title.includes('সময়'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
-          await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\\d{2,}:\\d{2}:\\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
           const liveClocks=await dashboardPage.evaluate(()=>Object.fromEntries(['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'].map(id=>[id,document.getElementById(id)?.textContent||''])));
           console.log(JSON.stringify({liveClocks}));
-          if(Object.values(liveClocks).some(t=>!/^\\d{2,}:\\d{2}:\\d{2}$/.test(t)))failed=true;
+          if(Object.values(liveClocks).some(t=>!/^\d{2,}:\d{2}:\d{2}$/.test(t)))failed=true;
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-16'));
           const banglaDate=await dashboardPage.locator('.nm-date-card b').first().textContent();
           console.log(JSON.stringify({banglaDate}));
