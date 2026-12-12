@@ -77,3 +77,8 @@ The owner's explicit request defines the entire task scope.
 Do exactly what is requested, nothing more.
 Preserve the original application.
 Accuracy and verified completion are more important than speed or promises.
+
+## Additional Policy
+Before every task, read STRICT_DEVELOPER_POLICY.md
+from the repository root and follow it.
+If it is unavailable, do not assume its contents.
