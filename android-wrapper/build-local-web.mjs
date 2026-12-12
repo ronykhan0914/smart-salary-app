@@ -8,6 +8,7 @@ const assets = [
   'admin.html',
   'daily.html',
   'namaz-module.js',
+  'bangladesh-geo.json',
   'api-config.js',
   'manifest.webmanifest',
   'sw.js',
