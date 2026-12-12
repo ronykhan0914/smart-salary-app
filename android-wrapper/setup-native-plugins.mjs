@@ -364,7 +364,7 @@ if (!main.includes('NativePrintPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
