@@ -132,22 +132,26 @@ jobs:
 
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.getByText('দৈনিক নামাজ হিসাব',{exact:true}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           const prayerHome=await dashboardPage.evaluate(()=>({
             moduleLoaded:typeof window.namazView==='function'&&typeof window.nmGo==='function',
-            dailyCards:document.querySelectorAll('.nm-main-card').length
+            finalDashboard:!!document.querySelector('.nm-final-dashboard'),
+            menuTiles:document.querySelectorAll('.nm-final-tile').length,
+            dateCard:!!document.querySelector('.nm-date-card'),
+            qadaCard:!!document.querySelector('.nm-qada-box')
           }));
           console.log(JSON.stringify({prayerHome}));
-          if(!prayerHome.moduleLoaded||prayerHome.dailyCards<4)failed=true;
-          await dashboardPage.getByText('দৈনিক হিসাব',{exact:true}).click({timeout:10000}).catch(()=>{failed=true});
+          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard)failed=true;
+          await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           if(await dashboardPage.locator('.nm-prayer-row').count()!==5)failed=true;
           await dashboardPage.locator('.nm-prayer-row').first().click({timeout:10000}).catch(()=>{failed=true});
-          if(await dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]').count()!==3)failed=true;
-          await dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]').nth(1).check({timeout:10000}).catch(()=>{failed=true});
+          const checks=dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]');
+          if(await checks.count()!==3)failed=true;
+          await checks.nth(1).check({timeout:10000}).catch(()=>{failed=true});
           const prayerSaved=await dashboardPage.evaluate(()=>{
             const v=JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}');
-            return !!v.days&&Object.values(v.days).some(d=>d.prayers?.fajr?.fard===true);
+            return !!v.days&&v.days[Object.keys(v.days)[0]]?.prayers?.fajr?.fard===true;
           });
           console.log(JSON.stringify({prayerSaved}));
           if(!prayerSaved)failed=true;
