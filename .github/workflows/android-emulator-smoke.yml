@@ -59,6 +59,10 @@ jobs:
           ./gradlew --no-daemon assembleDebug
           mkdir -p ../../emulator-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../emulator-results/Smart-Salary-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
+          grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
+          grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
+          echo 'PASS: APK declares both Android location permissions.'
 
       - name: Boot Android 12 emulator and test app launch
         uses: reactivecircus/android-emulator-runner@v2
@@ -68,7 +72,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -no-audio -no-boot-anim -camera-back none -camera-front none
           script: |
             set -euo pipefail
             mkdir -p emulator-results
