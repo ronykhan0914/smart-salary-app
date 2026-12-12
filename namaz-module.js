@@ -50,7 +50,7 @@ function ramadanCountdown(){
  }catch(e){}
  return null;
 }
-function pickCalendarDate(value){if(/^\\d{4}-\\d{2}-\\d{2}$/.test(value)){selectedDate=value;go('daily')}}
+function pickCalendarDate(value){if(/^\d{4}-\d{2}-\d{2}$/.test(value)){selectedDate=value;go('daily')}}
 function mainView(){
  const c=getPrayerCounts(selectedDate),date=calendarLabels(selectedDate),pending=store.qada.filter(q=>q.status!=='done');
  const percent=Math.round(c.fard/5*100),loc=locationSummary();
