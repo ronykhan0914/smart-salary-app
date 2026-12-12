@@ -156,6 +156,8 @@ jobs:
           console.log(JSON.stringify({prayerSaved}));
           if(!prayerSaved)failed=true;
 
+          // The live release checker can display an update modal in this source-only browser test; dismiss it before testing prayer controls.
+          await dashboardPage.locator('#apkUpdateNotice .update-later').click({timeout:1500}).catch(()=>{});
           // Verify cascading Bangladesh location selection, persistence and the separate live timetable page.
           await dashboardPage.evaluate(()=>window.nmGo('location'));
           await dashboardPage.locator('.nm-location-card').waitFor({state:'visible',timeout:10000});
