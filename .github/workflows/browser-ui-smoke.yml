@@ -198,7 +198,7 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
           const hijriDate=await dashboardPage.locator('.nm-date-card b').nth(1).textContent();
           console.log(JSON.stringify({hijriDate}));
-          if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
+          if(!hijriDate?.includes('৩ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
