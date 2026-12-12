@@ -202,6 +202,23 @@ jobs:
           const hijriDate=await dashboardPage.locator('.nm-date-card b').nth(1).textContent();
           console.log(JSON.stringify({hijriDate}));
           if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
+          // Calendar day and month pickers must accept valid dates and route to the selected day.
+          await dashboardPage.evaluate(()=>window.nmGo('calendar'));
+          await dashboardPage.locator('.nm-cal-day').filter({hasText:'১৬'}).click();
+          const pickedDay=await dashboardPage.locator('.nm-datebar input[type="date"]').inputValue();
+          console.log(JSON.stringify({pickedDay}));
+          if(pickedDay!=='2026-12-16')failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('calendar'));
+          await dashboardPage.locator('.nm-calendar-month').fill('2027-01');
+          await dashboardPage.locator('.nm-calendar-month').press('Tab');
+          const pickedMonth=await dashboardPage.locator('.nm-calendar-month').inputValue();
+          console.log(JSON.stringify({pickedMonth}));
+          if(pickedMonth!=='2027-01')failed=true;
+          await dashboardPage.locator('.nm-cal-day').filter({hasText:'১৬'}).click();
+          const pickedMonthDay=await dashboardPage.locator('.nm-datebar input[type="date"]').inputValue();
+          console.log(JSON.stringify({pickedMonthDay}));
+          if(pickedMonthDay!=='2027-01-16')failed=true;
+          await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
           const seasonLabel=await dashboardPage.locator('.nm-season-label').textContent();
           console.log(JSON.stringify({seasonLabel}));
           if(!seasonLabel?.includes('হেমন্তকাল'))failed=true;
