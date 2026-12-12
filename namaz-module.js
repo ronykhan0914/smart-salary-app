@@ -31,7 +31,7 @@ function calendarLabels(date){
  while(mi<11&&dayNo>=lens[mi]){dayNo-=lens[mi];mi++}
  const bangla=bn(dayNo+1)+' '+months[mi]+' '+new Intl.NumberFormat('bn-BD',{useGrouping:false}).format(by);
  let hijri='হিজরি তারিখ যাচাই হচ্ছে';
- try{const bdMoonAdjusted=new Date(d.getTime());bdMoonAdjusted.setDate(bdMoonAdjusted.getDate()-1);hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:'Asia/Dhaka',day:'numeric',month:'long',year:'numeric'}).format(bdMoonAdjusted).replace(/\\s*যুগ\\s*/g,' ').trim()+' হিজরি'}catch(e){}
+ try{const bdMoonAdjusted=new Date(d.getTime());bdMoonAdjusted.setDate(bdMoonAdjusted.getDate()-1);hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:'Asia/Dhaka',day:'numeric',month:'long',year:'numeric'}).format(bdMoonAdjusted).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
  const english=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',day:'2-digit',month:'short',year:'numeric'}).format(d);
  return {bangla,hijri,english};
 }
