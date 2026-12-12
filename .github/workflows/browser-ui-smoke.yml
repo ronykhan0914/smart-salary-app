@@ -38,7 +38,7 @@ jobs:
           const sizes = [{width:320,height:480},{width:320,height:568},{width:360,height:800},{width:390,height:844},{width:412,height:915}];
           let failed = false;
           for (const size of sizes) {
-            const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+            const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1, serviceWorkers: 'block' });
             const errors = [];
             page.on('pageerror', e => errors.push(e.message));
             await page.goto('http://127.0.0.1:4173/index.html', { waitUntil: 'domcontentloaded' });
@@ -97,7 +97,7 @@ jobs:
             await page.close();
           }
           // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
-          const dashboardPage = await browser.newPage({viewport:{width:390,height:844}});
+          const dashboardPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await dashboardPage.addInitScript(() => {
             localStorage.setItem('accts', JSON.stringify({smokeUser:{
               name:'Smoke Test',ename:'S',user:'smoke',pw:'test',id:'QA',dept:'QA',grade:'QA',
@@ -200,7 +200,7 @@ jobs:
           console.log(JSON.stringify({hijriDate}));
           if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
           await dashboardPage.close();
-          const calcPage = await browser.newPage({viewport:{width:390,height:844}});
+          const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           const holidayCheck = await calcPage.evaluate(() => {
             window.eval("cur='smoke';leaveCalY=2026;leaveCalM=12");const testKey='smoke';
