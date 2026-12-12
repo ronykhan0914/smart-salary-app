@@ -22,6 +22,9 @@ jobs:
   android-emulator-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Hosted runners lack KVM; explicitly enable the emulator's TCG software CPU mode.
+    env:
+      ANDROID_I_WANT_TCG: "yes"
     steps:
       - name: Checkout main
         uses: actions/checkout@v5
