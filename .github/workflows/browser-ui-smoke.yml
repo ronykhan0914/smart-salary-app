@@ -221,6 +221,8 @@ jobs:
           console.log(JSON.stringify({pickedMonthDay}));
           if(pickedMonthDay!=='2027-01-16')failed=true;
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
+          await dashboardPage.evaluate(()=>window.nmGo('home'));
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           const seasonLabel=await dashboardPage.locator('.nm-season-label').textContent();
           console.log(JSON.stringify({seasonLabel}));
           if(!seasonLabel?.includes('হেমন্তকাল'))failed=true;
