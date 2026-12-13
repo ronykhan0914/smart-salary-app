@@ -603,7 +603,7 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
-  if(p==='dash'&&!releaseNoticePending())$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
+  if(p==='dash'&&!releaseNoticePending())$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span><nav aria-label="Legal information" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px"><a href="/privacy.html" style="color:inherit;text-decoration:underline">গোপনীয়তা নীতি · Privacy Policy</a><a href="/terms.html" style="color:inherit;text-decoration:underline">ব্যবহারের শর্ত · Terms of Service</a></nav></footer>');
   if(p==='themes'){setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
