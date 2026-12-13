@@ -2,6 +2,8 @@ import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
 
 const files = [
   'index.html',
+  'privacy.html',
+  'terms.html',
   'admin.html',
   'daily.html',
   'namaz-module.js',
