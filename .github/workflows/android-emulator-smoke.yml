@@ -3,7 +3,7 @@ name: Android Emulator Smoke Test
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, policy-setup]
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
       - 'index.html'
