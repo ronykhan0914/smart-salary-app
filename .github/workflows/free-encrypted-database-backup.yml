@@ -1,0 +1,57 @@
+name: Free encrypted rolling PostgreSQL backup
+
+on:
+  schedule:
+    - cron: '0 20 * * *' # 02:00 Bangladesh time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-salary-free-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL client and GnuPG
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc |
+            sudo gpg --dearmor --yes -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] http://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" |
+            sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17 gnupg
+
+      - name: Create encrypted database dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::Repository secret DATABASE_URL is missing"; exit 1; }
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE" || { echo "::error::Repository secret BACKUP_ENCRYPTION_PASSPHRASE is missing"; exit 1; }
+          umask 077
+          mkdir -p "$RUNNER_TEMP/smart-salary-backup"
+          dump="$RUNNER_TEMP/smart-salary-backup/smart-salary-$(date -u +%Y-%m-%dT%H-%M-%SZ).dump.gpg"
+          PGCONNECT_TIMEOUT=20 pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" |
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output "$dump"
+          test -s "$dump"
+          sha256sum "$dump" > "$dump.sha256"
+          echo "Encrypted backup created; database URL and passphrase are not printed."
+
+      - name: Retain encrypted backup artifact for 90 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-salary-encrypted-db-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/smart-salary-backup/*
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
