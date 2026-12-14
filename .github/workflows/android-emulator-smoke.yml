@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout main
+      - name: Checkout source
         uses: actions/checkout@v5
 
       - name: Set up Node.js
@@ -48,7 +48,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Build debug APK from the current source
+      - name: Build debug APK from current source
         working-directory: android-wrapper
         run: |
           npm install
@@ -67,7 +67,7 @@ jobs:
             fi
             if [ "$attempt" -lt 4 ]; then
               delay=$((attempt * 30))
-              echo "Gradle build failed; retrying after ${delay}s (transient repository/rate-limit recovery)."
+              echo "Gradle build failed; retrying after ${delay}s."
               sleep "$delay"
             fi
           done
@@ -80,7 +80,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
-          echo 'PASS: APK declares both Android location permissions.'
+          echo 'PASS: APK declares fine and coarse location permissions.'
 
       - name: Enable KVM or configure TCG fallback
         run: |
@@ -96,7 +96,7 @@ jobs:
             echo 'ANDROID_I_WANT_TCG=yes' >> "$GITHUB_ENV"
           fi
 
-      - name: Boot Android 12 emulator and test app launch
+      - name: Boot emulator, launch app, and capture diagnostics
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 31
@@ -107,53 +107,72 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -no-audio -no-boot-anim -camera-back none -camera-front none
           script: |
-            bash -lc 'set -uo pipefail
+            bash -lc 'set -u
             mkdir -p emulator-results
             adb devices -l > emulator-results/adb-devices.txt 2>&1
             adb wait-for-device
             adb shell getprop sys.boot_completed > emulator-results/boot-completed.txt 2>&1
             adb logcat -c
-            adb install -r emulator-results/Smart-Salary-debug.apk > emulator-results/install.txt 2>&1
+            adb install -r emulator-results/Smart-Salary-debug.apk > emulator-results/install.txt 2>&1 || { adb logcat -d -v threadtime > emulator-results/logcat-install-failure.txt; exit 1; }
             adb shell settings put system font_scale 1.0
             adb shell monkey -p com.ronykhan.smart.salary 1 > emulator-results/launch.txt 2>&1
-            sleep 20
-            adb shell dumpsys activity activities > emulator-results/activity.txt 2>&1
-            adb shell dumpsys window windows > emulator-results/windows.txt 2>&1
-            adb shell dumpsys package com.ronykhan.smart.salary > emulator-results/package-dump.txt 2>&1
-            adb shell pidof com.ronykhan.smart.salary > emulator-results/app-pid.txt 2>&1
-            adb exec-out screencap -p > emulator-results/splash-screen.png 2> emulator-results/screenshot-error.txt
-            for attempt in 1 2 3; do
-              adb shell uiautomator dump /sdcard/window.xml > emulator-results/uiautomator-attempt-$attempt.txt 2>&1
-              if adb pull /sdcard/window.xml emulator-results/splash-window.xml >> emulator-results/uiautomator-attempt-$attempt.txt 2>&1; then
-                test -s emulator-results/splash-window.xml && break
+            sleep 12
+
+            # Preserve diagnostics before any UIAutomator command: a null accessibility root
+            # must not prevent collecting the actual foreground window, screenshot or crash logs.
+            adb shell dumpsys activity activities > emulator-results/activity.txt 2>&1 || true
+            adb shell dumpsys activity top > emulator-results/activity-top.txt 2>&1 || true
+            adb shell dumpsys window windows > emulator-results/windows.txt 2>&1 || true
+            adb shell dumpsys package com.ronykhan.smart.salary > emulator-results/package-dump.txt 2>&1 || true
+            adb shell pidof com.ronykhan.smart.salary > emulator-results/app-pid.txt 2>&1 || true
+            adb shell dumpsys webviewupdate > emulator-results/webview-provider.txt 2>&1 || true
+            adb exec-out screencap -p > emulator-results/splash-screen.png 2> emulator-results/screenshot-error.txt || true
+            adb logcat -d -v threadtime > emulator-results/logcat-pre-ui.txt 2>&1 || true
+
+            # Clear stale remote XML, then try UI hierarchy dump. Failure is diagnostic,
+            # not a shell abort; retain exact bridge output and continue smoke assertions.
+            adb shell rm -f /sdcard/window.xml
+            ui_ok=0
+            for attempt in 1 2 3 4 5; do
+              adb shell uiautomator dump --compressed /sdcard/window.xml > "emulator-results/uiautomator-attempt-$attempt.txt" 2>&1 || true
+              if adb shell test -s /sdcard/window.xml && adb pull /sdcard/window.xml emulator-results/window-hierarchy.xml >> "emulator-results/uiautomator-attempt-$attempt.txt" 2>&1; then
+                if test -s emulator-results/window-hierarchy.xml; then ui_ok=1; break; fi
               fi
+              adb shell rm -f /sdcard/window.xml
               sleep 3
             done
-            adb logcat -d -v threadtime > emulator-results/logcat.txt 2>&1
-            adb shell dumpsys webviewupdate > emulator-results/webview-provider.txt 2>&1
-            if grep -E "FATAL EXCEPTION|Fatal signal|Process .* has died|chromium.*crash" emulator-results/logcat.txt > emulator-results/crash-signatures.txt; then
-              echo "FAIL: crash signature found; diagnostics retained"
+            echo "uiautomator_success=$ui_ok" > emulator-results/ui-automation-status.txt
+
+            adb logcat -d -v threadtime > emulator-results/logcat.txt 2>&1 || true
+            adb shell dumpsys SurfaceFlinger > emulator-results/surfaceflinger.txt 2>&1 || true
+            adb shell dumpsys accessibility > emulator-results/accessibility.txt 2>&1 || true
+            grep -E -i "FATAL EXCEPTION|Fatal signal|Process .* has died|chromium.*(crash|fatal)|WebView.*(crash|fatal)" emulator-results/logcat.txt > emulator-results/crash-signatures.txt || true
+
+            if ! test -s emulator-results/splash-screen.png; then
+              echo "FAIL: screenshot unavailable; diagnostics captured."
               exit 1
             fi
             if ! grep -q "com.ronykhan.smart.salary" emulator-results/activity.txt; then
-              echo "FAIL: package/activity not visible in ActivityManager"
+              echo "FAIL: package is not visible in ActivityManager; diagnostics captured."
               exit 1
             fi
-            if ! test -s emulator-results/splash-screen.png; then
-              echo "FAIL: screenshot capture missing/empty"
+            if test -s emulator-results/crash-signatures.txt; then
+              echo "FAIL: crash/fatal signature found; inspect crash-signatures.txt and logcat.txt."
               exit 1
             fi
-            echo "PASS: app package/activity present, screenshot captured, no fatal crash signature."
-            echo "UIAutomator may return null root on headless WebView; raw attempts and all diagnostics are retained for inspection."
+            if ! test -s emulator-results/app-pid.txt; then
+              echo "FAIL: app process is not alive after launch; inspect activity and logcat."
+              exit 1
+            fi
+            if [ "$ui_ok" -eq 0 ]; then
+              echo "WARN: Accessibility bridge returned no hierarchy root after five attempts."
+              echo "PASS: app process/activity remained alive and screenshot was captured; null-root is reported separately."
+            else
+              echo "PASS: app process/activity alive, screenshot and hierarchy captured, no fatal signature."
+            fi
             '
 
-      - name: Collect emulator diagnostics even on failure
-        if: always()
-        run: |
-          mkdir -p emulator-results
-          timeout 15s adb logcat -d > emulator-results/logcat.txt 2>/dev/null || true
-
-      - name: Upload emulator screenshots and diagnostics
+      - name: Upload emulator diagnostics (including failure cases)
         if: always()
         uses: actions/upload-artifact@v4
         with:
