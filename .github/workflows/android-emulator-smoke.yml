@@ -39,7 +39,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-          cache-dependency-path: android-wrapper/android/gradle/wrapper/gradle-wrapper.properties
+          cache-dependency-path: android-wrapper/package.json
 
       - name: Install Android SDK packages
         run: |
