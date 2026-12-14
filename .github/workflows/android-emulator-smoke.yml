@@ -3,7 +3,7 @@ name: Android Emulator Smoke Test
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
       - 'index.html'
@@ -38,6 +38,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: android-wrapper/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Install Android SDK packages
         run: |
@@ -46,7 +48,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Build debug APK from the current main source
+      - name: Build debug APK from the current source
         working-directory: android-wrapper
         run: |
           npm install
@@ -56,7 +58,23 @@ jobs:
           npx cap sync android
           cd android
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          build_ok=0
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4"
+            if ./gradlew --no-daemon assembleDebug; then
+              build_ok=1
+              break
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle build failed; retrying after ${delay}s (transient repository/rate-limit recovery)."
+              sleep "$delay"
+            fi
+          done
+          if [ "$build_ok" -ne 1 ]; then
+            echo "FAIL: Android APK build failed after four attempts."
+            exit 1
+          fi
           mkdir -p ../../emulator-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../emulator-results/Smart-Salary-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
