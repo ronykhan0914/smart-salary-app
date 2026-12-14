@@ -107,40 +107,45 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -no-audio -no-boot-anim -camera-back none -camera-front none
           script: |
-            set -euo pipefail
+            bash -lc 'set -uo pipefail
             mkdir -p emulator-results
-            adb install -r emulator-results/Smart-Salary-debug.apk
+            adb devices -l > emulator-results/adb-devices.txt 2>&1
+            adb wait-for-device
+            adb shell getprop sys.boot_completed > emulator-results/boot-completed.txt 2>&1
+            adb logcat -c
+            adb install -r emulator-results/Smart-Salary-debug.apk > emulator-results/install.txt 2>&1
             adb shell settings put system font_scale 1.0
-            adb shell monkey -p com.ronykhan.smart.salary 1
+            adb shell monkey -p com.ronykhan.smart.salary 1 > emulator-results/launch.txt 2>&1
             sleep 20
-            adb shell dumpsys activity activities > emulator-results/activity.txt
-            adb exec-out screencap -p > emulator-results/splash-screen.png
-            test -s emulator-results/splash-screen.png
-            if ! grep -q 'com.ronykhan.smart.salary' emulator-results/activity.txt; then
-              echo 'FAIL: Smart Salary package is not present in ActivityManager after launch.'
-              cat emulator-results/activity.txt
-              exit 1
-            fi
-            echo 'PASS: Smart Salary activity/package is visible in ActivityManager.'
-            # UIAutomator's accessibility bridge can return a null root on headless
-            # API 31 WebView screens. Retry for diagnostics; do not make this bridge
-            # limitation the launch-smoke-test verdict.
+            adb shell dumpsys activity activities > emulator-results/activity.txt 2>&1
+            adb shell dumpsys window windows > emulator-results/windows.txt 2>&1
+            adb shell dumpsys package com.ronykhan.smart.salary > emulator-results/package-dump.txt 2>&1
+            adb shell pidof com.ronykhan.smart.salary > emulator-results/app-pid.txt 2>&1
+            adb exec-out screencap -p > emulator-results/splash-screen.png 2> emulator-results/screenshot-error.txt
             for attempt in 1 2 3; do
-              if adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
-                 adb pull /sdcard/window.xml emulator-results/splash-window.xml >/dev/null 2>&1 &&
-                 test -s emulator-results/splash-window.xml; then
-                echo "UI hierarchy captured on attempt $attempt."
-                break
+              adb shell uiautomator dump /sdcard/window.xml > emulator-results/uiautomator-attempt-$attempt.txt 2>&1
+              if adb pull /sdcard/window.xml emulator-results/splash-window.xml >> emulator-results/uiautomator-attempt-$attempt.txt 2>&1; then
+                test -s emulator-results/splash-window.xml && break
               fi
-              echo "UIAutomator hierarchy unavailable (attempt $attempt); retaining screenshot/activity evidence."
               sleep 3
             done
-            adb logcat -d > emulator-results/logcat.txt
-            if grep -E 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt; then
-              echo 'FAIL: Crash signature found in Logcat'
+            adb logcat -d -v threadtime > emulator-results/logcat.txt 2>&1
+            adb shell dumpsys webviewupdate > emulator-results/webview-provider.txt 2>&1
+            if grep -E "FATAL EXCEPTION|Fatal signal|Process .* has died|chromium.*crash" emulator-results/logcat.txt > emulator-results/crash-signatures.txt; then
+              echo "FAIL: crash signature found; diagnostics retained"
               exit 1
             fi
-            echo 'PASS: Emulator launch smoke test completed without fatal crash signatures.'
+            if ! grep -q "com.ronykhan.smart.salary" emulator-results/activity.txt; then
+              echo "FAIL: package/activity not visible in ActivityManager"
+              exit 1
+            fi
+            if ! test -s emulator-results/splash-screen.png; then
+              echo "FAIL: screenshot capture missing/empty"
+              exit 1
+            fi
+            echo "PASS: app package/activity present, screenshot captured, no fatal crash signature."
+            echo "UIAutomator may return null root on headless WebView; raw attempts and all diagnostics are retained for inspection."
+            '
 
       - name: Collect emulator diagnostics even on failure
         if: always()
