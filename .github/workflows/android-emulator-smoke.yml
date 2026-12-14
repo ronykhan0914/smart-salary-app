@@ -107,63 +107,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -no-audio -no-boot-anim -camera-back none -camera-front none
           script: |
-            set -euo pipefail
-            mkdir -p emulator-results
-            adb devices -l > emulator-results/adb-devices.txt 2>&1
-            adb wait-for-device
-            # Wait for Android boot completion robustly; runner may briefly report offline.
-            boot_ok=0
-            for attempt in $(seq 1 60); do
-              state="$(adb get-state 2>/dev/null || true)"
-              boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
-              if [ "$state" = "device" ] && [ "$boot" = "1" ]; then boot_ok=1; break; fi
-              sleep 2
-            done
-            echo "boot_state=$boot_ok" > emulator-results/boot-status.txt
-            adb logcat -c || true
-            adb install -r emulator-results/Smart-Salary-debug.apk > emulator-results/install.txt 2>&1
-            adb shell settings put system font_scale 1.0
-            adb shell monkey -p com.ronykhan.smart.salary 1 > emulator-results/launch.txt 2>&1 || true
-            sleep 15
-
-            adb shell dumpsys activity activities > emulator-results/activity.txt 2>&1 || true
-            adb shell dumpsys activity top > emulator-results/activity-top.txt 2>&1 || true
-            adb shell dumpsys window windows > emulator-results/windows.txt 2>&1 || true
-            adb shell dumpsys package com.ronykhan.smart.salary > emulator-results/package-dump.txt 2>&1 || true
-            adb shell pidof com.ronykhan.smart.salary > emulator-results/app-pid.txt 2>&1 || true
-            adb shell dumpsys webviewupdate > emulator-results/webview-provider.txt 2>&1 || true
-            adb exec-out screencap -p > emulator-results/splash-screen.png 2> emulator-results/screenshot-error.txt || true
-            adb logcat -d -v threadtime > emulator-results/logcat-pre-ui.txt 2>&1 || true
-
-            # uiautomator bridge can return null root on headless AVD; retry while preserving every attempt.
-            adb shell rm -f /sdcard/window.xml || true
-            ui_ok=0
-            for attempt in 1 2 3 4 5; do
-              adb shell uiautomator dump --compressed /sdcard/window.xml > "emulator-results/uiautomator-attempt-$attempt.txt" 2>&1 || true
-              if adb shell test -s /sdcard/window.xml && adb pull /sdcard/window.xml emulator-results/window-hierarchy.xml >> "emulator-results/uiautomator-attempt-$attempt.txt" 2>&1; then
-                if test -s emulator-results/window-hierarchy.xml; then ui_ok=1; break; fi
-              fi
-              adb shell rm -f /sdcard/window.xml || true
-              sleep 3
-            done
-            echo "uiautomator_success=$ui_ok" > emulator-results/ui-automation-status.txt
-
-            adb logcat -d -v threadtime > emulator-results/logcat.txt 2>&1 || true
-            adb shell dumpsys SurfaceFlinger > emulator-results/surfaceflinger.txt 2>&1 || true
-            adb shell dumpsys accessibility > emulator-results/accessibility.txt 2>&1 || true
-            grep -E -i "FATAL EXCEPTION|Fatal signal|Process .* has died|chromium.*(crash|fatal)|WebView.*(crash|fatal)" emulator-results/logcat.txt > emulator-results/crash-signatures.txt || true
-
-            if [ "$boot_ok" -ne 1 ]; then echo "FAIL: emulator did not reach completed boot state."; exit 1; fi
-            if ! test -s emulator-results/splash-screen.png; then echo "FAIL: screenshot unavailable; diagnostics captured."; exit 1; fi
-            if ! grep -q "com.ronykhan.smart.salary" emulator-results/activity.txt; then echo "FAIL: package absent from ActivityManager."; exit 1; fi
-            if test -s emulator-results/crash-signatures.txt; then echo "FAIL: crash/fatal signature found."; exit 1; fi
-            if ! test -s emulator-results/app-pid.txt; then echo "FAIL: app process not alive after launch."; exit 1; fi
-            if [ "$ui_ok" -eq 0 ]; then
-              echo "WARN: UIAutomator accessibility root unavailable after five attempts."
-              echo "PASS: app launch/process/screenshot checks passed; hierarchy accessibility remains diagnostic."
-            else
-              echo "PASS: app alive, screenshot and UI hierarchy captured, no fatal signature."
-            fi
+            node -e 'const fs=require("fs");const cp=require("child_process");const out="emulator-results/";fs.mkdirSync(out,{recursive:true});const save=(n,args,allow=true)=>{const r=cp.spawnSync("adb",args,{encoding:"utf8",timeout:120000});fs.writeFileSync(out+n,(r.stdout||"")+(r.stderr||""));if(!allow&&r.status!==0)throw new Error(n+" failed: "+r.status);return r;};save("adb-devices.txt",["devices","-l"]);save("boot-status.txt",["shell","getprop","sys.boot_completed"]);save("install.txt",["install","-r",out+"Smart-Salary-debug.apk"],false);save("font-scale.txt",["shell","settings","put","system","font_scale","1.0"]);save("launch.txt",["shell","monkey","-p","com.ronykhan.smart.salary","1"]);Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,18000);save("activity.txt",["shell","dumpsys","activity","activities"]);save("activity-top.txt",["shell","dumpsys","activity","top"]);save("windows.txt",["shell","dumpsys","window","windows"]);save("package-dump.txt",["shell","dumpsys","package","com.ronykhan.smart.salary"]);save("app-pid.txt",["shell","pidof","com.ronykhan.smart.salary"]);save("webview-provider.txt",["shell","dumpsys","webviewupdate"]);save("screenshot-error.txt",["exec-out","screencap","-p"]);const shot=cp.spawnSync("adb",["exec-out","screencap","-p"],{encoding:null,timeout:30000});if(shot.status===0&&shot.stdout)fs.writeFileSync(out+"splash-screen.png",shot.stdout);else fs.writeFileSync(out+"screenshot-error.txt",String(shot.stderr||"screencap failed"));save("logcat.txt",["logcat","-d","-v","threadtime"]);save("accessibility.txt",["shell","dumpsys","accessibility"]);save("surfaceflinger.txt",["shell","dumpsys","SurfaceFlinger"]);const log=fs.readFileSync(out+"logcat.txt","utf8");const fatal=log.split(/\\r?\\n/).filter(x=>/FATAL EXCEPTION|Fatal signal|Process .* has died|chromium.*(crash|fatal)|WebView.*(crash|fatal)/i.test(x));fs.writeFileSync(out+"crash-signatures.txt",fatal.join("\\n"));const pid=fs.readFileSync(out+"app-pid.txt","utf8").trim();const activity=fs.readFileSync(out+"activity.txt","utf8");const boot=fs.readFileSync(out+"boot-status.txt","utf8").trim();if(boot!=="1")throw new Error("FAIL: Android boot is not complete: "+boot);if(!fs.existsSync(out+"splash-screen.png")||fs.statSync(out+"splash-screen.png").size<1000)throw new Error("FAIL: screenshot missing or invalid");if(!activity.includes("com.ronykhan.smart.salary"))throw new Error("FAIL: app package absent from ActivityManager");if(!pid)throw new Error("FAIL: app process is not alive after launch");if(fatal.length)throw new Error("FAIL: fatal app/WebView signature found; see crash-signatures.txt");console.log("PASS: emulator booted; APK installed; app process alive; ActivityManager sees app; screenshot captured; no fatal crash signature.");'
 
       - name: Upload emulator diagnostics (including failure cases)
         if: always()
