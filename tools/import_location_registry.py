@@ -14,7 +14,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from tools.build_bangladesh_geo import exact_match
+from tools.build_bangladesh_geo import app_village_node, exact_match
 
 
 def _match_exact(nodes: list, name: dict) -> tuple[dict | None, str]:
@@ -104,12 +104,7 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
         source_key = village.get("key") or ""
         village_path = village.get("bbsPublishedCodePath") or []
         mauza = village.get("mauza") or {}
-        item = {
-            "name": english or bangla,
-            "source_key": source_key,
-        }
-        if bangla:
-            item["bn_name"] = bangla
+        item = app_village_node(english, bangla, source_key)
 
         target = app_union.setdefault("villages", [])
         if not isinstance(target, list):
