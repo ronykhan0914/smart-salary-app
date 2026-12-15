@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/build_bangladesh_geo.py'
       - 'tools/inspect_village_geopackage.py'
+      - 'tools/export_village_gpkg_csv.py'
       - 'tests/test_build_bangladesh_geo.py'
       - '.github/workflows/geo-data-check.yml'
   pull_request:
@@ -47,8 +48,15 @@ jobs:
           echo "GPKG_PATH=$gpkg" >> "$GITHUB_ENV"
       - name: Inspect GeoPackage attributes without modifying app data
         run: python tools/inspect_village_geopackage.py "$GPKG_PATH" village-source-report.json
+      - name: Export village rows and test parent matching against app geography
+        run: |
+          python tools/export_village_gpkg_csv.py "$GPKG_PATH" village-source.csv
+          python tools/build_bangladesh_geo.py --csv village-source.csv --geo bangladesh-geo.json --out bangladesh-geo.candidate.json
       - uses: actions/upload-artifact@v4
         with:
-          name: village-source-schema-report
-          path: village-source-report.json
+          name: village-data-candidate-and-source-report
+          path: |
+            village-source-report.json
+            village-source.csv
+            bangladesh-geo.candidate.json
           retention-days: 7
