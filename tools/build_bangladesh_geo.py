@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Merge BBS-style village/mouza CSV rows into the app's existing bangladesh-geo.json.
+
+The source CSV must contain administrative names and a village name. Codes are
+preserved when present. Existing app schema (root array, name/bn_name,
+districts/upazilas/unions) is intentionally retained.
+"""
+from __future__ import annotations
+import argparse, csv, json, re, sys, unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+ALIASES = {
+ "division": ("division","division_name","divisionname","বিভাগ"),
+ "district": ("district","zilla","zila","district_name","জেলা"),
+ "upazila": ("upazila","upazilla","thana","upazila_name","উপজেলা","থানা"),
+ "union": ("union","union_name","unionward","union_ward","ইউনিয়ন","ইউনিয়ন"),
+ "village": ("village","village_name","village/mohalla","village_mohalla","গ্রাম","গ্রামের নাম"),
+ "mouza": ("mouza","mauza","mouza_name","mauza_name","মৌজা"),
+ "division_code": ("division_code","div_code","divcode","বিভাগ কোড"),
+ "district_code": ("district_code","zilla_code","zila_code","জেলা কোড"),
+ "upazila_code": ("upazila_code","upazilla_code","thana_code","উপজেলা কোড"),
+ "union_code": ("union_code","unionward_code","ইউনিয়ন কোড","ইউনিয়ন কোড"),
+ "mouza_code": ("mouza_code","mauza_code","jl_no","mouza_jl"),
+ "village_code": ("village_code","villagecode","vl_code","গ্রাম কোড"),
+}
+
+def norm(s):
+    s = unicodedata.normalize("NFKC", str(s or "")).strip().casefold()
+    return re.sub(r"[\s\u200c\u200d._-]+", "", s)
+
+def pick(row, key):
+    lookup = {norm(k): v for k, v in row.items() if k is not None}
+    for alias in ALIASES[key]:
+        value = lookup.get(norm(alias))
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return ""
+
+def node_name(node):
+    return norm(node.get("name") or node.get("bn_name") or "")
+
+def index(nodes):
+    return {node_name(n): n for n in nodes if node_name(n)}
+
+def merge(csv_path: Path, geo_path: Path, out_path: Path):
+    data = json.loads(geo_path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, list):
+        raise ValueError("Expected existing app schema: root JSON array")
+    divisions = index(data)
+    district_indexes = {}
+    upazila_indexes = {}
+    union_indexes = {}
+    for d in data:
+        district_indexes[id(d)] = index(d.get("districts", []))
+        for z in d.get("districts", []):
+            upazila_indexes[id(z)] = index(z.get("upazilas", []))
+            for u in z.get("upazilas", []):
+                union_indexes[id(u)] = index(u.get("unions", []))
+
+    seen, warnings = set(), []
+    stats = defaultdict(int)
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        if not reader.fieldnames:
+            raise ValueError("CSV header row is missing")
+        required = ("division","district","upazila","union","village")
+        missing = [k for k in required if not any(norm(a) in {norm(h) for h in reader.fieldnames} for a in ALIASES[k])]
+        if missing:
+            raise ValueError("Missing required columns: " + ", ".join(missing))
+        for line, row in enumerate(reader, start=2):
+            stats["rows"] += 1
+            names = {k: pick(row,k) for k in required}
+            if not all(names.values()):
+                stats["incomplete"] += 1
+                warnings.append(f"line {line}: missing administrative/village name")
+                continue
+            d = divisions.get(norm(names["division"]))
+            z = district_indexes.get(id(d), {}).get(norm(names["district"])) if d else None
+            u = upazila_indexes.get(id(z), {}).get(norm(names["upazila"])) if z else None
+            un = union_indexes.get(id(u), {}).get(norm(names["union"])) if u else None
+            if not un:
+                stats["unmatched"] += 1
+                warnings.append(f"line {line}: parent not found: {' / '.join(names[k] for k in required[:4])}")
+                continue
+            village, mouza = names["village"], pick(row,"mouza")
+            vc, mc = pick(row,"village_code"), pick(row,"mouza_code")
+            # Codes are only unique within their parent hierarchy/mouza.
+            key = (norm(names["division"]),norm(names["district"]),norm(names["upazila"]),
+                   norm(names["union"]),norm(mc or mouza),norm(vc or village))
+            if key in seen:
+                stats["duplicates"] += 1
+                continue
+            seen.add(key)
+            arr = un.setdefault("villages", [])
+            if not isinstance(arr,list):
+                raise ValueError("Union villages field is not an array")
+            item = {"name": village, "bn_name": village}
+            if mouza: item["mouza_name"] = mouza
+            if mc: item["mouza_code"] = mc
+            if vc: item["village_code"] = vc
+            # Preserve a separately supplied English name if CSV has one.
+            en = pick(row,"village_en")
+            if en: item["name"] = en
+            arr.append(item)
+            stats["villages_added"] += 1
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",",":"))+"\n", encoding="utf-8")
+    report = {k: stats[k] for k in ("rows","villages_added","duplicates","unmatched","incomplete")}
+    print(json.dumps({"output":str(out_path),"report":report,"warnings":warnings[:50]},ensure_ascii=False,indent=2))
+    if stats["villages_added"] == 0:
+        raise SystemExit("No villages merged; output is not a usable village dataset.")
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--csv",required=True,type=Path,help="BBS/GIS CSV source")
+    p.add_argument("--geo",default=Path("bangladesh-geo.json"),type=Path)
+    p.add_argument("--out",default=Path("bangladesh-geo.json"),type=Path)
+    a=p.parse_args()
+    merge(a.csv,a.geo,a.out)
+
+if __name__ == "__main__":
+    main()
