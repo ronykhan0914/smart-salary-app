@@ -58,6 +58,9 @@ jobs:
       - name: Verify prayer times against Islamic Foundation and NOAA (10 dates)
         run: node tests/prayer-validation.mjs
 
+      - name: Verify prayer dates across foreign device timezones
+        run: node tests/prayer-timezone.mjs
+
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
