@@ -83,7 +83,7 @@ function calendarView(){
 }
 let bdGeoData=null,bdGeoPromise=null,prayerTimeCache={},prayerCacheMeta={},prayerClockTimer=null;
 let prayerLocation=readPrayerLocation();
-function locationSummary(){return [prayerLocation.village,prayerLocation.union,prayerLocation.upazila,prayerLocation.district,prayerLocation.division,prayerLocation.country].filter(Boolean).join(', ')||'অবস্থান নির্বাচন হয়নি'}
+function locationSummary(){return prayerLocation.village||prayerLocation.union||prayerLocation.upazila||prayerLocation.district||prayerLocation.division||'অবস্থান নির্বাচন হয়নি'}
 function loadBdGeo(){if(bdGeoData)return Promise.resolve(bdGeoData);if(!bdGeoPromise)bdGeoPromise=fetch('./bangladesh-geo.json').then(r=>{if(!r.ok)throw Error('স্থান ডেটা লোড হয়নি');return r.json()}).then(d=>(bdGeoData=d)).catch(e=>{bdGeoPromise=null;throw e});return bdGeoPromise}
 function locationView(){
  if(!bdGeoData&&!bdGeoPromise)loadBdGeo().then(()=>{if(window.namazRoute==='location')render()}).catch(()=>{if(typeof note==='function')note('অফলাইন অবস্থান তালিকা লোড হয়নি')});
@@ -108,7 +108,7 @@ async function nmUseGPS(){
    pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:60000}));
   }
   prayerLocation={...prayerLocation,country:'GPS অবস্থান',countryCode:'GPS',lat:pos.coords.latitude,lon:pos.coords.longitude,gps:true};
-  try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+prayerLocation.lat+'&lon='+prayerLocation.lon+'&zoom=10&accept-language=bn');const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||a.road||'';}catch(e){}
+  try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+prayerLocation.lat+'&lon='+prayerLocation.lon+'&zoom=10&accept-language=bn');const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||a.suburb||a.city_district||a.town||a.city||'';}catch(e){}
   try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}
   prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান সংরক্ষিত হয়েছে');
  }catch(e){if(typeof note==='function')note(e?.code===1?'GPS অনুমতি দিন এবং ডিভাইসের Location চালু রাখুন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'))}
