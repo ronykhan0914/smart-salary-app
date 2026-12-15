@@ -8,6 +8,7 @@ districts/upazilas/unions) is intentionally retained.
 """
 from __future__ import annotations
 import argparse, csv, json, re, sys, unicodedata
+from difflib import SequenceMatcher
 from collections import defaultdict
 from pathlib import Path
 
@@ -53,6 +54,21 @@ def pick(row, key):
 def node_names(node):
     return {norm(node.get(k)) for k in ('name', 'bn_name') if node.get(k)}
 
+def resolve(nodes, lookup, name, threshold):
+    key = norm(name)
+    if key in lookup:
+        return lookup[key], "exact"
+    ranked = []
+    for node in nodes:
+        score = max((SequenceMatcher(None, key, candidate).ratio()
+                     for candidate in node_names(node)), default=0)
+        ranked.append((score, node))
+    ranked.sort(key=lambda item: item[0], reverse=True)
+    if ranked and ranked[0][0] >= threshold:
+        runner_up = ranked[1][0] if len(ranked) > 1 else 0
+        if ranked[0][0] - runner_up >= 0.08:
+            return ranked[0][1], "fuzzy"
+    return None, "unmatched"
 def index(nodes):
     result = {}
     for node in nodes:
@@ -92,10 +108,21 @@ def merge(csv_path: Path, geo_path: Path, out_path: Path):
                 stats["incomplete"] += 1
                 warnings.append(f"line {line}: missing administrative/village name")
                 continue
-            d = divisions.get(norm(names["division"]))
-            z = district_indexes.get(id(d), {}).get(norm(names["district"])) if d else None
-            u = upazila_indexes.get(id(z), {}).get(norm(names["upazila"])) if z else None
-            un = union_indexes.get(id(u), {}).get(norm(names["union"])) if u else None
+            # Municipal/city wards are not rural unions; never attach them to a union.
+            if names["union"].casefold().startswith(("ward no", "ward-")):
+                stats["non_union_wards"] += 1
+                continue
+
+            d, dm = resolve(data, divisions, names["division"], 0.95)
+            z_nodes = d.get("districts", []) if d else []
+            z, zm = resolve(z_nodes, district_indexes.get(id(d), {}), names["district"], 0.88) if d else (None, "unmatched")
+            u_nodes = z.get("upazilas", []) if z else []
+            u, um = resolve(u_nodes, upazila_indexes.get(id(z), {}), names["upazila"], 0.88) if z else (None, "unmatched")
+            un_nodes = u.get("unions", []) if u else []
+            un, unm = resolve(un_nodes, union_indexes.get(id(u), {}), names["union"], 0.90) if u else (None, "unmatched")
+            for level, mode in (("division", dm), ("district", zm), ("upazila", um), ("union", unm)):
+                if mode == "fuzzy":
+                    stats[f"{level}_fuzzy_matches"] += 1
             if not un:
                 stats["unmatched"] += 1
                 warnings.append(f"line {line}: parent not found: {' / '.join(names[k] for k in required[:4])}")
@@ -104,20 +131,18 @@ def merge(csv_path: Path, geo_path: Path, out_path: Path):
             village_en = pick(row,"village_en")
             vc, mc = pick(row,"village_code"), pick(row,"mouza_code")
             # Codes are only unique within their parent hierarchy/mouza.
-            key = (norm(names["division"]),norm(names["district"]),norm(names["upazila"]),
-                   norm(names["union"]),norm(mc or mouza),norm(vc or names["village"]))
+            parents = tuple(norm(node.get("name") or node.get("bn_name")) for node in (d, z, u, un))
+            key = (*parents, norm(mc or mouza), norm(vc or names["village"]))
             arr = un.setdefault('villages', [])
             if not isinstance(arr, list):
                 raise ValueError('Union villages field is not an array')
             # Existing records are loaded into the identity set for idempotent reruns.
             for old in arr:
                 if isinstance(old, dict):
-                    seen.add((norm(names['division']), norm(names['district']), norm(names['upazila']),
-                              norm(names['union']), norm(old.get('mouza_code') or old.get('mouza_name')),
+                    seen.add((*parents, norm(old.get('mouza_code') or old.get('mouza_name')),
                               norm(old.get('village_code') or old.get('bn_name') or old.get('name'))))
                 else:
-                    seen.add((norm(names['division']), norm(names['district']), norm(names['upazila']),
-                              norm(names['union']), '', norm(old)))
+                    seen.add((*parents, '', norm(old)))
             if key in seen:
                 stats['duplicates'] += 1
                 continue
@@ -134,7 +159,9 @@ def merge(csv_path: Path, geo_path: Path, out_path: Path):
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",",":"))+"\n", encoding="utf-8")
-    report = {k: stats[k] for k in ("rows","villages_added","duplicates","unmatched","incomplete")}
+    report = {k: stats[k] for k in ("rows","villages_added","duplicates","unmatched","incomplete",
+                                      "non_union_wards","district_fuzzy_matches",
+                                      "upazila_fuzzy_matches","union_fuzzy_matches")}
     print(json.dumps({"output":str(out_path),"report":report,"warnings":warnings[:50]},ensure_ascii=False,indent=2))
     if stats["villages_added"] == 0:
         raise SystemExit("No villages merged; output is not a usable village dataset.")
