@@ -9,6 +9,8 @@ const assets = [
   'daily.html',
   'namaz-module.js',
   'bangladesh-geo.json',
+  'bangladesh-prayer-geo.json',
+  'bangladesh-prayer-geo.meta.json',
   'api-config.js',
   'manifest.webmanifest',
   'sw.js',
