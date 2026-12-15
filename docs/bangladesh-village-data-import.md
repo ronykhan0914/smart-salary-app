@@ -8,7 +8,7 @@ must be placed under the matching union's `villages` array and use
 ## Import an official/exported BBS or Bangladesh GIS CSV
 
 ```bash
-python3 scripts/build_bangladesh_geo_from_bbs_csv.py \
+python3 tools/build_bangladesh_geo.py \
   --geo bangladesh-geo.json \
   --csv /path/to/official-village-geocode.csv \
   --out /tmp/bangladesh-geo.with-villages.json \
