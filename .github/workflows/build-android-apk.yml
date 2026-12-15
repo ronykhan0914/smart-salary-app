@@ -39,8 +39,8 @@ jobs:
         continue-on-error: true
         run: |
           echo "Checking live API; temporary hosting rate limits must not block an Android APK build."
-          curl --fail --silent --show-error --retry 2 --retry-delay 5 https://smart-salary-app.onrender.com/api/health || echo "::warning::API health check unavailable; continuing APK build."
-          curl --fail --silent --show-error --retry 1 --retry-delay 3 https://smart-salary-app.onrender.com/api/push/public-key || echo "::warning::Push public-key endpoint unavailable; continuing APK build."
+          curl --connect-timeout 5 --max-time 15 --fail --silent --show-error --retry 1 --retry-delay 2 https://smart-salary-app.onrender.com/api/health || echo "::warning::API health check unavailable; continuing APK build."
+          curl --connect-timeout 5 --max-time 15 --fail --silent --show-error --retry 1 --retry-delay 2 https://smart-salary-app.onrender.com/api/push/public-key || echo "::warning::Push public-key endpoint unavailable; continuing APK build."
           NATIVE_STATUS="$(curl --fail --silent --show-error --retry 1 --retry-delay 3 https://smart-salary-app.onrender.com/api/push/native-status || true)"
           if [ -n "$NATIVE_STATUS" ]; then
             echo "Android FCM status: $NATIVE_STATUS"
