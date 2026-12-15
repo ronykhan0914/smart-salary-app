@@ -1,0 +1,23 @@
+name: Bangladesh geo merge tests
+on:
+  push:
+    branches: [feat/prayer-19-final]
+    paths:
+      - 'tools/build_bangladesh_geo.py'
+      - 'tests/test_build_bangladesh_geo.py'
+      - '.github/workflows/geo-data-check.yml'
+  pull_request:
+    paths:
+      - 'tools/build_bangladesh_geo.py'
+      - 'tests/test_build_bangladesh_geo.py'
+      - '.github/workflows/geo-data-check.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run village merge regression test
+        run: python -m unittest tests/test_build_bangladesh_geo.py -v
