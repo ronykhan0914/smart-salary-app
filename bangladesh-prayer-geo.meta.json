@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "source": "Bangladesh Bureau of Statistics, Population and Housing Census 2022, Community Series; normalized through Bangladesh Location Registry snapshot data-2026.08.04",
+  "sourceRelease": "https://github.com/montasim/bangladesh-location-registry/releases/tag/data-2026.08.04",
+  "bbsSource": "https://bbs.portal.gov.bd/pages/static-pages/6922e073933eb65569e27220",
+  "expectedCounts": {
+    "divisions": 8,
+    "zillas": 64,
+    "upazilas": 495,
+    "villageParentUnions": 4584,
+    "specialAreaVillages": 21,
+    "specialAreaEntities": 12,
+    "villages": 90049
+  },
+  "importedCounts": {
+    "divisions": 8,
+    "zillas": 64,
+    "upazilas": 495,
+    "unions": 4584,
+    "registryUnionEntityRecords": 4762,
+    "villageParentUnionCount": 4584,
+    "unionVerificationStatusCounts": {
+      "officially-verified-identity": 4119,
+      "official-canonical-only": 465
+    },
+    "unionKeyBasisCounts": {
+      "national-portal-bbs-code": 3800,
+      "upazila-bbs-code-and-official-name": 484,
+      "bbs-community-series-code": 300
+    },
+    "unionsWithExplicitCode": 4100,
+    "unionsWithUpazilaScopedNameKey": 484,
+    "specialAreas": 12,
+    "specialAreaVillages": 21,
+    "localSpecialAreaEntities": 12,
+    "villages": 90049,
+    "villagesWithBengaliName": 0
+  },
+  "namingPolicy": "No Bengali transliteration is fabricated. If BBS/verified source Bengali name is absent, the selector displays the published English village name. Villages whose census parent is a cantonment or forest range are kept under that named special area, never forced into a union.",
+  "specialAreaParentCounts": {
+    "forest-range": 4,
+    "cantonment": 17
+  },
+  "verification": "Unique official entity keys, explicit union or named special-area parent keys, upazila parent validation, BBS Community Series provenance on every village, exact expected record counts, and no fabricated union assignments."
+}
