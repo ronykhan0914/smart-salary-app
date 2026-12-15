@@ -273,10 +273,13 @@ const meta = {
     upazilas: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.length, 0), 0),
     unions: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.unions.length, 0), 0), 0),
     registryUnionEntityRecords: records.unions.length,
+    specialAreas: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.otherAreas.length, 0), 0), 0),
+    specialAreaVillages: nonUnionVillageParents.length,
+    localSpecialAreaEntities: specialAreaRecords.length,
     villages: importedVillages,
     villagesWithBengaliName: bengaliVillageNames
   },
-  namingPolicy: 'No Bengali transliteration is fabricated. If BBS/verified source Bengali name is absent, the selector displays the published English village name.',
+  namingPolicy: 'No Bengali transliteration is fabricated. If BBS/verified source Bengali name is absent, the selector displays the published English village name. Villages whose census parent is a cantonment or forest range are kept under that named special area, never forced into a union.',
   specialAreaParentCounts: specialKindCounts,
   verification: 'Unique official entity keys, explicit union or named special-area parent keys, upazila parent validation, BBS Community Series provenance on every village, exact expected record counts, and no fabricated union assignments.'
 };
