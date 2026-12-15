@@ -374,7 +374,7 @@ if (!main.includes('MosqueGeofencePlugin.class')) {
 const appGradlePath = resolve('android/app/build.gradle');
 let appGradle = await readFile(appGradlePath, 'utf8');
 if (!appGradle.includes('play-services-location')) {
-  appGradle = appGradle.replace(/dependencies\\s*\\{/, match => match + "\\n    implementation 'com.google.android.gms:play-services-location:21.3.0'");
+  appGradle = appGradle.replace(/dependencies\s*\{/, match => match + "\n    implementation 'com.google.android.gms:play-services-location:21.3.0'");
   if (!appGradle.includes('play-services-location')) throw new Error('Could not add Google Play Services Location dependency');
   await writeFile(appGradlePath, appGradle, 'utf8');
 }
@@ -396,7 +396,7 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
 if (!manifest.includes('MosqueGeofenceReceiver')) {
-  manifest = manifest.replace('</application>', '    <receiver android:name=".MosqueGeofenceReceiver" android:enabled="true" android:exported="false" />\\n    </application>');
+  manifest = manifest.replace('</application>', '    <receiver android:name=".MosqueGeofenceReceiver" android:enabled="true" android:exported="false" />\n    </application>');
 }
 await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
