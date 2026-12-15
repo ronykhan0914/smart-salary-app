@@ -4,11 +4,13 @@ on:
     branches: [feat/prayer-19-final]
     paths:
       - 'tools/build_bangladesh_geo.py'
+      - 'tools/inspect_village_geopackage.py'
       - 'tests/test_build_bangladesh_geo.py'
       - '.github/workflows/geo-data-check.yml'
   pull_request:
     paths:
       - 'tools/build_bangladesh_geo.py'
+      - 'tools/inspect_village_geopackage.py'
       - 'tests/test_build_bangladesh_geo.py'
       - '.github/workflows/geo-data-check.yml'
 jobs:
@@ -21,3 +23,21 @@ jobs:
           python-version: '3.12'
       - name: Run village merge regression test
         run: python -m unittest tests/test_build_bangladesh_geo.py -v
+
+  inspect-public-census-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download public 2022 Census village GeoPackage archive
+        run: |
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/mominul58/Bangladesh-2022-Census-GIS/main/village.zip \
+            --output village.zip
+          test -s village.zip
+      - name: Inspect GeoPackage attributes without modifying app data
+        run: python tools/inspect_village_geopackage.py village.zip village-source-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: village-source-schema-report
+          path: village-source-report.json
+          retention-days: 7
