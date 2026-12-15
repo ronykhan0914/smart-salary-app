@@ -41,7 +41,8 @@ class RegistryImportTests(unittest.TestCase):
         self.assertEqual(report["villages_added"], 1)
         self.assertEqual(village["name"], "Boroibari")
         self.assertNotIn("bn_name", village)
-        self.assertEqual(village["mouza_code"], "01")
+        self.assertEqual(village["source_key"], "village:30-33-12-04-01-001")
+        self.assertNotIn("mouza_code", village)
 
     def test_repeat_import_is_idempotent(self):
         merge_registry(self.geo, self.entities)
@@ -57,6 +58,25 @@ class RegistryImportTests(unittest.TestCase):
         report = merge_registry(self.geo, self.entities)
         self.assertEqual(report["villages_added"], 0)
         self.assertEqual(report["non_union_local_area_records_skipped"], 1)
+
+    def test_two_source_unions_mapped_to_one_app_union_are_rejected(self):
+        duplicate_union = dict(self.entities["unions"][0])
+        duplicate_union["key"] = "union:30331205"
+        duplicate_village = dict(self.entities["villages"][0])
+        duplicate_village["key"] = "village:30-33-12-05-01-001"
+        duplicate_village["relations"] = dict(
+            duplicate_village["relations"],
+            localArea={"kind": "union", "key": "union:30331205"},
+        )
+        self.entities["unions"].append(duplicate_union)
+        self.entities["villages"].append(duplicate_village)
+        report = merge_registry(self.geo, self.entities)
+        target = self.geo[0]["districts"][0]["upazilas"][0]["unions"][0]
+        self.assertEqual(report["villages_added"], 0)
+        self.assertEqual(report["ambiguous_app_union_targets"], 1)
+        self.assertEqual(report["registry_unions_ambiguous"], 2)
+        self.assertEqual(report["villages_under_ambiguous_unions"], 2)
+        self.assertNotIn("villages", target)
 
     def test_unmatched_parent_is_not_fuzzily_attached(self):
         self.entities["unions"][0]["name"]["en"] = "Mouchack"
