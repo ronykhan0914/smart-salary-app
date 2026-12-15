@@ -84,10 +84,10 @@ public class MosqueGeofencePlugin extends Plugin {
             for (int i = 0; i < input.length(); i++) {
                 JSObject mosque = input.getJSONObject(i);
                 String id = mosque.getString("id");
-                String name = mosque.getString("name", "মসজিদ");
+                String name = mosque.has("name") ? mosque.getString("name") : "মসজিদ";
                 double lat = mosque.getDouble("latitude");
                 double lon = mosque.getDouble("longitude");
-                float radius = (float) mosque.getDouble("radiusMeters", 100);
+                float radius = mosque.has("radiusMeters") ? (float) mosque.getDouble("radiusMeters") : 100f;
                 if (id == null || id.trim().isEmpty() || !Double.isFinite(lat) || !Double.isFinite(lon) ||
                     lat < -90 || lat > 90 || lon < -180 || lon > 180 || radius < 50 || radius > 1000) {
                     throw new IllegalArgumentException("মসজিদের নাম, স্থানাঙ্ক বা ৫০–১০০০ মিটারের ব্যাসার্ধ সঠিক নয়।");
