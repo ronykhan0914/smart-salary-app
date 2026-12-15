@@ -1,4 +1,5 @@
 name: Geo adapter tests
+# Exercises the village merge adapter and its BBS source builder.
 on:
   push:
     branches: [feat/prayer-19-final]
