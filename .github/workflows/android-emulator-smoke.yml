@@ -6,6 +6,7 @@ on:
     branches: [main, 'fix/**']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
+      - '.github/scripts/android-emulator-smoke.js'
       - 'index.html'
       - 'admin.html'
       - 'daily.html'
