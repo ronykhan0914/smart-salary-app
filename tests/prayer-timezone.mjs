@@ -19,7 +19,7 @@ const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dha
 const today = p.year+'-'+p.month+'-'+p.day;
 function offset(days){const [y,m,d]=today.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}
 function week(date){const d=new Date(date+'T12:00:00+06:00'),n=(d.getUTCDay()-5+7)%7;d.setUTCDate(d.getUTCDate()-n);const e=new Date(d);e.setUTCDate(e.getUTCDate()+6);const f=x=>[x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-');return [f(d),f(e)]}
-function prayerTime(date,time){const m=time.match(/(\\d{1,2}):(\\d{2})/),[y,mo,day]=date.split('-').map(Number);return new Date(Date.UTC(y,mo-1,day,Number(m[1])-6,Number(m[2]),0)).toISOString()}
+function prayerTime(date,time){const m=time.match(/(\d{1,2}):(\d{2})/),[y,mo,day]=date.split('-').map(Number);return new Date(Date.UTC(y,mo-1,day,Number(m[1])-6,Number(m[2]),0)).toISOString()}
 const first=new Date(Date.UTC(2026,11,1));
 console.log(JSON.stringify({today,tomorrow:offset(1),week:week(today),prayer:prayerTime(today,'18:00'),calendarOffset:first.getUTCDay(),ramadanTarget:prayerTime(offset(60),'00:00')}));
 `;
