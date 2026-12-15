@@ -119,20 +119,28 @@ if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
 const usedUnionRecords = records.unions.filter(un => villageUnionKeys.has(un.key));
 if (usedUnionRecords.length !== villageUnionKeys.size) throw new Error('One or more village parent union keys are missing from canonical union entities.');
 const unionStatusCounts = {};
-const unionSourceRefCounts = {};
+const unionKeyBasisCounts = {};
 const invalidUnionSamples = [];
 for (const un of usedUnionRecords) {
   const status = un.verificationStatus || 'missing';
+  const keyBasis = un.keyBasis || 'missing';
   unionStatusCounts[status] = (unionStatusCounts[status] || 0) + 1;
-  for (const ref of (Array.isArray(un.sourceRefs) ? un.sourceRefs : [])) unionSourceRefCounts[ref] = (unionSourceRefCounts[ref] || 0) + 1;
+  unionKeyBasisCounts[keyBasis] = (unionKeyBasisCounts[keyBasis] || 0) + 1;
+  const refs = Array.isArray(un.sourceRefs) ? un.sourceRefs : [];
+  const parentKey = rel(un).administrativeArea?.key || rel(un).upazilaKey;
+  const parentCode = String(parentKey || '').replace(/^upazila:/, '');
   const code = String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim();
-  if (!String(status).startsWith('officially-verified') || !Array.isArray(un.sourceRefs) || !un.sourceRefs.some(ref => ['bbs-phc-2022-community-series','national-portal-union-directory'].includes(ref)) || !code || un.key !== 'union:' + code) {
-    if (invalidUnionSamples.length < 30) invalidUnionSamples.push({key:un.key,name:un.name,communitySeriesBbsCode:un.communitySeriesBbsCode,nationalPortalBbsCode:un.nationalPortalBbsCode,verificationStatus:un.verificationStatus,sourceRefs:un.sourceRefs});
+  const codeKeyValid = code ? un.key === 'union:' + code : Boolean(parentCode && un.key.startsWith('union:' + parentCode + ':') && un.key.length > ('union:' + parentCode + ':').length);
+  const statusValid = ['officially-verified-identity','official-canonical-only'].includes(status);
+  const sourceValid = refs.includes('bbs-phc-2022-community-series') && refs.includes('national-portal-union-directory');
+  const parentValid = Boolean(parentKey && indexes.upazilas.has(parentKey));
+  if (!statusValid || !sourceValid || !parentValid || !keyBasis || !codeKeyValid) {
+    if (invalidUnionSamples.length < 30) invalidUnionSamples.push({key:un.key,name:un.name,keyBasis,communitySeriesBbsCode:un.communitySeriesBbsCode,nationalPortalBbsCode:un.nationalPortalBbsCode,verificationStatus:status,sourceRefs:refs,parentKey});
   }
 }
 if (invalidUnionSamples.length) {
-  console.log(JSON.stringify({unionStatusCounts,unionSourceRefCounts,invalidUnionSamples},null,2));
-  throw new Error('One or more village-parent unions failed official identity, source, or code-key validation.');
+  console.log(JSON.stringify({unionStatusCounts,unionKeyBasisCounts,invalidUnionSamples},null,2));
+  throw new Error('One or more village-parent unions failed source, status, explicit parent, or code/name-key validation.');
 }
 const unionCodes = usedUnionRecords.map(un => String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim());
 if (unionCodes.some(code => !code) || new Set(unionCodes).size !== unionCodes.length) throw new Error('Missing or duplicate verified BBS/Portal union code among village parents.');
@@ -156,6 +164,11 @@ function decorate(record, oldRecord) {
     bn_name: bn,
     ...(aliases.length ? { aliases } : {}),
     ...(record.bbsCode ? { bbsCode: String(record.bbsCode) } : {}),
+    ...(record.communitySeriesBbsCode ? { communitySeriesBbsCode: String(record.communitySeriesBbsCode) } : {}),
+    ...(record.nationalPortalBbsCode ? { nationalPortalBbsCode: String(record.nationalPortalBbsCode) } : {}),
+    ...(record.keyBasis ? { keyBasis: record.keyBasis } : {}),
+    ...(record.verificationStatus ? { verificationStatus: record.verificationStatus } : {}),
+    ...(Array.isArray(record.sourceRefs) ? { sourceRefs: [...record.sourceRefs] } : {}),
     ...(oldRecord?.lat ? { lat: oldRecord.lat } : {}),
     ...(oldRecord?.long ? { long: oldRecord.long } : {})
   };
