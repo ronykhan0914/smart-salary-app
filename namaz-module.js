@@ -77,7 +77,7 @@ function mainView(){
  '<div class="nm-final-location"><button onclick="nmGo(\'location\')">📍 অবস্থান নির্বাচন</button></div></section>';
 }
 function calendarView(){
- const [y,m]=selectedDate.split('-').map(Number),first=new Date(y,m-1,1),count=new Date(y,m,0).getDate(),offset=first.getDay();
+ const [y,m]=selectedDate.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)),count=new Date(Date.UTC(y,m,0)).getUTCDate(),offset=first.getUTCDay();
  const cells=Array.from({length:offset},()=>'<span class="nm-cal-empty"></span>');
  for(let d=1;d<=count;d++){const key=[y,String(m).padStart(2,'0'),String(d).padStart(2,'0')].join('-');const c=getPrayerCounts(key);cells.push('<button class="nm-cal-day '+(key===selectedDate?'selected':'')+'" onclick="nmPickCalendarDate(\''+key+'\')"><b>'+bn(d)+'</b><small>'+(c.fard?bn(c.fard)+'/৫':'')+'</small></button>')}
  return '<section class="nm-page">'+header()+'<div class="nm-check-card"><strong>ইসলামিক ক্যালেন্ডার</strong><p class="nm-hint">ইংরেজি মাসের দিনগুলোর সঙ্গে আপনার সংরক্ষিত নামাজের হিসাব দেখুন। হিজরি মাসের তারিখ উপরে প্রদর্শিত হয়।</p><input class="nm-calendar-month" type="month" value="'+y+'-'+String(m).padStart(2,'0')+'" onchange="nmSetCalendarMonth(this.value)"><div class="nm-calendar-grid">'+['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(x=>'<b>'+x+'</b>').join('')+cells.join('')+'</div></div></section>';
