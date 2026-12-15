@@ -35,3 +35,27 @@ The third-party GIS archive is not itself a BBS-hosted download. Verify its
 metadata, field names, coverage, and licensing against the official source
 before treating it as authoritative. No village rows are added to the app
 until a source file has been downloaded and its parent codes validated.
+
+
+## Verified BBS 2022 registry import
+
+The repository also includes `tools/import_location_registry.py`. It consumes
+the independently maintained Bangladesh Location Registry 2026.08.04 export,
+but promotes only canonical village records whose source reference is the BBS
+Population and Housing Census 2022 Community Series. National Portal page
+observations are deliberately excluded because some published pages contain
+personnel or unrelated rows rather than village names.
+
+The importer matches the complete division / zilla / upazila / union path by
+exact bilingual names after the spelling normalization already used by this
+repository. It does not use fuzzy parent assignment. Non-union areas and
+unmatched parents are not attached. The source snapshot contains English
+village names only; the importer leaves `bn_name` absent when the source has
+no Bengali name. The existing location picker consequently displays the
+English `name` fallback rather than a fabricated Bengali translation.
+
+The validation workflow reports matched and unmatched unions, the number of
+villages added, and the number without Bengali names. The registry is an
+independent derived dataset, not a Government of Bangladesh publication or
+endorsement. Attribute the underlying data to BBS PHC 2022 Community Series
+and check the original source terms before redistributing a new snapshot.
