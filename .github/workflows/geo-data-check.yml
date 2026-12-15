@@ -28,14 +28,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download public 2022 Census village GeoPackage archive
+      - name: Download split 2022 Census village archive
         run: |
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/mominul58/Bangladesh-2022-Census-GIS/main/village.zip \
-            --output village.zip
+          base=https://raw.githubusercontent.com/justinelliotmeyers/bangladesh_2022_census_gis/main
+          for part in $(seq -w 1 11); do
+            curl --fail --location --retry 3 "$base/village.z$part" --output "village.z$part"
+          done
+          curl --fail --location --retry 3 "$base/village.zip" --output village.zip
           test -s village.zip
+      - name: Extract split GeoPackage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          mkdir -p source
+          7z x village.zip -osource
+          gpkg=$(find source -type f -iname '*.gpkg' -print -quit)
+          test -n "$gpkg"
+          echo "GPKG_PATH=$gpkg" >> "$GITHUB_ENV"
       - name: Inspect GeoPackage attributes without modifying app data
-        run: python tools/inspect_village_geopackage.py village.zip village-source-report.json
+        run: python tools/inspect_village_geopackage.py "$GPKG_PATH" village-source-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: village-source-schema-report
