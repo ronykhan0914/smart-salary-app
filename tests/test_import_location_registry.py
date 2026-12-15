@@ -79,8 +79,8 @@ class RegistryImportTests(unittest.TestCase):
         self.assertNotIn("villages", target)
 
     def test_unique_union_with_spelling_variant_upazila_is_recovered(self):
-        self.geo[0]["districts"][0]["upazilas"][0]["name"] = "Karimgonj"
-        self.entities["upazilas"][0]["name"]["en"] = "Karimganj"
+        self.geo[0]["districts"][0]["upazilas"][0]["name"] = "Kaliakair"
+        self.entities["upazilas"][0]["name"]["en"] = "Kaliakairr"
         report = merge_registry(self.geo, self.entities)
         target = self.geo[0]["districts"][0]["upazilas"][0]["unions"][0]
         self.assertEqual(report["registry_unions_matched_fallback"], 1)
@@ -94,8 +94,8 @@ class RegistryImportTests(unittest.TestCase):
             "unions": [{"name": "Mouchak", "bn_name": "মৌচাক"}],
         }
         self.geo[0]["districts"][0]["upazilas"].append(second_upazila)
-        self.entities["upazilas"][0]["name"]["en"] = "Karimganj"
-        self.geo[0]["districts"][0]["upazilas"][0]["name"] = "Karimgonj"
+        self.entities["upazilas"][0]["name"]["en"] = "Kaliakairr"
+        self.geo[0]["districts"][0]["upazilas"][0]["name"] = "Kaliakair"
         report = merge_registry(self.geo, self.entities)
         self.assertEqual(report["registry_unions_matched_fallback"], 0)
         self.assertEqual(report["villages_added"], 0)
