@@ -14,31 +14,11 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from tools.build_bangladesh_geo import norm
-
-
-def _name_keys(value: dict | None) -> set[str]:
-    if not isinstance(value, dict):
-        return set()
-    name = value.get("name") or {}
-    if not isinstance(name, dict):
-        return set()
-    return {norm(name.get("en")), norm(name.get("bn"))} - {""}
+from tools.build_bangladesh_geo import exact_match
 
 
 def _match_exact(nodes: list, name: dict) -> tuple[dict | None, str]:
-    wanted = _name_keys({"name": name})
-    if not wanted:
-        return None, "missing_name"
-    matches = []
-    for node in nodes or []:
-        keys = {norm(node.get("name")), norm(node.get("bn_name"))} - {""}
-        if keys & wanted:
-            matches.append(node)
-    if len(matches) == 1:
-        return matches[0], "matched"
-    return None, "ambiguous" if matches else "unmatched"
-
+    return exact_match(nodes, name)
 
 def _entity_index(records: list[dict]) -> dict[str, dict]:
     return {x["key"]: x for x in records if isinstance(x, dict) and x.get("key")}
