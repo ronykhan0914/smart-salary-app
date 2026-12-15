@@ -107,7 +107,8 @@ async function nmUseGPS(){
   try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+prayerLocation.lat+'&lon='+prayerLocation.lon+'&zoom=10&accept-language=bn');const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||a.road||'';}catch(e){}
   try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}
   prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান সংরক্ষিত হয়েছে');
- }catch(e){if(typeof note==='function')note(e?.code===1?'GPS অনুমতি দিন এবং ডিভাইসের Location চালু রাখুন':const mosqueKey=()=> 'namaz_mosques_'+encodeURIComponent(String(cur||'guest'));
+ }catch(e){if(typeof note==='function')note(e?.code===1?'GPS অনুমতি দিন এবং ডিভাইসের Location চালু রাখুন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'));}}
+const mosqueKey=()=> 'namaz_mosques_'+encodeURIComponent(String(cur||'guest'));
 function loadMosques(){try{const a=JSON.parse(localStorage.getItem(mosqueKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function saveMosques(a){try{localStorage.setItem(mosqueKey(),JSON.stringify(a));return true}catch(e){if(typeof note==='function')note('মসজিদের তালিকা সংরক্ষণ হয়নি');return false}}
 function mosqueDistanceMeters(a,b,c,d){const R=6371000,rad=x=>x*Math.PI/180,dl=rad(c-a),dn=rad(d-b),q=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return R*2*Math.atan2(Math.sqrt(q),Math.sqrt(Math.max(0,1-q)))}
