@@ -162,7 +162,7 @@ function noaaSolarTimes(date,lat,lon){
  return {sunrise:calculate(true),sunset:calculate(false)};
 }
 function timeDifferenceMinutes(a,b){const parse=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null},x=parse(a),y=parse(b);if(x===null||y===null)return null;const d=Math.abs(x-y);return Math.min(d,1440-d)}
-function prayerCacheStatus(date){const meta=prayerCacheMeta[date];if(!meta)return "Aladhan · Asia/Dhaka · Karachi পদ্ধতি · হানাফি";const stamp=meta.savedAt?new Intl.DateTimeFormat("en-GB",{timeZone:deviceTimeZone(),day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(meta.savedAt)):"";return (meta.stale?"অফলাইন · সর্বশেষ সংরক্ষিত সময়":"সর্বশেষ হালনাগাদ")+(stamp?" · "+stamp:"")+" · Aladhan / হানাফি"}
+function prayerCacheStatus(date){const meta=prayerCacheMeta[date];if(!meta)return "Aladhan · "+deviceTimeZone()+" · Karachi পদ্ধতি · হানাফি";const stamp=meta.savedAt?new Intl.DateTimeFormat("en-GB",{timeZone:deviceTimeZone(),day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(meta.savedAt)):"";return (meta.stale?"অফলাইন · সর্বশেষ সংরক্ষিত সময়":"সর্বশেষ হালনাগাদ")+(stamp?" · "+stamp:"")+" · Aladhan / হানাফি"}
 
 
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);const [y,mo,day]=date.split('-').map(Number),h=Number(match[1]),m=Number(match[2]);return new Date(y,mo-1,day,h,m,0)}
