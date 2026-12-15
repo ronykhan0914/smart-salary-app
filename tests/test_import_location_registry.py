@@ -78,6 +78,28 @@ class RegistryImportTests(unittest.TestCase):
         self.assertEqual(report["villages_under_ambiguous_unions"], 2)
         self.assertNotIn("villages", target)
 
+    def test_unique_union_with_spelling_variant_upazila_is_recovered(self):
+        self.geo[0]["districts"][0]["upazilas"][0]["name"] = "Karimgonj"
+        self.entities["upazilas"][0]["name"]["en"] = "Karimganj"
+        report = merge_registry(self.geo, self.entities)
+        target = self.geo[0]["districts"][0]["upazilas"][0]["unions"][0]
+        self.assertEqual(report["registry_unions_matched_fallback"], 1)
+        self.assertEqual(report["villages_added"], 1)
+        self.assertEqual(target["villages"][0]["name"], "Boroibari")
+
+    def test_fallback_does_not_guess_when_union_name_is_duplicated(self):
+        second_upazila = {
+            "name": "Kaliakair East",
+            "bn_name": "কালিয়াকৈর পূর্ব",
+            "unions": [{"name": "Mouchak", "bn_name": "মৌচাক"}],
+        }
+        self.geo[0]["districts"][0]["upazilas"].append(second_upazila)
+        self.entities["upazilas"][0]["name"]["en"] = "Karimganj"
+        self.geo[0]["districts"][0]["upazilas"][0]["name"] = "Karimgonj"
+        report = merge_registry(self.geo, self.entities)
+        self.assertEqual(report["registry_unions_matched_fallback"], 0)
+        self.assertEqual(report["villages_added"], 0)
+
     def test_unmatched_parent_is_not_fuzzily_attached(self):
         self.entities["unions"][0]["name"]["en"] = "Mouchack"
         self.entities["unions"][0]["name"]["bn"] = None
