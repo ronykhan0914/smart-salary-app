@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from difflib import SequenceMatcher
 
-from tools.build_bangladesh_geo import app_village_node, exact_match
+from tools.build_bangladesh_geo import app_village_node, exact_match, norm
 
 
 def _match_exact(nodes: list, name: dict) -> tuple[dict | None, str]:
