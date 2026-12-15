@@ -362,9 +362,26 @@ if (!main.includes('NativePrintPlugin.class')) {
   await writeFile(mainPath, main, 'utf8');
 }
 
+const mosquePlugin = await readFile(resolve('native-plugins/MosqueGeofencePlugin.java'), 'utf8');
+const mosqueReceiver = await readFile(resolve('native-plugins/MosqueGeofenceReceiver.java'), 'utf8');
+await writeFile(resolve(javaDir, 'MosqueGeofencePlugin.java'), mosquePlugin, 'utf8');
+await writeFile(resolve(javaDir, 'MosqueGeofenceReceiver.java'), mosqueReceiver, 'utf8');
+if (!main.includes('MosqueGeofencePlugin.class')) {
+  main = main.replace('registerPlugin(NativePrintPlugin.class);', 'registerPlugin(NativePrintPlugin.class);\n        registerPlugin(MosqueGeofencePlugin.class);');
+  if (!main.includes('MosqueGeofencePlugin.class')) throw new Error('Could not register MosqueGeofencePlugin in MainActivity');
+  await writeFile(mainPath, main, 'utf8');
+}
+const appGradlePath = resolve('android/app/build.gradle');
+let appGradle = await readFile(appGradlePath, 'utf8');
+if (!appGradle.includes('play-services-location')) {
+  appGradle = appGradle.replace(/dependencies\\s*\\{/, match => match + "\\n    implementation 'com.google.android.gms:play-services-location:21.3.0'");
+  if (!appGradle.includes('play-services-location')) throw new Error('Could not add Google Play Services Location dependency');
+  await writeFile(appGradlePath, appGradle, 'utf8');
+}
+
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
@@ -378,5 +395,8 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
+if (!manifest.includes('MosqueGeofenceReceiver')) {
+  manifest = manifest.replace('</application>', '    <receiver android:name=".MosqueGeofenceReceiver" android:enabled="true" android:exported="false" />\\n    </application>');
+}
 await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
