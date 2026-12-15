@@ -16,7 +16,7 @@ if (!sourceRoot || !oldGeoPath || !outputPath || !metaPath) {
   throw new Error('Usage: node scripts/prepare-bangladesh-prayer-geo.mjs <source-dir> <old-geo.json> <output-geo.json> <meta.json>');
 }
 
-const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, villageParentUnions: 4596, specialAreaVillages: 21, specialAreaEntities: 12, villages: 90049 };
+const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, bbsUnions: 4596, villageParentUnions: 4584, specialAreaVillages: 21, specialAreaEntities: 12, villages: 90049 };
 const REGISTRY_UNION_ENTITY_COUNT = 4762;
 const COLLECTIONS = ['divisions', 'zillas', 'upazilas', 'unions', 'villages'];
 
@@ -116,8 +116,15 @@ if (nonUnionVillageParents.length !== EXPECTED.specialAreaVillages ||
 if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
   throw new Error('BBS village parent union count mismatch: expected ' + EXPECTED.villageParentUnions + ', got ' + villageUnionKeys.size);
 }
-const usedUnionRecords = records.unions.filter(un => villageUnionKeys.has(un.key));
-if (usedUnionRecords.length !== villageUnionKeys.size) throw new Error('One or more village parent union keys are missing from canonical union entities.');
+const bbsUnionRecords = records.unions.filter(un => Array.isArray(un.sourceRefs) && un.sourceRefs.some(x => String(x).startsWith('bbs-phc-2022-community')));
+if (bbsUnionRecords.length !== EXPECTED.bbsUnions) {
+  console.log(JSON.stringify({ registryUnionEntityCount: records.unions.length, bbsSourcedUnionCount: bbsUnionRecords.length, unionFields: Object.keys(records.unions[0] || {}), sampleUnion: records.unions.slice(0, 3) }, null, 2));
+  throw new Error('BBS-sourced union count mismatch: expected ' + EXPECTED.bbsUnions + ', got ' + bbsUnionRecords.length);
+}
+const bbsUnionKeys = new Set(bbsUnionRecords.map(un => un.key));
+const missingBbsParents = [...villageUnionKeys].filter(key => !bbsUnionKeys.has(key));
+if (missingBbsParents.length) throw new Error('Village parent keys without BBS-sourced union records: ' + missingBbsParents.slice(0, 20).join(', '));
+const usedUnionRecords = bbsUnionRecords;
 const oldGeo = JSON.parse(fs.readFileSync(oldGeoPath, 'utf8'));
 if (!Array.isArray(oldGeo)) throw new Error('Existing bangladesh-geo.json is not a division array');
 
@@ -273,6 +280,7 @@ const meta = {
     upazilas: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.length, 0), 0),
     unions: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.unions.length, 0), 0), 0),
     registryUnionEntityRecords: records.unions.length,
+    villageParentUnionCount: villageUnionKeys.size,
     specialAreas: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.otherAreas.length, 0), 0), 0),
     specialAreaVillages: nonUnionVillageParents.length,
     localSpecialAreaEntities: specialAreaRecords.length,
