@@ -13,12 +13,24 @@ import argparse
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+from difflib import SequenceMatcher
 
 from tools.build_bangladesh_geo import app_village_node, exact_match
 
 
 def _match_exact(nodes: list, name: dict) -> tuple[dict | None, str]:
     return exact_match(nodes, name)
+
+def _name_similarity(source_name: dict, app_node: dict) -> float:
+    source_values = [norm(source_name.get("en")), norm(source_name.get("bn"))]
+    app_values = [norm(app_node.get("name")), norm(app_node.get("bn_name"))]
+    scores = [
+        SequenceMatcher(None, left, right).ratio()
+        for left in source_values for right in app_values
+        if left and right
+    ]
+    return max(scores, default=0.0)
+
 
 def _entity_index(records: list[dict]) -> dict[str, dict]:
     return {x["key"]: x for x in records if isinstance(x, dict) and x.get("key")}
@@ -37,6 +49,7 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
     stats = Counter()
     unmatched = []
     ambiguous_examples = []
+    union_match_methods: dict[str, str] = {}
 
     for union_key, source_union in unions.items():
         rel = source_union.get("relations") or {}
@@ -53,9 +66,35 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
         u, um = _match_exact((z or {}).get("upazilas", []), upazila_src.get("name") or {}) if z else (None, "unmatched")
         un, unm = _match_exact((u or {}).get("unions", []), source_union.get("name") or {}) if u else (None, "unmatched")
 
+        match_method = "exact_path"
+        if not un and d and z and not u:
+            district_union_matches = []
+            upazila_scores = [
+                (_name_similarity(upazila_src.get("name") or {}, app_upazila), app_upazila)
+                for app_upazila in (z.get("upazilas") or [])
+            ]
+            upazila_scores.sort(key=lambda item: item[0], reverse=True)
+            for app_upazila in (z.get("upazilas") or []):
+                for app_union in (app_upazila.get("unions") or []):
+                    exact_union, _ = _match_exact([app_union], source_union.get("name") or {})
+                    if exact_union:
+                        district_union_matches.append((app_upazila, exact_union))
+            if len(district_union_matches) == 1 and upazila_scores:
+                candidate_upazila, candidate_union = district_union_matches[0]
+                candidate_score = _name_similarity(upazila_src.get("name") or {}, candidate_upazila)
+                second_score = next(
+                    (score for score, node in upazila_scores if node is not candidate_upazila),
+                    0.0,
+                )
+                if candidate_score >= 0.85 and candidate_score - second_score >= 0.08:
+                    un = candidate_union
+                    match_method = "unique_union_in_district_with_high_confidence_upazila_match"
+                    stats["registry_unions_matched_fallback_candidate"] += 1
+
         if un:
             candidate_app_union_by_key[union_key] = un
             target_sources[id(un)].append(union_key)
+            union_match_methods[union_key] = match_method
         else:
             stats["registry_unions_unmatched"] += 1
             if len(unmatched) < 100:
@@ -81,6 +120,12 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
             key = source_keys[0]
             app_union_by_key[key] = candidate_app_union_by_key[key]
     stats["registry_unions_matched"] = len(app_union_by_key)
+    stats["registry_unions_matched_fallback"] = sum(
+        1 for key in app_union_by_key if union_match_methods.get(key) != "exact_path"
+    )
+    stats["registry_unions_matched_exact"] = (
+        stats["registry_unions_matched"] - stats["registry_unions_matched_fallback"]
+    )
     stats["app_unions_matched"] = len({id(x) for x in app_union_by_key.values()})
 
     for village in villages:
@@ -137,10 +182,12 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
         "source": "BBS Population and Housing Census 2022 — Community Series",
         "source_snapshot": "Bangladesh Location Registry 2026.08.04 (derived export)",
         "source_registry_is_independent": True,
-        "matching_policy": "exact administrative path after spelling normalization; no fuzzy matching",
+        "matching_policy": "exact full path; fallback requires exact division/district, unique exact union name in that district, and upazila name similarity >=0.85 with >=0.08 margin",
         "source_union_count": len(unions),
         "app_union_count": sum(len(z.get("unions", [])) for d in geo for x in d.get("districts", []) for z in x.get("upazilas", [])),
         "registry_unions_matched": stats["registry_unions_matched"],
+        "registry_unions_matched_exact": stats["registry_unions_matched_exact"],
+        "registry_unions_matched_fallback": stats["registry_unions_matched_fallback"],
         "registry_unions_unmatched": stats["registry_unions_unmatched"],
         "registry_unions_ambiguous": stats["ambiguous_registry_unions"],
         "ambiguous_app_union_targets": stats["ambiguous_app_union_targets"],
