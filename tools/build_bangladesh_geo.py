@@ -82,6 +82,23 @@ def norm(s):
     s = unicodedata.normalize("NFKC", str(s or "")).strip().casefold()
     key = re.sub(r"[\s\u200c\u200d._-]+", "", s)
     return NAME_EQUIVALENTS.get(key, key)
+def exact_match(nodes, name):
+    """Match a bilingual registry name only when exactly one node agrees."""
+    if not isinstance(name, dict):
+        return None, "missing_name"
+    wanted = {norm(name.get("en")), norm(name.get("bn"))} - {""}
+    if not wanted:
+        return None, "missing_name"
+    matches = []
+    for node in nodes or []:
+        keys = node_names(node)
+        if keys & wanted:
+            matches.append(node)
+    if len(matches) == 1:
+        return matches[0], "matched"
+    return None, "ambiguous" if matches else "unmatched"
+
+
 def pick(row, key):
     lookup = {norm(k): v for k, v in row.items() if k is not None}
     for alias in ALIASES[key]:
