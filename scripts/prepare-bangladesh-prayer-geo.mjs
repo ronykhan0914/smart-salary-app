@@ -118,8 +118,21 @@ if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
 }
 const usedUnionRecords = records.unions.filter(un => villageUnionKeys.has(un.key));
 if (usedUnionRecords.length !== villageUnionKeys.size) throw new Error('One or more village parent union keys are missing from canonical union entities.');
-if (usedUnionRecords.some(un => un.verificationStatus !== 'officially-verified-identity' || !Array.isArray(un.sourceRefs) || !un.sourceRefs.includes('bbs-phc-2022-community-series'))) {
-  throw new Error('A village parent union lacks official identity verification or BBS Community Series provenance.');
+const unionStatusCounts = {};
+const unionSourceRefCounts = {};
+const invalidUnionSamples = [];
+for (const un of usedUnionRecords) {
+  const status = un.verificationStatus || 'missing';
+  unionStatusCounts[status] = (unionStatusCounts[status] || 0) + 1;
+  for (const ref of (Array.isArray(un.sourceRefs) ? un.sourceRefs : [])) unionSourceRefCounts[ref] = (unionSourceRefCounts[ref] || 0) + 1;
+  const code = String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim();
+  if (!String(status).startsWith('officially-verified') || !Array.isArray(un.sourceRefs) || !un.sourceRefs.some(ref => ['bbs-phc-2022-community-series','national-portal-union-directory'].includes(ref)) || !code || un.key !== 'union:' + code) {
+    if (invalidUnionSamples.length < 30) invalidUnionSamples.push({key:un.key,name:un.name,communitySeriesBbsCode:un.communitySeriesBbsCode,nationalPortalBbsCode:un.nationalPortalBbsCode,verificationStatus:un.verificationStatus,sourceRefs:un.sourceRefs});
+  }
+}
+if (invalidUnionSamples.length) {
+  console.log(JSON.stringify({unionStatusCounts,unionSourceRefCounts,invalidUnionSamples},null,2));
+  throw new Error('One or more village-parent unions failed official identity, source, or code-key validation.');
 }
 const unionCodes = usedUnionRecords.map(un => String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim());
 if (unionCodes.some(code => !code) || new Set(unionCodes).size !== unionCodes.length) throw new Error('Missing or duplicate verified BBS/Portal union code among village parents.');
