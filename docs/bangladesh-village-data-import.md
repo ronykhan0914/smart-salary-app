@@ -59,3 +59,31 @@ villages added, and the number without Bengali names. The registry is an
 independent derived dataset, not a Government of Bangladesh publication or
 endorsement. Attribute the underlying data to BBS PHC 2022 Community Series
 and check the original source terms before redistributing a new snapshot.
+
+
+### Verified import result — 2026-12-15
+
+The exact-match import completed and its output was committed to
+`bangladesh-geo.json` on `feat/prayer-19-final`.
+
+- Existing app hierarchy preserved: 8 divisions, 64 districts, 495 upazilas,
+  and 4,540 unions.
+- 69,723 unique BBS village records attached to 3,558 app union nodes.
+- 3,628 registry union identities matched; 70 matched union nodes had no
+  village records in the source snapshot.
+- 1,110 registry union identities did not match the app hierarchy; 20,070
+  village records under them were not attached.
+- 24 registry union identities mapping ambiguously to 12 app union nodes were
+  rejected; their 235 village records were not attached.
+- 21 non-union local-area records were skipped.
+- Zero village-parent conflicts and zero invalid village records.
+- All 69,723 imported village names are English-only in this source snapshot;
+  no `bn_name` value was fabricated.
+
+The app's existing `nmVillage` datalist reads
+`selectedUnion.villages` and displays `bn_name || name`, so these records
+appear as English fallback names after a union is selected. The 982 app union
+nodes without attached village records remain an explicit data-coverage gap;
+they are not populated with guessed names.
+
+The generated JSON is approximately 5.0 MB (about 0.75 MB when gzip-compressed).
