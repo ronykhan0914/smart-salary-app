@@ -364,8 +364,10 @@ if (!main.includes('NativePrintPlugin.class')) {
 
 const mosquePlugin = await readFile(resolve('native-plugins/MosqueGeofencePlugin.java'), 'utf8');
 const mosqueReceiver = await readFile(resolve('native-plugins/MosqueGeofenceReceiver.java'), 'utf8');
+const mosqueBootReceiver = await readFile(resolve('native-plugins/MosqueGeofenceBootReceiver.java'), 'utf8');
 await writeFile(resolve(javaDir, 'MosqueGeofencePlugin.java'), mosquePlugin, 'utf8');
 await writeFile(resolve(javaDir, 'MosqueGeofenceReceiver.java'), mosqueReceiver, 'utf8');
+await writeFile(resolve(javaDir, 'MosqueGeofenceBootReceiver.java'), mosqueBootReceiver, 'utf8');
 if (!main.includes('MosqueGeofencePlugin.class')) {
   main = main.replace('registerPlugin(NativePrintPlugin.class);', 'registerPlugin(NativePrintPlugin.class);\n        registerPlugin(MosqueGeofencePlugin.class);');
   if (!main.includes('MosqueGeofencePlugin.class')) throw new Error('Could not register MosqueGeofencePlugin in MainActivity');
@@ -381,7 +383,7 @@ if (!appGradle.includes('play-services-location')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.RECEIVE_BOOT_COMPLETED'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
@@ -396,7 +398,7 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
 if (!manifest.includes('MosqueGeofenceReceiver')) {
-  manifest = manifest.replace('</application>', '    <receiver android:name=".MosqueGeofenceReceiver" android:enabled="true" android:exported="false" />\n    </application>');
+  manifest = manifest.replace('</application>', '    <receiver android:name=".MosqueGeofenceReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".MosqueGeofenceBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>');
 }
 await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
