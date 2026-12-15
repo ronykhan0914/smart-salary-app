@@ -41,7 +41,7 @@ NAME_EQUIVALENTS = {
 
 def norm(s):
     s = unicodedata.normalize("NFKC", str(s or "")).strip().casefold()
-    key = re.sub(r"[\\s\\u200c\\u200d._-]+", "", s)
+    key = re.sub(r"[\s\u200c\u200d._-]+", "", s)
     return NAME_EQUIVALENTS.get(key, key)
 def pick(row, key):
     lookup = {norm(k): v for k, v in row.items() if k is not None}
