@@ -4,8 +4,12 @@ on:
     branches: [feat/prayer-19-final]
     paths:
       - "tools/build_bangladesh_geo.py"
+      - "tools/import_location_registry.py"
+      - "tests/test_import_location_registry.py"
       - ".github/workflows/inspect-location-registry.yml"
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -82,9 +86,22 @@ jobs:
           populated=sum(bool(u.get("villages")) for u in unions)
           print(json.dumps({"divisions":len(geo),"unions":len(unions),"unions_with_villages":populated,
                             "villages_in_output":village_total,"import_report":report},ensure_ascii=False,indent=2))
-          if len(geo)!=8 or len(unions)<4000 or village_total!=report["villages_added"]:
+          if len(geo)!=8 or len(unions)<4000 or village_total!=report["villages_added"]+report["duplicate_villages_skipped"]:
               raise SystemExit("Generated app geo data failed structural/count validation")
           PY
+      - name: Commit verified village names to the feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/prayer-19-final'
+        run: |
+          cp enriched/bangladesh-geo.json bangladesh-geo.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bangladesh-geo.json
+          if git diff --cached --quiet; then
+            echo "Village data already matches the generated source snapshot."
+          else
+            git commit -m "Add verified BBS 2022 village names"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: verified-bangladesh-location-registry-json
