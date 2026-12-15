@@ -6,7 +6,7 @@ const failures = [];
 const rows = new Map();
 
 function minutes(value) {
-  const match = String(value || '').match(/(\\d{1,2}):(\\d{2})/);
+  const match = String(value || '').match(/(\d{1,2}):(\d{2})/);
   if (!match) throw new Error('Invalid prayer time: ' + value);
   return Number(match[1]) * 60 + Number(match[2]);
 }
@@ -73,10 +73,10 @@ console.log('Aladhan method=' + fixture.aladhan.method + ', Hanafi school=' + fi
 for (const expected of fixture.dates) {
   const timings = rows.get(expected.date);
   if (!timings) { failures.push(expected.date + ': Aladhan date missing'); continue; }
-  const fajr = String(timings.Fajr).match(/(\\d{1,2}:\\d{2})/)?.[1];
-  const maghrib = String(timings.Maghrib).match(/(\\d{1,2}:\\d{2})/)?.[1];
-  const sunrise = String(timings.Sunrise).match(/(\\d{1,2}:\\d{2})/)?.[1];
-  const sunset = String(timings.Sunset).match(/(\\d{1,2}:\\d{2})/)?.[1];
+  const fajr = String(timings.Fajr).match(/(\d{1,2}:\d{2})/)?.[1];
+  const maghrib = String(timings.Maghrib).match(/(\d{1,2}:\d{2})/)?.[1];
+  const sunrise = String(timings.Sunrise).match(/(\d{1,2}:\d{2})/)?.[1];
+  const sunset = String(timings.Sunset).match(/(\d{1,2}:\d{2})/)?.[1];
   if (!fajr || !maghrib || !sunrise || !sunset) { failures.push(expected.date + ': Aladhan time fields missing'); continue; }
   const fajrDiff = difference(fajr, expected.fajr);
   const maghribDiff = difference(maghrib, expected.maghrib);
