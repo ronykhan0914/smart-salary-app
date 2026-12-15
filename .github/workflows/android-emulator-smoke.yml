@@ -3,7 +3,7 @@ name: Android Emulator Smoke Test
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/**']
+    branches: [main, 'fix/**', 'feat/**', 'feature/**']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
       - '.github/scripts/android-emulator-smoke.js'
@@ -15,6 +15,7 @@ on:
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'android-wrapper/**'
+      - 'bangladesh-geo.json'
 
 permissions:
   contents: read
@@ -81,7 +82,9 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
-          echo 'PASS: APK declares fine and coarse location permissions.'
+          grep -q 'android.permission.ACCESS_BACKGROUND_LOCATION' ../../emulator-results/apk-permissions.txt
+          grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' ../../emulator-results/apk-permissions.txt
+          echo 'PASS: APK declares fine, coarse, background location, and reboot permissions.'
 
       - name: Enable KVM or configure TCG fallback
         run: |
