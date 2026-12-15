@@ -55,6 +55,9 @@ jobs:
           cache: npm
           cache-dependency-path: android-wrapper/package.json
 
+      - name: Verify prayer times against Islamic Foundation and NOAA (10 dates)
+        run: node tests/prayer-validation.mjs
+
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
