@@ -142,8 +142,9 @@ if (invalidUnionSamples.length) {
   console.log(JSON.stringify({unionStatusCounts,unionKeyBasisCounts,invalidUnionSamples},null,2));
   throw new Error('One or more village-parent unions failed source, status, explicit parent, or code/name-key validation.');
 }
-const unionCodes = usedUnionRecords.map(un => String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim());
-if (unionCodes.some(code => !code) || new Set(unionCodes).size !== unionCodes.length) throw new Error('Missing or duplicate verified BBS/Portal union code among village parents.');
+const unionCodes = usedUnionRecords.map(un => String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim()).filter(Boolean);
+if (new Set(unionCodes).size !== unionCodes.length) throw new Error('Duplicate verified BBS/Portal union code among village parents.');
+const unionScopedNameKeyCount = usedUnionRecords.length - unionCodes.length;
 const oldGeo = JSON.parse(fs.readFileSync(oldGeoPath, 'utf8'));
 if (!Array.isArray(oldGeo)) throw new Error('Existing bangladesh-geo.json is not a division array');
 
@@ -305,6 +306,10 @@ const meta = {
     unions: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.unions.length, 0), 0), 0),
     registryUnionEntityRecords: records.unions.length,
     villageParentUnionCount: villageUnionKeys.size,
+    unionVerificationStatusCounts: unionStatusCounts,
+    unionKeyBasisCounts,
+    unionsWithExplicitCode: unionCodes.length,
+    unionsWithUpazilaScopedNameKey: unionScopedNameKeyCount,
     specialAreas: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.otherAreas.length, 0), 0), 0),
     specialAreaVillages: nonUnionVillageParents.length,
     localSpecialAreaEntities: specialAreaRecords.length,
