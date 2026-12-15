@@ -167,7 +167,7 @@ for (const un of usedUnionRecords) {
   parent.unions.push({ ...decorate(un, oldUnion), villages: [] });
 }
 const unionByKey = new Map();
-for (const u of records.unions) {
+for (const u of usedUnionRecords) {
   const parentKey = rel(u).administrativeArea?.key || rel(u).upazilaKey;
   const parent = upazilaByKey.get(parentKey);
   unionByKey.set(u.key, parent.unions.find(x => x.key === u.key));
