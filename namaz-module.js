@@ -4,7 +4,7 @@
 const PRAYERS=[{id:'fajr',name:'ফজর'},{id:'dhuhr',name:'জোহর'},{id:'asr',name:'আসর'},{id:'maghrib',name:'মাগরিব'},{id:'isha',name:'এশা'}];
 const LOCATIONS=[['mosque','মসজিদ'],['home','বাড়ি'],['other','অন্য স্থান']],METHODS=[['jamaat','জামাতে'],['alone','একা']];
 let selectedDate=localDate(),reportMonth=selectedDate.slice(0,7),reportYear=selectedDate.slice(0,4),reportLocationFilter='all';
-function deviceTimeZone(){return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Dhaka'}
+function deviceTimeZone(){return Intl.DateTimeFormat().resolvedOptions().timeZone||deviceTimeZone()}
 function localDate(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:deviceTimeZone(),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
 function accountKey(){let id='guest';try{id=String(cur||'guest')}catch(e){}return 'namaz_'+id}
 function emptyPrayer(){return {sunnah:false,fard:false,nafl:false,location:'',method:''}}
@@ -45,7 +45,7 @@ function calendarLabels(date){
 
 function ramadanCountdown(){
  try{
-  const now=new Date(localDate()+'T12:00:00+06:00');
+  const now=new Date(localDate()+'T12:00:00');
   const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:deviceTimeZone()});
   for(let i=0;i<370;i++){
    const d=new Date(now.getTime()+i*86400000);
@@ -156,13 +156,13 @@ function noaaSolarTimes(date,lat,lon){
   const cosHourAngle=(Math.cos(90.833*Math.PI/180)-sinDeclination*Math.sin(Number(lat)*Math.PI/180))/(cosDeclination*Math.cos(Number(lat)*Math.PI/180));
   if(cosHourAngle < -1||cosHourAngle > 1)return null;
   const hourAngle=(sunrise?360-Math.acos(cosHourAngle)*180/Math.PI:Math.acos(cosHourAngle)*180/Math.PI)/15;
-  const localMeanTime=hourAngle+rightAscension-.06571*t-6.622,utc=((localMeanTime-longitudeHour)%24+24)%24,local=(utc+6)%24,total=Math.round(local*60)%1440;
+  const localMeanTime=hourAngle+rightAscension-.06571*t-6.622,utc=((localMeanTime-longitudeHour)%24+24)%24,offset=-new Date(y,m-1,d,12).getTimezoneOffset()/60,local=(utc+offset+24)%24,total=Math.round(local*60)%1440;
   return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
  };
  return {sunrise:calculate(true),sunset:calculate(false)};
 }
 function timeDifferenceMinutes(a,b){const parse=x=>{const m=String(x||'').match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null},x=parse(a),y=parse(b);if(x===null||y===null)return null;const d=Math.abs(x-y);return Math.min(d,1440-d)}
-function prayerCacheStatus(date){const meta=prayerCacheMeta[date];if(!meta)return "Aladhan · Asia/Dhaka · Karachi পদ্ধতি · হানাফি";const stamp=meta.savedAt?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(meta.savedAt)):"";return (meta.stale?"অফলাইন · সর্বশেষ সংরক্ষিত সময়":"সর্বশেষ হালনাগাদ")+(stamp?" · "+stamp:"")+" · Aladhan / হানাফি"}
+function prayerCacheStatus(date){const meta=prayerCacheMeta[date];if(!meta)return "Aladhan · Asia/Dhaka · Karachi পদ্ধতি · হানাফি";const stamp=meta.savedAt?new Intl.DateTimeFormat("en-GB",{timeZone:deviceTimeZone(),day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(meta.savedAt)):"";return (meta.stale?"অফলাইন · সর্বশেষ সংরক্ষিত সময়":"সর্বশেষ হালনাগাদ")+(stamp?" · "+stamp:"")+" · Aladhan / হানাফি"}
 
 
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);const [y,mo,day]=date.split('-').map(Number),h=Number(match[1]),m=Number(match[2]);return new Date(y,mo-1,day,h,m,0)}
@@ -218,7 +218,7 @@ function mosqueDurationMs(events,from,to){
 }
 function formatDuration(ms){const minutes=Math.floor(Math.max(0,ms)/60000),hours=Math.floor(minutes/60);return bn(hours)+' ঘণ্টা '+bn(minutes%60)+' মিনিট'}
 function mosqueView(){
- const mosques=store.mosques||[],events=store.mosqueEvents||[],[weekFrom,weekTo]=weekRange(localDate()),monthFrom=localDate().slice(0,7)+'-01',todayParts=localDate().split('-').map(Number),nextMonth=new Date(Date.UTC(todayParts[0],todayParts[1],1)),monthTo=plusDays([nextMonth.getUTCFullYear(),String(nextMonth.getUTCMonth()+1).padStart(2,'0'),String(nextMonth.getUTCDate()).padStart(2,'0')].join('-'),0),weekStart=Date.parse(weekFrom+'T00:00:00+06:00'),weekEnd=Date.parse(plusDays(weekTo,1)+'T00:00:00+06:00'),monthStart=Date.parse(monthFrom+'T00:00:00+06:00'),monthEnd=Date.parse(monthTo+'T00:00:00+06:00'),names=Object.fromEntries(mosques.map(m=>[m.id,m.name]));
+ const mosques=store.mosques||[],events=store.mosqueEvents||[],[weekFrom,weekTo]=weekRange(localDate()),monthFrom=localDate().slice(0,7)+'-01',todayParts=localDate().split('-').map(Number),nextMonth=new Date(Date.UTC(todayParts[0],todayParts[1],1)),monthTo=plusDays([nextMonth.getUTCFullYear(),String(nextMonth.getUTCMonth()+1).padStart(2,'0'),String(nextMonth.getUTCDate()).padStart(2,'0')].join('-'),0),weekStart=Date.parse(weekFrom+'T00:00:00'),weekEnd=Date.parse(plusDays(weekTo,1)+'T00:00:00'),monthStart=Date.parse(monthFrom+'T00:00:00'),monthEnd=Date.parse(monthTo+'T00:00:00'),names=Object.fromEntries(mosques.map(m=>[m.id,m.name]));
  const weekMs=mosqueDurationMs(events,weekStart,weekEnd),monthMs=mosqueDurationMs(events,monthStart,monthEnd),recent=events.slice(-8).reverse();
  return '<section class="nm-page">'+header()+'<div class="nm-feature-panel"><h3>নিজের মসজিদ নির্ধারণ</h3><p>মসজিদের সামনে অবস্থান করে নাম লিখে GPS অবস্থান সংরক্ষণ করুন। প্রতিটি মসজিদের জন্য ৫০–১০০০ মিটার জিওফেন্স ব্যাসার্ধ নির্ধারিত।</p><label class="nm-feature-row">মসজিদের নাম<input id="nmMosqueName" type="text" maxlength="80" placeholder="যেমন: স্থানীয় জামে মসজিদ"></label><label class="nm-feature-row">জিওফেন্স ব্যাসার্ধ (মিটার)<input id="nmMosqueRadius" type="number" min="50" max="1000" value="100"></label><button class="nm-primary" onclick="nmAddMosque()">◎ বর্তমান GPS দিয়ে মসজিদ যোগ করুন</button>'+(mosques.length?mosques.map(m=>'<div class="nm-feature-row"><b>'+m.name+'</b><small> · '+Math.round(m.latitude*100000)/100000+', '+Math.round(m.longitude*100000)/100000+' · '+bn(m.radiusMeters)+' মিটার</small><button onclick="nmRemoveMosque(\''+m.id+'\')">মুছুন</button></div>').join(''):'<p>এখনো কোনো মসজিদ সংরক্ষিত নেই।')+'</div><div class="nm-feature-panel"><h3>পটভূমিতে মসজিদ উপস্থিতি শনাক্তকরণ</h3><p>Android Background Location permission ছাড়া অ্যাপ বন্ধ থাকলে প্রবেশ/বের হওয়ার ঘটনা শনাক্ত হয় না। Location শুধু আপনার সম্মতি ও Android permission থাকলে ব্যবহৃত হয়।</p><label class="nm-check"><input type="checkbox" '+(store.mosqueTrackingConsent?'checked':'')+' onchange="nmSetMosqueConsent(this.checked)"><span><b>আমি মসজিদ জিওফেন্সের জন্য পটভূমিতে অবস্থান ব্যবহারে সম্মতি দিচ্ছি</b></span></label><p>বর্তমান অবস্থা: '+(store.mosqueTrackingEnabled?'জিওফেন্স চালু':'জিওফেন্স বন্ধ')+'</p><button class="nm-primary" onclick="nmStartMosqueTracking()">জিওফেন্স চালু করুন</button><button class="nm-qada-add" onclick="nmStopMosqueTracking()">জিওফেন্স বন্ধ করুন</button><button class="nm-qada-add" onclick="nmOpenMosqueSettings()">Android App Settings</button></div><div class="nm-feature-panel"><h3>মসজিদে অবস্থানের সময়</h3><div class="nm-feature-row">সাপ্তাহিক (শুক্রবার–বৃহস্পতিবার): '+formatDuration(weekMs)+'</div><div class="nm-feature-row">চলতি মাস: '+formatDuration(monthMs)+'</div><button class="nm-qada-add" onclick="nmRefreshMosqueEvents()">প্রবেশ/বের হওয়ার রেকর্ড হালনাগাদ</button><h3>সাম্প্রতিক ঘটনা</h3>'+(recent.length?recent.map(e=>'<div class="nm-feature-row">'+(names[e.mosqueId]||'মসজিদ')+' · '+(e.transition==='ENTER'?'প্রবেশ':'বের হয়েছেন')+' · '+new Intl.DateTimeFormat('bn-BD',{timeZone:deviceTimeZone(),dateStyle:'short',timeStyle:'short'}).format(new Date(e.timestamp))+'</div>').join(''):'<p>এখনো কোনো প্রবেশ/বের হওয়ার ঘটনা সংরক্ষিত নেই।</p>')+'</div></section>';
 }
@@ -255,7 +255,7 @@ function upcomingIslamicEvents(){
   const override=HIJRI_OFFICIAL_OVERRIDES.find(x=>x.month==='রজব'&&month===7);
   if(override){const officialDate=plusDays(override.startDate,day-1);if(officialDate>=today){date=officialDate;official=true}}
   if(!date)for(let i=0;i<=420;i++){
-   const candidate=plusDays(today,i),parts=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{timeZone:deviceTimeZone(),day:'numeric',month:'numeric'}).formatToParts(new Date(candidate+'T12:00:00+06:00')),p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+   const candidate=plusDays(today,i),parts=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{timeZone:deviceTimeZone(),day:'numeric',month:'numeric'}).formatToParts(new Date(candidate+'T12:00:00')),p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
    if(Number(p.month)===month&&Number(p.day)===day){date=candidate;break}
   }
   if(date&&date>=today)found.push({name,date,official});
