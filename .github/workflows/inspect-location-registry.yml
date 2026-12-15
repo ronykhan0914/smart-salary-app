@@ -88,5 +88,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: verified-bangladesh-location-registry-json
-          path: |\n            registry/\n            enriched/
+          path: |
+            registry/
+            enriched/
           retention-days: 7
