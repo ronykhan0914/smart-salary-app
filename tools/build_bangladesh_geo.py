@@ -39,11 +39,15 @@ def pick(row, key):
             return str(value).strip()
     return ""
 
-def node_name(node):
-    return norm(node.get("name") or node.get("bn_name") or "")
+def node_names(node):
+    return {norm(node.get(k)) for k in ('name', 'bn_name') if node.get(k)}
 
 def index(nodes):
-    return {node_name(n): n for n in nodes if node_name(n)}
+    result = {}
+    for node in nodes:
+        for key in node_names(node):
+            result.setdefault(key, node)
+    return result
 
 def merge(csv_path: Path, geo_path: Path, out_path: Path):
     data = json.loads(geo_path.read_text(encoding="utf-8-sig"))
@@ -90,15 +94,24 @@ def merge(csv_path: Path, geo_path: Path, out_path: Path):
             vc, mc = pick(row,"village_code"), pick(row,"mouza_code")
             # Codes are only unique within their parent hierarchy/mouza.
             key = (norm(names["division"]),norm(names["district"]),norm(names["upazila"]),
-                   norm(names["union"]),norm(mc or mouza),norm(vc or village))
+                   norm(names["union"]),norm(mc or mouza),norm(vc or names["village"]))
+            arr = un.setdefault('villages', [])
+            if not isinstance(arr, list):
+                raise ValueError('Union villages field is not an array')
+            # Existing records are loaded into the identity set for idempotent reruns.
+            for old in arr:
+                if isinstance(old, dict):
+                    seen.add((norm(names['division']), norm(names['district']), norm(names['upazila']),
+                              norm(names['union']), norm(old.get('mouza_code') or old.get('mouza_name')),
+                              norm(old.get('village_code') or old.get('bn_name') or old.get('name'))))
+                else:
+                    seen.add((norm(names['division']), norm(names['district']), norm(names['upazila']),
+                              norm(names['union']), '', norm(old)))
             if key in seen:
-                stats["duplicates"] += 1
+                stats['duplicates'] += 1
                 continue
             seen.add(key)
-            arr = un.setdefault("villages", [])
-            if not isinstance(arr,list):
-                raise ValueError("Union villages field is not an array")
-            item = {"name": village_en or village_bn, "bn_name": village_bn}
+            item = {'name': village_en or village_bn, 'bn_name': village_bn}
             if mouza: item["mouza_name"] = mouza
             if mc: item["mouza_code"] = mc
             if vc: item["village_code"] = vc
