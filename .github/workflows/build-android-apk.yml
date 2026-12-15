@@ -450,6 +450,8 @@ jobs:
           path: |
             Smart-Salary.apk
             Smart-Salary-Source.zip
+            bangladesh-prayer-geo.json
+            bangladesh-prayer-geo.meta.json
           if-no-files-found: error
           retention-days: 14
 
