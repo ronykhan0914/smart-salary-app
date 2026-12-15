@@ -180,7 +180,7 @@ for (const village of records.villages) {
   const parent = unionByKey.get(local.key);
   if (!parent) throw new Error('Unresolved union parent for village ' + village.key + ': ' + local.key);
   const names = getName(village);
-  const refs = Array.isArray(village.sourceRefs) ? village.sourceRefs : [];
+  const refs = Array.isArray(village.sourceRefs) ? village.sourceRefs : (Array.isArray(village.provenance?.sourceRefs) ? village.provenance.sourceRefs : []);
   if (!refs.some(x => String(x).startsWith('bbs-phc-2022-community'))) {
     throw new Error('Village lacks BBS Community Series provenance: ' + village.key);
   }
