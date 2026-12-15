@@ -65,7 +65,7 @@ public class MosqueGeofencePlugin extends Plugin {
 
     @PluginMethod
     public void startTracking(PluginCall call) {
-        if (!granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+        if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
             call.reject("মসজিদ জিওফেন্সের জন্য Location permission প্রয়োজন।");
             return;
         }
@@ -82,7 +82,7 @@ public class MosqueGeofencePlugin extends Plugin {
             List<Geofence> geofences = new ArrayList<>();
             JSONArray savedMosques = new JSONArray();
             for (int i = 0; i < input.length(); i++) {
-                JSObject mosque = input.getJSONObject(i);
+                JSONObject mosque = input.getJSONObject(i);
                 String id = mosque.getString("id");
                 String name = mosque.has("name") ? mosque.getString("name") : "মসজিদ";
                 double lat = mosque.getDouble("latitude");
