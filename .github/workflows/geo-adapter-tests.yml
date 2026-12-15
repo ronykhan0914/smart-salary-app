@@ -4,7 +4,9 @@ on:
     branches: [feat/prayer-19-final]
     paths:
       - "scripts/merge_bbs_villages.py"
+      - "tools/build_bangladesh_geo.py"
       - "tests/test_merge_bbs_villages.py"
+      - "tests/test_build_bangladesh_geo.py"
       - ".github/workflows/geo-adapter-tests.yml"
   pull_request:
     paths:
