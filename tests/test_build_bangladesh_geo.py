@@ -50,4 +50,34 @@ class GeoMergeTest(unittest.TestCase):
         td, result = self.run_merge(geo, rows); self.addCleanup(td.cleanup)
         self.assertFalse(result[0]["districts"][0]["upazilas"][0].get("villages"))
 
+class AppVillageDataTest(unittest.TestCase):
+    def test_committed_villages_are_unique_and_visible_in_union_picker(self):
+        root = Path(__file__).resolve().parents[1]
+        geo = json.loads((root / "bangladesh-geo.json").read_text(encoding="utf-8"))
+        unions = [
+            union
+            for division in geo
+            for district in division.get("districts", [])
+            for upazila in district.get("upazilas", [])
+            for union in upazila.get("unions", [])
+        ]
+        villages = [v for union in unions for v in union.get("villages", [])]
+        keys = [v.get("source_key") for v in villages]
+
+        self.assertEqual((len(geo), sum(len(d.get("districts", [])) for d in geo)), (8, 64))
+        self.assertEqual(len(unions), 4540)
+        self.assertEqual(len(villages), 69723)
+        self.assertEqual(sum(bool(u.get("villages")) for u in unions), 3558)
+        self.assertEqual(len(set(keys)), len(villages))
+        self.assertTrue(all(isinstance(v.get("name"), str) and v["name"].strip() for v in villages))
+        self.assertTrue(all(v.get("source_key") for v in villages))
+        self.assertEqual(sum(bool(v.get("bn_name")) for v in villages), 0)
+
+        module = (root / "namaz-module.js").read_text(encoding="utf-8")
+        self.assertIn("villageList=(selectedUnion?.villages||selectedUnion?.areas||[])", module)
+        self.assertIn("villageNames=villageList.map", module)
+        self.assertIn('id="nmVillageOptions"', module)
+        self.assertIn('id="nmVillage" list="nmVillageOptions"', module)
+
+
 if __name__=="__main__": unittest.main()
