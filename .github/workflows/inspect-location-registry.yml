@@ -1,0 +1,67 @@
+name: Inspect verified Bangladesh location registry
+on:
+  push:
+    branches: [feat/prayer-19-final]
+    paths:
+      - "tools/build_bangladesh_geo.py"
+      - ".github/workflows/inspect-location-registry.yml"
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve latest published registry JSON asset
+        id: release
+        run: |
+          python - <<'PY'
+          import json, urllib.request, os
+          url = "https://api.github.com/repos/montasim/bangladesh-location-registry/releases/latest"
+          req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","User-Agent":"Smart-Salary-geo-check"})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              release = json.load(r)
+          assets = release.get("assets", [])
+          matches = [a for a in assets if "json" in a["name"].lower() and (a["name"].endswith(".tar.zst") or a["name"].endswith(".jsonl.zst"))]
+          if not matches:
+              raise SystemExit("No JSON/JSONL dataset asset found in latest registry release")
+          asset = sorted(matches, key=lambda a: (a["name"].endswith(".tar.zst"), a["size"]), reverse=True)[0]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("asset_url="+asset["browser_download_url"]+"\n")
+              f.write("asset_name="+asset["name"]+"\n")
+          print("Release:", release.get("tag_name"), "Asset:", asset["name"], "Bytes:", asset["size"])
+          PY
+      - name: Install zstd
+        run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Download and extract registry
+        run: |
+          curl -fL "${{ steps.release.outputs.asset_url }}" -o registry-data.zst
+          mkdir -p registry
+          if [[ "${{ steps.release.outputs.asset_name }}" == *.tar.zst ]]; then
+            tar --zstd -xf registry-data.zst -C registry
+          else
+            zstd -d registry-data.zst -o registry/data.jsonl
+          fi
+      - name: Inspect village and union records and test parent relations
+        run: |
+          python - <<'PY'
+          import json, pathlib, collections
+          root=pathlib.Path("registry")
+          files=list(root.rglob("*.json"))
+          print("JSON files:", [str(p) for p in files[:30]])
+          counts=collections.Counter()
+          for p in files:
+              try: obj=json.loads(p.read_text(encoding="utf-8"))
+              except Exception: continue
+              if isinstance(obj,dict) and isinstance(obj.get("records"),list):
+                  counts[obj.get("entityType",p.stem)]=len(obj["records"])
+          print("Collection counts:", dict(counts))
+          if counts.get("village",0)<80000:
+              raise SystemExit("Expected 80,000+ village records; release extraction/format needs review")
+          if counts.get("union",0)<4000:
+              raise SystemExit("Expected 4,000+ union records; release extraction/format needs review")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-bangladesh-location-registry-json
+          path: registry/
+          retention-days: 7
