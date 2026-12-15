@@ -17,11 +17,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Resolve latest published registry JSON asset
         id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python - <<'PY'
           import json, urllib.request, os
           url = "https://api.github.com/repos/montasim/bangladesh-location-registry/releases/latest"
-          req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","User-Agent":"Smart-Salary-geo-check"})
+          req = urllib.request.Request(url, headers={"Accept":"application/vnd.github+json","User-Agent":"Smart-Salary-geo-check","Authorization":"Bearer "+os.environ["GITHUB_TOKEN"]})
           with urllib.request.urlopen(req, timeout=30) as r:
               release = json.load(r)
           assets = release.get("assets", [])
