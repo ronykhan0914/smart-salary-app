@@ -27,10 +27,21 @@ ALIASES = {
  "village_code": ("village_code","villagecode","vl_code","গ্রাম কোড"),
 }
 
+NAME_EQUIVALENTS = {
+    # BBS Census 2022 spellings -> spellings already used by the app's geo JSON.
+    "barishal": "barisal",
+    "chattogram": "chattagram",
+    "cumilla": "comilla",
+    "jashore": "jessore",
+    "bogura": "bogra",
+    "moulvibazar": "maulvibazar",
+    "netrakona": "netrokona",
+}
+
 def norm(s):
     s = unicodedata.normalize("NFKC", str(s or "")).strip().casefold()
-    return re.sub(r"[\s\u200c\u200d._-]+", "", s)
-
+    key = re.sub(r"[\\s\\u200c\\u200d._-]+", "", s)
+    return NAME_EQUIVALENTS.get(key, key)
 def pick(row, key):
     lookup = {norm(k): v for k, v in row.items() if k is not None}
     for alias in ALIASES[key]:
