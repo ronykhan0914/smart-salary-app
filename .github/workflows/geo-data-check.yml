@@ -12,6 +12,7 @@ on:
     paths:
       - 'tools/build_bangladesh_geo.py'
       - 'tools/inspect_village_geopackage.py'
+      - 'tools/export_village_gpkg_csv.py'
       - 'tests/test_build_bangladesh_geo.py'
       - '.github/workflows/geo-data-check.yml'
 jobs:
