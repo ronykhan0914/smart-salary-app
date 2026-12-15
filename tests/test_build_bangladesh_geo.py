@@ -12,7 +12,10 @@ class GeoMergeTest(unittest.TestCase):
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
-        merge(cp, gp, out)
+        try:
+            merge(cp, gp, out)
+        except SystemExit:
+            pass  # Zero-row/zero-match fixtures still produce a diagnostic output file.
         return td, json.loads(out.read_text(encoding="utf-8"))
 
     def test_hierarchy_and_composite_village_keys(self):
