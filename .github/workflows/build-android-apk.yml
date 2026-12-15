@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android-wrapper/**'
+      - 'tests/**'
       - '**/*.html'
       - '**/*.js'
       - '**/*.css'
