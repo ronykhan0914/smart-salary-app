@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from tools.build_bangladesh_geo import app_village_node, exact_match
@@ -32,10 +32,11 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
     villages = entities.get("villages", [])
 
     app_divisions = geo
-    app_union_by_key: dict[str, dict] = {}
+    candidate_app_union_by_key: dict[str, dict] = {}
+    target_sources: dict[int, list[str]] = defaultdict(list)
     stats = Counter()
     unmatched = []
-    matched_registry_unions = set()
+    ambiguous_examples = []
 
     for union_key, source_union in unions.items():
         rel = source_union.get("relations") or {}
@@ -53,9 +54,8 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
         un, unm = _match_exact((u or {}).get("unions", []), source_union.get("name") or {}) if u else (None, "unmatched")
 
         if un:
-            app_union_by_key[union_key] = un
-            matched_registry_unions.add(union_key)
-            stats["registry_unions_matched"] += 1
+            candidate_app_union_by_key[union_key] = un
+            target_sources[id(un)].append(union_key)
         else:
             stats["registry_unions_unmatched"] += 1
             if len(unmatched) < 100:
@@ -67,6 +67,21 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
                     "union": (source_union.get("name") or {}).get("en"),
                     "match_status": "/".join([dm, zm, um, unm]),
                 })
+
+    ambiguous_source_keys = set()
+    app_union_by_key = {}
+    for source_keys in target_sources.values():
+        if len(source_keys) > 1:
+            ambiguous_source_keys.update(source_keys)
+            stats["ambiguous_app_union_targets"] += 1
+            stats["ambiguous_registry_unions"] += len(source_keys)
+            if len(ambiguous_examples) < 100:
+                ambiguous_examples.append({"source_union_keys": source_keys})
+        else:
+            key = source_keys[0]
+            app_union_by_key[key] = candidate_app_union_by_key[key]
+    stats["registry_unions_matched"] = len(app_union_by_key)
+    stats["app_unions_matched"] = len({id(x) for x in app_union_by_key.values()})
 
     for village in villages:
         if not isinstance(village, dict):
@@ -85,6 +100,9 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
             stats["non_union_local_area_records_skipped"] += 1
             continue
         union_key = local.get("key")
+        if union_key in ambiguous_source_keys:
+            stats["villages_under_ambiguous_unions"] += 1
+            continue
         app_union = app_union_by_key.get(union_key)
         if not app_union:
             stats["villages_under_unmatched_unions"] += 1
@@ -102,8 +120,6 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
             continue
 
         source_key = village.get("key") or ""
-        village_path = village.get("bbsPublishedCodePath") or []
-        mauza = village.get("mauza") or {}
         item = app_village_node(english, bangla, source_key)
 
         target = app_union.setdefault("villages", [])
@@ -126,16 +142,22 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
         "app_union_count": sum(len(z.get("unions", [])) for d in geo for x in d.get("districts", []) for z in x.get("upazilas", [])),
         "registry_unions_matched": stats["registry_unions_matched"],
         "registry_unions_unmatched": stats["registry_unions_unmatched"],
+        "registry_unions_ambiguous": stats["ambiguous_registry_unions"],
+        "ambiguous_app_union_targets": stats["ambiguous_app_union_targets"],
+        "app_unions_matched": stats["app_unions_matched"],
+        "app_unions_with_villages": sum(1 for x in {id(v): v for v in app_union_by_key.values()}.values() if x.get("villages")),
         "villages_added": stats["villages_added"],
         "villages_without_bengali_name": stats["villages_without_bengali_name"],
         "duplicate_villages_skipped": stats["duplicate_villages_skipped"],
         "villages_under_unmatched_unions": stats["villages_under_unmatched_unions"],
+        "villages_under_ambiguous_unions": stats["villages_under_ambiguous_unions"],
         "non_union_local_area_records_skipped": stats["non_union_local_area_records_skipped"],
         "unverified_village_records_skipped": stats["unverified_village_records_skipped"],
         "non_bbs_village_records_skipped": stats["non_bbs_village_records_skipped"],
         "village_parent_conflicts": stats["village_parent_conflicts"],
         "villages_without_any_name": stats["villages_without_any_name"],
         "unmatched_union_examples": unmatched,
+        "ambiguous_union_examples": ambiguous_examples,
     }
 
 
