@@ -16,7 +16,8 @@ if (!sourceRoot || !oldGeoPath || !outputPath || !metaPath) {
   throw new Error('Usage: node scripts/prepare-bangladesh-prayer-geo.mjs <source-dir> <old-geo.json> <output-geo.json> <meta.json>');
 }
 
-const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, unions: 4762, villages: 90049 };
+const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, villageParentUnions: 4596, villages: 90049 };
+const REGISTRY_UNION_ENTITY_COUNT = 4762;
 const COLLECTIONS = ['divisions', 'zillas', 'upazilas', 'unions', 'villages'];
 
 function walk(dir) {
@@ -46,10 +47,13 @@ function loadCollection(name) {
 }
 
 const records = Object.fromEntries(COLLECTIONS.map(name => [name, loadCollection(name)]));
-for (const name of COLLECTIONS) {
+for (const name of ['divisions', 'zillas', 'upazilas', 'villages']) {
   if (records[name].length !== EXPECTED[name]) {
     throw new Error(name + ' count mismatch: expected ' + EXPECTED[name] + ', got ' + records[name].length);
   }
+}
+if (records.unions.length !== REGISTRY_UNION_ENTITY_COUNT) {
+  throw new Error('Registry union entity count mismatch: expected ' + REGISTRY_UNION_ENTITY_COUNT + ', got ' + records.unions.length);
 }
 
 function uniqueIndex(list, label) {
@@ -70,6 +74,19 @@ const getName = r => {
   return { en: String(en).trim(), bn: bn && String(bn).trim() ? String(bn).trim() : null };
 };
 const rel = r => r?.relations || {};
+const villageUnionKeys = new Set();
+let nonUnionVillageParents = 0;
+for (const village of records.villages) {
+  const local = rel(village).localArea;
+  if (!local?.key || local.kind !== 'union') { nonUnionVillageParents++; continue; }
+  villageUnionKeys.add(local.key);
+}
+if (nonUnionVillageParents) throw new Error('Found ' + nonUnionVillageParents + ' villages without an explicit union parent; no records imported.');
+if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
+  throw new Error('BBS village parent union count mismatch: expected ' + EXPECTED.villageParentUnions + ', got ' + villageUnionKeys.size);
+}
+const usedUnionRecords = records.unions.filter(un => villageUnionKeys.has(un.key));
+if (usedUnionRecords.length !== villageUnionKeys.size) throw new Error('One or more village parent union keys are missing from canonical union entities.');
 const oldGeo = JSON.parse(fs.readFileSync(oldGeoPath, 'utf8'));
 if (!Array.isArray(oldGeo)) throw new Error('Existing bangladesh-geo.json is not a division array');
 
@@ -137,7 +154,7 @@ for (const u of records.upazilas) {
   const z = zillaByKey.get(rel(u).zillaKey);
   upazilaByKey.set(u.key, z.upazilas.find(x => x.key === u.key));
 }
-for (const un of records.unions) {
+for (const un of usedUnionRecords) {
   const parentKey = rel(un).administrativeArea?.key || rel(un).upazilaKey;
   const parent = upazilaByKey.get(parentKey);
   if (!parent) throw new Error('Unresolved upazila parent for union ' + un.key + ': ' + parentKey);
@@ -157,13 +174,9 @@ for (const u of records.unions) {
 }
 
 let bengaliVillageNames = 0;
-let nonUnionVillageParents = 0;
 for (const village of records.villages) {
   const local = rel(village).localArea;
-  if (!local?.key || local.kind !== 'union') {
-    nonUnionVillageParents++;
-    continue;
-  }
+  if (!local?.key || local.kind !== 'union') throw new Error('Unexpected village parent after pre-validation: ' + village.key);
   const parent = unionByKey.get(local.key);
   if (!parent) throw new Error('Unresolved union parent for village ' + village.key + ': ' + local.key);
   const names = getName(village);
@@ -174,9 +187,6 @@ for (const village of records.villages) {
   const item = { key: village.key, name: names.en };
   if (names.bn) { item.bn_name = names.bn; bengaliVillageNames++; }
   parent.villages.push(item);
-}
-if (nonUnionVillageParents) {
-  throw new Error('Found ' + nonUnionVillageParents + ' villages without an explicit union parent; no records imported.');
 }
 const importedVillages = tree.reduce((n, d) => n + d.districts.reduce((a, z) =>
   a + z.upazilas.reduce((b, u) => b + u.unions.reduce((c, un) => c + un.villages.length, 0), 0), 0), 0);
@@ -204,6 +214,7 @@ const meta = {
     zillas: tree.reduce((n, d) => n + d.districts.length, 0),
     upazilas: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.length, 0), 0),
     unions: tree.reduce((n, d) => n + d.districts.reduce((a, z) => a + z.upazilas.reduce((b, u) => b + u.unions.length, 0), 0), 0),
+    registryUnionEntityRecords: records.unions.length,
     villages: importedVillages,
     villagesWithBengaliName: bengaliVillageNames
   },
