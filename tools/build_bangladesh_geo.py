@@ -99,6 +99,21 @@ def exact_match(nodes, name):
     return None, "ambiguous" if matches else "unmatched"
 
 
+def app_village_node(english, bangla="", source_key=""):
+    """Create a truthful app village object without inventing a Bengali label."""
+    english = str(english or "").strip()
+    bangla = str(bangla or "").strip()
+    label = english or bangla
+    if not label:
+        raise ValueError("A village needs a source-provided English or Bengali name")
+    item = {"name": label}
+    if bangla:
+        item["bn_name"] = bangla
+    if source_key:
+        item["source_key"] = str(source_key)
+    return item
+
+
 def pick(row, key):
     lookup = {norm(k): v for k, v in row.items() if k is not None}
     for alias in ALIASES[key]:
