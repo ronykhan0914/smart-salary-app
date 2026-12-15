@@ -16,7 +16,7 @@ if (!sourceRoot || !oldGeoPath || !outputPath || !metaPath) {
   throw new Error('Usage: node scripts/prepare-bangladesh-prayer-geo.mjs <source-dir> <old-geo.json> <output-geo.json> <meta.json>');
 }
 
-const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, villageParentUnions: 4596, villages: 90049 };
+const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, villageParentUnions: 4596, specialAreaVillages: 21, specialAreaEntities: 12, villages: 90049 };
 const REGISTRY_UNION_ENTITY_COUNT = 4762;
 const COLLECTIONS = ['divisions', 'zillas', 'upazilas', 'unions', 'villages'];
 
@@ -47,6 +47,10 @@ function loadCollection(name) {
 }
 
 const records = Object.fromEntries(COLLECTIONS.map(name => [name, loadCollection(name)]));
+const specialAreaRecords = loadCollection('local-special-areas');
+if (specialAreaRecords.length !== EXPECTED.specialAreaEntities) {
+  throw new Error('Local special-area entity count mismatch: expected ' + EXPECTED.specialAreaEntities + ', got ' + specialAreaRecords.length);
+}
 for (const name of ['divisions', 'zillas', 'upazilas', 'villages']) {
   if (records[name].length !== EXPECTED[name]) {
     throw new Error(name + ' count mismatch: expected ' + EXPECTED[name] + ', got ' + records[name].length);
@@ -65,6 +69,7 @@ function uniqueIndex(list, label) {
   return map;
 }
 const indexes = Object.fromEntries(COLLECTIONS.map(name => [name, uniqueIndex(records[name], name)]));
+const specialAreaIndex = uniqueIndex(specialAreaRecords, 'local-special-areas');
 const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase('en')
   .replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\\s+/g, ' ');
 const getName = r => {
@@ -92,15 +97,21 @@ for (const village of records.villages) {
   }
   villageUnionKeys.add(local.key);
 }
-if (nonUnionVillageParents.length) {
-  const kindCounts = {};
-  for (const item of nonUnionVillageParents) {
-    const kind = item.localAreaKind || 'missing';
-    kindCounts[kind] = (kindCounts[kind] || 0) + 1;
+const specialKindCounts = {};
+for (const item of nonUnionVillageParents) {
+  const kind = item.localAreaKind || 'missing';
+  specialKindCounts[kind] = (specialKindCounts[kind] || 0) + 1;
+  if (!item.localAreaKey || !specialAreaIndex.has(item.localAreaKey)) {
+    throw new Error('Special-area village has no matching official local-special-area entity: ' + item.villageKey + ' / ' + item.localAreaKey);
   }
-  const entityFiles = files.filter(p => p.includes(path.join('json', 'entities')) && p.endsWith('.json')).map(p => path.basename(p));
-  console.log(JSON.stringify({ nonUnionVillageCount: nonUnionVillageParents.length, parentKindCounts: kindCounts, entityCollections: entityFiles, examples: nonUnionVillageParents.slice(0, 30) }, null, 2));
-  throw new Error('Found ' + nonUnionVillageParents.length + ' villages without an explicit union parent; see parent diagnostics above. No records imported.');
+  if (item.otherRelations?.administrativeArea?.kind !== 'upazila' || !item.otherRelations.administrativeArea.key) {
+    throw new Error('Special-area village has no explicit upazila parent: ' + item.villageKey);
+  }
+}
+if (nonUnionVillageParents.length !== EXPECTED.specialAreaVillages ||
+    specialKindCounts.cantonment !== 17 || specialKindCounts['forest-range'] !== 4 ||
+    Object.keys(specialKindCounts).length !== 2) {
+  throw new Error('Unexpected non-union village parent distribution: ' + JSON.stringify(specialKindCounts));
 }
 if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
   throw new Error('BBS village parent union count mismatch: expected ' + EXPECTED.villageParentUnions + ', got ' + villageUnionKeys.size);
@@ -167,7 +178,7 @@ for (const u of records.upazilas) {
     }
     return null;
   })();
-  parent.upazilas.push({ ...decorate(u, oldU), unions: [], pourashavas: oldU?.pourashavas || [] });
+  parent.upazilas.push({ ...decorate(u, oldU), unions: [], otherAreas: [], pourashavas: oldU?.pourashavas || [] });
 }
 const upazilaByKey = new Map();
 for (const u of records.upazilas) {
@@ -194,11 +205,10 @@ for (const u of usedUnionRecords) {
 }
 
 let bengaliVillageNames = 0;
-for (const village of records.villages) {
-  const local = rel(village).localArea;
-  if (!local?.key || local.kind !== 'union') throw new Error('Unexpected village parent after pre-validation: ' + village.key);
-  const parent = unionByKey.get(local.key);
-  if (!parent) throw new Error('Unresolved union parent for village ' + village.key + ': ' + local.key);
+const importedVillageKeys = new Set();
+function makeVillageItem(village) {
+  if (importedVillageKeys.has(village.key)) throw new Error('Duplicate village key across parent areas: ' + village.key);
+  importedVillageKeys.add(village.key);
   const names = getName(village);
   const refs = Array.isArray(village.sourceRefs) ? village.sourceRefs : (Array.isArray(village.provenance?.sourceRefs) ? village.provenance.sourceRefs : []);
   if (!refs.some(x => String(x).startsWith('bbs-phc-2022-community'))) {
@@ -206,14 +216,42 @@ for (const village of records.villages) {
   }
   const item = { key: village.key, name: names.en };
   if (names.bn) { item.bn_name = names.bn; bengaliVillageNames++; }
-  parent.villages.push(item);
+  return item;
 }
-const importedVillages = tree.reduce((n, d) => n + d.districts.reduce((a, z) =>
-  a + z.upazilas.reduce((b, u) => b + u.unions.reduce((c, un) => c + un.villages.length, 0), 0), 0), 0);
-if (importedVillages !== EXPECTED.villages) throw new Error('Only ' + importedVillages + ' of ' + EXPECTED.villages + ' villages received a verified union parent.');
-for (const d of tree) for (const z of d.districts) for (const u of z.upazilas) for (const un of u.unions) {
-  un.villages.sort((a, b) => normalize(a.bn_name || a.name).localeCompare(normalize(b.bn_name || b.name), 'en'));
-  if (new Set(un.villages.map(v => v.key)).size !== un.villages.length) throw new Error('Duplicate village key inside union ' + un.key);
+const specialAreaByParent = new Map();
+for (const village of records.villages) {
+  const local = rel(village).localArea;
+  if (!local?.key) throw new Error('Village has no explicit local-area key: ' + village.key);
+  if (local.kind === 'union') {
+    const parent = unionByKey.get(local.key);
+    if (!parent) throw new Error('Unresolved union parent for village ' + village.key + ': ' + local.key);
+    parent.villages.push(makeVillageItem(village));
+  } else {
+    const admin = rel(village).administrativeArea;
+    const parent = admin?.kind === 'upazila' ? upazilaByKey.get(admin.key) : null;
+    const areaRecord = specialAreaIndex.get(local.key);
+    if (!parent || !areaRecord) throw new Error('Unresolved special-area/upazila parent for village ' + village.key);
+    const mapKey = admin.key + '|' + local.key;
+    let area = specialAreaByParent.get(mapKey);
+    if (!area) {
+      area = { ...decorate(areaRecord, null), kind: local.kind, villages: [] };
+      parent.otherAreas.push(area);
+      specialAreaByParent.set(mapKey, area);
+    }
+    area.villages.push(makeVillageItem(village));
+  }
+}
+const importedVillages = importedVillageKeys.size;
+if (importedVillages !== EXPECTED.villages) throw new Error('Only ' + importedVillages + ' of ' + EXPECTED.villages + ' villages received a verified administrative/local-area parent.');
+for (const d of tree) for (const z of d.districts) for (const u of z.upazilas) {
+  for (const un of u.unions) {
+    un.villages.sort((a, b) => normalize(a.bn_name || a.name).localeCompare(normalize(b.bn_name || b.name), 'en'));
+    if (new Set(un.villages.map(v => v.key)).size !== un.villages.length) throw new Error('Duplicate village key inside union ' + un.key);
+  }
+  for (const area of u.otherAreas) {
+    area.villages.sort((a, b) => normalize(a.bn_name || a.name).localeCompare(normalize(b.bn_name || b.name), 'en'));
+    if (new Set(area.villages.map(v => v.key)).size !== area.villages.length) throw new Error('Duplicate village key inside special area ' + area.key);
+  }
 }
 for (const d of tree) {
   d.districts.sort((a, b) => normalize(a.name).localeCompare(normalize(b.name), 'en'));
@@ -239,7 +277,8 @@ const meta = {
     villagesWithBengaliName: bengaliVillageNames
   },
   namingPolicy: 'No Bengali transliteration is fabricated. If BBS/verified source Bengali name is absent, the selector displays the published English village name.',
-  verification: 'Unique official entity keys, explicit parent keys, BBS Community Series provenance on every village, exact expected record counts, and no non-union village parents.'
+  specialAreaParentCounts: specialKindCounts,
+  verification: 'Unique official entity keys, explicit union or named special-area parent keys, upazila parent validation, BBS Community Series provenance on every village, exact expected record counts, and no fabricated union assignments.'
 };
 fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8');
 console.log(JSON.stringify(meta, null, 2));
