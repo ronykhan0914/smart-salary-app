@@ -10,6 +10,7 @@ on:
       - '**/*.css'
       - 'manifest.webmanifest'
       - 'VERSION'
+      - 'scripts/**'
       - 'Ronykhan_Salaryapp_launcher_*.png'
       - '.github/workflows/**'
       - '!.github/workflows/android-emulator-smoke.yml'
