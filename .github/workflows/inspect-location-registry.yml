@@ -60,8 +60,33 @@ jobs:
           if counts.get("union",0)<4000:
               raise SystemExit("Expected 4,000+ union records; release extraction/format needs review")
           PY
+      - name: Test exact-match village importer
+        run: python -m unittest discover -s tests -p 'test_import_location_registry.py'
+      - name: Import BBS villages into the existing app hierarchy
+        run: |
+          mkdir -p enriched
+          python -m tools.import_location_registry \
+            --geo bangladesh-geo.json \
+            --registry registry \
+            --out enriched/bangladesh-geo.json \
+            --report enriched/village-import-report.json
+      - name: Validate generated app geo data
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          geo=json.loads(Path("enriched/bangladesh-geo.json").read_text(encoding="utf-8"))
+          report=json.loads(Path("enriched/village-import-report.json").read_text(encoding="utf-8"))
+          unions=[u for d in geo for z in d.get("districts",[]) for a in z.get("upazilas",[]) for u in a.get("unions",[])]
+          village_total=sum(len(u.get("villages",[])) for u in unions)
+          populated=sum(bool(u.get("villages")) for u in unions)
+          print(json.dumps({"divisions":len(geo),"unions":len(unions),"unions_with_villages":populated,
+                            "villages_in_output":village_total,"import_report":report},ensure_ascii=False,indent=2))
+          if len(geo)!=8 or len(unions)<4000 or village_total!=report["villages_added"]:
+              raise SystemExit("Generated app geo data failed structural/count validation")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: verified-bangladesh-location-registry-json
-          path: registry/
+          path: |\n            registry/\n            enriched/
           retention-days: 7
