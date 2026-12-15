@@ -16,7 +16,8 @@ ALIASES = {
  "district": ("district","zilla","zila","district_name","জেলা"),
  "upazila": ("upazila","upazilla","thana","upazila_name","উপজেলা","থানা"),
  "union": ("union","union_name","unionward","union_ward","ইউনিয়ন","ইউনিয়ন"),
- "village": ("village","village_name","village/mohalla","village_mohalla","গ্রাম","গ্রামের নাম"),
+ "village": ("village_bn","village_name_bn","village","village_name","village/mohalla","village_mohalla","গ্রাম","গ্রামের নাম"),
+ "village_en": ("village_en","village_name_en","village_english"),
  "mouza": ("mouza","mauza","mouza_name","mauza_name","মৌজা"),
  "division_code": ("division_code","div_code","divcode","বিভাগ কোড"),
  "district_code": ("district_code","zilla_code","zila_code","জেলা কোড"),
@@ -84,7 +85,8 @@ def merge(csv_path: Path, geo_path: Path, out_path: Path):
                 stats["unmatched"] += 1
                 warnings.append(f"line {line}: parent not found: {' / '.join(names[k] for k in required[:4])}")
                 continue
-            village, mouza = names["village"], pick(row,"mouza")
+            village_bn, mouza = names["village"], pick(row,"mouza")
+            village_en = pick(row,"village_en")
             vc, mc = pick(row,"village_code"), pick(row,"mouza_code")
             # Codes are only unique within their parent hierarchy/mouza.
             key = (norm(names["division"]),norm(names["district"]),norm(names["upazila"]),
@@ -96,7 +98,7 @@ def merge(csv_path: Path, geo_path: Path, out_path: Path):
             arr = un.setdefault("villages", [])
             if not isinstance(arr,list):
                 raise ValueError("Union villages field is not an array")
-            item = {"name": village, "bn_name": village}
+            item = {"name": village_en or village_bn, "bn_name": village_bn}
             if mouza: item["mouza_name"] = mouza
             if mc: item["mouza_code"] = mc
             if vc: item["village_code"] = vc
