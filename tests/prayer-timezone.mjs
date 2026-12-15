@@ -63,7 +63,7 @@ for (const TZ of zones) {
   assert.equal(value.zone, TZ, 'Runtime timezone was not applied');
   const [y,m,d] = value.today.split('-').map(Number);
   const next = new Date(Date.UTC(y,m-1,d+1));
-  const expectedTomorrow = [next.getUTCFullYear(),String(next.getUTCMonth()+1).padStart(2,'0'),String(next.getUTCDate()).padStart(2,'0')).join('-');
+  const expectedTomorrow = [next.getUTCFullYear(),String(next.getUTCMonth()+1).padStart(2,'0'),String(next.getUTCDate()).padStart(2,'0')].join('-');
   assert.equal(value.tomorrow, expectedTomorrow, TZ + ': next-day calculation failed');
   assert.equal(value.weekStartDay, 5, TZ + ': weekly report must start Friday');
   assert.equal(value.weekEndDay, 4, TZ + ': weekly report must end Thursday');
