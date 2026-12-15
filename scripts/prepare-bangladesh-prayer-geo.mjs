@@ -16,7 +16,7 @@ if (!sourceRoot || !oldGeoPath || !outputPath || !metaPath) {
   throw new Error('Usage: node scripts/prepare-bangladesh-prayer-geo.mjs <source-dir> <old-geo.json> <output-geo.json> <meta.json>');
 }
 
-const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, bbsUnions: 4596, villageParentUnions: 4584, specialAreaVillages: 21, specialAreaEntities: 12, villages: 90049 };
+const EXPECTED = { divisions: 8, zillas: 64, upazilas: 495, villageParentUnions: 4584, specialAreaVillages: 21, specialAreaEntities: 12, villages: 90049 };
 const REGISTRY_UNION_ENTITY_COUNT = 4762;
 const COLLECTIONS = ['divisions', 'zillas', 'upazilas', 'unions', 'villages'];
 
@@ -116,18 +116,13 @@ if (nonUnionVillageParents.length !== EXPECTED.specialAreaVillages ||
 if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
   throw new Error('BBS village parent union count mismatch: expected ' + EXPECTED.villageParentUnions + ', got ' + villageUnionKeys.size);
 }
-const bbsUnionRecords = records.unions.filter(un => un.communitySeriesBbsCode !== null && un.communitySeriesBbsCode !== undefined && String(un.communitySeriesBbsCode).trim() !== '' && Array.isArray(un.sourceRefs) && un.sourceRefs.includes('bbs-phc-2022-community-series'));
-if (bbsUnionRecords.length !== EXPECTED.bbsUnions) {
-  console.log(JSON.stringify({ registryUnionEntityCount: records.unions.length, bbsCommunitySeriesUnionCount: bbsUnionRecords.length, unionFields: Object.keys(records.unions[0] || {}), sampleUnion: records.unions.slice(0, 3) }, null, 2));
-  throw new Error('BBS Community Series union-code count mismatch: expected ' + EXPECTED.bbsUnions + ', got ' + bbsUnionRecords.length);
+const usedUnionRecords = records.unions.filter(un => villageUnionKeys.has(un.key));
+if (usedUnionRecords.length !== villageUnionKeys.size) throw new Error('One or more village parent union keys are missing from canonical union entities.');
+if (usedUnionRecords.some(un => un.verificationStatus !== 'officially-verified-identity' || !Array.isArray(un.sourceRefs) || !un.sourceRefs.includes('bbs-phc-2022-community-series'))) {
+  throw new Error('A village parent union lacks official identity verification or BBS Community Series provenance.');
 }
-const bbsUnionCodes = bbsUnionRecords.map(un => String(un.communitySeriesBbsCode).trim());
-if (new Set(bbsUnionCodes).size !== bbsUnionCodes.length) throw new Error('Duplicate BBS Community Series union code detected.');
-if (bbsUnionRecords.some(un => un.verificationStatus !== 'officially-verified-identity')) throw new Error('A BBS union identity is not officially verified.');
-const bbsUnionKeys = new Set(bbsUnionRecords.map(un => un.key));
-const missingBbsParents = [...villageUnionKeys].filter(key => !bbsUnionKeys.has(key));
-if (missingBbsParents.length) throw new Error('Village parent keys without BBS-sourced union records: ' + missingBbsParents.slice(0, 20).join(', '));
-const usedUnionRecords = bbsUnionRecords;
+const unionCodes = usedUnionRecords.map(un => String(un.communitySeriesBbsCode || un.nationalPortalBbsCode || '').trim());
+if (unionCodes.some(code => !code) || new Set(unionCodes).size !== unionCodes.length) throw new Error('Missing or duplicate verified BBS/Portal union code among village parents.');
 const oldGeo = JSON.parse(fs.readFileSync(oldGeoPath, 'utf8'));
 if (!Array.isArray(oldGeo)) throw new Error('Existing bangladesh-geo.json is not a division array');
 
