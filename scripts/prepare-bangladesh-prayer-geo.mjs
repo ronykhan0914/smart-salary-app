@@ -118,9 +118,12 @@ if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
 }
 const bbsUnionRecords = records.unions.filter(un => un.communitySeriesBbsCode !== null && un.communitySeriesBbsCode !== undefined && String(un.communitySeriesBbsCode).trim() !== '' && Array.isArray(un.sourceRefs) && un.sourceRefs.includes('bbs-phc-2022-community-series'));
 if (bbsUnionRecords.length !== EXPECTED.bbsUnions) {
-  console.log(JSON.stringify({ registryUnionEntityCount: records.unions.length, bbsSourcedUnionCount: bbsUnionRecords.length, unionFields: Object.keys(records.unions[0] || {}), sampleUnion: records.unions.slice(0, 3) }, null, 2));
-  throw new Error('BBS-sourced union count mismatch: expected ' + EXPECTED.bbsUnions + ', got ' + bbsUnionRecords.length);
+  console.log(JSON.stringify({ registryUnionEntityCount: records.unions.length, bbsCommunitySeriesUnionCount: bbsUnionRecords.length, unionFields: Object.keys(records.unions[0] || {}), sampleUnion: records.unions.slice(0, 3) }, null, 2));
+  throw new Error('BBS Community Series union-code count mismatch: expected ' + EXPECTED.bbsUnions + ', got ' + bbsUnionRecords.length);
 }
+const bbsUnionCodes = bbsUnionRecords.map(un => String(un.communitySeriesBbsCode).trim());
+if (new Set(bbsUnionCodes).size !== bbsUnionCodes.length) throw new Error('Duplicate BBS Community Series union code detected.');
+if (bbsUnionRecords.some(un => un.verificationStatus !== 'officially-verified-identity')) throw new Error('A BBS union identity is not officially verified.');
 const bbsUnionKeys = new Set(bbsUnionRecords.map(un => un.key));
 const missingBbsParents = [...villageUnionKeys].filter(key => !bbsUnionKeys.has(key));
 if (missingBbsParents.length) throw new Error('Village parent keys without BBS-sourced union records: ' + missingBbsParents.slice(0, 20).join(', '));
