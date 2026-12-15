@@ -116,7 +116,7 @@ if (nonUnionVillageParents.length !== EXPECTED.specialAreaVillages ||
 if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
   throw new Error('BBS village parent union count mismatch: expected ' + EXPECTED.villageParentUnions + ', got ' + villageUnionKeys.size);
 }
-const bbsUnionRecords = records.unions.filter(un => Array.isArray(un.sourceRefs) && un.sourceRefs.some(x => String(x).startsWith('bbs-phc-2022-community')));
+const bbsUnionRecords = records.unions.filter(un => un.communitySeriesBbsCode !== null && un.communitySeriesBbsCode !== undefined && String(un.communitySeriesBbsCode).trim() !== '' && Array.isArray(un.sourceRefs) && un.sourceRefs.includes('bbs-phc-2022-community-series'));
 if (bbsUnionRecords.length !== EXPECTED.bbsUnions) {
   console.log(JSON.stringify({ registryUnionEntityCount: records.unions.length, bbsSourcedUnionCount: bbsUnionRecords.length, unionFields: Object.keys(records.unions[0] || {}), sampleUnion: records.unions.slice(0, 3) }, null, 2));
   throw new Error('BBS-sourced union count mismatch: expected ' + EXPECTED.bbsUnions + ', got ' + bbsUnionRecords.length);
