@@ -190,7 +190,7 @@ def main() -> None:
     args.out.write_text(json.dumps(geo, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "unmatched_union_examples"}, ensure_ascii=False, indent=2))
-    if report["villages_added"] == 0:
+    if report["villages_added"] == 0 and report["duplicate_villages_skipped"] == 0:
         raise SystemExit("No BBS villages were attached; inspect the parent-matching report")
 
 
