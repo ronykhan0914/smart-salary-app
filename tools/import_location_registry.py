@@ -107,17 +107,9 @@ def merge_registry(geo: list, entities: dict[str, list[dict]]) -> dict:
         item = {
             "name": english or bangla,
             "source_key": source_key,
-            "source": "BBS Population and Housing Census 2022 — Community Series",
         }
         if bangla:
             item["bn_name"] = bangla
-        if village_path:
-            item["bbs_code_path"] = village_path
-            item["bbs_code"] = village_path[-1]
-        if mauza.get("name"):
-            item["mouza_name"] = mauza["name"]
-        if mauza.get("publishedCode"):
-            item["mouza_code"] = mauza["publishedCode"]
 
         target = app_union.setdefault("villages", [])
         if not isinstance(target, list):
