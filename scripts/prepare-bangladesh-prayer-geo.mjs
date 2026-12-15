@@ -75,13 +75,33 @@ const getName = r => {
 };
 const rel = r => r?.relations || {};
 const villageUnionKeys = new Set();
-let nonUnionVillageParents = 0;
+const nonUnionVillageParents = [];
 for (const village of records.villages) {
   const local = rel(village).localArea;
-  if (!local?.key || local.kind !== 'union') { nonUnionVillageParents++; continue; }
+  if (!local?.key || local.kind !== 'union') {
+    const names = getName(village);
+    nonUnionVillageParents.push({
+      villageKey: village.key,
+      villageName: names.en,
+      villageBengaliName: names.bn,
+      localAreaKind: local?.kind || null,
+      localAreaKey: local?.key || null,
+      otherRelations: rel(village)
+    });
+    continue;
+  }
   villageUnionKeys.add(local.key);
 }
-if (nonUnionVillageParents) throw new Error('Found ' + nonUnionVillageParents + ' villages without an explicit union parent; no records imported.');
+if (nonUnionVillageParents.length) {
+  const kindCounts = {};
+  for (const item of nonUnionVillageParents) {
+    const kind = item.localAreaKind || 'missing';
+    kindCounts[kind] = (kindCounts[kind] || 0) + 1;
+  }
+  const entityFiles = files.filter(p => p.includes(path.join('json', 'entities')) && p.endsWith('.json')).map(p => path.basename(p));
+  console.log(JSON.stringify({ nonUnionVillageCount: nonUnionVillageParents.length, parentKindCounts: kindCounts, entityCollections: entityFiles, examples: nonUnionVillageParents.slice(0, 30) }, null, 2));
+  throw new Error('Found ' + nonUnionVillageParents.length + ' villages without an explicit union parent; see parent diagnostics above. No records imported.');
+}
 if (villageUnionKeys.size !== EXPECTED.villageParentUnions) {
   throw new Error('BBS village parent union count mismatch: expected ' + EXPECTED.villageParentUnions + ', got ' + villageUnionKeys.size);
 }
