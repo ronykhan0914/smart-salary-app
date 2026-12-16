@@ -37,6 +37,8 @@ jobs:
         run: |
           node --check server.js
           node --check namaz-module.js
+      - name: Validate BBS 2022 village catalogue and parent mapping
+        run: node scripts/validate-bangladesh-prayer-geo.mjs
 
       - name: Advisory live API and notification check
         continue-on-error: true
