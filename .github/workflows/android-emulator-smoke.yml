@@ -101,8 +101,8 @@ jobs:
             adb pull /sdcard/window.xml emulator-results/splash-window.xml
             adb exec-out screencap -p > emulator-results/splash-screen.png
             # Keep literal coordinates in the command: this runner executes script lines in separate shells.
-            echo 'Tapping splash entry control at 540,1830 on the configured 1080x1920 AVD.'
-            adb shell input tap 540 1830
+            echo 'Tapping splash entry control at 540,1515 on the configured 1080x1920 AVD.'
+            adb shell input tap 540 1515
             sleep 8
             adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null
             adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml
