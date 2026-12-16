@@ -10,6 +10,8 @@ on:
       - '**/*.css'
       - 'manifest.webmanifest'
       - 'bangladesh-geo.json'
+      - 'bangladesh-prayer-geo.json'
+      - 'bangladesh-prayer-geo.meta.json'
       - 'VERSION'
       - 'Ronykhan_Salaryapp_launcher_*.png'
       - '.github/workflows/**'
