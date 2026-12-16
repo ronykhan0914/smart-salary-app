@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout main
+      - name: Checkout pull request merge ref
         uses: actions/checkout@v5
 
       - name: Set up Node.js
@@ -48,7 +48,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Build debug APK from the current main source
+      - name: Build debug APK from the pull request merge source
         working-directory: android-wrapper
         run: |
           npm install
@@ -58,7 +58,34 @@ jobs:
           npx cap sync android
           cd android
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          # Prefer Google's Maven Central mirror to avoid Maven Central HTTP 429 throttling.
+          cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          GRADLE
+          # Retry transient repository throttling; preserve the final failure.
+          attempt=1
+          until ./gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/maven-mirror.init.gradle" assembleDebug; do
+            if [ "$attempt" -ge 4 ]; then
+              echo "FAIL: Gradle build still failed after $attempt attempts."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "Gradle build attempt $attempt failed; retrying in ${delay}s."
+            sleep "$delay"
+            attempt=$((attempt + 1))
+          done
           mkdir -p ../../emulator-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../emulator-results/Smart-Salary-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
@@ -101,12 +128,14 @@ jobs:
             adb pull /sdcard/window.xml emulator-results/splash-window.xml
             adb exec-out screencap -p > emulator-results/splash-screen.png
             # Keep literal coordinates in the command: this runner executes script lines in separate shells.
-            echo 'Tapping splash entry control at 540,1515 on the configured 1080x1920 AVD.'
-            adb shell input tap 540 1515
-            sleep 8
+            echo 'Tapping the visible “পরে” button at 760,1485 on the configured 1080x1920 AVD.'
+            adb shell input tap 760 1485
+            sleep 5
             adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null
             adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
+            grep -q 'text="লগইন"' emulator-results/after-entry-window.xml || { echo 'FAIL: Login screen is not visible after dismissing update dialog'; exit 1; }
+            ! grep -q 'text="নতুন আপডেট"' emulator-results/after-entry-window.xml || { echo 'FAIL: update dialog remained open after tapping Later'; exit 1; }
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             adb shell dumpsys activity activities | grep -m1 'mResumedActivity' | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             adb logcat -d > emulator-results/logcat.txt && ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
