@@ -1,0 +1,63 @@
+name: Bangladesh geo merge tests
+on:
+  push:
+    branches: [feat/prayer-19-final]
+    paths:
+      - 'tools/build_bangladesh_geo.py'
+      - 'tools/inspect_village_geopackage.py'
+      - 'tools/export_village_gpkg_csv.py'
+      - 'tests/test_build_bangladesh_geo.py'
+      - '.github/workflows/geo-data-check.yml'
+  pull_request:
+    paths:
+      - 'tools/build_bangladesh_geo.py'
+      - 'tools/inspect_village_geopackage.py'
+      - 'tools/export_village_gpkg_csv.py'
+      - 'tests/test_build_bangladesh_geo.py'
+      - '.github/workflows/geo-data-check.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run village merge regression test
+        run: python -m unittest tests/test_build_bangladesh_geo.py -v
+
+  inspect-public-census-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download split 2022 Census village archive
+        run: |
+          base=https://raw.githubusercontent.com/justinelliotmeyers/bangladesh_2022_census_gis/main
+          for part in $(seq -w 1 11); do
+            curl --fail --location --retry 3 "$base/village.z$part" --output "village.z$part"
+          done
+          curl --fail --location --retry 3 "$base/village.zip" --output village.zip
+          test -s village.zip
+      - name: Extract split GeoPackage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          mkdir -p source
+          7z x village.zip -osource
+          gpkg=$(find source -type f -iname '*.gpkg' -print -quit)
+          test -n "$gpkg"
+          echo "GPKG_PATH=$gpkg" >> "$GITHUB_ENV"
+      - name: Inspect GeoPackage attributes without modifying app data
+        run: python tools/inspect_village_geopackage.py "$GPKG_PATH" village-source-report.json
+      - name: Export village rows and test parent matching against app geography
+        run: |
+          python tools/export_village_gpkg_csv.py "$GPKG_PATH" village-source.csv
+          python tools/build_bangladesh_geo.py --csv village-source.csv --geo bangladesh-geo.json --out bangladesh-geo.candidate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: village-data-candidate-and-source-report
+          path: |
+            village-source-report.json
+            village-source.csv
+            bangladesh-geo.candidate.json
+          retention-days: 7
