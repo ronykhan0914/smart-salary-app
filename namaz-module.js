@@ -183,7 +183,7 @@ function startPrayerClock(){
   try{
    const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>[d,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),offline=prayerTimeCacheMeta[cacheKeyForDate(todayDate)]==='offline-cache'||prayerTimeCacheMeta[cacheKeyForDate(tomorrowDate)]==='offline-cache';
    const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
-   if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=String(state.time).replace(/\\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);if(nextCount)nextCount.textContent=fmt(state.target-current);
+   if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=String(state.time).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);if(nextCount)nextCount.textContent=fmt(state.target-current);
    const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>current?sunrise:prayerDateTime(tomorrowDate,tomorrow.Sunrise),nextSunset=sunset>current?sunset:prayerDateTime(tomorrowDate,tomorrow.Sunset);
    if(sunriseEl)sunriseEl.textContent=fmt(nextSunrise-current);if(sunsetEl)sunsetEl.textContent=fmt(nextSunset-current);
    document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time');el.textContent=(today[k]||'--:--')+(offline?' · অফলাইন':'')});
