@@ -107,22 +107,9 @@ jobs:
             adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null
             adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
-            APP_PID="$(adb shell pidof com.ronykhan.smart.salary | tr -d '\r')"
-            if [ -z "$APP_PID" ]; then
-              echo 'FAIL: app process is not running after splash entry tap'
-              exit 1
-            fi
-            RESUMED="$(adb shell dumpsys activity activities | grep -m1 'mResumedActivity' || true)"
-            echo "Resumed activity after entry: $RESUMED"
-            case "$RESUMED" in
-              *com.ronykhan.smart.salary*) echo 'PASS: app remains foregrounded after splash entry tap.' ;;
-              *) echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1 ;;
-            esac
-            adb logcat -d > emulator-results/logcat.txt
-            if grep -E 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt; then
-              echo 'Crash signature found in Logcat'
-              exit 1
-            fi
+            APP_PID="$(adb shell pidof com.ronykhan.smart.salary | tr -d '\r')"; test -n "$APP_PID" || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
+            RESUMED="$(adb shell dumpsys activity activities | grep -m1 'mResumedActivity' || true)"; echo "Resumed activity after entry: $RESUMED"; echo "$RESUMED" | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
+            adb logcat -d > emulator-results/logcat.txt; ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
 
       - name: Collect emulator diagnostics even on failure
         if: always()
