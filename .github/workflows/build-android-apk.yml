@@ -362,7 +362,22 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease
+          cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          GRADLE
+          ./gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/maven-mirror.init.gradle" assembleRelease
           APK=app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           SIGNER_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK")"
