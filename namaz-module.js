@@ -176,7 +176,7 @@ function startPrayerClock(){
    if(nextName)nextName.textContent='অবস্থান নির্বাচন করুন';if(nextTime)nextTime.textContent='--:--';
    if(nextCount)nextCount.textContent='GPS/এলাকা নির্বাচন প্রয়োজন';
    if(sunriseEl)sunriseEl.textContent='অবস্থান নির্বাচন করুন';if(sunsetEl)sunsetEl.textContent='অবস্থান নির্বাচন করুন';
-   document.querySelectorAll('[data-nm-time]').forEach(el=>el.textContent='অবস্থান নির্বাচন করুন');return;
+   document.querySelectorAll('[data-nm-time],[data-nm-prohibited],[data-nm-nafl]').forEach(el=>el.textContent='অবস্থান নির্বাচন করুন');return;
   }
   if(busy)return;busy=true;
   try{
@@ -190,7 +190,7 @@ function startPrayerClock(){
   }catch(e){
    if(nextName)nextName.textContent='সময় পাওয়া যায়নি';if(nextCount)nextCount.textContent='ইন্টারনেট ও অবস্থান যাচাই করুন';
    if(sunriseEl)sunriseEl.textContent='সময় পাওয়া যায়নি';if(sunsetEl)sunsetEl.textContent='সময় পাওয়া যায়নি';
-   document.querySelectorAll('[data-nm-time]').forEach(el=>el.textContent='সময় পাওয়া যায়নি');
+   document.querySelectorAll('[data-nm-time],[data-nm-prohibited],[data-nm-nafl]').forEach(el=>el.textContent='সময় পাওয়া যায়নি');
   }finally{busy=false}
  };
  update();prayerClockTimer=setInterval(update,1000);
