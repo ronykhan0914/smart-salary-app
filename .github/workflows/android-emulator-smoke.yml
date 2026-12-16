@@ -105,13 +105,12 @@ jobs:
             printf '%s,%s\n' "$X" "$Y" > emulator-results/entry-tap.txt
             echo "Tapping splash entry control at $X,$Y on ${SCREEN_W}x${SCREEN_H}."
             IFS=, read -r X Y < emulator-results/entry-tap.txt
-            echo "Tapping splash entry control at $X,$Y on ${SCREEN_W}x${SCREEN_H}."\n            IFS=, read -r X Y < emulator-results/entry-tap.txt
             adb shell input tap "$X" "$Y"
             sleep 8
             adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null
             adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
-            APP_PID="$(adb shell pidof com.ronykhan.smart.salary | tr -d '\\r')"
+            APP_PID="$(adb shell pidof com.ronykhan.smart.salary | tr -d '\r')"
             if [ -z "$APP_PID" ]; then
               echo 'FAIL: app process is not running after splash entry tap'
               exit 1
