@@ -394,4 +394,17 @@ if (!manifest.includes('MosqueGeofenceReceiver')) {
   manifest = manifest.replace('</application>', '    <receiver android:name=".MosqueGeofenceReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".MosqueGeofenceBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n    </application>');
 }
 await writeFile(manifestPath, manifest, 'utf8');
-console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
+
+// MosqueGeofencePlugin uses the Google Play Services Geofencing API.
+// Keep this dependency in the generated Android app for every build path.
+const appGradlePath = resolve('android/app/build.gradle');
+let appGradle = await readFile(appGradlePath, 'utf8');
+const geofencingDependency = "implementation 'com.google.android.gms:play-services-location:21.3.0'";
+if (!appGradle.includes(geofencingDependency)) {
+  if (!/dependencies\\s*\\{/.test(appGradle)) {
+    throw new Error('Could not find Android app dependencies block for Google Play Services Location');
+  }
+  appGradle = appGradle.replace(/dependencies\\s*\\{/, match => match + '\\n    ' + geofencingDependency);
+  await writeFile(appGradlePath, appGradle, 'utf8');
+}
+console.log('Native Downloads bridge, mosque geofencing dependency, notification settings launcher, and Android permissions configured.');
