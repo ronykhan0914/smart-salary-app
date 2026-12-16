@@ -2,6 +2,8 @@ name: Smart Salary Browser UI Smoke Test
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -176,6 +178,7 @@ jobs:
           // Deterministic browser GPS fixture: stub the browser Geolocation API directly.
           // Playwright context geolocation alone may be bypassed when Capacitor exposes a native plugin.
           await dashboardPage.evaluate(() => {
+            if (window.Capacitor) window.Capacitor.isNativePlatform = () => false;
             const fixture = {coords:{latitude:23.8103,longitude:90.4125,accuracy:5},timestamp:Date.now()};
             Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(success){success(fixture)},watchPosition(success){success(fixture);return 1},clearWatch(){}}});
           });
