@@ -431,3 +431,5 @@ jobs:
 # Rebuild requested to include the latest main-branch salary and calendar fixes.
 
 # SS-STARTUP-CALENDAR-FIX-20261205: build latest main source after scoped UI/calendar corrections.
+
+# SS-BUILD-REQUEST-20261216: build the approved main source without waiting for Bengali village-name data.
