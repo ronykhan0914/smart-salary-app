@@ -106,15 +106,18 @@ jobs:
               echo 'UIAutomator returned a null root; splash screenshot and process checks remain authoritative.' > emulator-results/splash-window.txt
             fi
             # Keep literal coordinates in the command: this runner executes script lines in separate shells.
-            echo 'Tapping splash entry control at 540,1515 on the configured 1080x1920 AVD.'
-            adb shell input tap 540 1515
-            sleep 8
+            echo 'Tapping the visible “পরে” button at 760,1485 on the configured 1080x1920 AVD.'
+            adb shell input tap 760 1485
+            sleep 5
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
             if adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null 2>&1; then
               adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml || true
             else
-              echo 'UIAutomator returned a null root after entry; screenshot and process checks remain authoritative.' > emulator-results/after-entry-window.txt
+              echo 'FAIL: UIAutomator could not inspect the post-entry screen.' > emulator-results/after-entry-window.txt
+              exit 1
             fi
+            grep -q 'text="লগইন"' emulator-results/after-entry-window.xml || { echo 'FAIL: Login screen is not visible after dismissing update dialog'; exit 1; }
+            ! grep -q 'text="নতুন আপডেট"' emulator-results/after-entry-window.xml || { echo 'FAIL: update dialog remained open after tapping Later'; exit 1; }
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             adb shell dumpsys activity activities > emulator-results/activities.txt
             grep -E 'mResumedActivity|topResumedActivity' emulator-results/activities.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
