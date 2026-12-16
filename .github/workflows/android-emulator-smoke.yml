@@ -125,22 +125,13 @@ jobs:
             # Capture the screen first. UIAutomator can return a null root on WebView screens
             # even when the app is alive; hierarchy dumps are diagnostic, not a launch gate.
             adb exec-out screencap -p > emulator-results/splash-screen.png
-            if adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1; then
-              adb pull /sdcard/window.xml emulator-results/splash-window.xml || true
-            else
-              echo 'UIAutomator returned a null root; splash screenshot and process checks remain authoritative.' > emulator-results/splash-window.txt
-            fi
+            adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 && adb pull /sdcard/window.xml emulator-results/splash-window.xml || echo 'UIAutomator splash hierarchy unavailable; screenshot remains diagnostic.'
             # Keep literal coordinates in the command: this runner executes script lines in separate shells.
             echo 'Tapping the visible “পরে” button at 760,1485 on the configured 1080x1920 AVD.'
             adb shell input tap 760 1485
             sleep 5
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
-            if adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null 2>&1; then
-              adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml || true
-            else
-              echo 'FAIL: UIAutomator could not inspect the post-entry screen.' > emulator-results/after-entry-window.txt
-              exit 1
-            fi
+            adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null 2>&1 && adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml || { echo 'FAIL: UIAutomator could not inspect the post-entry screen.'; exit 1; }
             grep -q 'text="লগইন"' emulator-results/after-entry-window.xml || { echo 'FAIL: Login screen is not visible after dismissing update dialog'; exit 1; }
             ! grep -q 'text="নতুন আপডেট"' emulator-results/after-entry-window.xml || { echo 'FAIL: update dialog remained open after tapping Later'; exit 1; }
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
