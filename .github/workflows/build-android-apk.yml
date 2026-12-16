@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android-wrapper/**'
+      - 'tests/**'
       - '**/*.html'
       - '**/*.js'
       - '**/*.css'
@@ -59,6 +60,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: android-wrapper/package.json
+      - name: Verify prayer times against Islamic Foundation and NOAA (10 dates)
+        run: node tests/prayer-validation.mjs
+
+      - name: Verify prayer dates across foreign device timezones
+        run: node tests/prayer-timezone.mjs
+
 
       - name: Setup Java
         uses: actions/setup-java@v5

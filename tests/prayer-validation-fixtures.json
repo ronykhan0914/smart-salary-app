@@ -1,0 +1,20 @@
+{
+  "name": "Islamic Foundation Bangladesh — Dhaka Ramadan 1447 timetable",
+  "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-islamicfoundation/2026/0/7b1ace4b-0fff-44ea-99b6-6daa32b98de3.pdf",
+  "sourceNote": "Official Dhaka district Sehri/Iftar schedule. Its note says Fajr adhan and Iftar are rounded using the district's westernmost boundary, so a two-minute tolerance is used for the central Dhaka coordinate comparison.",
+  "location": { "name": "Dhaka", "latitude": 23.8103, "longitude": 90.4125, "timezone": "Asia/Dhaka" },
+  "aladhan": { "method": 1, "school": 1 },
+  "toleranceMinutes": 2,
+  "dates": [
+    { "date": "2026-02-19", "fajr": "05:15", "maghrib": "17:58" },
+    { "date": "2026-02-20", "fajr": "05:14", "maghrib": "17:58" },
+    { "date": "2026-02-21", "fajr": "05:14", "maghrib": "17:59" },
+    { "date": "2026-02-22", "fajr": "05:13", "maghrib": "17:59" },
+    { "date": "2026-02-23", "fajr": "05:12", "maghrib": "18:00" },
+    { "date": "2026-02-24", "fajr": "05:11", "maghrib": "18:00" },
+    { "date": "2026-02-25", "fajr": "05:11", "maghrib": "18:01" },
+    { "date": "2026-02-26", "fajr": "05:10", "maghrib": "18:01" },
+    { "date": "2026-02-27", "fajr": "05:09", "maghrib": "18:02" },
+    { "date": "2026-02-28", "fajr": "05:08", "maghrib": "18:02" }
+  ]
+}
