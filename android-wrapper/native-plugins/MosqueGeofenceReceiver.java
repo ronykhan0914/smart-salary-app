@@ -25,6 +25,7 @@ public class MosqueGeofenceReceiver extends BroadcastReceiver {
             try {
                 JSONObject row = new JSONObject();
                 row.put("mosqueId", geofence.getRequestId());
+                row.put("accountId", prefs.getString("accountId", "guest"));
                 row.put("transition", transition == Geofence.GEOFENCE_TRANSITION_ENTER ? "ENTER" : "EXIT");
                 row.put("timestamp", now);
                 events.put(row);

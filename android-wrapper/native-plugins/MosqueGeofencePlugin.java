@@ -117,6 +117,7 @@ public class MosqueGeofencePlugin extends Plugin {
                 .addOnSuccessListener(unused -> {
                     getContext().getSharedPreferences(PREFS, 0).edit()
                         .putString("mosques", savedMosques.toString())
+                        .putString("accountId", accountId)
                         .putBoolean("tracking", true)
                         .apply();
                     JSObject result = new JSObject();
@@ -147,6 +148,7 @@ public class MosqueGeofencePlugin extends Plugin {
         SharedPreferences prefs = getContext().getSharedPreferences(PREFS, 0);
         JSObject result = new JSObject();
         result.put("active", prefs.getBoolean("tracking", false));
+        result.put("accountId", prefs.getString("accountId", "guest"));
         result.put("mosques", prefs.getString("mosques", "[]"));
         call.resolve(result);
     }
