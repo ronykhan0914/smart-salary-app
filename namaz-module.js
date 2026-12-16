@@ -79,7 +79,7 @@ function calendarView(){
 }
 let bdGeoData=null,bdGeoPromise=null,prayerTimeCache={},prayerTimeCacheMeta={},prayerClockTimer=null,mosqueWatchTimer=null,mosqueWatchBusy=false;
 let prayerLocation=readPrayerLocation();
-function locationSummary(){return [prayerLocation.village,prayerLocation.union,prayerLocation.upazila,prayerLocation.district,prayerLocation.division,prayerLocation.country].filter(Boolean).join(', ')||'অবস্থান নির্বাচন হয়নি'}
+function locationSummary(){return [prayerLocation.village,prayerLocation.union,prayerLocation.upazila].find(v=>String(v||'').trim())||'অবস্থান নির্বাচন হয়নি'}
 function loadBdGeo(){if(bdGeoData)return Promise.resolve(bdGeoData);if(!bdGeoPromise)bdGeoPromise=fetch('./bangladesh-geo.json').then(r=>{if(!r.ok)throw Error('স্থান ডেটা লোড হয়নি');return r.json()}).then(d=>{if(!Array.isArray(d)||d.length!==8||d.some(x=>!Array.isArray(x.districts)))throw Error('বাংলাদেশের প্রশাসনিক ডেটা যাচাই হয়নি');bdGeoData=d;return d}).catch(e=>{bdGeoPromise=null;throw e});return bdGeoPromise}
 function locationView(){
  if(!bdGeoData&&!bdGeoPromise)loadBdGeo().then(()=>{if(window.namazRoute==='location')render()}).catch(()=>{if(typeof note==='function')note('অফলাইন অবস্থান তালিকা লোড হয়নি')});
