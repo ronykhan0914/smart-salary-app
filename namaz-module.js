@@ -77,7 +77,7 @@ function calendarView(){
  for(let d=1;d<=count;d++){const key=[y,String(m).padStart(2,'0'),String(d).padStart(2,'0')].join('-');const c=getPrayerCounts(key);cells.push('<button class="nm-cal-day '+(key===selectedDate?'selected':'')+'" onclick="nmPickCalendarDate(\''+key+'\')"><b>'+bn(d)+'</b><small>'+(c.fard?bn(c.fard)+'/৫':'')+'</small></button>')}
  return '<section class="nm-page">'+header()+'<div class="nm-check-card"><strong>ইসলামিক ক্যালেন্ডার</strong><p class="nm-hint">ইংরেজি মাসের দিনগুলোর সঙ্গে আপনার সংরক্ষিত নামাজের হিসাব দেখুন। হিজরি মাসের তারিখ উপরে প্রদর্শিত হয়।</p><input class="nm-calendar-month" type="month" value="'+y+'-'+String(m).padStart(2,'0')+'" onchange="nmSetCalendarMonth(this.value)"><div class="nm-calendar-grid">'+['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(x=>'<b>'+x+'</b>').join('')+cells.join('')+'</div></div></section>';
 }
-let bdGeoData=null,bdGeoPromise=null,prayerTimeCache={},prayerClockTimer=null,mosqueWatchTimer=null,mosqueWatchBusy=false;
+let bdGeoData=null,bdGeoPromise=null,prayerTimeCache={},prayerTimeCacheMeta={},prayerClockTimer=null,mosqueWatchTimer=null,mosqueWatchBusy=false;
 let prayerLocation=readPrayerLocation();
 function locationSummary(){return [prayerLocation.village,prayerLocation.union,prayerLocation.upazila,prayerLocation.district,prayerLocation.division,prayerLocation.country].filter(Boolean).join(', ')||'অবস্থান নির্বাচন হয়নি'}
 function loadBdGeo(){if(bdGeoData)return Promise.resolve(bdGeoData);if(!bdGeoPromise)bdGeoPromise=fetch('./bangladesh-geo.json').then(r=>{if(!r.ok)throw Error('স্থান ডেটা লোড হয়নি');return r.json()}).then(d=>{if(!Array.isArray(d)||d.length!==8||d.some(x=>!Array.isArray(x.districts)))throw Error('বাংলাদেশের প্রশাসনিক ডেটা যাচাই হয়নি');bdGeoData=d;return d}).catch(e=>{bdGeoPromise=null;throw e});return bdGeoPromise}
@@ -94,20 +94,36 @@ function nmSelectLocation(level,v){if(!bdGeoData)return;const set=(key,value)=>p
 function nmSaveLocation(){const country=document.getElementById('nmCountry')?.value||'BD';prayerLocation.countryCode=country;if(country==='OTHER'){prayerLocation.country=document.getElementById('nmOtherCountry')?.value.trim()||'';prayerLocation.lat=Number(document.getElementById('nmLat')?.value)||null;prayerLocation.lon=Number(document.getElementById('nmLon')?.value)||null}else{prayerLocation.country='বাংলাদেশ';prayerLocation.village=document.getElementById('nmVillage')?.value.trim()||'';const d=bdGeoData?.find(x=>x.bn_name===prayerLocation.division||x.name===prayerLocation.division),district=d?.districts?.find(x=>x.bn_name===prayerLocation.district||x.name===prayerLocation.district),up=district?.upazilas?.find(x=>x.bn_name===prayerLocation.upazila||x.name===prayerLocation.upazila),u=up?.unions?.find(x=>x.bn_name===prayerLocation.union||x.name===prayerLocation.union);if(u?.lat&&u?.long){prayerLocation.lat=Number(u.lat);prayerLocation.lon=Number(u.long)}else if(up?.lat&&up?.long){prayerLocation.lat=Number(up.lat);prayerLocation.lon=Number(up.long)}else if(district?.lat&&district?.long){prayerLocation.lat=Number(district.lat);prayerLocation.lon=Number(district.long)}else if(d?.lat&&d?.long){prayerLocation.lat=Number(d.lat);prayerLocation.lon=Number(d.long)}else{prayerLocation.lat=null;prayerLocation.lon=null}}try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}prayerTimeCache={};render();if(typeof note==='function')note('অবস্থান সংরক্ষিত হয়েছে');}
 async function nmUseGPS(){
  try{
-  let pos=null;const nativeGeo=window.Capacitor?.Plugins?.Geolocation;
-  if(window.Capacitor?.isNativePlatform?.()&&nativeGeo){
-   if(nativeGeo.requestPermissions){const permission=await nativeGeo.requestPermissions();if(permission?.location==='denied'||permission?.coarseLocation==='denied'||permission?.fineLocation==='denied')throw Object.assign(Error('GPS অনুমতি প্রত্যাখ্যাত হয়েছে। Android App permissions থেকে Location Allow করুন।'),{code:1})}
-   if(!nativeGeo.getCurrentPosition)throw Error('Native Geolocation plugin পাওয়া যায়নি। অ্যাপ আপডেট প্রয়োজন.');
-   pos=await nativeGeo.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:60000});
-  }else{
-   if(!navigator.geolocation)throw Error('এই ডিভাইসে GPS সুবিধা পাওয়া যায়নি');
-   pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:60000}));
+  const nativeGeo=window.Capacitor?.Plugins?.Geolocation,isNative=!!(window.Capacitor?.isNativePlatform?.()&&nativeGeo);
+  if(isNative&&nativeGeo.requestPermissions){
+   const permission=await nativeGeo.requestPermissions();
+   if(permission?.location==='denied'||permission?.coarseLocation==='denied'||permission?.fineLocation==='denied')throw Object.assign(Error('সুনির্দিষ্ট GPS অনুমতি দিন। Android App permissions থেকে Location Allow করুন।'),{code:1});
   }
-  prayerLocation={...prayerLocation,country:'GPS অবস্থান',countryCode:'GPS',lat:pos.coords.latitude,lon:pos.coords.longitude,gps:true};
-  try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+prayerLocation.lat+'&lon='+prayerLocation.lon+'&zoom=10&accept-language=bn');const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||a.road||'';}catch(e){}
+  if(!isNative&&!navigator.geolocation)throw Error('এই ডিভাইসে GPS সুবিধা পাওয়া যায়নি');
+  let best=null;
+  for(let attempt=1;attempt<=8;attempt++){
+   let fix;
+   if(isNative){
+    if(!nativeGeo.getCurrentPosition)throw Error('Native Geolocation plugin পাওয়া যায়নি। অ্যাপ আপডেট প্রয়োজন।');
+    fix=await nativeGeo.getCurrentPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0});
+   }else{
+    fix=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
+   }
+   const accuracy=Number(fix?.coords?.accuracy);
+   if(Number.isFinite(accuracy)&&accuracy>0&&(!best||accuracy<best.coords.accuracy))best={coords:{latitude:fix.coords.latitude,longitude:fix.coords.longitude,accuracy},timestamp:fix.timestamp||Date.now()};
+   if(best&&best.coords.accuracy<=30)break;
+  }
+  if(!best)throw Error('GPS থেকে নির্ভরযোগ্য নির্ভুলতার তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।');
+  if(best.coords.accuracy>30)throw Error('GPS নির্ভুলতা এখন '+Math.round(best.coords.accuracy)+' মিটার। গ্রহণযোগ্য সীমা ৩০ মিটার। খোলা জায়গায় গিয়ে আবার GPS নিন অথবা সঠিক গ্রাম নির্বাচন করুন।');
+  prayerLocation={...prayerLocation,country:'GPS অবস্থান',countryCode:'GPS',lat:best.coords.latitude,lon:best.coords.longitude,gps:true,gpsAccuracy:best.coords.accuracy,gpsVerified:true,gpsTimestamp:best.timestamp};
+  try{
+   const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+prayerLocation.lat+'&lon='+prayerLocation.lon+'&zoom=10&accept-language=bn';
+   const r=await fetch(url,{headers:{'Accept-Language':'bn'}});if(r.ok){const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||'';}
+  }catch(e){}
   try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}
-  prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান সংরক্ষিত হয়েছে');
- }catch(e){if(typeof note==='function')note(e?.code===1?'GPS অনুমতি দিন এবং ডিভাইসের Location চালু রাখুন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'));}}
+  prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান নিশ্চিত: নির্ভুলতা '+Math.round(best.coords.accuracy)+' মিটার');
+ }catch(e){if(typeof note==='function')note(e?.code===1?'GPS-এর Precise Location অনুমতি দিন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'));}}
+
 const mosqueKey=()=> 'namaz_mosques_'+encodeURIComponent(String(cur||'guest'));
 function loadMosques(){try{const a=JSON.parse(localStorage.getItem(mosqueKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function saveMosques(a){try{localStorage.setItem(mosqueKey(),JSON.stringify(a));return true}catch(e){if(typeof note==='function')note('মসজিদের তালিকা সংরক্ষণ হয়নি');return false}}
@@ -121,7 +137,25 @@ async function mosqueWatch(){if(mosqueWatchBusy||!loadMosques().length||!navigat
 function mosqueStart(){if(!navigator.geolocation){if(typeof note==='function')note('এই ডিভাইসে GPS পাওয়া যায়নি');return}if(mosqueWatchTimer)clearInterval(mosqueWatchTimer);mosqueWatch();mosqueWatchTimer=setInterval(mosqueWatch,60000);if(typeof note==='function')note('অ্যাপ খোলা থাকা অবস্থায় GPS geofence পর্যবেক্ষণ চালু');}
 function mosqueStop(){if(mosqueWatchTimer)clearInterval(mosqueWatchTimer);mosqueWatchTimer=null;if(typeof note==='function')note('Geofence পর্যবেক্ষণ বন্ধ')}
 function apiDate(d){const [y,m,day]=d.split('-').map(Number),p=n=>String(n).padStart(2,'0');return p(day)+'-'+p(m)+'-'+y}
-async function getTimings(date){const key=[date,prayerLocation.lat,prayerLocation.lon].join('|');if(prayerTimeCache[key])return prayerTimeCache[key];if(!prayerLocation.lat||!prayerLocation.lon)throw Error('অবস্থান নির্বাচন করুন');const url='https://api.aladhan.com/v1/timings/'+apiDate(date)+'?latitude='+encodeURIComponent(prayerLocation.lat)+'&longitude='+encodeURIComponent(prayerLocation.lon)+'&method=1&school=1';const res=await fetch(url);if(!res.ok)throw Error('নামাজের সময় পাওয়া যায়নি');const j=await res.json();if(j.code!==200||!j.data?.timings)throw Error('নামাজের সময় পাওয়া যায়নি');return prayerTimeCache[key]=j.data.timings}
+async function getTimings(date){
+ const key=[date,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|');
+ if(prayerTimeCache[key])return prayerTimeCache[key];
+ const storageKey='namaz_prayer_cache_v1_'+encodeURIComponent(String(cur||'guest'));
+ let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){}
+ if(!prayerLocation.lat||!prayerLocation.lon){if(saved[key]?.timings){prayerTimeCache[key]=saved[key].timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}throw Error('অবস্থান নির্বাচন করুন')}
+ const url='https://api.aladhan.com/v1/timings/'+apiDate(date)+'?latitude='+encodeURIComponent(prayerLocation.lat)+'&longitude='+encodeURIComponent(prayerLocation.lon)+'&method=1&school=1';
+ try{
+  const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('Aladhan API unavailable');
+  const j=await res.json();if(j.code!==200||!j.data?.timings)throw Error('Aladhan timing data invalid');
+  prayerTimeCache[key]=j.data.timings;prayerTimeCacheMeta[key]='online';
+  saved[key]={timings:j.data.timings,savedAt:Date.now(),source:'Aladhan',latitude:Number(prayerLocation.lat),longitude:Number(prayerLocation.lon)};
+  try{const entries=Object.entries(saved).sort((a,b)=>(b[1]?.savedAt||0)-(a[1]?.savedAt||0)).slice(0,120);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)))}catch(e){}
+  return prayerTimeCache[key];
+ }catch(error){
+  if(saved[key]?.timings){prayerTimeCache[key]=saved[key].timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}
+  throw Error('ইন্টারনেট নেই এবং এই তারিখের সংরক্ষিত সময়সূচিও নেই');
+ }
+}
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);const [y,mo,day]=date.split('-').map(Number),h=Number(match[1]),m=Number(match[2]);return new Date(Date.UTC(y,mo-1,day,h-6,m,0))}
 function dateOffset(days){const [y,m,d]=localDate().split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}function livePrayerState(now,today,tomorrow,tomorrowDate){const list=[['ফজর','Fajr'],['জোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['এশা','Isha']];for(const [bnName,key] of list){const t=prayerDateTime(localDate(),today[key]);if(t>now)return {name:bnName,time:today[key],target:t}}const t=prayerDateTime(tomorrowDate,tomorrow.Fajr);return {name:'ফজর',time:tomorrow.Fajr,target:t}}
 function updateRamadanClock(now){
@@ -146,12 +180,12 @@ function startPrayerClock(){
   }
   if(busy)return;busy=true;
   try{
-   const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate);
+   const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>[d,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),offline=prayerTimeCacheMeta[cacheKeyForDate(todayDate)]==='offline-cache'||prayerTimeCacheMeta[cacheKeyForDate(tomorrowDate)]==='offline-cache';
    const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
-   if(nextName)nextName.textContent=state.name;if(nextTime)nextTime.textContent=state.time;if(nextCount)nextCount.textContent=fmt(state.target-current);
+   if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=state.time;if(nextCount)nextCount.textContent=fmt(state.target-current);
    const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>current?sunrise:prayerDateTime(tomorrowDate,tomorrow.Sunrise),nextSunset=sunset>current?sunset:prayerDateTime(tomorrowDate,tomorrow.Sunset);
    if(sunriseEl)sunriseEl.textContent=fmt(nextSunrise-current);if(sunsetEl)sunsetEl.textContent=fmt(nextSunset-current);
-   document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time');el.textContent=today[k]||'--:--'});
+   document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time');el.textContent=(today[k]||'--:--')+(offline?' · অফলাইন':'')});
   }catch(e){
    if(nextName)nextName.textContent='সময় পাওয়া যায়নি';if(nextCount)nextCount.textContent='ইন্টারনেট ও অবস্থান যাচাই করুন';
    if(sunriseEl)sunriseEl.textContent='সময় পাওয়া যায়নি';if(sunsetEl)sunsetEl.textContent='সময় পাওয়া যায়নি';
