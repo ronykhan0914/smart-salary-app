@@ -401,10 +401,10 @@ const appGradlePath = resolve('android/app/build.gradle');
 let appGradle = await readFile(appGradlePath, 'utf8');
 const geofencingDependency = "implementation 'com.google.android.gms:play-services-location:21.3.0'";
 if (!appGradle.includes(geofencingDependency)) {
-  if (!/dependencies\\s*\\{/.test(appGradle)) {
+  if (!/dependencies\s*\{/.test(appGradle)) {
     throw new Error('Could not find Android app dependencies block for Google Play Services Location');
   }
-  appGradle = appGradle.replace(/dependencies\\s*\\{/, match => match + '\\n    ' + geofencingDependency);
+  appGradle = appGradle.replace(/dependencies\s*\{/, match => match + '\n    ' + geofencingDependency);
   await writeFile(appGradlePath, appGradle, 'utf8');
 }
 console.log('Native Downloads bridge, mosque geofencing dependency, notification settings launcher, and Android permissions configured.');
