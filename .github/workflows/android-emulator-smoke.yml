@@ -58,7 +58,32 @@ jobs:
           npx cap sync android
           cd android
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          GRADLE
+          attempt=1
+          until ./gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/maven-mirror.init.gradle" assembleDebug; do
+            if [ "$attempt" -ge 4 ]; then
+              echo "FAIL: Gradle build still failed after $attempt attempts."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "Gradle build attempt $attempt failed; retrying in ${delay}s."
+            sleep "$delay"
+            attempt=$((attempt + 1))
+          done
           mkdir -p ../../emulator-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../emulator-results/Smart-Salary-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
