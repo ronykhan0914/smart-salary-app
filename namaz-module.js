@@ -124,7 +124,42 @@ function apiDate(d){const [y,m,day]=d.split('-').map(Number),p=n=>String(n).padS
 async function getTimings(date){const key=[date,prayerLocation.lat,prayerLocation.lon].join('|');if(prayerTimeCache[key])return prayerTimeCache[key];if(!prayerLocation.lat||!prayerLocation.lon)throw Error('অবস্থান নির্বাচন করুন');const url='https://api.aladhan.com/v1/timings/'+apiDate(date)+'?latitude='+encodeURIComponent(prayerLocation.lat)+'&longitude='+encodeURIComponent(prayerLocation.lon)+'&method=1&school=1';const res=await fetch(url);if(!res.ok)throw Error('নামাজের সময় পাওয়া যায়নি');const j=await res.json();if(j.code!==200||!j.data?.timings)throw Error('নামাজের সময় পাওয়া যায়নি');return prayerTimeCache[key]=j.data.timings}
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);const [y,mo,day]=date.split('-').map(Number),h=Number(match[1]),m=Number(match[2]);return new Date(Date.UTC(y,mo-1,day,h-6,m,0))}
 function dateOffset(days){const [y,m,d]=localDate().split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}function livePrayerState(now,today,tomorrow,tomorrowDate){const list=[['ফজর','Fajr'],['জোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['এশা','Isha']];for(const [bnName,key] of list){const t=prayerDateTime(localDate(),today[key]);if(t>now)return {name:bnName,time:today[key],target:t}}const t=prayerDateTime(tomorrowDate,tomorrow.Fajr);return {name:'ফজর',time:tomorrow.Fajr,target:t}}
-function startPrayerClock(){if(prayerClockTimer)clearInterval(prayerClockTimer);let busy=false;const update=async()=>{const route=window.namazRoute||'home';if(!['home','timetable'].includes(route)||busy)return;if(!prayerLocation.lat||!prayerLocation.lon){const n=document.getElementById('nmNextPrayerName');if(n)n.textContent='অবস্থান নির্বাচন করুন';const sr=document.getElementById('nmFinalSunrise'),ss=document.getElementById('nmFinalSunset');if(sr)sr.textContent='অবস্থান নির্বাচন করুন';if(ss)ss.textContent='অবস্থান নির্বাচন করুন';return}busy=true;try{const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),now=new Date(),state=livePrayerState(now,today,tomorrow,tomorrowDate);const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};const n=document.getElementById('nmNextPrayerName');if(n)n.textContent=state.name;const t=document.getElementById('nmNextPrayerTime');if(t)t.textContent=state.time;const c=document.getElementById('nmNextPrayerCountdown');if(c)c.textContent=fmt(state.target-now);const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>now?sunrise:prayerDateTime(tomorrowDate,tomorrow.Sunrise),nextSunset=sunset>now?sunset:prayerDateTime(tomorrowDate,tomorrow.Sunset),sr=document.getElementById('nmFinalSunrise'),ss=document.getElementById('nmFinalSunset');if(sr)sr.textContent=fmt(nextSunrise-now);if(ss)ss.textContent=fmt(nextSunset-now);const rows=document.querySelectorAll('[data-nm-time]');rows.forEach(el=>{const k=el.getAttribute('data-nm-time');el.textContent=today[k]||'--:--'});const r=ramadanCountdown(),clock=document.getElementById('nmFinalRamadanClock');if(clock&&r!==null){const target=new Date(now);target.setDate(target.getDate()+r);target.setHours(0,0,0,0);clock.innerHTML='<b>'+bn(r)+'</b><small>দিন</small><b>'+bn(Math.floor(Math.max(0,target-now)/3600000)%24)+'</b><small>ঘণ্টা</small><b>'+bn(Math.floor(Math.max(0,target-now)/60000)%60)+'</b><small>মিনিট</small><b>'+bn(Math.floor(Math.max(0,target-now)/1000)%60)+'</b><small>সেকেন্ড</small>'}}catch(e){const n=document.getElementById('nmNextPrayerName');if(n)n.textContent='সময় পাওয়া যায়নি';}finally{busy=false}};update();prayerClockTimer=setInterval(update,1000)}
+function updateRamadanClock(now){
+ const clock=document.getElementById('nmFinalRamadanClock');if(!clock)return;
+ const days=ramadanCountdown();
+ if(days===null){clock.innerHTML='<b>--</b><small>দিন</small><b>--</b><small>ঘণ্টা</small><b>--</b><small>মিনিট</small><b>--</b><small>সেকেন্ড</small>';return}
+ const target=prayerDateTime(dateOffset(days),'00:00'),remaining=Math.max(0,target-now),seconds=Math.floor(remaining/1000);
+ const parts=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];
+ clock.innerHTML=parts.map((v,i)=>'<b>'+bn(v)+'</b><small>'+['দিন','ঘণ্টা','মিনিট','সেকেন্ড'][i]+'</small>').join('');
+}
+function startPrayerClock(){
+ if(prayerClockTimer)clearInterval(prayerClockTimer);let busy=false;
+ const update=async()=>{
+  if(!['home','timetable'].includes(window.namazRoute||'home'))return;
+  const now=new Date();updateRamadanClock(now);
+  const nextName=document.getElementById('nmNextPrayerName'),nextTime=document.getElementById('nmNextPrayerTime'),nextCount=document.getElementById('nmNextPrayerCountdown'),sunriseEl=document.getElementById('nmFinalSunrise'),sunsetEl=document.getElementById('nmFinalSunset');
+  if(!prayerLocation.lat||!prayerLocation.lon){
+   if(nextName)nextName.textContent='অবস্থান নির্বাচন করুন';if(nextTime)nextTime.textContent='--:--';
+   if(nextCount)nextCount.textContent='GPS/এলাকা নির্বাচন প্রয়োজন';
+   if(sunriseEl)sunriseEl.textContent='অবস্থান নির্বাচন করুন';if(sunsetEl)sunsetEl.textContent='অবস্থান নির্বাচন করুন';
+   document.querySelectorAll('[data-nm-time]').forEach(el=>el.textContent='অবস্থান নির্বাচন করুন');return;
+  }
+  if(busy)return;busy=true;
+  try{
+   const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate);
+   const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
+   if(nextName)nextName.textContent=state.name;if(nextTime)nextTime.textContent=state.time;if(nextCount)nextCount.textContent=fmt(state.target-current);
+   const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>current?sunrise:prayerDateTime(tomorrowDate,tomorrow.Sunrise),nextSunset=sunset>current?sunset:prayerDateTime(tomorrowDate,tomorrow.Sunset);
+   if(sunriseEl)sunriseEl.textContent=fmt(nextSunrise-current);if(sunsetEl)sunsetEl.textContent=fmt(nextSunset-current);
+   document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time');el.textContent=today[k]||'--:--'});
+  }catch(e){
+   if(nextName)nextName.textContent='সময় পাওয়া যায়নি';if(nextCount)nextCount.textContent='ইন্টারনেট ও অবস্থান যাচাই করুন';
+   if(sunriseEl)sunriseEl.textContent='সময় পাওয়া যায়নি';if(sunsetEl)sunsetEl.textContent='সময় পাওয়া যায়নি';
+   document.querySelectorAll('[data-nm-time]').forEach(el=>el.textContent='সময় পাওয়া যায়নি');
+  }finally{busy=false}
+ };
+ update();prayerClockTimer=setInterval(update,1000);
+}
 function timetableView(){const list=[['ফজর','Fajr'],['সূর্যোদয়','Sunrise'],['জোহর','Dhuhr'],['আসর','Asr'],['সূর্যাস্ত','Sunset'],['মাগরিব','Maghrib'],['এশা','Isha']];return '<section class="nm-page">'+header()+'<div class="nm-timetable-card"><p>📍 '+locationSummary()+'</p><h3>আজকের নামাজের সময়সূচী</h3>'+list.map(x=>'<div class="nm-time-row"><span>'+x[0]+'</span><b data-nm-time="'+x[1]+'">সময় লোড হচ্ছে</b></div>').join('')+'<div class="nm-next-count"><small>পরবর্তী ওয়াক্তের কাউন্টডাউন</small><b id="nmNextPrayerName">--</b><strong id="nmNextPrayerCountdown">--:--:--</strong></div><button onclick="nmGo(\'location\')">অবস্থান পরিবর্তন</button><small>সময় Aladhan-এর Karachi পদ্ধতি (ফজর/এশা ১৮°) ও হানাফি আসর গণনায় অবস্থানের GPS স্থানাঙ্ক থেকে তৈরি। এটি গণনাভিত্তিক; স্থানীয় মসজিদ বা ইসলামিক ফাউন্ডেশনের প্রকাশিত সময় থাকলে সেটিই অনুসরণ করুন।</small></div></section>'}
 function setPlanItem(group,key,value){ensureAccount();if(group==='goals'){const g=store.goals||(store.goals={fardTarget:5,quranMinutes:10,dhikrMinutes:5,charityTarget:0});const n=Number(value);if(!Number.isFinite(n))return;g[key]=Math.max(0,Math.min(1000000,n))}else{const p=store.ramadanPlan||(store.ramadanPlan={});p[key]=!!value}save();if(typeof note==='function')note('লক্ষ্য সংরক্ষিত হয়েছে')}
 function featureView(route){
