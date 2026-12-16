@@ -73,6 +73,7 @@ public class MosqueGeofencePlugin extends Plugin {
             call.reject("Background location permission প্রয়োজন। App Settings-এ গিয়ে Allow all the time নির্বাচন করুন।");
             return;
         }
+        String accountId = call.getString("accountId", "guest");
         JSArray input = call.getArray("mosques");
         if (input == null || input.length() == 0) {
             call.reject("আগে অন্তত একটি মসজিদের GPS অবস্থান যোগ করুন।");
