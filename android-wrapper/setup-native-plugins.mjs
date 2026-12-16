@@ -51,6 +51,19 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Android app settings could not be opened", error);
+        }
+    }
+
+    @PluginMethod
     public void savePngToDownloads(PluginCall call) {
         String fileName = call.getString("fileName", "Smart-Salary-Payslip.png");
         String encoded = call.getString("data");
