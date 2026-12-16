@@ -173,6 +173,12 @@ jobs:
           });
           console.log(JSON.stringify({locationSaved}));
           if(!locationSaved)failed=true;
+          // Deterministic browser GPS fixture: stub the browser Geolocation API directly.
+          // Playwright context geolocation alone may be bypassed when Capacitor exposes a native plugin.
+          await dashboardPage.evaluate(() => {
+            const fixture = {coords:{latitude:23.8103,longitude:90.4125,accuracy:5},timestamp:Date.now()};
+            Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(success){success(fixture)},watchPosition(success){success(fixture);return 1},clearWatch(){}}});
+          });
           await dashboardPage.context().grantPermissions(['geolocation']);
           await dashboardPage.context().setGeolocation({latitude:23.8103,longitude:90.4125});
           await dashboardPage.route('https://nominatim.openstreetmap.org/reverse**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({address:{country:'বাংলাদেশ',state:'ঢাকা বিভাগ',county:'ঢাকা',city_district:'সাভার',village:'পরীক্ষা এলাকা'}})}));
