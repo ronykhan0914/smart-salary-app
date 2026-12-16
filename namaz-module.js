@@ -22,8 +22,9 @@ function header(){const back=(window.namazRoute||'home').startsWith('prayer:')?'
 function getPrayerCounts(date){const d=day(date,false)||emptyDay(date);let fard=0,sunnah=0,nafl=0,jamaat=0;PRAYERS.forEach(p=>{const x=d.prayers[p.id]||emptyPrayer();if(x.fard)fard++;if(x.sunnah)sunnah++;if(x.nafl)nafl++;if(x.fard&&x.method==='jamaat')jamaat++});return {fard,sunnah,nafl,jamaat}}
 
 function bangladeshSeason(date){const p=date.split('-').map(Number),m=p[1],d=p[2];if((m===4&&d>=14)||m===5||(m===6&&d<=14))return 'গ্রীষ্মকাল';if((m===6&&d>=15)||m===7||(m===8&&d<=15))return 'বর্ষাকাল';if((m===8&&d>=16)||m===9||(m===10&&d<=15))return 'শরৎকাল';if((m===10&&d>=16)||m===11||(m===12&&d<=14))return 'হেমন্তকাল';if((m===12&&d>=15)||m===1||(m===2&&d<=12))return 'শীতকাল';return 'বসন্তকাল'}
-function calendarLabels(date){
- const d=new Date(date+'T12:00:00+06:00'),gy=d.getUTCFullYear(),gm=d.getUTCMonth()+1,gd=d.getUTCDate();
+function calendarLabels(date,afterSunset=false){
+ const hijriDate=afterSunset&&date===localDate()?dateOffset(1):date;
+ const d=new Date(date+'T12:00:00+06:00'),hd=new Date(hijriDate+'T12:00:00+06:00'),gy=d.getUTCFullYear(),gm=d.getUTCMonth()+1,gd=d.getUTCDate();
  const falgunYear=(gm>4||(gm===4&&gd>=14))?gy+1:gy; const leap=(falgunYear%4===0&&falgunYear%100!==0)||falgunYear%400===0;
  const months=['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];
  const start=new Date(Date.UTC(gy,3,14)),cur=new Date(Date.UTC(gy,gm-1,gd));
@@ -34,9 +35,9 @@ function calendarLabels(date){
  while(mi<11&&dayNo>=lens[mi]){dayNo-=lens[mi];mi++}
  const bangla=bn(dayNo+1)+' '+months[mi]+' '+new Intl.NumberFormat('bn-BD',{useGrouping:false}).format(by);
  let hijri='হিজরি তারিখ যাচাই হচ্ছে';
- try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:'Asia/Dhaka',day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
+ try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:'Asia/Dhaka',day:'numeric',month:'long',year:'numeric'}).format(hd).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
  const english=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',day:'2-digit',month:'short',year:'numeric'}).format(d);
- const anchor=Date.parse('2026-12-11T00:00:00+06:00'),stamp=Date.parse(date+'T12:00:00+06:00');
+ const anchor=Date.parse('2026-12-11T00:00:00+06:00'),stamp=Date.parse(hijriDate+'T12:00:00+06:00');
  if(stamp>=anchor&&stamp<anchor+30*86400000)hijri=bn(Math.floor((stamp-anchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
  return {bangla,hijri,english,season:bangladeshSeason(date)};
 }
@@ -61,7 +62,7 @@ function mainView(){
  return '<section class="nm-page nm-final-dashboard"><div class="nm-final-mosque" aria-hidden="true"><span>☾</span><div class="nm-minaret left"></div><div class="nm-dome"></div><div class="nm-minaret right"></div><div class="nm-mosque-base"></div></div>'+
  '<div class="nm-dashboard-title"><div><small>SMART SALARY · DAILY NAMAZ</small><h2>নামাজের হিসাব</h2><p>আল্লাহর সন্তুষ্টিই আমাদের লক্ষ্য</p></div><span>☪</span></div>'+
  '<div class="nm-selected-location" onclick="nmGo(\'location\')">📍 '+loc+' <small>স্থান পরিবর্তন</small></div>'+
- '<div class="nm-final-date-progress"><div class="nm-date-card"><span class="nm-final-icon">🗓️</span><strong>আজকের তারিখ</strong><b>'+date.bangla+'</b><b>'+date.hijri+'</b><small>'+date.english+'</small><small class="nm-season-label">ঋতু: '+date.season+'</small></div><div class="nm-final-progress"><small>আজকের অগ্রগতি</small>'+progress+'<b>'+bn(c.fard)+'/৫</b></div><button type="button" class="nm-qada-box" onclick="nmGo(\'qada\')"><span>⏰</span><strong>কাজা বাকি</strong><b>'+bn(pending.length)+'</b><small>ফরজ ওয়াক্ত</small></button></div>'+
+ '<div class="nm-final-date-progress"><div class="nm-date-card"><span class="nm-final-icon">🗓️</span><strong>আজকের তারিখ</strong><b>'+date.bangla+'</b><b id="nmHijriDate">'+date.hijri+'</b><small>'+date.english+'</small><small class="nm-season-label">ঋতু: '+date.season+'</small></div><div class="nm-final-progress"><small>আজকের অগ্রগতি</small>'+progress+'<b>'+bn(c.fard)+'/৫</b></div><button type="button" class="nm-qada-box" onclick="nmGo(\'qada\')"><span>⏰</span><strong>কাজা বাকি</strong><b>'+bn(pending.length)+'</b><small>ফরজ ওয়াক্ত</small></button></div>'+
  '<div class="nm-final-ayah"><strong>“আমার স্মরণের জন্য নামাজ কায়েম করো।”</strong><b>— সূরা ত্ব-হা ২০:১৪</b></div>'+
  '<div class="nm-final-menu">'+menu.map(x=>'<button type="button" class="nm-final-tile" onclick="nmGo(\''+x[3]+'\')"><span>'+x[2]+'</span><strong>'+x[0]+'</strong><small>'+x[1]+'</small></button>').join('')+'</div>'+
  '<div class="nm-final-report"><h3>▤ আমার নামাজের বিস্তারিত রিপোর্ট</h3><div class="nm-report-periods"><button class="on" onclick="nmGo(\'summary\')">আজ</button><button onclick="nmGo(\'weekly\')">এই সপ্তাহ</button><button onclick="nmGo(\'monthly\')">এই মাস</button><button onclick="nmGo(\'yearly\')">এই বছর</button></div>'+
@@ -184,7 +185,7 @@ function startPrayerClock(){
   try{
    const todayDate=localDate(),tomorrowDate=dateOffset(1),results=await Promise.allSettled([getTimings(todayDate),getTimings(tomorrowDate)]),today=results[0].status==='fulfilled'?results[0].value:null,tomorrow=results[1].status==='fulfilled'?results[1].value:null,current=new Date();
    if(!today)throw Error('আজকের সময়সূচি পাওয়া যায়নি');
-   const state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>[d,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),offline=[todayDate,tomorrowDate].some(d=>prayerTimeCacheMeta[cacheKeyForDate(d)]==='offline-cache');
+   const state=livePrayerState(current,today,tomorrow,tomorrowDate),hijriEl=document.getElementById('nmHijriDate');if(hijriEl&&today.Maghrib){const afterSunset=current>=prayerDateTime(todayDate,today.Maghrib);hijriEl.textContent=calendarLabels(todayDate,afterSunset).hijri}const cacheKeyForDate=d=>[d,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),offline=[todayDate,tomorrowDate].some(d=>prayerTimeCacheMeta[cacheKeyForDate(d)]==='offline-cache');
    if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=state.time==='--:--'?'--:--':String(state.time).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);if(nextCount)nextCount.textContent=state.unavailable?'আগামীকালের সময়সূচি নেই':countdownText(state.target-current);
    const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>current?sunrise:(tomorrow?prayerDateTime(tomorrowDate,tomorrow.Sunrise):null),nextSunset=sunset>current?sunset:(tomorrow?prayerDateTime(tomorrowDate,tomorrow.Sunset):null);
    if(sunriseEl)sunriseEl.textContent=nextSunrise?countdownText(nextSunrise-current):'আগামীকালের সময় নেই';if(sunsetEl)sunsetEl.textContent=nextSunset?countdownText(nextSunset-current):'আগামীকালের সময় নেই';
