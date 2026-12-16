@@ -8,7 +8,7 @@ const helpers = names.map(name => {
   const match = source.match(new RegExp('^function ' + name + '\\([^\\n]*$', 'm'));
   assert.ok(match, 'Missing ' + name + ' implementation');
   return match[0];
-}).join('\\n');
+}).join('\n');
 
 const probe = helpers + String.raw`
 let prayerLocation = { countryCode: 'OTHER' };
