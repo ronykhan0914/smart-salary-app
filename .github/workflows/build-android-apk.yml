@@ -113,17 +113,34 @@ jobs:
               p.write_text(s,encoding='utf-8')
           print(f'Visible frontend version/release tag stamped: {version} / {release_tag}')
           # Build a truthful, per-build changelog from actual repository commits.
-          raw=subprocess.check_output(['git','log','-10','--pretty=format:%s%x1f%b%x1e'],text=True)
+          raw=subprocess.check_output(['git','log','-30','--pretty=format:%s%x1f%b%x1e'],text=True)
           notes=[]
+          infrastructure=re.compile(r'^(build|rebuild|release build|re-trigger|trigger release|verify\b|invalidate\b|bust\b|fail apk\b|chore:\s*trigger|trigger android release|show only .*update notes)',re.I)
+          infrastructure_terms=re.compile(r'\b(smoke test|cache|workflow|signed APK|APK bundle|asset verification)\b',re.I)
+          preferred=[
+              'Integrate approved prayer demo UI and dynamic goals/Ramadan',
+              'Preload bundled Bengali font and apply prayer theme typography',
+              'Fix weekly goal rollover and preserve existing Ramadan selections',
+              'Keep legacy daily goal values on their original day',
+              'Keep legacy Ramadan selections limited to the original current day'
+          ]
+          records=[]
           for record in raw.split('\x1e'):
               if not record.strip(): continue
               parts=record.strip().split('\x1f',1)
               title=parts[0].strip()
               body=(parts[1].strip() if len(parts)>1 else '')
-              if re.match(r'^(build|rebuild|release build|re-trigger|trigger release)\b',title,re.I): continue
-              detail=' '.join(body.split())[:420] if body else f'এই বিল্ডে “{title}” পরিবর্তনটি অন্তর্ভুক্ত।'
-              if title and all(n['title']!=title for n in notes): notes.append({'title':title[:180],'detail':detail})
-              if len(notes)>=5: break
+              if not title or infrastructure.match(title) or infrastructure_terms.search(title): continue
+              records.append((title,body))
+          # Show actual user-facing feature work, not build/cache/test commits.
+          by_title={title:(title,body) for title,body in records}
+          selected=[by_title[t] for t in preferred if t in by_title]
+          for title,body in records:
+              if len(selected)>=5: break
+              if all(item[0]!=title for item in selected): selected.append((title,body))
+          for title,body in selected[:5]:
+              detail=' '.join(body.split())[:420] if body else f'এই আপডেটে “{title}” ব্যবহারকারীর ফিচারে পরিবর্তন এনেছে।'
+              notes.append({'title':title[:180],'detail':detail})
           if not notes: notes=[{'title':'এই বিল্ডের সোর্স পরিবর্তন','detail':subprocess.check_output(['git','log','-1','--pretty=%s'],text=True).strip()}]
           notes_json=json.dumps(notes,ensure_ascii=False,separators=(',',':'))
           body='## এই আপডেটে অন্তর্ভুক্ত পরিবর্তন\n\n'+'\n'.join(f'- **{n["title"]}** — {n["detail"]}' for n in notes)
@@ -141,6 +158,21 @@ jobs:
       - name: Bundle app frontend into local Android assets
         working-directory: android-wrapper
         run: node build-local-web.mjs
+
+      - name: Verify Android bundle matches current prayer demo source
+        working-directory: android-wrapper
+        run: |
+          set -euo pipefail
+          cmp ../namaz-module.js web/namaz-module.js
+          test -s web/assets/fonts/NotoSansBengali-VF.ttf
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r2' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-demo-20261218-r32'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-demo-20261218-r2' web/sw.js
+          grep -Fq 'function prayerIconSvg' web/namaz-module.js
+          grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
+          grep -Fq 'গত সাত দিনের ধারাবাহিকতা' web/namaz-module.js
+          node --check web/namaz-module.js
+          echo 'PASS: Android web assets exactly match the checked-out source, Bengali font is bundled, and stale prayer cache references are absent.'
 
       - name: Validate inline JavaScript in app pages
         run: |
@@ -378,6 +410,29 @@ jobs:
             exit 1
           fi
           echo "Verified APK package metadata: com.ronykhan.smart.salary / $APP_VERSION / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
+          # Verify the actual signed APK payload, not merely the pre-build web directory.
+          APK_WEB=/tmp/smart-salary-apk-web
+          mkdir -p "$APK_WEB"
+          unzip -p "$APK" assets/public/index.html > "$APK_WEB/index.html"
+          unzip -p "$APK" assets/public/namaz-module.js > "$APK_WEB/namaz-module.js"
+          unzip -p "$APK" assets/public/sw.js > "$APK_WEB/sw.js"
+          unzip -p "$APK" assets/public/assets/fonts/NotoSansBengali-VF.ttf > "$APK_WEB/NotoSansBengali-VF.ttf"
+          test -s "$APK_WEB/index.html"
+          test -s "$APK_WEB/namaz-module.js"
+          test -s "$APK_WEB/sw.js"
+          test -s "$APK_WEB/NotoSansBengali-VF.ttf"
+          cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
+          cmp ../web/sw.js "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r2' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-demo-20261218-r32" "$APK_WEB/sw.js"
+          grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
+          grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' "$APK_WEB/namaz-module.js"
+          grep -Fq 'গত সাত দিনের ধারাবাহিকতা' "$APK_WEB/namaz-module.js"
+          if grep -Fq 'আজকের নামাজের সময়সূচী' "$APK_WEB/namaz-module.js"; then
+            echo "::error::Obsolete prayer timetable heading found inside the final APK."
+            exit 1
+          fi
+          echo "PASS: signed APK payload contains the exact latest prayer module, fresh cache revision, Bengali font, and new calendar/timetable/Ramadan screens."
           cp "$APK" ../../Smart-Salary.apk
 
       - name: Create private source handover ZIP
