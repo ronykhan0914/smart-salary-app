@@ -277,16 +277,23 @@ jobs:
           console.log(JSON.stringify({locationReportFilter}));
           if(locationReportFilter!=='mosque')failed=true;
           // Android back should return to the previous Prayer screen, then exit only from module home.
-          await dashboardPage.evaluate(()=>window.nmGo('calendar'));
-          await dashboardPage.evaluate(()=>window.__appBackCallback?.({canGoBack:true}));
-          const backReturnedHome=await dashboardPage.locator('.nm-final-dashboard').isVisible().catch(()=>false);
-          await dashboardPage.evaluate(()=>window.__appBackCallback?.({canGoBack:false}));
-          const backExitCalled=await dashboardPage.evaluate(()=>window.__appExitCalled===true);
-          console.log(JSON.stringify({backReturnedHome,backExitCalled}));
-          if(!backReturnedHome||!backExitCalled)failed=true;
+          const backState=await dashboardPage.evaluate(()=>{
+            const before=window.namazRoute;
+            window.nmGo('calendar');
+            window.__appBackCallback?.({canGoBack:true});
+            const after=window.namazRoute;
+            for(let i=0;i<45&&!window.__appExitCalled;i++)window.__appBackCallback?.({canGoBack:true});
+            return {before,after,returnedToPrevious:after===before,exitCalled:window.__appExitCalled===true};
+          });
+          console.log(JSON.stringify({backState}));
+          if(!backState.returnedToPrevious||!backState.exitCalled)failed=true;
           // Reload with saved timing cache and block the network: timetable must identify cached values as offline.
           await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
+          const cacheBeforeReload=await dashboardPage.evaluate(()=>({cacheKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_prayer_cache_v1_')),locationKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_location_'))}));
+          console.log(JSON.stringify({cacheBeforeReload}));
           await dashboardPage.reload({waitUntil:'domcontentloaded'});
+          const cacheAfterReload=await dashboardPage.evaluate(()=>({cacheKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_prayer_cache_v1_')),locationKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_location_'))}));
+          console.log(JSON.stringify({cacheAfterReload}));
           await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
           if(await dashboardPage.locator('#enterSplash').isVisible().catch(()=>false))await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
