@@ -135,7 +135,7 @@ jobs:
 
           // Stub Capacitor App so the Android hardware-back callback can be exercised deterministically.
           await dashboardPage.evaluate(() => {
-            Object.defineProperty(window,'Capacitor',{configurable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){window.__appExitCalled=true;}}}}});
+            Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){window.__appExitCalled=true;}}}}});
           });
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
@@ -290,7 +290,7 @@ jobs:
           await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
           await dashboardPage.evaluate(() => {
-            Object.defineProperty(window,'Capacitor',{configurable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
+            Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
           });
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
