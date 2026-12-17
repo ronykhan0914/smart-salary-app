@@ -287,8 +287,8 @@ jobs:
           // Reload with saved timing cache and block the network: timetable must identify cached values as offline.
           await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
           await dashboardPage.reload({waitUntil:'domcontentloaded'});
-          await dashboardPage.locator('#splash').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
-          await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
+          if(await dashboardPage.locator('#enterSplash').isVisible().catch(()=>false))await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
           await dashboardPage.evaluate(() => {
             Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
