@@ -29,11 +29,17 @@ const addVillages = (list, special = false) => {
 };
 for (const division of data) {
   actual.divisions++;
+  const divisionCode = String(division.bbsCode || '');
+  if (!/^[0-9]{2}$/.test(divisionCode)) fail('invalid BBS division code for ' + division.name + ': ' + divisionCode);
   if (!Array.isArray(division.districts)) fail('district list missing under ' + division.name);
   for (const district of division.districts) {
     actual.zillas++;
+    const districtCode = String(district.bbsCode || '');
+    if (!districtCode.startsWith(divisionCode) || districtCode.length !== 4) fail('BBS district/division code prefix mismatch: ' + division.name + ' / ' + district.name + ' (' + districtCode + ')');
     for (const upazila of district.upazilas || []) {
       actual.upazilas++;
+      const upazilaCode = String(upazila.bbsCode || '');
+      if (!upazilaCode.startsWith(divisionCode) || upazilaCode.length !== 6) fail('BBS upazila/division code prefix mismatch: ' + district.name + ' / ' + upazila.name + ' (' + upazilaCode + ')');
       for (const union of upazila.unions || []) {
         actual.unions++;
         if (!union.key || unionKeys.has(union.key)) fail('missing or duplicate union key: ' + (union.key || '(empty)'));
