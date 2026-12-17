@@ -1,6 +1,8 @@
 name: Smart Salary Browser UI Smoke Test
 on:
   push:
+    branches: [main, feat/complete-prayer-19-stepwise]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
