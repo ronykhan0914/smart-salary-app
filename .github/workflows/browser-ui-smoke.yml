@@ -320,9 +320,9 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent.includes('অফলাইন')),{timeout:10000}).catch(()=>{failed=true});
-          const offlineCache=await dashboardPage.evaluate(()=>({rows:[...document.querySelectorAll('.nm-time-row b')].map(x=>x.textContent),next:document.getElementById('nmNextPrayerName')?.textContent||'',countdown:document.getElementById('nmNextPrayerCountdown')?.textContent||''}));
+          const offlineCache=await dashboardPage.evaluate(()=>({rows:[...document.querySelectorAll('.nm-time-row b')].map(x=>x.textContent),next:document.getElementById('nmNextPrayerName')?.textContent||'',countdown:document.getElementById('nmNextPrayerCountdown')?.textContent||'',status:document.getElementById('nmCacheStatus')?.textContent||''}));
           console.log(JSON.stringify({offlineCache}));
-          if(!offlineCache.rows.some(x=>x.includes('অফলাইন'))||!offlineCache.next.includes('অফলাইন'))failed=true;
+          if(!offlineCache.rows.some(x=>x.includes('অফলাইন'))||!offlineCache.next.includes('অফলাইন')||!offlineCache.status.includes('সর্বশেষ আপডেট'))failed=true;
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
