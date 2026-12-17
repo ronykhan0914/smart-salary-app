@@ -5,6 +5,7 @@ const root = resolve('..');
 const web = resolve('web');
 const assets = [
   'index.html',
+  'terms.html',
   'admin.html',
   'daily.html',
   'namaz-module.js',
@@ -18,6 +19,21 @@ const assets = [
 ];
 
 await mkdir(web, { recursive: true });
+
+const fontDir = resolve(web, 'assets/fonts');
+await mkdir(fontDir, { recursive: true });
+const fontSource = 'https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/notosansbengali/';
+const fontAssets = [['NotoSansBengali[wdth,wght].ttf','NotoSansBengali-VF.ttf'],['OFL.txt','OFL.txt']];
+for (const [sourceName, outputName] of fontAssets) {
+ const response = await fetch(fontSource + encodeURIComponent(sourceName));
+ if (!response.ok) throw new Error('Unable to fetch licensed Noto Sans Bengali asset: '+sourceName+' ('+response.status+')');
+ const data = Buffer.from(await response.arrayBuffer());
+ if (outputName.endsWith('.ttf') && (data.length < 10000 || !data.subarray(0,4).equals(Buffer.from([0,1,0,0])))) throw new Error('Downloaded Noto Sans Bengali font failed TrueType validation.');
+ if (outputName==='OFL.txt'&&!data.toString('utf8').includes('SIL OPEN FONT LICENSE Version 1.1')) throw new Error('Noto Sans Bengali SIL OFL 1.1 license text is missing or invalid.');
+ await writeFile(resolve(fontDir,outputName),data);
+ console.log('Bundled licensed Noto Sans Bengali asset: assets/fonts/'+outputName);
+}
+
 await cp(resolve('node_modules/html2canvas/dist/html2canvas.min.js'), resolve(web, 'html2canvas.min.js'));
 console.log('Bundled: html2canvas.min.js (offline payslip PNG renderer)');
 for (const asset of assets) {
