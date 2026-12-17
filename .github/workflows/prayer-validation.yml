@@ -39,6 +39,8 @@ jobs:
         run: node --check namaz-module.js
       - name: Validate Bangladesh geo catalogue integrity
         run: node scripts/validate-bangladesh-prayer-geo.mjs
+      - name: Validate native mosque geofence permissions and lifecycle
+        run: node tests/prayer-native-geofence.mjs
       - name: Validate prayer calculations across device timezones
         run: node tests/prayer-timezone.mjs
       - name: Compare Dhaka prayer times with Islamic Foundation and NOAA
