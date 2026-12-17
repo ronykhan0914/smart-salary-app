@@ -145,6 +145,12 @@ jobs:
           }));
           console.log(JSON.stringify({prayerHome}));
           if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('messages'));
+          const dailyMessage=await dashboardPage.locator('.nm-feature-panel').innerText();
+          console.log(JSON.stringify({dailyMessage}));
+          if(!dailyMessage.includes('উৎস:')||dailyMessage.length<35)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('home'));
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           if(await dashboardPage.locator('.nm-prayer-row').count()!==5)failed=true;
@@ -188,7 +194,9 @@ jobs:
           console.log(JSON.stringify({deniedState}));
           if(!deniedState.visible||!deniedState.saved)failed=true;
           await dashboardPage.locator('.nm-gps-denied button').click();
-          await dashboardPage.waitForFunction(()=>window.__settingsOpened===true,{timeout:5000}).catch(()=>{failed=true});
+          const settingsAction=await dashboardPage.evaluate(()=>({opened:window.__settingsOpened===true,fn:typeof window.nmOpenLocationSettings,plugin:typeof window.Capacitor?.Plugins?.MosqueGeofence?.openAppSettings}));
+          console.log(JSON.stringify({settingsAction}));
+          if(!settingsAction.opened||settingsAction.fn!=='function'||settingsAction.plugin!=='function')failed=true;
           // Switch back to the web geolocation path and return the exact Dhaka test fixture.
           await dashboardPage.evaluate(() => {
             window.Capacitor={isNativePlatform:()=>false,Plugins:{}};
