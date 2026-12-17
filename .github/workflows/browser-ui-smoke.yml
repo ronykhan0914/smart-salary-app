@@ -140,10 +140,13 @@ jobs:
             menuTiles:document.querySelectorAll('.nm-final-tile').length,
             dateCard:!!document.querySelector('.nm-date-card'),
             qadaCard:!!document.querySelector('.nm-qada-box'),
-            prayerFont:getComputedStyle(document.querySelector('.nm-page')).fontFamily
+            prayerFont:getComputedStyle(document.querySelector('.nm-page')).fontFamily,
+            headingColor:getComputedStyle(document.querySelector('.nm-dashboard-title h2')).color,
+            ramadanTimerFont:parseFloat(getComputedStyle(document.querySelector('.nm-final-clock b')).fontSize),
+            themeBackground:getComputedStyle(document.querySelector('.nm-final-dashboard')).backgroundImage
           }));
           console.log(JSON.stringify({prayerHome}));
-          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali'))failed=true;
+          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           if(await dashboardPage.locator('.nm-prayer-row').count()!==5)failed=true;
