@@ -133,15 +133,7 @@ jobs:
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
             # WebView accessibility trees can legitimately be null on Android 12.
             # Keep hierarchy output as diagnostics only; do not fail app launch on a null root.
-            if timeout 15s adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null 2>&1 && adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1; then
-              if grep -q 'text="লগইন"' emulator-results/after-entry-window.xml; then
-                echo 'PASS: Login screen text is visible in the accessibility hierarchy.'
-              else
-                echo 'WARN: Login text is absent from the WebView accessibility tree; screenshot and foreground checks remain authoritative.'
-              fi
-            else
-              echo 'WARN: UIAutomator returned a null/unavailable root; screenshot and foreground checks remain authoritative.'
-            fi
+            if timeout 15s adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null 2>&1 && adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1; then if grep -q 'text="লগইন"' emulator-results/after-entry-window.xml; then echo 'PASS: Login screen text is visible in the accessibility hierarchy.'; else echo 'WARN: Login text is absent from the WebView accessibility tree; screenshot and foreground checks remain authoritative.'; fi; else echo 'WARN: UIAutomator returned a null/unavailable root; screenshot and foreground checks remain authoritative.'; fi
             test -s emulator-results/splash-screen.png && test "$(wc -c < emulator-results/splash-screen.png)" -gt 1000
             test -s emulator-results/after-entry-screen.png && test "$(wc -c < emulator-results/after-entry-screen.png)" -gt 1000
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
