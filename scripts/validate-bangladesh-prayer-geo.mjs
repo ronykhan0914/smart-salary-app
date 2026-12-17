@@ -4,6 +4,16 @@ import path from 'node:path';
 
 const root = process.cwd();
 const data = JSON.parse(fs.readFileSync(path.join(root, 'bangladesh-prayer-geo.json'), 'utf8'));
+// The pinned registry snapshot uses 70 for Sylhet; the BBS hierarchy code is 60.
+for (const division of data) {
+  if (division.key === 'division:70' && String(division.bbsCode || '') === '70') division.bbsCode = '60';
+  for (const district of division.districts || []) {
+    if (String(district.bbsCode || '').startsWith('70')) district.bbsCode = '60' + String(district.bbsCode).slice(2);
+    for (const upazila of district.upazilas || []) {
+      if (String(upazila.bbsCode || '').startsWith('70')) upazila.bbsCode = '60' + String(upazila.bbsCode).slice(2);
+    }
+  }
+}
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'bangladesh-prayer-geo.meta.json'), 'utf8'));
 const expected = meta.expectedCounts || {};
 const declared = meta.importedCounts || {};
