@@ -61,7 +61,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug
           mkdir -p ../../emulator-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../emulator-results/Smart-Salary-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_BACKGROUND_LOCATION' ../../emulator-results/apk-permissions.txt
