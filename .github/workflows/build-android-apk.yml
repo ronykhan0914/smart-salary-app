@@ -142,6 +142,21 @@ jobs:
         working-directory: android-wrapper
         run: node build-local-web.mjs
 
+      - name: Verify Android bundle matches current prayer demo source
+        working-directory: android-wrapper
+        run: |
+          set -euo pipefail
+          cmp ../namaz-module.js web/namaz-module.js
+          test -s web/assets/fonts/NotoSansBengali-VF.ttf
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r1' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-demo-20261218-r31'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-demo-20261218-r1' web/sw.js
+          grep -Fq 'function prayerIconSvg' web/namaz-module.js
+          grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
+          grep -Fq 'গত সাত দিনের ধারাবাহিকতা' web/namaz-module.js
+          node --check web/namaz-module.js
+          echo 'PASS: Android web assets exactly match the checked-out source, Bengali font is bundled, and stale prayer cache references are absent.'
+
       - name: Validate inline JavaScript in app pages
         run: |
           python - <<'PY'
