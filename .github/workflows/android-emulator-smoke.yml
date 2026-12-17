@@ -84,10 +84,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 31
-          target: default
+          target: google_apis
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
+          pre-emulator-launch-script: |
+            adb start-server
+            adb devices -l
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -no-audio -no-boot-anim -camera-back none -camera-front none
           script: |
@@ -98,21 +101,11 @@ jobs:
             adb shell monkey -p com.ronykhan.smart.salary 1
             sleep 18
             adb exec-out screencap -p > emulator-results/splash-screen.png
-            if timeout 20s adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1; then
-              adb pull /sdcard/window.xml emulator-results/splash-window.xml || true
-            else
-              echo 'UI hierarchy unavailable (UiTestAutomationBridge null-root); screenshot and activity checks remain authoritative.' > emulator-results/splash-ui-hierarchy.txt
-            fi
             # Keep literal coordinates in the command: this runner executes script lines in separate shells.
             echo 'Tapping splash entry control at 540,1515 on the configured 1080x1920 AVD.'
             adb shell input tap 540 1515
             sleep 8
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
-            if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null 2>&1; then
-              adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml || true
-            else
-              echo 'Post-entry UI hierarchy unavailable (UiTestAutomationBridge null-root); screenshot and activity checks remain authoritative.' > emulator-results/after-entry-ui-hierarchy.txt
-            fi
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             adb shell dumpsys activity activities | grep -m1 'mResumedActivity' | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             adb logcat -d > emulator-results/logcat.txt && ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
