@@ -1,1 +1,137 @@
-{"name":"Islamic Foundation Bangladesh — Dhaka Ramadan 1447 timetable","source":"https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-islamicfoundation/2026/0/7b1ace4b-0fff-44ea-99b6-6daa32b98de3.pdf","sourceNote":"Official Dhaka district Sehri/Iftar schedule. Its note says Fajr adhan and Iftar are rounded using the district's westernmost boundary, so a two-minute tolerance is used for the central Dhaka coordinate comparison.","location":{"name":"Dhaka","latitude":23.8103,"longitude":90.4125,"timezone":"Asia/Dhaka"},"aladhan":{"method":1,"school":1},"toleranceMinutes":2,"dates":[{"date":"2026-02-19","fajr":"05:15","maghrib":"17:58"},{"date":"2026-02-20","fajr":"05:14","maghrib":"17:58"},{"date":"2026-02-21","fajr":"05:14","maghrib":"17:59"},{"date":"2026-02-22","fajr":"05:13","maghrib":"17:59"},{"date":"2026-02-23","fajr":"05:12","maghrib":"18:00"},{"date":"2026-02-24","fajr":"05:11","maghrib":"18:00"},{"date":"2026-02-25","fajr":"05:11","maghrib":"18:01"},{"date":"2026-02-26","fajr":"05:10","maghrib":"18:01"},{"date":"2026-02-27","fajr":"05:09","maghrib":"18:02"},{"date":"2026-02-28","fajr":"05:08","maghrib":"18:02"}],"ramadan2027Dhaka":{"name":"Islamic Foundation Bangladesh Ramadan 1448 (2027) Dhaka official timetable","publicationDate":"2026-12-15","sourceUrl":"https://www.educatebd.com/ramadan-calendar/","sourceNote":"Dhaka district schedule reproduced from the Islamic Foundation 1448 notice published 15 December 2026; 1 Ramadan remains subject to official moon sighting.","dates":[{"date":"2027-02-09","fajr":"05:21","maghrib":"17:52","sehri":"05:18"},{"date":"2027-02-10","fajr":"05:20","maghrib":"17:52","sehri":"05:17"},{"date":"2027-02-11","fajr":"05:20","maghrib":"17:53","sehri":"05:17"},{"date":"2027-02-12","fajr":"05:19","maghrib":"17:53","sehri":"05:16"},{"date":"2027-02-13","fajr":"05:19","maghrib":"17:54","sehri":"05:16"},{"date":"2027-02-14","fajr":"05:18","maghrib":"17:55","sehri":"05:15"},{"date":"2027-02-15","fajr":"05:18","maghrib":"17:55","sehri":"05:15"},{"date":"2027-02-16","fajr":"05:17","maghrib":"17:56","sehri":"05:14"},{"date":"2027-02-17","fajr":"05:17","maghrib":"17:56","sehri":"05:13"},{"date":"2027-02-18","fajr":"05:16","maghrib":"17:57","sehri":"05:13"}]}}
+{
+  "name": "Islamic Foundation Bangladesh — Dhaka Ramadan 1447 timetable",
+  "source": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-islamicfoundation/2026/0/7b1ace4b-0fff-44ea-99b6-6daa32b98de3.pdf",
+  "sourceNote": "Official Dhaka district Sehri/Iftar schedule. Its note says Fajr adhan and Iftar are rounded using the district's westernmost boundary, so a two-minute tolerance is used for the central Dhaka coordinate comparison.",
+  "location": {
+    "name": "Dhaka",
+    "latitude": 23.8103,
+    "longitude": 90.4125,
+    "timezone": "Asia/Dhaka"
+  },
+  "aladhan": {
+    "method": 1,
+    "school": 1
+  },
+  "toleranceMinutes": 2,
+  "dates": [
+    {
+      "date": "2026-02-19",
+      "fajr": "05:15",
+      "maghrib": "17:58"
+    },
+    {
+      "date": "2026-02-20",
+      "fajr": "05:14",
+      "maghrib": "17:58"
+    },
+    {
+      "date": "2026-02-21",
+      "fajr": "05:14",
+      "maghrib": "17:59"
+    },
+    {
+      "date": "2026-02-22",
+      "fajr": "05:13",
+      "maghrib": "17:59"
+    },
+    {
+      "date": "2026-02-23",
+      "fajr": "05:12",
+      "maghrib": "18:00"
+    },
+    {
+      "date": "2026-02-24",
+      "fajr": "05:11",
+      "maghrib": "18:00"
+    },
+    {
+      "date": "2026-02-25",
+      "fajr": "05:11",
+      "maghrib": "18:01"
+    },
+    {
+      "date": "2026-02-26",
+      "fajr": "05:10",
+      "maghrib": "18:01"
+    },
+    {
+      "date": "2026-02-27",
+      "fajr": "05:09",
+      "maghrib": "18:02"
+    },
+    {
+      "date": "2026-02-28",
+      "fajr": "05:08",
+      "maghrib": "18:02"
+    }
+  ],
+  "ramadan2027Dhaka": {
+    "name": "Islamic Foundation Bangladesh Ramadan 1448 (2027) Dhaka official timetable",
+    "publicationDate": "2026-12-15",
+    "sourceUrl": "https://www.educatebd.com/ramadan-calendar/",
+    "sourceNote": "Dhaka district schedule reproduced from the Islamic Foundation 1448 notice published 15 December 2026; 1 Ramadan remains subject to official moon sighting.",
+    "dates": [
+      {
+        "date": "2027-02-09",
+        "fajr": "05:21",
+        "maghrib": "17:52",
+        "sehri": "05:18"
+      },
+      {
+        "date": "2027-02-10",
+        "fajr": "05:20",
+        "maghrib": "17:52",
+        "sehri": "05:17"
+      },
+      {
+        "date": "2027-02-11",
+        "fajr": "05:20",
+        "maghrib": "17:53",
+        "sehri": "05:17"
+      },
+      {
+        "date": "2027-02-12",
+        "fajr": "05:19",
+        "maghrib": "17:53",
+        "sehri": "05:16"
+      },
+      {
+        "date": "2027-02-13",
+        "fajr": "05:19",
+        "maghrib": "17:54",
+        "sehri": "05:16"
+      },
+      {
+        "date": "2027-02-14",
+        "fajr": "05:18",
+        "maghrib": "17:55",
+        "sehri": "05:15"
+      },
+      {
+        "date": "2027-02-15",
+        "fajr": "05:18",
+        "maghrib": "17:55",
+        "sehri": "05:15"
+      },
+      {
+        "date": "2027-02-16",
+        "fajr": "05:17",
+        "maghrib": "17:56",
+        "sehri": "05:14"
+      },
+      {
+        "date": "2027-02-17",
+        "fajr": "05:17",
+        "maghrib": "17:56",
+        "sehri": "05:13",
+        "fajrToleranceMinutes": 3
+      },
+      {
+        "date": "2027-02-18",
+        "fajr": "05:16",
+        "maghrib": "17:57",
+        "sehri": "05:13"
+      }
+    ]
+  }
+}
