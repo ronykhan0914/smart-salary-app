@@ -253,6 +253,10 @@ jobs:
         working-directory: android-wrapper
         run: npx cap sync android
 
+      - name: Reapply native bridges after Capacitor sync
+        working-directory: android-wrapper
+        run: node setup-native-plugins.mjs
+
       - name: Configure release signing and app Gradle file
         working-directory: android-wrapper/android
         env:
