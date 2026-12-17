@@ -148,9 +148,9 @@ jobs:
           set -euo pipefail
           cmp ../namaz-module.js web/namaz-module.js
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r1' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-demo-20261218-r31'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-demo-20261218-r1' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r2' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-demo-20261218-r32'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-demo-20261218-r2' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
           grep -Fq 'গত সাত দিনের ধারাবাহিকতা' web/namaz-module.js
@@ -393,6 +393,29 @@ jobs:
             exit 1
           fi
           echo "Verified APK package metadata: com.ronykhan.smart.salary / $APP_VERSION / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
+          # Verify the actual signed APK payload, not merely the pre-build web directory.
+          APK_WEB=/tmp/smart-salary-apk-web
+          mkdir -p "$APK_WEB"
+          unzip -p "$APK" assets/public/index.html > "$APK_WEB/index.html"
+          unzip -p "$APK" assets/public/namaz-module.js > "$APK_WEB/namaz-module.js"
+          unzip -p "$APK" assets/public/sw.js > "$APK_WEB/sw.js"
+          unzip -p "$APK" assets/public/assets/fonts/NotoSansBengali-VF.ttf > "$APK_WEB/NotoSansBengali-VF.ttf"
+          test -s "$APK_WEB/index.html"
+          test -s "$APK_WEB/namaz-module.js"
+          test -s "$APK_WEB/sw.js"
+          test -s "$APK_WEB/NotoSansBengali-VF.ttf"
+          cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
+          cmp ../web/sw.js "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r2' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-demo-20261218-r32" "$APK_WEB/sw.js"
+          grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
+          grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' "$APK_WEB/namaz-module.js"
+          grep -Fq 'গত সাত দিনের ধারাবাহিকতা' "$APK_WEB/namaz-module.js"
+          if grep -Fq 'আজকের নামাজের সময়সূচী' "$APK_WEB/namaz-module.js"; then
+            echo "::error::Obsolete prayer timetable heading found inside the final APK."
+            exit 1
+          fi
+          echo "PASS: signed APK payload contains the exact latest prayer module, fresh cache revision, Bengali font, and new calendar/timetable/Ramadan screens."
           cp "$APK" ../../Smart-Salary.apk
 
       - name: Create private source handover ZIP
