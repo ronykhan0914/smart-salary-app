@@ -133,6 +133,10 @@ jobs:
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
           await dashboardPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
 
+          // Stub Capacitor App so the Android hardware-back callback can be exercised deterministically.
+          await dashboardPage.evaluate(() => {
+            Object.defineProperty(window,'Capacitor',{configurable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){window.__appExitCalled=true;}}}}});
+          });
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
@@ -143,8 +147,8 @@ jobs:
             dateCard:!!document.querySelector('.nm-date-card'),
             qadaCard:!!document.querySelector('.nm-qada-box')
           }));
-          console.log(JSON.stringify({prayerHome}));
-          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard)failed=true;
+          console.log(JSON.stringify({prayerHome,backListener:typeof window.__appBackCallback}));
+          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||typeof window.__appBackCallback!=='function')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('messages'));
           const dailyMessage=await dashboardPage.locator('.nm-feature-panel').innerText();
           console.log(JSON.stringify({dailyMessage}));
@@ -271,6 +275,31 @@ jobs:
           const locationReportFilter=await dashboardPage.locator('.nm-report-toolbar select').inputValue();
           console.log(JSON.stringify({locationReportFilter}));
           if(locationReportFilter!=='mosque')failed=true;
+          // Android back should return to the previous Prayer screen, then exit only from module home.
+          await dashboardPage.evaluate(()=>window.nmGo('calendar'));
+          await dashboardPage.evaluate(()=>window.__appBackCallback?.({canGoBack:true}));
+          const backReturnedHome=await dashboardPage.locator('.nm-final-dashboard').isVisible().catch(()=>false);
+          await dashboardPage.evaluate(()=>window.__appBackCallback?.({canGoBack:false}));
+          const backExitCalled=await dashboardPage.evaluate(()=>window.__appExitCalled===true);
+          console.log(JSON.stringify({backReturnedHome,backExitCalled}));
+          if(!backReturnedHome||!backExitCalled)failed=true;
+          // Reload with saved timing cache and block the network: timetable must identify cached values as offline.
+          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
+          await dashboardPage.reload({waitUntil:'domcontentloaded'});
+          await dashboardPage.locator('#splash').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
+          await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(() => {
+            Object.defineProperty(window,'Capacitor',{configurable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
+          });
+          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
+          await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent.includes('অফলাইন')),{timeout:10000}).catch(()=>{failed=true});
+          const offlineCache=await dashboardPage.evaluate(()=>({label:[...document.querySelectorAll('.nm-time-row b')].find(x=>x.textContent.includes('অফলাইন'))?.textContent||'',next:document.getElementById('nmNextPrayerName')?.textContent||''}));
+          console.log(JSON.stringify({offlineCache}));
+          if(!offlineCache.label.includes('অফলাইন')||!offlineCache.next.includes('অফলাইন'))failed=true;
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
