@@ -43,5 +43,7 @@ jobs:
         run: node tests/prayer-native-geofence.mjs
       - name: Validate prayer calculations across device timezones
         run: node tests/prayer-timezone.mjs
+      - name: Validate Bangladesh Ramadan 1448 moon-sighting override
+        run: node tests/prayer-bangladesh-hijri.mjs
       - name: Compare Dhaka prayer times with Islamic Foundation and NOAA
         run: node tests/prayer-validation.mjs
