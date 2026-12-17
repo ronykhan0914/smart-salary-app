@@ -92,7 +92,7 @@ for (const division of data) {
       upazilaNameDifferences: (district.upazilas || []).filter(u => normalizeName(u.name) !== normalizeName(officialUpazilas.get(String(u.bbsCode || '')))).length });
   }
 }
-if (matchedDistricts.length !== bbsReference.districts.length) fail('five-district BBS reference coverage mismatch: matched ' + matchedDistricts.length + ' of ' + bbsReference.districts.length);
+if (matchedDistricts.length !== bbsReference.districts.length) { console.log('BBS five-district matches:', JSON.stringify(matchedDistricts)); console.log('BBS reference districts:', JSON.stringify(bbsReference.districts.map(d => ({name:d.name, code:d.divisionCode+d.districtCode})))); fail('five-district BBS reference coverage mismatch: matched ' + matchedDistricts.length + ' of ' + bbsReference.districts.length); }
 console.log('PASS: five-district BBS code parent match — ' + matchedDistricts.map(d => d.name + ': ' + d.upazilas + ' upazilas, ' + d.unions + ' unions, ' + d.villages + ' villages').join(' | '));
 console.log('BBS reference scope: ' + bbsReference.scopeNote);
 console.log('Upazila code/name differences from BBS transliteration: ' + matchedDistricts.reduce((n, d) => n + d.upazilaNameDifferences, 0));
