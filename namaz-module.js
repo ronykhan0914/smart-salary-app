@@ -177,6 +177,7 @@ function mosqueOpenSettings(){const plugin=window.Capacitor?.Plugins?.MosqueGeof
 
 function apiDate(d){const [y,m,day]=d.split('-').map(Number),p=n=>String(n).padStart(2,'0');return p(day)+'-'+p(m)+'-'+y}
 async function getTimings(date){
+ ensureAccount();
  const key=[date,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|');
  if(prayerTimeCache[key])return prayerTimeCache[key];
  const storageKey='namaz_prayer_cache_v1_'+encodeURIComponent(String(cur||'guest'));
@@ -214,6 +215,7 @@ function nmUpdatePrayerInfo(date,t,nextDate,next){const rise=nmClockTime(date,t.
 function startPrayerClock(){
  if(prayerClockTimer)clearInterval(prayerClockTimer);let busy=false;
  const update=async()=>{
+  ensureAccount();
   if(!['home','timetable'].includes(window.namazRoute||'home'))return;
   const now=new Date();updateRamadanClock(now);
   const nextName=document.getElementById('nmNextPrayerName'),nextTime=document.getElementById('nmNextPrayerTime'),nextCount=document.getElementById('nmNextPrayerCountdown'),sunriseEl=document.getElementById('nmFinalSunrise'),sunsetEl=document.getElementById('nmFinalSunset');
