@@ -11,20 +11,24 @@ const helpers = names.map(name => {
   assert.ok(match, 'Missing ' + name + ' implementation');
   return match[0];
 });
-const probe = [constant[0], ...helpers, String.raw`
-const afterSunset = new Date(Date.parse('2027-02-08T00:00:00Z') + 86400000).toISOString().slice(0,10);
-console.log(JSON.stringify({
-  firstDay: bdRamadanHijriDay('2027-02-09'),
-  ninthDay: bdRamadanHijriDay('2027-02-17'),
-  lastDay: bdRamadanHijriDay('2027-03-10'),
-  afterSunsetOnFirstTaraweeh: bdRamadanHijriDay(afterSunset),
-  countdownFrom2026_12_17: bdRamadanCountdownOverride('2026-12-17'),
-  countdownOnEve: bdRamadanCountdownOverride('2027-02-08'),
-  countdownDuringRamadan: bdRamadanCountdownOverride('2027-02-09') === null,
-  fallbackAfterRamadan: bdRamadanCountdownOverride('2027-03-11') === undefined,
-  outsideRange: bdRamadanHijriDay('2027-03-11') === null
-}));
-`].join('\\n');
+const probe = [
+  constant[0],
+  ...helpers,
+  [
+    "const afterSunset = new Date(Date.parse('2027-02-08T00:00:00Z') + 86400000).toISOString().slice(0,10);",
+    "console.log(JSON.stringify({",
+    "  firstDay: bdRamadanHijriDay('2027-02-09'),",
+    "  ninthDay: bdRamadanHijriDay('2027-02-17'),",
+    "  lastDay: bdRamadanHijriDay('2027-03-10'),",
+    "  afterSunsetOnFirstTaraweeh: bdRamadanHijriDay(afterSunset),",
+    "  countdownFrom2026_12_17: bdRamadanCountdownOverride('2026-12-17'),",
+    "  countdownOnEve: bdRamadanCountdownOverride('2027-02-08'),",
+    "  countdownDuringRamadan: bdRamadanCountdownOverride('2027-02-09') === null,",
+    "  fallbackAfterRamadan: bdRamadanCountdownOverride('2027-03-11') === undefined,",
+    "  outsideRange: bdRamadanHijriDay('2027-03-11') === null",
+    "}));"
+  ].join('\n')
+].join('\n');
 const result = spawnSync(process.execPath, ['-e', probe], { encoding: 'utf8' });
 if (result.status !== 0) throw new Error(result.stderr);
 const actual = JSON.parse(result.stdout.trim());
