@@ -195,6 +195,9 @@ jobs:
           if(timetable.rows!==7||!timetable.next||!timetable.title.includes('সময়'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
+          const shortLocation=(await dashboardPage.locator('.nm-selected-location').textContent())||'';
+          console.log(JSON.stringify({shortLocation}));
+          if(!shortLocation.includes('পরীক্ষা এলাকা')||shortLocation.includes('ঢাকা')||shortLocation.includes('বাংলাদেশ'))failed=true;
           await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
           const liveClocks=await dashboardPage.evaluate(()=>Object.fromEntries(['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'].map(id=>[id,document.getElementById(id)?.textContent||''])));
           console.log(JSON.stringify({liveClocks}));
