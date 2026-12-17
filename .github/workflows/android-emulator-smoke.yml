@@ -3,7 +3,7 @@ name: Android Emulator Smoke Test
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, fix/prayer-demo-full-integration-20261218]
   push:
     branches: [main]
     paths:
@@ -52,6 +52,7 @@ jobs:
         working-directory: android-wrapper
         run: |
           npm install
+          node --check ../namaz-module.js
           node build-local-web.mjs
           npx cap add android
           node setup-native-plugins.mjs
@@ -59,6 +60,12 @@ jobs:
           cd android
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep -q 'assets/public/assets/fonts/NotoSansBengali-VF.ttf'
+          unzip -p "$APK" assets/public/index.html | grep -q 'ss-prayer-font-theme-20261218'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'function prayerIconSvg'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'গত সাত দিনের ধারাবাহিকতা'
+          echo 'PASS: bundled Bengali font and prayer demo UI are present in APK.'
           mkdir -p ../../emulator-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../emulator-results/Smart-Salary-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > ../../emulator-results/apk-permissions.txt
@@ -102,11 +109,15 @@ jobs:
             adb exec-out screencap -p > emulator-results/splash-screen.png
             # Keep literal coordinates in the command: this runner executes script lines in separate shells.
             echo 'Tapping splash entry control at 540,1515 on the configured 1080x1920 AVD.'
-            adb shell input tap 540 1515
-            sleep 8
+            adb shell input tap 760 1485
+            sleep 5
             adb shell uiautomator dump /sdcard/after-entry.xml >/dev/null
             adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
+            grep -q 'resource-id="lu"' emulator-results/after-entry-window.xml
+            grep -q 'resource-id="lp"' emulator-results/after-entry-window.xml
+            ! grep -q 'resource-id="apkUpdateNotice"' emulator-results/after-entry-window.xml
+            echo 'PASS: update dialog dismissed and login screen is visible.'
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             adb shell dumpsys activity activities | grep -m1 'mResumedActivity' | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             adb logcat -d > emulator-results/logcat.txt && ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
