@@ -178,7 +178,7 @@ jobs:
           console.log(JSON.stringify({locationSaved}));
           if(!locationSaved)failed=true;
           await dashboardPage.context().grantPermissions(['geolocation']);
-          await dashboardPage.context().setGeolocation({latitude:23.8103,longitude:90.4125});
+          await dashboardPage.context().setGeolocation({latitude:23.8103,longitude:90.4125,accuracy:5});
           await dashboardPage.route('https://nominatim.openstreetmap.org/reverse**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({address:{country:'বাংলাদেশ',state:'ঢাকা বিভাগ',county:'ঢাকা',city_district:'সাভার',village:'পরীক্ষা এলাকা'}})}));
           await dashboardPage.locator('.nm-location-gps').click();
           await dashboardPage.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('namaz_location_smokeUser')||'{}');return v.gps===true&&Math.abs(Number(v.lat)-23.8103)<0.001&&Math.abs(Number(v.lon)-90.4125)<0.001},{timeout:10000}).catch(()=>{failed=true});
