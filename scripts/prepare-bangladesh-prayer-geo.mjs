@@ -153,6 +153,16 @@ function matchOld(list, englishName) {
   const hits = (list || []).filter(x => normalize(x.name) === key);
   return hits.length === 1 ? hits[0] : null;
 }
+// The pinned registry snapshot labels Sylhet with division prefix 70, but BBS PHC 2022
+// metadata defines Sylhet as division code 60. Normalize BBS hierarchy codes only;
+// preserve stable registry entity keys and national-portal union identifiers.
+function normalizeBbsCode(record) {
+  const key = String(record?.key || '');
+  const code = String(record?.bbsCode || '');
+  const isSylhetHierarchy = key === 'division:70' || /^zilla:70[0-9]{2}$/.test(key) || /^upazila:70[0-9]{4}$/.test(key);
+  return isSylhetHierarchy && code.startsWith('70') ? '60' + code.slice(2) : code;
+}
+
 function decorate(record, oldRecord) {
   const names = getName(record);
   const oldBn = oldRecord?.bn_name && String(oldRecord.bn_name).trim();
@@ -164,7 +174,7 @@ function decorate(record, oldRecord) {
     name: names.en,
     bn_name: bn,
     ...(aliases.length ? { aliases } : {}),
-    ...(record.bbsCode ? { bbsCode: String(record.bbsCode) } : {}),
+    ...(normalizeBbsCode(record) ? { bbsCode: normalizeBbsCode(record) } : {}),
     ...(record.communitySeriesBbsCode ? { communitySeriesBbsCode: String(record.communitySeriesBbsCode) } : {}),
     ...(record.nationalPortalBbsCode ? { nationalPortalBbsCode: String(record.nationalPortalBbsCode) } : {}),
     ...(record.keyBasis ? { keyBasis: record.keyBasis } : {}),
