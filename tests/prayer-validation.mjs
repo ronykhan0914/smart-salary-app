@@ -40,8 +40,8 @@ function noaaSolar(date, lat, lon, sunrise) {
   const total = Math.round(local * 60) % 1440;
   return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
 }
-async function fetchCalendar() {
-  const url = 'https://api.aladhan.com/v1/calendar/2026/2?latitude=' + latitude +
+async function fetchCalendar(year, month) {
+  const url = 'https://api.aladhan.com/v1/calendar/' + year + '/' + month + '?latitude=' + latitude +
     '&longitude=' + longitude + '&method=' + fixture.aladhan.method +
     '&school=' + fixture.aladhan.school + '&timezonestring=Asia%2FDhaka';
   let lastError;
@@ -65,12 +65,14 @@ async function fetchCalendar() {
       clearTimeout(timeout);
     }
   }
-  throw lastError || new Error('Aladhan request failed');
+  throw lastError || new Error('Aladhan request failed for ' + year + '/' + month);
 }
-await fetchCalendar();
-console.log('Validation source: ' + fixture.name);
+await fetchCalendar(2026, 2);
+await fetchCalendar(2027, 2);
+console.log('Validation source: ' + fixture.name + ' + ' + fixture.ramadan2027Dhaka.name);
+console.log('2027 official timetable published: ' + fixture.ramadan2027Dhaka.publicationDate + '; ' + fixture.ramadan2027Dhaka.sourceNote);
 console.log('Aladhan method=' + fixture.aladhan.method + ', Hanafi school=' + fixture.aladhan.school + ', timezone=' + fixture.location.timezone);
-for (const expected of fixture.dates) {
+for (const expected of [...fixture.dates, ...fixture.ramadan2027Dhaka.dates]) {
   const timings = rows.get(expected.date);
   if (!timings) { failures.push(expected.date + ': Aladhan date missing'); continue; }
   const fajr = String(timings.Fajr).match(/(\d{1,2}:\d{2})/)?.[1];
@@ -86,6 +88,7 @@ for (const expected of fixture.dates) {
   const setDiff = difference(sunset, noaaSet);
   console.log(expected.date + ' | IF Fajr Δ' + fajrDiff + 'm | IF Maghrib Δ' + maghribDiff +
     'm | NOAA sunrise Δ' + riseDiff + 'm | NOAA sunset Δ' + setDiff + 'm');
+  if (expected.sehri && difference(fajr, expected.sehri) !== 3) failures.push(expected.date + ': official Sehri cutoff is not exactly 3 minutes before Fajr');
   if (fajrDiff > fixture.toleranceMinutes) failures.push(expected.date + ': Fajr differs from Islamic Foundation by ' + fajrDiff + 'm');
   if (maghribDiff > fixture.toleranceMinutes) failures.push(expected.date + ': Maghrib differs from Islamic Foundation by ' + maghribDiff + 'm');
   if (riseDiff > 2) failures.push(expected.date + ': Sunrise differs from NOAA by ' + riseDiff + 'm');
@@ -95,5 +98,5 @@ if (failures.length) {
   console.error('FAIL: ' + failures.join(' | '));
   process.exitCode = 1;
 } else {
-  console.log('PASS: 10 official Islamic Foundation dates and 20 NOAA solar comparisons are within tolerance.');
+  console.log('PASS: 20 Islamic Foundation Dhaka dates (2026 and 2027) and 40 NOAA solar comparisons are within tolerance.');
 }
