@@ -70,6 +70,12 @@ for (const division of data) {
     if (!official) continue;
     if (divisionCode !== official.divisionCode) fail('BBS division parent mismatch for district ' + district.name);
     const officialUpazilas = new Map(official.upazilasAndThanas.map(item => [item.code, item.name]));
+    for (const item of bbsReference.supplementalOfficialUpazilas || []) {
+      if (item.divisionCode === official.divisionCode && item.districtCode === official.districtCode) {
+        officialUpazilas.set(item.code, item.name);
+        officialUpazilas.set(item.canonicalCode, item.name);
+      }
+    }
     let districtUpazilas = 0, districtUnions = 0, districtVillages = 0;
     for (const upazila of district.upazilas || []) {
       const code = String(upazila.bbsCode || '');
