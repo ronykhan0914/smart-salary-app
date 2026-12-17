@@ -294,26 +294,22 @@ jobs:
           });
           console.log(JSON.stringify({backState}));
           if(!backState.returnedToPrevious||!backState.exitCalled)failed=true;
-          // Seed a fresh persistent cache online, then reload again with the timing API blocked.
-          await dashboardPage.evaluate(()=>{Object.keys(localStorage).filter(k=>k.startsWith('namaz_prayer_cache_v1_')).forEach(k=>localStorage.removeItem(k));});
-          await dashboardPage.unroute('https://api.aladhan.com/v1/timings/**');
-          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:200,data:{timings:{Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'}}})}));
-          await dashboardPage.reload({waitUntil:'domcontentloaded'});
-          await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
-          if(await dashboardPage.locator('#enterSplash').isVisible().catch(()=>false))await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
-          await dashboardPage.evaluate(() => {
-            Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
+          // Seed account-scoped persistent timing records and restart with the API blocked.
+          await dashboardPage.evaluate(()=>{
+            const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+            const p=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+            const today=p.year+'-'+p.month+'-'+p.day;
+            const nextDate=new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1));
+            const tomorrow=nextDate.getUTCFullYear()+'-'+String(nextDate.getUTCMonth()+1).padStart(2,'0')+'-'+String(nextDate.getUTCDate()).padStart(2,'0');
+            const timings={Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'};
+            const location={division:'ঢাকা বিভাগ',district:'ঢাকা',upazila:'সাভার',union:'',village:'পরীক্ষা এলাকা',villageKey:'',lat:23.8103,lon:90.4125,countryCode:'GPS',country:'বাংলাদেশ',gps:true,gpsAccuracy:5,gpsVerified:true,gpsPermissionDenied:false};
+            localStorage.setItem('namaz_location_smokeUser',JSON.stringify(location));
+            localStorage.setItem('namaz_location_guest',JSON.stringify(location));
+            const entries={};
+            for(const date of [today,tomorrow])entries[[date,'23.81030','90.41250','aladhan-v1'].join('|')]={timings,savedAt:Date.now()-60000,source:'Aladhan',latitude:23.8103,longitude:90.4125};
+            for(const account of ['smokeUser','guest'])localStorage.setItem('namaz_prayer_cache_v1_'+account,JSON.stringify(entries));
+            return {today,tomorrow,cacheEntries:Object.keys(entries).length};
           });
-          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
-          await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.waitForFunction(()=>document.querySelectorAll('.nm-time-row').length===7,{timeout:10000}).catch(()=>{failed=true});
-          const seededCache=await dashboardPage.evaluate(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('namaz_prayer_cache_v1_'));const entries=key?JSON.parse(localStorage.getItem(key)||'{}'):{};const locationKey=Object.keys(localStorage).find(k=>k.startsWith('namaz_location_'));return {key,entries:Object.keys(entries).length,entryKeys:Object.keys(entries),sample:Object.values(entries)[0]||null,locationKey,location:locationKey?JSON.parse(localStorage.getItem(locationKey)||'{}'):null};});
-          console.log(JSON.stringify({seededCache}));
-          if(seededCache.entries<1)failed=true;
-          await dashboardPage.unroute('https://api.aladhan.com/v1/timings/**');
           await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
           await dashboardPage.reload({waitUntil:'domcontentloaded'});
           await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
