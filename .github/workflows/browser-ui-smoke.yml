@@ -1,7 +1,7 @@
 name: Smart Salary Browser UI Smoke Test
 on:
   push:
-    branches: [main]
+    branches: [main, fix/prayer-demo-ui-followthrough-20261218]
   workflow_dispatch:
 permissions:
   contents: read
