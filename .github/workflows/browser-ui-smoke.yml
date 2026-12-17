@@ -184,10 +184,10 @@ jobs:
           await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:200,data:{timings:{Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'}}})}));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000});
-          await dashboardPage.waitForFunction(()=>document.querySelectorAll('.nm-time-row').length===7&&[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent==='05:00'),{timeout:10000}).catch(()=>{failed=true});
-          const timetable=await dashboardPage.evaluate(()=>({rows:document.querySelectorAll('.nm-time-row').length,next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||''}));
+          await dashboardPage.waitForFunction(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return document.querySelectorAll('.nm-time-card').length===5&&keys.every(k=>{const a=document.getElementById('nmStart'+k)?.textContent||'',b=document.getElementById('nmEnd'+k)?.textContent||'';return a&&b&&a!=='--:--'&&b!=='--:--'})},{timeout:15000}).catch(()=>{failed=true});
+          const timetable=await dashboardPage.evaluate(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return {cards:document.querySelectorAll('.nm-time-card').length,windows:Object.fromEntries(keys.map(k=>[k,{start:document.getElementById('nmStart'+k)?.textContent||'',end:document.getElementById('nmEnd'+k)?.textContent||''}])),next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||'',icons:[...document.querySelectorAll('.nm-time-icon')].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({timetable}));
-          if(timetable.rows!==7||!timetable.next||!timetable.title.includes('সময়'))failed=true;
+          if(timetable.cards!==5||Object.values(timetable.windows).some(x=>!x.start||!x.end||x.start==='--:--'||x.end==='--:--')||!timetable.next||!timetable.title.includes('সময়')||timetable.icons.join('')!=='🌙☀️🌤️🌇🌌')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
@@ -206,7 +206,7 @@ jobs:
           if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
           // Calendar day and month pickers must accept valid dates and route to the selected day.
           await dashboardPage.evaluate(()=>window.nmGo('calendar'));
-          await dashboardPage.locator('.nm-cal-day').filter({hasText:'১৬'}).click();
+          await dashboardPage.locator('.nm-cal-day[onclick*="2026-12-16"]').click();
           const pickedDay=await dashboardPage.locator('.nm-datebar input[type="date"]').inputValue();
           console.log(JSON.stringify({pickedDay}));
           if(pickedDay!=='2026-12-16')failed=true;
@@ -216,7 +216,7 @@ jobs:
           const pickedMonth=await dashboardPage.locator('.nm-calendar-month').inputValue();
           console.log(JSON.stringify({pickedMonth}));
           if(pickedMonth!=='2027-01')failed=true;
-          await dashboardPage.locator('.nm-cal-day').filter({hasText:'১৬'}).click();
+          await dashboardPage.locator('.nm-cal-day[onclick*="2027-01-16"]').click();
           const pickedMonthDay=await dashboardPage.locator('.nm-datebar input[type="date"]').inputValue();
           console.log(JSON.stringify({pickedMonthDay}));
           if(pickedMonthDay!=='2027-01-16')failed=true;
