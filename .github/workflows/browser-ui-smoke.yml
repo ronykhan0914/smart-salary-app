@@ -254,7 +254,8 @@ jobs:
           const locationReportFilter=await dashboardPage.locator('.nm-report-toolbar select').inputValue();
           console.log(JSON.stringify({locationReportFilter}));
           if(locationReportFilter!=='mosque')failed=true;
-          await dashboardPage.evaluate(()=>window.nmGo('mosques'));
+          await dashboardPage.evaluate(()=>window.nmGo('home'));
+          await dashboardPage.locator('.nm-final-tile').filter({hasText:'মসজিদে অবস্থান'}).click({timeout:10000});
           await dashboardPage.locator('#nmMosqueName').waitFor({state:'visible',timeout:10000});
           await dashboardPage.locator('#nmMosqueName').fill('Smoke Mosque');
           await dashboardPage.locator('#nmMosqueLat').fill('23.8103');
