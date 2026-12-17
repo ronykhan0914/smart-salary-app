@@ -4,7 +4,8 @@
 const PRAYERS=[{id:'fajr',name:'ফজর'},{id:'dhuhr',name:'জোহর'},{id:'asr',name:'আসর'},{id:'maghrib',name:'মাগরিব'},{id:'isha',name:'এশা'}];
 const LOCATIONS=[['mosque','মসজিদ'],['home','বাড়ি'],['other','অন্য স্থান']],METHODS=[['jamaat','জামাতে'],['alone','একা']];
 let selectedDate=localDate(),reportMonth=selectedDate.slice(0,7),reportYear=selectedDate.slice(0,4),reportLocationFilter='all';
-function localDate(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
+function deviceTimeZone(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Dhaka'}catch(e){return 'Asia/Dhaka'}}
+function localDate(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:deviceTimeZone(),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
 function accountKey(){let id='guest';try{id=String(cur||'guest')}catch(e){}return 'namaz_'+id}
 function emptyPrayer(){return {sunnah:false,fard:false,nafl:false,location:'',method:''}}
 function emptyDay(date){const prayers={};PRAYERS.forEach(p=>prayers[p.id]=emptyPrayer());return {date,prayers}}
@@ -21,7 +22,7 @@ function getPrayerCounts(date){const d=day(date,false)||emptyDay(date);let fard=
 
 function bangladeshSeason(date){const p=date.split('-').map(Number),m=p[1],d=p[2];if((m===4&&d>=14)||m===5||(m===6&&d<=14))return 'গ্রীষ্মকাল';if((m===6&&d>=15)||m===7||(m===8&&d<=15))return 'বর্ষাকাল';if((m===8&&d>=16)||m===9||(m===10&&d<=15))return 'শরৎকাল';if((m===10&&d>=16)||m===11||(m===12&&d<=14))return 'হেমন্তকাল';if((m===12&&d>=15)||m===1||(m===2&&d<=12))return 'শীতকাল';return 'বসন্তকাল'}
 function calendarLabels(date){
- const d=new Date(date+'T12:00:00+06:00'),gy=d.getUTCFullYear(),gm=d.getUTCMonth()+1,gd=d.getUTCDate();
+ const d=new Date(date+'T12:00:00'),gy=d.getFullYear(),gm=d.getMonth()+1,gd=d.getDate();
  const falgunYear=(gm>4||(gm===4&&gd>=14))?gy+1:gy; const leap=(falgunYear%4===0&&falgunYear%100!==0)||falgunYear%400===0;
  const months=['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];
  const start=new Date(Date.UTC(gy,3,14)),cur=new Date(Date.UTC(gy,gm-1,gd));
@@ -32,16 +33,16 @@ function calendarLabels(date){
  while(mi<11&&dayNo>=lens[mi]){dayNo-=lens[mi];mi++}
  const bangla=bn(dayNo+1)+' '+months[mi]+' '+new Intl.NumberFormat('bn-BD',{useGrouping:false}).format(by);
  let hijri='হিজরি তারিখ যাচাই হচ্ছে';
- try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:'Asia/Dhaka',day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
- const english=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',day:'2-digit',month:'short',year:'numeric'}).format(d);
- const anchor=Date.parse('2026-12-11T00:00:00+06:00'),stamp=Date.parse(date+'T12:00:00+06:00');
- if(stamp>=anchor&&stamp<anchor+30*86400000)hijri=bn(Math.floor((stamp-anchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
+ try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:deviceTimeZone(),day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
+ const english=new Intl.DateTimeFormat('en-GB',{timeZone:deviceTimeZone(),day:'2-digit',month:'short',year:'numeric'}).format(d);
+ const anchor=Date.parse('2026-12-11T00:00:00+06:00'),stamp=Date.parse(date+'T12:00:00'),isBangladesh=deviceTimeZone()==='Asia/Dhaka';
+ if(isBangladesh&&stamp>=anchor&&stamp<anchor+30*86400000)hijri=bn(Math.floor((stamp-anchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
  return {bangla,hijri,english,season:bangladeshSeason(date)};
 }
 function ramadanCountdown(){
  try{
-  const now=new Date(localDate()+'T12:00:00+06:00');
-  const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:'Asia/Dhaka'});
+  const now=new Date(localDate()+'T12:00:00');
+  const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:deviceTimeZone()});
   for(let i=0;i<370;i++){
    const d=new Date(now);d.setDate(now.getDate()+i);
    const p=fmt.formatToParts(d),month=p.find(x=>x.type==='month')?.value||'',day=Number(p.find(x=>x.type==='day')?.value||0);
