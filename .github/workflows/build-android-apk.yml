@@ -165,9 +165,9 @@ jobs:
           set -euo pipefail
           cmp ../namaz-module.js web/namaz-module.js
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r5' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-demo-20261218-r54'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-demo-20261218-r5' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r6' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-demo-20261218-r64'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-demo-20261218-r6' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
           grep -Fq 'গত সাত দিনের ধারাবাহিকতা' web/namaz-module.js
@@ -423,8 +423,8 @@ jobs:
           test -s "$APK_WEB/NotoSansBengali-VF.ttf"
           cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
           cmp ../web/sw.js "$APK_WEB/sw.js"
-          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r5' "$APK_WEB/index.html"
-          grep -Fq "smart-salary-prayer-demo-20261218-r54" "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-demo-20261218-r6' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-demo-20261218-r64" "$APK_WEB/sw.js"
           grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' "$APK_WEB/namaz-module.js"
           grep -Fq 'গত সাত দিনের ধারাবাহিকতা' "$APK_WEB/namaz-module.js"
