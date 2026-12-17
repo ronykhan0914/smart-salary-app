@@ -25,6 +25,9 @@ function header(){const back=(window.namazRoute||'home').startsWith('prayer:')?'
 function getPrayerCounts(date){const d=day(date,false)||emptyDay(date);let fard=0,sunnah=0,nafl=0,jamaat=0;PRAYERS.forEach(p=>{const x=d.prayers[p.id]||emptyPrayer();if(x.fard)fard++;if(x.sunnah)sunnah++;if(x.nafl)nafl++;if(x.fard&&x.method==='jamaat')jamaat++});return {fard,sunnah,nafl,jamaat}}
 
 function bangladeshSeason(date){const p=date.split('-').map(Number),m=p[1],d=p[2];if((m===4&&d>=14)||m===5||(m===6&&d<=14))return 'গ্রীষ্মকাল';if((m===6&&d>=15)||m===7||(m===8&&d<=15))return 'বর্ষাকাল';if((m===8&&d>=16)||m===9||(m===10&&d<=15))return 'শরৎকাল';if((m===10&&d>=16)||m===11||(m===12&&d<=14))return 'হেমন্তকাল';if((m===12&&d>=15)||m===1||(m===2&&d<=12))return 'শীতকাল';return 'বসন্তকাল'}
+const BANGLADESH_RAMADAN_1448={start:'2027-02-09',end:'2027-03-10',status:'provisional'};
+function bdRamadanHijriDay(date){const diff=(Date.parse(date+'T00:00:00Z')-Date.parse(BANGLADESH_RAMADAN_1448.start+'T00:00:00Z'))/86400000;return Number.isInteger(diff)&&diff>=0&&diff<30?diff+1:null}
+function bdRamadanCountdownOverride(today){if(today<BANGLADESH_RAMADAN_1448.start)return Math.ceil((Date.parse(BANGLADESH_RAMADAN_1448.start+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);if(today<=BANGLADESH_RAMADAN_1448.end)return null;return undefined}
 function calendarLabels(date,afterSunset=false){
  const hijriDate=afterSunset&&date===localDate()?dateOffset(1):date;
  const [gy,gm,gd]=date.split('-').map(Number),hd=zonedDateTime(hijriDate,'12:00');
@@ -41,22 +44,19 @@ function calendarLabels(date,afterSunset=false){
  try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:prayerTimeZone(),day:'numeric',month:'long',year:'numeric'}).format(hd).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
  const english=new Intl.DateTimeFormat('en-GB',{timeZone:prayerTimeZone(),day:'2-digit',month:'short',year:'numeric'}).format(zonedDateTime(date,'12:00'));
  if(prayerTimeZone()==='Asia/Dhaka'){
-  const stamp=zonedDateTime(hijriDate,'12:00').getTime(),rajabAnchor=zonedDateTime('2026-12-11','12:00').getTime();
-  const ramadanStart=zonedDateTime(BANGLADESH_RAMADAN_1448.start,'12:00').getTime(),ramadanEnd=zonedDateTime(BANGLADESH_RAMADAN_1448.end,'12:00').getTime()+86400000;
-  if(stamp>=ramadanStart&&stamp<ramadanEnd)hijri=bn(Math.floor((stamp-ramadanStart)/86400000)+1)+' রমজান ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';
+  const stamp=zonedDateTime(hijriDate,'12:00').getTime(),rajabAnchor=zonedDateTime('2026-12-11','12:00').getTime(),ramadanDay=bdRamadanHijriDay(hijriDate);
+  if(ramadanDay!==null)hijri=bn(ramadanDay)+' রমজান ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';
   else if(stamp>=rajabAnchor&&stamp<rajabAnchor+30*86400000)hijri=bn(Math.floor((stamp-rajabAnchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';
   else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
  }else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
  return {bangla,hijri,english,season:bangladeshSeason(date)};
 }
-const BANGLADESH_RAMADAN_1448={start:'2027-02-09',end:'2027-03-10',status:'provisional'};
 function ramadanCountdown(){
  try{
-  if(prayerTimeZone()==='Asia/Dhaka'&&localDate()<BANGLADESH_RAMADAN_1448.start){
-   const today=zonedDateTime(localDate(),'00:00').getTime(),start=zonedDateTime(BANGLADESH_RAMADAN_1448.start,'00:00').getTime();
-   return Math.max(0,Math.ceil((start-today)/86400000));
+  if(prayerTimeZone()==='Asia/Dhaka'){
+   const override=bdRamadanCountdownOverride(localDate());
+   if(override!==undefined)return override;
   }
-  if(prayerTimeZone()==='Asia/Dhaka'&&localDate()<=BANGLADESH_RAMADAN_1448.end)return null;
   const now=zonedDateTime(localDate(),'12:00');
   const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:prayerTimeZone()});
   for(let i=1;i<=370;i++){
@@ -210,7 +210,7 @@ async function getTimings(date){
 }
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);return zonedDateTime(date,String(match[1]).padStart(2,'0')+':'+match[2])}
 function dateOffset(days){const [y,m,d]=localDate().split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}function livePrayerState(now,today,tomorrow,tomorrowDate){const list=[['ফজর','Fajr'],['জোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['এশা','Isha']];for(const [bnName,key] of list){const t=prayerDateTime(localDate(),today[key]);if(t>now)return {name:bnName,time:today[key],target:t}}if(!tomorrow)return {name:'আগামীকাল ফজর',time:'--:--',target:null,unavailable:true};const t=prayerDateTime(tomorrowDate,tomorrow.Fajr);return {name:'ফজর',time:tomorrow.Fajr,target:t}}
-function isRamadanDate(date){if(prayerTimeZone()==='Asia/Dhaka'&&date>=BANGLADESH_RAMADAN_1448.start&&date<=BANGLADESH_RAMADAN_1448.end)return true;try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:prayerTimeZone()}).formatToParts(zonedDateTime(date,'12:00'));return /ramadan/i.test(p.find(x=>x.type==='month')?.value||'')}catch(e){return false}}
+function isRamadanDate(date){if(prayerTimeZone()==='Asia/Dhaka'&&bdRamadanHijriDay(date)!==null)return true;try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:prayerTimeZone()}).formatToParts(zonedDateTime(date,'12:00'));return /ramadan/i.test(p.find(x=>x.type==='month')?.value||'')}catch(e){return false}}
 function updateRamadanClock(now){
  const clock=document.getElementById('nmFinalRamadanClock');if(!clock)return;
  if(isRamadanDate(localDate())||getRamadanDhakaSchedule(localDate())){clock.innerHTML='';clock.style.display='none';return}
