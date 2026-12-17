@@ -115,7 +115,7 @@ jobs:
           # Build a truthful, per-build changelog from actual repository commits.
           raw=subprocess.check_output(['git','log','-30','--pretty=format:%s%x1f%b%x1e'],text=True)
           notes=[]
-          infrastructure=re.compile(r'^(build|rebuild|release build|re-trigger|trigger release|verify\b|invalidate\b|bust\b|fail apk\b|chore:\s*trigger|trigger android release)',re.I)
+          infrastructure=re.compile(r'^(build|rebuild|release build|re-trigger|trigger release|verify\b|invalidate\b|bust\b|fail apk\b|chore:\s*trigger|trigger android release|show only .*update notes)',re.I)
           infrastructure_terms=re.compile(r'\b(smoke test|cache|workflow|signed APK|APK bundle|asset verification)\b',re.I)
           preferred=[
               'Integrate approved prayer demo UI and dynamic goals/Ramadan',
