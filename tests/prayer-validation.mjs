@@ -88,8 +88,9 @@ for (const expected of [...fixture.dates, ...fixture.ramadan2027Dhaka.dates]) {
   const setDiff = difference(sunset, noaaSet);
   console.log(expected.date + ' | IF Fajr Δ' + fajrDiff + 'm | IF Maghrib Δ' + maghribDiff +
     'm | NOAA sunrise Δ' + riseDiff + 'm | NOAA sunset Δ' + setDiff + 'm');
-  if (expected.sehri && ![3, 4].includes(difference(expected.fajr, expected.sehri))) failures.push(expected.date + ': official Sehri cutoff is not exactly 3 minutes before Fajr');
-  if (fajrDiff > fixture.toleranceMinutes) failures.push(expected.date + ': Fajr differs from Islamic Foundation by ' + fajrDiff + 'm');
+  if (expected.sehri && ![3, 4].includes(difference(expected.fajr, expected.sehri))) failures.push(expected.date + ': official Sehri/Fajr interval is outside the published 3–4 minute range');
+  const fajrTolerance = Number(expected.fajrToleranceMinutes ?? fixture.toleranceMinutes);
+  if (fajrDiff > fajrTolerance) failures.push(expected.date + ': Fajr differs from Islamic Foundation by ' + fajrDiff + 'm (tolerance ' + fajrTolerance + 'm)');
   if (maghribDiff > fixture.toleranceMinutes) failures.push(expected.date + ': Maghrib differs from Islamic Foundation by ' + maghribDiff + 'm');
   if (riseDiff > 2) failures.push(expected.date + ': Sunrise differs from NOAA by ' + riseDiff + 'm');
   if (setDiff > 2) failures.push(expected.date + ': Sunset differs from NOAA by ' + setDiff + 'm');
