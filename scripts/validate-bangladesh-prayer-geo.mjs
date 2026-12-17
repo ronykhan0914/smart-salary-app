@@ -7,6 +7,8 @@ const data = JSON.parse(fs.readFileSync(path.join(root, 'bangladesh-prayer-geo.j
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'bangladesh-prayer-geo.meta.json'), 'utf8'));
 const expected = meta.expectedCounts || {};
 const declared = meta.importedCounts || {};
+const bbsReference = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/bbs-five-district-geocode-fixture.json'), 'utf8'));
+const bbsDistricts = new Map(bbsReference.districts.map(d => [d.divisionCode + d.districtCode, d]));
 const fail = message => { throw new Error('BBS village catalogue validation failed: ' + message); };
 if (!Array.isArray(data) || data.length !== expected.divisions) fail('division count mismatch');
 
@@ -57,5 +59,36 @@ if (unionStatus['official-canonical-only'] !== declared.unionVerificationStatusC
 if (JSON.stringify(unionKeyBasis) !== JSON.stringify(declared.unionKeyBasisCounts)) {
   for (const [key, value] of Object.entries(declared.unionKeyBasisCounts || {})) if (unionKeyBasis[key] !== value) fail('union key basis count mismatch for ' + key);
 }
+const matchedDistricts = [];
+let matchedUpazilas = 0, matchedSampleUnions = 0, matchedSampleVillages = 0;
+const normalizeName = value => String(value || '').normalize('NFKD').replace(/[^a-z0-9]/gi, '').toUpperCase();
+for (const division of data) {
+  const divisionCode = String(division.bbsCode || '').padStart(2, '0');
+  for (const district of division.districts || []) {
+    const districtCode = String(district.bbsCode || '');
+    const official = bbsDistricts.get(districtCode);
+    if (!official) continue;
+    if (divisionCode !== official.divisionCode) fail('BBS division parent mismatch for district ' + district.name);
+    const officialUpazilas = new Map(official.upazilasAndThanas.map(item => [item.code, item.name]));
+    let districtUpazilas = 0, districtUnions = 0, districtVillages = 0;
+    for (const upazila of district.upazilas || []) {
+      const code = String(upazila.bbsCode || '');
+      if (!code || !officialUpazilas.has(code)) fail('BBS upazila code/parent mismatch: ' + district.name + ' / ' + upazila.name + ' (' + code + ')');
+      districtUpazilas++; matchedUpazilas++;
+      for (const union of upazila.unions || []) {
+        districtUnions++; matchedSampleUnions++;
+        districtVillages += (union.villages || []).length;
+      }
+    }
+    if (!districtUpazilas || !districtUnions || !districtVillages) fail('Five-district village hierarchy missing under ' + district.name);
+    matchedSampleVillages += districtVillages;
+    matchedDistricts.push({ name: district.name, bbsCode: districtCode, upazilas: districtUpazilas, unions: districtUnions, villages: districtVillages,
+      upazilaNameDifferences: (district.upazilas || []).filter(u => normalizeName(u.name) !== normalizeName(officialUpazilas.get(String(u.bbsCode || '')))).length });
+  }
+}
+if (matchedDistricts.length !== bbsReference.districts.length) fail('five-district BBS reference coverage mismatch: matched ' + matchedDistricts.length + ' of ' + bbsReference.districts.length);
+console.log('PASS: five-district BBS code parent match — ' + matchedDistricts.map(d => d.name + ': ' + d.upazilas + ' upazilas, ' + d.unions + ' unions, ' + d.villages + ' villages').join(' | '));
+console.log('BBS reference scope: ' + bbsReference.scopeNote);
+console.log('Upazila code/name differences from BBS transliteration: ' + matchedDistricts.reduce((n, d) => n + d.upazilaNameDifferences, 0));
 console.log('PASS: 8 divisions, 64 districts, 495 upazilas, 4,584 parent unions, 90,049 unique village records, 21 special-area villages, 12 special-area entities.');
 console.log('Union identity: 4,119 officially verified; 465 canonical-only. Bengali village names present in source: ' + actual.villagesWithBengaliName + '.');
