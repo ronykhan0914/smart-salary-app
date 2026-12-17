@@ -287,13 +287,28 @@ jobs:
           });
           console.log(JSON.stringify({backState}));
           if(!backState.returnedToPrevious||!backState.exitCalled)failed=true;
-          // Reload with saved timing cache and block the network: timetable must identify cached values as offline.
-          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
-          const cacheBeforeReload=await dashboardPage.evaluate(()=>({cacheKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_prayer_cache_v1_')),locationKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_location_'))}));
-          console.log(JSON.stringify({cacheBeforeReload}));
+          // Seed a fresh persistent cache online, then reload again with the timing API blocked.
+          await dashboardPage.evaluate(()=>{Object.keys(localStorage).filter(k=>k.startsWith('namaz_prayer_cache_v1_')).forEach(k=>localStorage.removeItem(k));});
+          await dashboardPage.unroute('https://api.aladhan.com/v1/timings/**');
+          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:200,data:{timings:{Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'}}})}));
           await dashboardPage.reload({waitUntil:'domcontentloaded'});
-          const cacheAfterReload=await dashboardPage.evaluate(()=>({cacheKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_prayer_cache_v1_')),locationKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_location_'))}));
-          console.log(JSON.stringify({cacheAfterReload}));
+          await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
+          if(await dashboardPage.locator('#enterSplash').isVisible().catch(()=>false))await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(() => {
+            Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
+          });
+          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
+          await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.querySelectorAll('.nm-time-row').length===7,{timeout:10000}).catch(()=>{failed=true});
+          const seededCache=await dashboardPage.evaluate(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('namaz_prayer_cache_v1_'));const entries=key?JSON.parse(localStorage.getItem(key)||'{}'):{};return {key,entries:Object.keys(entries).length,locationKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_location_'))};});
+          console.log(JSON.stringify({seededCache}));
+          if(seededCache.entries<1)failed=true;
+          await dashboardPage.unroute('https://api.aladhan.com/v1/timings/**');
+          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
+          await dashboardPage.reload({waitUntil:'domcontentloaded'});
           await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
           if(await dashboardPage.locator('#enterSplash').isVisible().catch(()=>false))await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
