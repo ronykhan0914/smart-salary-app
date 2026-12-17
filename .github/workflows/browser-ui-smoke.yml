@@ -254,6 +254,33 @@ jobs:
           const locationReportFilter=await dashboardPage.locator('.nm-report-toolbar select').inputValue();
           console.log(JSON.stringify({locationReportFilter}));
           if(locationReportFilter!=='mosque')failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('mosques'));
+          await dashboardPage.locator('#nmMosqueName').waitFor({state:'visible',timeout:10000});
+          await dashboardPage.locator('#nmMosqueName').fill('Smoke Mosque');
+          await dashboardPage.locator('#nmMosqueLat').fill('23.8103');
+          await dashboardPage.locator('#nmMosqueLon').fill('90.4125');
+          await dashboardPage.locator('button[onclick="nmMosqueAdd()"]').click();
+          await dashboardPage.evaluate(()=>{
+            let events=[];
+            window.Capacitor=window.Capacitor||{};
+            window.Capacitor.Plugins=window.Capacitor.Plugins||{};
+            window.Capacitor.Plugins.MosqueGeofence={
+              getPermissionStatus:async()=>({fine:true,background:true}),
+              startTracking:async({mosques})=>{const id=mosques[0].id,now=Date.now();events=[{mosqueId:id,transition:'ENTER',timestamp:now-1800000},{mosqueId:id,transition:'EXIT',timestamp:now}];return {active:true,count:mosques.length}},
+              getStatus:async()=>({active:true}),
+              getEvents:async()=>({events}),
+              stopTracking:async()=>({active:false}),
+              openAppSettings:async()=>({})
+            };
+          });
+          await dashboardPage.locator('.nm-feature-panel .nm-check input').check();
+          await dashboardPage.locator('button[onclick="nmMosqueTrackingStart()"]').click();
+          await dashboardPage.waitForFunction(()=>JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}').mosqueTrackingEnabled===true,{timeout:10000}).catch(()=>{failed=true});
+          const mosqueTracker=await dashboardPage.evaluate(()=>{const v=JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}');return {enabled:v.mosqueTrackingEnabled,events:v.mosqueEvents?.length||0,panels:[...document.querySelectorAll('.nm-feature-panel')].map(x=>x.innerText).join(' ')}}); 
+          console.log(JSON.stringify({mosqueTracker}));
+          if(!mosqueTracker.enabled||mosqueTracker.events!==2||!mosqueTracker.panels.includes('৩০ মিনিট'))failed=true;
+          await dashboardPage.locator('button[onclick="nmMosqueTrackingStop()"]').click();
+          await dashboardPage.waitForFunction(()=>JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}').mosqueTrackingEnabled===false,{timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
