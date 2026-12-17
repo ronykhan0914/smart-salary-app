@@ -69,6 +69,7 @@ async function fetchCalendar(year, month) {
 }
 await fetchCalendar(2026, 2);
 await fetchCalendar(2027, 2);
+await fetchCalendar(2027, 3);
 console.log('Validation source: ' + fixture.name + ' + ' + fixture.ramadan2027Dhaka.name);
 console.log('2027 official timetable published: ' + fixture.ramadan2027Dhaka.publicationDate + '; ' + fixture.ramadan2027Dhaka.sourceNote);
 console.log('Aladhan method=' + fixture.aladhan.method + ', Hanafi school=' + fixture.aladhan.school + ', timezone=' + fixture.location.timezone);
@@ -99,5 +100,5 @@ if (failures.length) {
   console.error('FAIL: ' + failures.join(' | '));
   process.exitCode = 1;
 } else {
-  console.log('PASS: 20 Islamic Foundation Dhaka dates (2026 and 2027) and 40 NOAA solar comparisons are within tolerance.');
+  console.log('PASS: 40 Islamic Foundation Dhaka dates (2026 and all 30 days of 2027) and 80 NOAA solar comparisons are within tolerance.');
 }
