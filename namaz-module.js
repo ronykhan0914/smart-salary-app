@@ -40,11 +40,23 @@ function calendarLabels(date,afterSunset=false){
  let hijri='হিজরি তারিখ যাচাই হচ্ছে';
  try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:prayerTimeZone(),day:'numeric',month:'long',year:'numeric'}).format(hd).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
  const english=new Intl.DateTimeFormat('en-GB',{timeZone:prayerTimeZone(),day:'2-digit',month:'short',year:'numeric'}).format(zonedDateTime(date,'12:00'));
- if(prayerTimeZone()==='Asia/Dhaka'){const anchor=zonedDateTime('2026-12-11','00:00').getTime(),stamp=zonedDateTime(hijriDate,'12:00').getTime();if(stamp>=anchor&&stamp<anchor+30*86400000)hijri=bn(Math.floor((stamp-anchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ'}else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
+ if(prayerTimeZone()==='Asia/Dhaka'){
+  const stamp=zonedDateTime(hijriDate,'12:00').getTime(),rajabAnchor=zonedDateTime('2026-12-11','12:00').getTime();
+  const ramadanStart=zonedDateTime(BANGLADESH_RAMADAN_1448.start,'12:00').getTime(),ramadanEnd=zonedDateTime(BANGLADESH_RAMADAN_1448.end,'12:00').getTime()+86400000;
+  if(stamp>=ramadanStart&&stamp<ramadanEnd)hijri=bn(Math.floor((stamp-ramadanStart)/86400000)+1)+' রমজান ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';
+  else if(stamp>=rajabAnchor&&stamp<rajabAnchor+30*86400000)hijri=bn(Math.floor((stamp-rajabAnchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';
+  else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
+ }else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
  return {bangla,hijri,english,season:bangladeshSeason(date)};
 }
+const BANGLADESH_RAMADAN_1448={start:'2027-02-09',end:'2027-03-10',status:'provisional'};
 function ramadanCountdown(){
  try{
+  if(prayerTimeZone()==='Asia/Dhaka'&&localDate()<BANGLADESH_RAMADAN_1448.start){
+   const today=zonedDateTime(localDate(),'00:00').getTime(),start=zonedDateTime(BANGLADESH_RAMADAN_1448.start,'00:00').getTime();
+   return Math.max(0,Math.ceil((start-today)/86400000));
+  }
+  if(prayerTimeZone()==='Asia/Dhaka'&&localDate()<=BANGLADESH_RAMADAN_1448.end)return null;
   const now=zonedDateTime(localDate(),'12:00');
   const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:prayerTimeZone()});
   for(let i=1;i<=370;i++){
@@ -84,7 +96,7 @@ function mainView(){
  '<div class="nm-final-report-body">'+progress+'<div class="nm-report-stats"><p>🕌 জামায়াতে <b>'+bn(c.jamaat)+' ওয়াক্ত</b></p><p>⌂ ঘরে/একাকী <b>'+bn(Math.max(0,c.fard-c.jamaat))+' ওয়াক্ত</b></p><p>♙ অন্যান্য <b>০ ওয়াক্ত</b></p><hr><p>মোট ফরজ <b>৫ ওয়াক্ত</b></p></div><button class="nm-qada-box nm-week-qada" onclick="nmGo(\'qada\')"><strong>সপ্তাহের বকেয়া</strong><b>'+bn(pending.length)+'</b><small>আদায় করুন ▶</small></button></div>'+
  '<div class="nm-final-progress-label"><span>নামাজ আদায়ের পরিসংখ্যান</span><b>'+bn(percent)+'%</b></div><div class="nm-final-bar"><i style="width:'+percent+'%"></i></div><div class="nm-final-counts"><span>আদায় '+bn(c.fard)+'</span><span>বাকি '+bn(5-c.fard)+'</span><span>মোট ৫</span></div></div>'+
  '<div class="nm-final-message"><h3>💡 আজকের জন্য গুরুত্বপূর্ণ বার্তা</h3><p>'+reminder.text+' <b>— '+reminder.source+'</b> <button onclick="nmGo(\'messages\')">বিস্তারিত →</button></p></div>'+
- '<div class="nm-final-ramadan"><h3>🌙 রমজান কাউন্টডাউন <span>১৪৪৮ হিজরি</span></h3><p>সম্ভাব্য রমজান শুরু: <b>চাঁদ দেখার ঘোষণানির্ভর</b></p><div id="nmFinalRamadanClock" class="nm-final-clock"><span><b>০০</b> দিন</span><span><b>০০</b> ঘণ্টা</span><span><b>০০</b> মিনিট</span><span><b>০০</b> সেকেন্ড</span></div></div>'+
+ '<div class="nm-final-ramadan"><h3>🌙 রমজান কাউন্টডাউন <span>১৪৪৮ হিজরি</span></h3><p>সম্ভাব্য রমজান শুরু: <b>৯ ফেব্রুয়ারি ২০২৭ · চাঁদ দেখার ঘোষণানির্ভর</b></p><div id="nmFinalRamadanClock" class="nm-final-clock"><span><b>০০</b> দিন</span><span><b>০০</b> ঘণ্টা</span><span><b>০০</b> মিনিট</span><span><b>০০</b> সেকেন্ড</span></div></div>'+
  '<div class="nm-final-sun"><h3>🌅 সূর্যোদয় ও সূর্যাস্ত কাউন্টডাউন</h3><div><span>🌄 সূর্যোদয় <b id="nmFinalSunrise">সময় লোড হচ্ছে</b></span><span>🌇 সূর্যাস্ত <b id="nmFinalSunset">সময় লোড হচ্ছে</b></span></div></div>'+
  '<div class="nm-final-next"><h3>🕰️ পরবর্তী নামাজ</h3><b id="nmNextPrayerName">সময় লোড হচ্ছে</b><div class="nm-prayer-clock-line"><strong id="nmNextPrayerTime">--:--</strong><span id="nmNextPrayerCountdown">--:--:--</span></div><button onclick="nmGo(\'timetable\')">নামাজের সময়সূচী →</button></div>'+
  '<div class="nm-final-location"><button onclick="nmGo(\'location\')">📍 অবস্থান নির্বাচন</button></div></section>';
@@ -198,7 +210,7 @@ async function getTimings(date){
 }
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);return zonedDateTime(date,String(match[1]).padStart(2,'0')+':'+match[2])}
 function dateOffset(days){const [y,m,d]=localDate().split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}function livePrayerState(now,today,tomorrow,tomorrowDate){const list=[['ফজর','Fajr'],['জোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['এশা','Isha']];for(const [bnName,key] of list){const t=prayerDateTime(localDate(),today[key]);if(t>now)return {name:bnName,time:today[key],target:t}}if(!tomorrow)return {name:'আগামীকাল ফজর',time:'--:--',target:null,unavailable:true};const t=prayerDateTime(tomorrowDate,tomorrow.Fajr);return {name:'ফজর',time:tomorrow.Fajr,target:t}}
-function isRamadanDate(date){try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:prayerTimeZone()}).formatToParts(zonedDateTime(date,'12:00'));return /ramadan/i.test(p.find(x=>x.type==='month')?.value||'')}catch(e){return false}}
+function isRamadanDate(date){if(prayerTimeZone()==='Asia/Dhaka'&&date>=BANGLADESH_RAMADAN_1448.start&&date<=BANGLADESH_RAMADAN_1448.end)return true;try{const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:prayerTimeZone()}).formatToParts(zonedDateTime(date,'12:00'));return /ramadan/i.test(p.find(x=>x.type==='month')?.value||'')}catch(e){return false}}
 function updateRamadanClock(now){
  const clock=document.getElementById('nmFinalRamadanClock');if(!clock)return;
  if(isRamadanDate(localDate())||getRamadanDhakaSchedule(localDate())){clock.innerHTML='';clock.style.display='none';return}
