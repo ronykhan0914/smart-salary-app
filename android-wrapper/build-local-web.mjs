@@ -25,7 +25,7 @@ const fontDir = resolve(web, 'assets/fonts');
 await mkdir(fontDir, { recursive: true });
 const fontSource = 'https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/notosansbengali/';
 const fontAssets = [
-  ['NotoSansBengali[wdth,wght].ttf', 'NotoSansBengali[wdth,wght].ttf'],
+  ['NotoSansBengali[wdth,wght].ttf', 'NotoSansBengali-VF.ttf'],
   ['OFL.txt', 'OFL.txt']
 ];
 for (const [sourceName, outputName] of fontAssets) {
