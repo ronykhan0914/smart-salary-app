@@ -10,6 +10,7 @@ on:
       - 'scripts/validate-bangladesh-prayer-geo.mjs'
       - 'tests/prayer-*.mjs'
       - 'tests/prayer-validation-fixtures.json'
+      - 'tests/fixtures/**'
       - '.github/workflows/prayer-validation.yml'
   pull_request:
     branches: [main]
