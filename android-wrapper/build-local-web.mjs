@@ -5,6 +5,8 @@ const root = resolve('..');
 const web = resolve('web');
 const assets = [
   'index.html',
+  'terms.html',
+  'privacy.html',
   'admin.html',
   'daily.html',
   'namaz-module.js',
