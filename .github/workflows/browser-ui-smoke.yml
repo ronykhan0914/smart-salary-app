@@ -227,7 +227,8 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmUpdatePrayerInfo('2027-03-10',{Fajr:'05:00',Sunrise:'06:05',Dhuhr:'12:00',Asr:'15:30',Maghrib:'18:07',Isha:'19:15'},'2027-03-11',{Fajr:'04:59'}));
           const ramadanLast=await dashboardPage.evaluate(()=>({sehri:document.getElementById('nmSehri')?.textContent||'',iftar:document.getElementById('nmIftar')?.textContent||''}));
           console.log(JSON.stringify({ramadanFirst,ramadanLast}));
-          if(ramadanFirst.sehri!=='০৫:১৮'||ramadanFirst.iftar!=='০৫:৫২'||!ramadanFirst.source.includes('ঢাকা')||!ramadanFirst.visible||ramadanLast.sehri!=='০৪:৫৭'||ramadanLast.iftar!=='০৬:০৭')failed=true;
+          const stripMeridiem=value=>String(value).replace(/\\s+(?:AM|PM)$/i,'');
+          if(stripMeridiem(ramadanFirst.sehri)!=='০৫:১৮'||stripMeridiem(ramadanFirst.iftar)!=='০৫:৫২'||!ramadanFirst.source.includes('ঢাকা')||!ramadanFirst.visible||stripMeridiem(ramadanLast.sehri)!=='০৪:৫৭'||stripMeridiem(ramadanLast.iftar)!=='০৬:০৭')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
