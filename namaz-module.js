@@ -35,7 +35,7 @@ function calendarLabels(date){
  let hijri='হিজরি তারিখ যাচাই হচ্ছে';
  try{hijri=new Intl.DateTimeFormat('bn-BD-u-ca-islamic-umalqura',{timeZone:deviceTimeZone(),day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*যুগ\s*/g,' ').trim()+' হিজরি'}catch(e){}
  const english=new Intl.DateTimeFormat('en-GB',{timeZone:deviceTimeZone(),day:'2-digit',month:'short',year:'numeric'}).format(d);
- const anchor=Date.parse('2026-12-11T00:00:00+06:00'),stamp=Date.parse(date+'T12:00:00'),isBangladesh=deviceTimeZone()==='Asia/Dhaka';
+ const anchor=Date.parse('2026-12-11T00:00:00+06:00'),stamp=Date.parse(date+'T12:00:00'),isBangladesh=prayerLocation.countryCode!=='OTHER'&&(!prayerLocation.countryCode||prayerLocation.countryCode==='BD'||!!prayerLocation.division||prayerLocation.country==='বাংলাদেশ');
  if(isBangladesh&&stamp>=anchor&&stamp<anchor+30*86400000)hijri=bn(Math.floor((stamp-anchor)/86400000)+1)+' রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক';else hijri+=' · গণনাভিত্তিক সম্ভাব্য তারিখ';
  return {bangla,hijri,english,season:bangladeshSeason(date)};
 }
