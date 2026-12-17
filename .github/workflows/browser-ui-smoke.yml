@@ -303,7 +303,7 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.querySelectorAll('.nm-time-row').length===7,{timeout:10000}).catch(()=>{failed=true});
-          const seededCache=await dashboardPage.evaluate(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('namaz_prayer_cache_v1_'));const entries=key?JSON.parse(localStorage.getItem(key)||'{}'):{};return {key,entries:Object.keys(entries).length,locationKeys:Object.keys(localStorage).filter(k=>k.startsWith('namaz_location_'))};});
+          const seededCache=await dashboardPage.evaluate(()=>{const key=Object.keys(localStorage).find(k=>k.startsWith('namaz_prayer_cache_v1_'));const entries=key?JSON.parse(localStorage.getItem(key)||'{}'):{};const locationKey=Object.keys(localStorage).find(k=>k.startsWith('namaz_location_'));return {key,entries:Object.keys(entries).length,entryKeys:Object.keys(entries),sample:Object.values(entries)[0]||null,locationKey,location:locationKey?JSON.parse(localStorage.getItem(locationKey)||'{}'):null};});
           console.log(JSON.stringify({seededCache}));
           if(seededCache.entries<1)failed=true;
           await dashboardPage.unroute('https://api.aladhan.com/v1/timings/**');
@@ -320,9 +320,9 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent.includes('অফলাইন')),{timeout:10000}).catch(()=>{failed=true});
-          const offlineCache=await dashboardPage.evaluate(()=>({label:[...document.querySelectorAll('.nm-time-row b')].find(x=>x.textContent.includes('অফলাইন'))?.textContent||'',next:document.getElementById('nmNextPrayerName')?.textContent||''}));
+          const offlineCache=await dashboardPage.evaluate(()=>({rows:[...document.querySelectorAll('.nm-time-row b')].map(x=>x.textContent),next:document.getElementById('nmNextPrayerName')?.textContent||'',countdown:document.getElementById('nmNextPrayerCountdown')?.textContent||''}));
           console.log(JSON.stringify({offlineCache}));
-          if(!offlineCache.label.includes('অফলাইন')||!offlineCache.next.includes('অফলাইন'))failed=true;
+          if(!offlineCache.rows.some(x=>x.includes('অফলাইন'))||!offlineCache.next.includes('অফলাইন'))failed=true;
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
