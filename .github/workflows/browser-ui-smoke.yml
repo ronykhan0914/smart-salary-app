@@ -1,7 +1,7 @@
 name: Smart Salary Browser UI Smoke Test
 on:
   push:
-    branches: [main]
+    branches: [main, fix/prayer-ramadan-countdown-single-row-20261217]
   workflow_dispatch:
 permissions:
   contents: read
@@ -194,6 +194,9 @@ jobs:
           const liveClocks=await dashboardPage.evaluate(()=>Object.fromEntries(['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'].map(id=>[id,document.getElementById(id)?.textContent||''])));
           console.log(JSON.stringify({liveClocks}));
           if(Object.values(liveClocks).some(t=>!/^\d{2,}:\d{2}:\d{2}$/.test(t)))failed=true;
+          const ramadanClock=await dashboardPage.evaluate(()=>{const el=document.getElementById('nmFinalRamadanClock'),style=el?getComputedStyle(el):null;return {segments:el?.querySelectorAll(':scope > span').length||0,display:style?.display||'',wrap:style?.flexWrap||'',width:el?.clientWidth||0,scrollWidth:el?.scrollWidth||0}});
+          console.log(JSON.stringify({ramadanClock}));
+          if(ramadanClock.segments!==4||ramadanClock.display!=='flex'||ramadanClock.wrap!=='nowrap'||ramadanClock.scrollWidth>ramadanClock.width)failed=true;
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-16'));
           const banglaDate=await dashboardPage.locator('.nm-date-card b').first().textContent();
           console.log(JSON.stringify({banglaDate}));
