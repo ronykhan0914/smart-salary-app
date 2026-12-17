@@ -1,0 +1,49 @@
+name: Prayer module validation
+
+on:
+  push:
+    branches: [feat/complete-prayer-19-stepwise]
+    paths:
+      - 'namaz-module.js'
+      - 'bangladesh-prayer-geo.json'
+      - 'bangladesh-prayer-geo.meta.json'
+      - 'scripts/validate-bangladesh-prayer-geo.mjs'
+      - 'tests/prayer-*.mjs'
+      - 'tests/prayer-validation-fixtures.json'
+      - 'tests/fixtures/**'
+      - '.github/workflows/prayer-validation.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'namaz-module.js'
+      - 'bangladesh-prayer-geo.json'
+      - 'bangladesh-prayer-geo.meta.json'
+      - 'scripts/validate-bangladesh-prayer-geo.mjs'
+      - 'tests/prayer-*.mjs'
+      - 'tests/prayer-validation-fixtures.json'
+      - '.github/workflows/prayer-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prayer-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Validate prayer module syntax
+        run: node --check namaz-module.js
+      - name: Validate Bangladesh geo catalogue integrity
+        run: node scripts/validate-bangladesh-prayer-geo.mjs
+      - name: Validate native mosque geofence permissions and lifecycle
+        run: node tests/prayer-native-geofence.mjs
+      - name: Validate prayer calculations across device timezones
+        run: node tests/prayer-timezone.mjs
+      - name: Validate Bangladesh Ramadan 1448 moon-sighting override
+        run: node tests/prayer-bangladesh-hijri.mjs
+      - name: Compare Dhaka prayer times with Islamic Foundation and NOAA
+        run: node tests/prayer-validation.mjs

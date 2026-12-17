@@ -2,9 +2,12 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     paths:
       - 'android-wrapper/**'
+      - 'tests/**'
       - '**/*.html'
       - '**/*.js'
       - '**/*.css'
@@ -37,6 +40,8 @@ jobs:
         run: |
           node --check server.js
           node --check namaz-module.js
+      - name: Validate BBS 2022 village catalogue and parent mapping
+        run: node scripts/validate-bangladesh-prayer-geo.mjs
 
       - name: Advisory live API and notification check
         continue-on-error: true
@@ -57,6 +62,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: android-wrapper/package.json
+      - name: Verify prayer times against Islamic Foundation and NOAA (30 dates)
+        run: node tests/prayer-validation.mjs
+
+      - name: Verify prayer dates across foreign device timezones
+        run: node tests/prayer-timezone.mjs
+      - name: Verify Bangladesh Ramadan 1448 moon-sighting override
+        run: node tests/prayer-bangladesh-hijri.mjs
+
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -323,6 +336,7 @@ jobs:
               implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
               implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
               implementation project(':capacitor-android')
+              implementation 'com.google.android.gms:play-services-location:21.3.0'
               testImplementation "junit:junit:$junitVersion"
               androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
               androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
@@ -352,7 +366,22 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease
+          cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+            }
+          }
+          GRADLE
+          ./gradlew --no-daemon --max-workers=2 -I "$RUNNER_TEMP/maven-mirror.init.gradle" assembleRelease
           APK=app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           SIGNER_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK")"

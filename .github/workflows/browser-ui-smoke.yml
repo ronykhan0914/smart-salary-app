@@ -1,6 +1,8 @@
 name: Smart Salary Browser UI Smoke Test
 on:
   push:
+    branches: [main, feat/complete-prayer-19-stepwise]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -131,6 +133,10 @@ jobs:
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
           await dashboardPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
 
+          // Stub Capacitor App so the Android hardware-back callback can be exercised deterministically.
+          await dashboardPage.evaluate(() => {
+            Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){window.__appExitCalled=true;}}}}});
+          });
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
@@ -139,10 +145,17 @@ jobs:
             finalDashboard:!!document.querySelector('.nm-final-dashboard'),
             menuTiles:document.querySelectorAll('.nm-final-tile').length,
             dateCard:!!document.querySelector('.nm-date-card'),
-            qadaCard:!!document.querySelector('.nm-qada-box')
+            qadaCard:!!document.querySelector('.nm-qada-box'),
+            backListener:typeof window.__appBackCallback
           }));
           console.log(JSON.stringify({prayerHome}));
-          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard)failed=true;
+          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||prayerHome.backListener!=='function')failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('messages'));
+          const dailyMessage=await dashboardPage.locator('.nm-feature-panel').innerText();
+          console.log(JSON.stringify({dailyMessage}));
+          if(!dailyMessage.includes('উৎস:')||dailyMessage.length<35)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('home'));
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           if(await dashboardPage.locator('.nm-prayer-row').count()!==5)failed=true;
@@ -174,7 +187,27 @@ jobs:
           console.log(JSON.stringify({locationSaved}));
           if(!locationSaved)failed=true;
           await dashboardPage.context().grantPermissions(['geolocation']);
-          await dashboardPage.context().setGeolocation({latitude:23.8103,longitude:90.4125});
+          // Deterministic browser GPS fixture; avoid browser/provider fallback coordinates.
+          await dashboardPage.evaluate(() => {
+            const denied = {getCurrentPosition(success,error){error({code:1,message:'User denied Geolocation'});},watchPosition(success,error){error({code:1,message:'User denied Geolocation'});return 1;},clearWatch(){}};
+            Object.defineProperty(navigator,'geolocation',{configurable:true,value:denied});
+            window.Capacitor={isNativePlatform:()=>true,Plugins:{MosqueGeofence:{openAppSettings:async()=>{window.__settingsOpened=true;}}}};
+          });
+          await dashboardPage.locator('.nm-location-gps').click();
+          await dashboardPage.locator('.nm-gps-denied').waitFor({state:'visible',timeout:5000}).catch(()=>{failed=true});
+          const deniedState=await dashboardPage.evaluate(()=>({visible:!!document.querySelector('.nm-gps-denied'),saved:JSON.parse(localStorage.getItem('namaz_location_smokeUser')||'{}').gpsPermissionDenied===true}));
+          console.log(JSON.stringify({deniedState}));
+          if(!deniedState.visible||!deniedState.saved)failed=true;
+          await dashboardPage.locator('.nm-gps-denied button').click();
+          const settingsAction=await dashboardPage.evaluate(()=>({opened:window.__settingsOpened===true,fn:typeof window.nmOpenLocationSettings,plugin:typeof window.Capacitor?.Plugins?.MosqueGeofence?.openAppSettings}));
+          console.log(JSON.stringify({settingsAction}));
+          if(!settingsAction.opened||settingsAction.fn!=='function'||settingsAction.plugin!=='function')failed=true;
+          // Switch back to the web geolocation path and return the exact Dhaka test fixture.
+          await dashboardPage.evaluate(() => {
+            window.Capacitor={isNativePlatform:()=>false,Plugins:{}};
+            const fixture={coords:{latitude:23.8103,longitude:90.4125,accuracy:5},timestamp:Date.now()};
+            Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(success){success(fixture);},watchPosition(success){success(fixture);return 1;},clearWatch(){}}});
+          });
           await dashboardPage.route('https://nominatim.openstreetmap.org/reverse**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({address:{country:'বাংলাদেশ',state:'ঢাকা বিভাগ',county:'ঢাকা',city_district:'সাভার',village:'পরীক্ষা এলাকা'}})}));
           await dashboardPage.locator('.nm-location-gps').click();
           await dashboardPage.waitForFunction(()=>{const v=JSON.parse(localStorage.getItem('namaz_location_smokeUser')||'{}');return v.gps===true&&Math.abs(Number(v.lat)-23.8103)<0.001&&Math.abs(Number(v.lon)-90.4125)<0.001},{timeout:10000}).catch(()=>{failed=true});
@@ -184,16 +217,24 @@ jobs:
           await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:200,data:{timings:{Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'}}})}));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000});
-          await dashboardPage.waitForFunction(()=>document.querySelectorAll('.nm-time-row').length===7&&[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent==='05:00'),{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.querySelectorAll('.nm-time-row').length===7&&[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent==='০৫:০০'),{timeout:10000}).catch(()=>{failed=true});
           const timetable=await dashboardPage.evaluate(()=>({rows:document.querySelectorAll('.nm-time-row').length,next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||''}));
           console.log(JSON.stringify({timetable}));
           if(timetable.rows!==7||!timetable.next||!timetable.title.includes('সময়'))failed=true;
+          // Verify the official 2027 Dhaka Ramadan Sehri/Iftar overrides on the first and last fast.
+          await dashboardPage.evaluate(()=>window.nmUpdatePrayerInfo('2027-02-09',{Fajr:'05:21',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Maghrib:'17:52',Isha:'19:00'},'2027-02-10',{Fajr:'05:20'}));
+          const ramadanFirst=await dashboardPage.evaluate(()=>({sehri:document.getElementById('nmSehri')?.textContent||'',iftar:document.getElementById('nmIftar')?.textContent||'',source:document.getElementById('nmRamadanSource')?.textContent||'',visible:!document.getElementById('nmRamadanTimes')?.hidden}));
+          await dashboardPage.evaluate(()=>window.nmUpdatePrayerInfo('2027-03-10',{Fajr:'05:00',Sunrise:'06:05',Dhuhr:'12:00',Asr:'15:30',Maghrib:'18:07',Isha:'19:15'},'2027-03-11',{Fajr:'04:59'}));
+          const ramadanLast=await dashboardPage.evaluate(()=>({sehri:document.getElementById('nmSehri')?.textContent||'',iftar:document.getElementById('nmIftar')?.textContent||''}));
+          console.log(JSON.stringify({ramadanFirst,ramadanLast}));
+          const stripMeridiem=value=>String(value).slice(0,5);
+          if(stripMeridiem(ramadanFirst.sehri)!=='০৫:১৮'||stripMeridiem(ramadanFirst.iftar)!=='০৫:৫২'||!ramadanFirst.source.includes('ঢাকা')||!ramadanFirst.visible||stripMeridiem(ramadanLast.sehri)!=='০৪:৫৭'||stripMeridiem(ramadanLast.iftar)!=='০৬:০৭')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
-          await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^[০-৯0-9]{2,}:[০-৯0-9]{2}:[০-৯0-9]{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
           const liveClocks=await dashboardPage.evaluate(()=>Object.fromEntries(['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'].map(id=>[id,document.getElementById(id)?.textContent||''])));
           console.log(JSON.stringify({liveClocks}));
-          if(Object.values(liveClocks).some(t=>!/^\d{2,}:\d{2}:\d{2}$/.test(t)))failed=true;
+          if(Object.values(liveClocks).some(t=>!/^[০-৯0-9]{2,}:[০-৯0-9]{2}:[০-৯0-9]{2}$/.test(t)))failed=true;
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-16'));
           const banglaDate=await dashboardPage.locator('.nm-date-card b').first().textContent();
           console.log(JSON.stringify({banglaDate}));
@@ -227,8 +268,8 @@ jobs:
           console.log(JSON.stringify({seasonLabel}));
           if(!seasonLabel?.includes('হেমন্তকাল'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('goals'));
-          await dashboardPage.locator('.nm-feature-panel input[type="number"]').nth(1).fill('20');
-          await dashboardPage.locator('.nm-feature-panel input[type="number"]').nth(1).press('Tab');
+          await dashboardPage.locator('.nm-feature-panel input[type="number"]').nth(2).fill('20');
+          await dashboardPage.locator('.nm-feature-panel input[type="number"]').nth(2).press('Tab');
           const goalSaved=await dashboardPage.evaluate(()=>JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}').goals?.quranMinutes===20);
           console.log(JSON.stringify({goalSaved}));
           if(!goalSaved)failed=true;
@@ -243,6 +284,49 @@ jobs:
           const locationReportFilter=await dashboardPage.locator('.nm-report-toolbar select').inputValue();
           console.log(JSON.stringify({locationReportFilter}));
           if(locationReportFilter!=='mosque')failed=true;
+          // Android back should return to the previous Prayer screen, then exit only from module home.
+          const backState=await dashboardPage.evaluate(()=>{
+            const before=window.namazRoute;
+            window.nmGo('calendar');
+            window.__appBackCallback?.({canGoBack:true});
+            const after=window.namazRoute;
+            for(let i=0;i<45&&!window.__appExitCalled;i++)window.__appBackCallback?.({canGoBack:true});
+            return {before,after,returnedToPrevious:after===before,exitCalled:window.__appExitCalled===true};
+          });
+          console.log(JSON.stringify({backState}));
+          if(!backState.returnedToPrevious||!backState.exitCalled)failed=true;
+          // Seed account-scoped persistent timing records and restart with the API blocked.
+          await dashboardPage.evaluate(()=>{
+            const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+            const p=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+            const today=p.year+'-'+p.month+'-'+p.day;
+            const nextDate=new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1));
+            const tomorrow=nextDate.getUTCFullYear()+'-'+String(nextDate.getUTCMonth()+1).padStart(2,'0')+'-'+String(nextDate.getUTCDate()).padStart(2,'0');
+            const timings={Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'};
+            const location={division:'ঢাকা বিভাগ',district:'ঢাকা',upazila:'সাভার',union:'',village:'পরীক্ষা এলাকা',villageKey:'',lat:23.8103,lon:90.4125,countryCode:'GPS',country:'বাংলাদেশ',gps:true,gpsAccuracy:5,gpsVerified:true,gpsPermissionDenied:false};
+            localStorage.setItem('namaz_location_smokeUser',JSON.stringify(location));
+            localStorage.setItem('namaz_location_guest',JSON.stringify(location));
+            const entries={};
+            for(const date of [today,tomorrow])entries[[date,'23.81030','90.41250','aladhan-v1'].join('|')]={timings,savedAt:Date.now()-60000,source:'Aladhan',latitude:23.8103,longitude:90.4125};
+            for(const account of ['smokeUser','guest'])localStorage.setItem('namaz_prayer_cache_v1_'+account,JSON.stringify(entries));
+            return {today,tomorrow,cacheEntries:Object.keys(entries).length};
+          });
+          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.abort());
+          await dashboardPage.reload({waitUntil:'domcontentloaded'});
+          await dashboardPage.waitForFunction(()=>{const splash=document.querySelector('#splash'),app=document.querySelector('#app');return (splash&&getComputedStyle(splash).display!=='none')||(app&&!app.classList.contains('hidden'))},{timeout:15000}).catch(()=>{failed=true});
+          if(await dashboardPage.locator('#enterSplash').isVisible().catch(()=>false))await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const app=document.querySelector('#app');return app&&!app.classList.contains('hidden')},{timeout:15000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(() => {
+            Object.defineProperty(window,'Capacitor',{configurable:true,writable:true,value:{isNativePlatform:()=>false,Plugins:{App:{addListener(name,callback){window.__appBackCallback=callback;return Promise.resolve({remove(){}});},exitApp(){}}}}});
+          });
+          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
+          await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>[...document.querySelectorAll('.nm-time-row b')].some(x=>x.textContent.includes('অফলাইন')),{timeout:10000}).catch(()=>{failed=true});
+          const offlineCache=await dashboardPage.evaluate(()=>({rows:[...document.querySelectorAll('.nm-time-row b')].map(x=>x.textContent),next:document.getElementById('nmNextPrayerName')?.textContent||'',countdown:document.getElementById('nmNextPrayerCountdown')?.textContent||'',status:document.getElementById('nmCacheStatus')?.textContent||''}));
+          console.log(JSON.stringify({offlineCache}));
+          if(!offlineCache.rows.some(x=>x.includes('অফলাইন'))||!offlineCache.next.includes('অফলাইন')||!offlineCache.status.includes('সর্বশেষ আপডেট'))failed=true;
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
