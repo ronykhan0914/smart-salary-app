@@ -62,11 +62,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: android-wrapper/package.json
-      - name: Verify prayer times against Islamic Foundation and NOAA (10 dates)
+      - name: Verify prayer times against Islamic Foundation and NOAA (30 dates)
         run: node tests/prayer-validation.mjs
 
       - name: Verify prayer dates across foreign device timezones
         run: node tests/prayer-timezone.mjs
+      - name: Verify Bangladesh Ramadan 1448 moon-sighting override
+        run: node tests/prayer-bangladesh-hijri.mjs
 
 
       - name: Setup Java
