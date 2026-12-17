@@ -250,7 +250,15 @@ select,input.f{border-color:rgba(197,163,69,.28)!important}
 select:focus,input.f:focus{border-color:rgba(229,193,91,.68)!important;box-shadow:0 0 0 3px rgba(229,193,91,.12)!important}
 .acc{background:linear-gradient(145deg,#123a28,#0b1b12)!important;border:1px solid rgba(197,163,69,.24)!important}
 </style>
-</head>
+<style id="ss-font-and-theme-final">
+body.ss-noto-font-active,body.ss-noto-font-active *:not(svg):not(path){font-family:'Noto Sans Bengali',system-ui,sans-serif!important}
+body{color:#fff}
+#app{font-size:16.5px}
+#app .muted{font-size:.95rem!important;color:#f5f8f4!important}
+#app .card h4{font-size:1.12rem!important;color:#ffe47a}
+#app .row{font-size:1.02rem!important;color:#fff}
+#app .card{background-color:#0c2418}
+</style></head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -2113,7 +2121,10 @@ async function disableDailyNotifications(){
 const DEFAULT_SALARY_CALC={version:1,effectiveDate:'2026-12-01',status:'provisional',grades:{'1':21500,'2':20000,'3':19200,'4':17000,'5':9875},allowances:{medical:750,food:1250,transport:450},houseRentRate:.5,otMultiplier:2,otDivisor:208,note:'প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য'};let salaryCalcConfig=JSON.parse(JSON.stringify(DEFAULT_SALARY_CALC));async function loadSalaryCalcConfig(){try{const d=await apiCall('/api/public/salary-calculator');if(d?.config?.grades)salaryCalcConfig=d.config}catch(e){console.warn('Using provisional salary calculator defaults',e)}}function salaryCalculatorView(){const c=salaryCalcConfig;return `<div class="card salary-calc"><h4>বেতন হিসাব · ২০২৬ প্রাথমিক মডেল</h4><p class="muted">গ্রেড ও সর্বমোট মাসিক বেতন লিখুন। সরকারি গেজেট প্রকাশিত হলে Admin Panel থেকে সূত্র হালনাগাদ হবে।</p><div class="grid2" style="margin-top:14px"><div><label class="lbl">গ্রেড</label><select id="calcGrade" onchange="setSalaryGrade(this.value)"><option value="1">গ্রেড ১</option><option value="2">গ্রেড ২</option><option value="3" selected>গ্রেড ৩</option><option value="4">গ্রেড ৪</option><option value="5">গ্রেড ৫ — শিক্ষানবিস</option></select></div><div><label class="lbl">সর্বমোট মাসিক বেতন (৳)</label><input id="calcTotal" class="f" type="number" min="2451" step="1" inputmode="numeric" value="${c.grades['3']}" oninput="calculateSalaryEstimate()"></div></div><div id="salaryCalcResult" style="margin-top:14px"><div class="calc-note" style="margin-bottom:10px">নির্বাচিত গ্রেড: <b id="calcGradeLabel">৩</b> · ইনপুট মোট বেতন: <b id="calcTotalLabel">৳ ১৯,২০০</b></div><div class="calc-grid">${[['মূল বেতন','basic'],['বাড়ি ভাড়া','house'],['চিকিৎসা ভাতা','medical'],['খাদ্য ভাতা','food'],['যাতায়াত ভাতা','transport'],['ওভারটাইম / ঘণ্টা','ot']].map(([l,k])=>`<div class="calc-cell"><small>${l}</small><b id="calc_${k}">—</b></div>`).join('')}</div><div class="calc-note" style="margin-top:12px" id="calcNote">${c.note}</div><p class="muted" id="calcCheck" style="margin-top:10px"></p></div><button class="loginbtn" style="margin-top:14px" onclick="printSalaryEstimate()">PDF / প্রিন্ট সংরক্ষণ</button><p class="muted" style="margin-top:9px">এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।</p></div>`}function setSalaryGrade(g){const input=document.getElementById('calcTotal');if(input)input.value=salaryCalcConfig.grades[g]??'';calculateSalaryEstimate()}function calculateSalaryEstimate(){const c=salaryCalcConfig,g=document.getElementById('calcGrade')?.value||'3',t=Number(document.getElementById('calcTotal')?.value),o={basic:0,house:0,medical:Number(c.allowances.medical),food:Number(c.allowances.food),transport:Number(c.allowances.transport),ot:0},fixed=o.medical+o.food+o.transport,den=1+Number(c.houseRentRate);if(Number.isFinite(t)&&t>fixed&&den>0){o.basic=(t-fixed)/den;o.house=o.basic*Number(c.houseRentRate);o.ot=o.basic*Number(c.otMultiplier)/Number(c.otDivisor)}for(const k of Object.keys(o)){const el=document.getElementById('calc_'+k);if(el)el.textContent=t>fixed?'৳ '+bn(o[k]):'—'}const n=document.getElementById('calcNote'),v=document.getElementById('calcCheck'),gl=document.getElementById('calcGradeLabel'),tl=document.getElementById('calcTotalLabel');if(gl)gl.textContent=bn(g);if(tl)tl.textContent='৳ '+bn(t);if(n)n.textContent=c.note||DEFAULT_SALARY_CALC.note;if(v)v.textContent=t>fixed?'মোট যাচাই: ৳ '+bn(o.basic+o.house+fixed)+' · গ্রেড '+bn(g)+' রেফারেন্স: ৳ '+bn(c.grades[g])+(t<c.grades[g]?' · রেফারেন্সের চেয়ে কম':''):'সর্বমোট বেতন ভাতার যোগফলের চেয়ে বেশি হতে হবে।';return o}function printSalaryEstimate(){calculateSalaryEstimate();document.body.classList.add('salary-calc-print');printCurrentPage('Smart Salary Salary Estimate').finally(()=>setTimeout(()=>document.body.classList.remove('salary-calc-print'),500))}
 function applyAppFontPreference(){
  let choice='noto';try{choice=localStorage.getItem('ss_font_family')||'noto'}catch(e){}
- document.body.style.fontFamily=choice==='system'?'system-ui, sans-serif':"'Noto Sans Bengali', system-ui, sans-serif";
+ const font=choice==='system'?'system-ui, sans-serif':"'Noto Sans Bengali', system-ui, sans-serif";
+ document.documentElement.style.setProperty('--ss-app-font',font);document.body.style.fontFamily=font;
+ document.body.classList.toggle('ss-noto-font-active',choice!=='system');
+ if(choice!=='system'&&document.fonts&&document.fonts.load)document.fonts.load('16px "Noto Sans Bengali"').catch(()=>{});
 }
 function setAppFont(choice){
  const selected=choice==='system'?'system':'noto';
