@@ -145,10 +145,11 @@ jobs:
             finalDashboard:!!document.querySelector('.nm-final-dashboard'),
             menuTiles:document.querySelectorAll('.nm-final-tile').length,
             dateCard:!!document.querySelector('.nm-date-card'),
-            qadaCard:!!document.querySelector('.nm-qada-box')
+            qadaCard:!!document.querySelector('.nm-qada-box'),
+            backListener:typeof window.__appBackCallback
           }));
-          console.log(JSON.stringify({prayerHome,backListener:typeof window.__appBackCallback}));
-          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||typeof window.__appBackCallback!=='function')failed=true;
+          console.log(JSON.stringify({prayerHome}));
+          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||prayerHome.backListener!=='function')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('messages'));
           const dailyMessage=await dashboardPage.locator('.nm-feature-panel').innerText();
           console.log(JSON.stringify({dailyMessage}));
