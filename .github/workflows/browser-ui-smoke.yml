@@ -1,6 +1,7 @@
 name: Smart Salary Browser UI Smoke Test
 on:
   push:
+    branches: [main, fix/prayer-browser-gps-smoke]
   pull_request:
     branches: [main]
   workflow_dispatch:
