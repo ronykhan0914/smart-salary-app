@@ -173,7 +173,10 @@ jobs:
           grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r3' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
-          grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' web/namaz-module.js
+          grep -Fq 'id="nmRamadanPlannerClock"' web/namaz-module.js
+          grep -Fq 'id="nmFinalRamadanClock"' web/namaz-module.js
+          test -s web/privacy.html
+          test -s web/terms.html
           grep -Fq 'function warningsView' web/namaz-module.js
           grep -Fq 'function nmUpdatePrayer05Countdowns' web/namaz-module.js
           grep -Fq 'function nmTogglePrayerAlarms' web/namaz-module.js
