@@ -243,6 +243,7 @@ jobs:
           console.log(JSON.stringify({homeRamadan}));
           if(!homeRamadan.visible||homeRamadan.units!==4||homeRamadan.values.length!==4||homeRamadan.values.some(x=>!x||x==='--'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('ramadan'));
+          await dashboardPage.waitForFunction(()=>{const c=document.getElementById('nmRamadanPlannerClock'),v=[...(c?.querySelectorAll('b')||[])].map(x=>x.textContent.trim());return v.length===4&&v.every(x=>x&&x!=='--')},{timeout:5000}).catch(()=>{failed=true});
           const ramadanMenu=await dashboardPage.evaluate(()=>{const c=document.getElementById('nmRamadanPlannerClock');return {heading:document.querySelector('.nm-head h2')?.textContent||'',clock:!!c,units:c?.querySelectorAll(':scope > div').length||0,values:[...(c?.querySelectorAll('b')||[])].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({ramadanMenu}));
           if(!ramadanMenu.heading.includes('রমজান')||!ramadanMenu.clock||ramadanMenu.units!==4||ramadanMenu.values.length!==4||ramadanMenu.values.some(x=>!x||x==='--'))failed=true;
