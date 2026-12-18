@@ -35,20 +35,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Permanently remove legacy animated weather from app source
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref != 'refs/heads/main'
-        run: |
-          set -euo pipefail
-          node scripts/remove-weather-animation.mjs
-          if ! git diff --quiet -- index.html; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html
-            git commit -m "Remove all weather animation from app source"
-            TARGET_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-            git push origin "HEAD:${TARGET_BRANCH}"
-          fi
-
       - name: Check backend and prayer module JavaScript syntax
         run: |
           node --check server.js
