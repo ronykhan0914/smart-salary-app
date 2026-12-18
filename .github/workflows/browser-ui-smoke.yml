@@ -202,10 +202,10 @@ jobs:
           if(!p05.design||!p05.ramadanCountdownRemovedFromTimetable||p05.naflCards!==4||p05.forbiddenCards!==3||p05.alarmButtons!==5||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
           await dashboardPage.locator('.nm-p05-bell').first().click();
           await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.waitForFunction(()=>document.getElementById('nmAlarmWaqtTime')?.value==='05:00',{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>/^0?5:00 AM$/.test(document.getElementById('nmAlarmWaqtTime')?.value||''),{timeout:10000}).catch(()=>{failed=true});
           const alarmPage=await dashboardPage.evaluate(()=>({title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat:!!document.getElementById('nmAlarmJamaatTime'),defaultClock:typeof window.nmOpenDefaultAlarm==='function'}));
           console.log(JSON.stringify({alarmPage}));
-          if(!alarmPage.title.includes('ফজর')||alarmPage.waqt!=='05:00'||!alarmPage.jamaat||!alarmPage.defaultClock)failed=true;
+          if(!alarmPage.title.includes('ফজর')||!/^0?5:00 AM$/.test(alarmPage.waqt)||!alarmPage.jamaat||!alarmPage.defaultClock)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
           await dashboardPage.locator('.nm-prayer05').filter({hasText:'নিষিদ্ধ সময়ের সতর্কতা'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
