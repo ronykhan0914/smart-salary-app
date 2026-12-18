@@ -192,6 +192,14 @@ jobs:
           const timetable=await dashboardPage.evaluate(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return {cards:document.querySelectorAll('.nm-time-card').length,windows:Object.fromEntries(keys.map(k=>[k,{start:document.getElementById('nmStart'+k)?.textContent||'',end:document.getElementById('nmEnd'+k)?.textContent||''}])),next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||'',icons:[...document.querySelectorAll('.nm-time-icon')].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({timetable}));
           if(timetable.cards!==5||Object.values(timetable.windows).some(x=>!x.start||!x.end||x.start==='--:--'||x.end==='--:--')||!timetable.next||!timetable.title.includes('সময়')||timetable.icons.join('')!=='🌙☀️🌤️🌇🌌')failed=true;
+          const p05=await dashboardPage.evaluate(()=>({design:!!document.querySelector('.nm-prayer05'),ramadanTitle:document.querySelector('.nm-p05-ramadan h3')?.textContent||'',clockUnits:document.querySelectorAll('.nm-p05-clock>div').length,naflCards:document.querySelectorAll('.nm-p05-nafl-grid .nm-p05-mini').length,forbiddenCards:document.querySelectorAll('.nm-p05-forbidden-grid .nm-p05-mini').length,alarm:!!document.querySelector('#nmP05AlarmButton'),compass:!!document.querySelector('#nmP05CompassArrow'),activeCountdown:!!document.querySelector('#nmP05CurrentRemaining'),nextCountdown:!!document.querySelector('#nmP05NextRemaining')}));
+          console.log(JSON.stringify({p05}));
+          if(!p05.design||!p05.ramadanTitle.includes('পবিত্র মাহে রমজানের অপেক্ষা')||p05.clockUnits!==4||p05.naflCards!==4||p05.forbiddenCards!==3||!p05.alarm||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('warnings'));
+          await dashboardPage.locator('.nm-prayer05').filter({hasText:'নিষিদ্ধ সময়ের সতর্কতা'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const warningCount=await dashboardPage.locator('.nm-prayer05 .nm-p05-panel').count();
+          if(warningCount<4)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
           await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
