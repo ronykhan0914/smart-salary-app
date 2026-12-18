@@ -178,6 +178,8 @@ jobs:
           grep -Fq 'function prayerAlarmView' web/namaz-module.js
           grep -Fq 'nmDisableLegacyPrayerNotifications' web/namaz-module.js
           grep -Fq 'function prayerCalendarView' web/namaz-module.js
+          grep -Fq 'function prayerQiblaView' web/namaz-module.js
+          grep -Fq 'function prayerNaflView' web/namaz-module.js
           grep -Fq 'function prayerTimingCacheKey' web/namaz-module.js
           grep -Fq 'function nmSavePrayerCalcSettings' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-03' web/namaz-module.js
@@ -463,6 +465,8 @@ jobs:
           grep -Fq 'function prayerAlarmView' "$APK_WEB/namaz-module.js"
           grep -Fq 'nmDisableLegacyPrayerNotifications' "$APK_WEB/namaz-module.js"
           grep -Fq 'function prayerCalendarView' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function prayerQiblaView' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function prayerNaflView' "$APK_WEB/namaz-module.js"
           grep -Fq 'function prayerTimingCacheKey' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSavePrayerCalcSettings' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-03' "$APK_WEB/namaz-module.js"
