@@ -549,34 +549,6 @@ final class PrayerAlarmScheduler {
             throw networkError;
         }
     }
-        double lat = config.getDouble("latitude"), lon = config.getDouble("longitude");
-        int method = config.optInt("method", 1), school = config.optInt("school", 1);
-        String timezone = config.optString("timezone", TimeZone.getDefault().getID());
-        String pathDate = new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(date.getTime());
-        String url = "https://api.aladhan.com/v1/timings/" + pathDate + "?latitude=" + lat + "&longitude=" + lon
-            + "&method=" + method + "&school=" + school + "&timezonestring=" + URLEncoder.encode(timezone, "UTF-8");
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(12000);
-        connection.setReadTimeout(12000);
-        connection.setRequestMethod("GET");
-        connection.setRequestProperty("Accept", "application/json");
-        try {
-            int status = connection.getResponseCode();
-            InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
-            if (stream == null) throw new IllegalStateException("নামাজের সময় API সাড়া দেয়নি");
-            StringBuilder body = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
-                String line;
-                while ((line = reader.readLine()) != null) body.append(line);
-            }
-            if (status < 200 || status >= 300) throw new IllegalStateException("নামাজের সময় API HTTP " + status);
-            JSONObject root = new JSONObject(body.toString());
-            JSONObject data = root.optJSONObject("data");
-            JSONObject timings = data == null ? null : data.optJSONObject("timings");
-            if (timings == null) throw new IllegalStateException("নামাজের সময়ের তথ্য পাওয়া যায়নি");
-            return timings;
-        } finally { connection.disconnect(); }
-    }
 
     private static String dateKey(Calendar date) { return new SimpleDateFormat("yyyyMMdd", Locale.US).format(date.getTime()); }
     private static int requestCode(String date, int slot) {
