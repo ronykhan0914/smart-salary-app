@@ -369,9 +369,68 @@ const prayerAlarmScheduler = "package com.ronykhan.smart.salary;\nimport android
 const prayerAlarmWorker = "package com.ronykhan.smart.salary;\nimport android.content.Context;\nimport android.util.Log;\nimport androidx.annotation.NonNull;\nimport androidx.work.Worker;\nimport androidx.work.WorkerParameters;\nimport org.json.JSONObject;\nimport java.io.BufferedReader;\nimport java.io.InputStream;\nimport java.io.InputStreamReader;\nimport java.net.HttpURLConnection;\nimport java.net.URL;\nimport java.text.SimpleDateFormat;\nimport java.util.Calendar;\nimport java.util.Date;\nimport java.util.Locale;\nimport java.util.TimeZone;\n\npublic class PrayerAlarmWorker extends Worker {\n    public PrayerAlarmWorker(@NonNull Context c,@NonNull WorkerParameters p){super(c,p);}\n    @NonNull @Override public Result doWork() {\n        Context c=getApplicationContext();\n        try {\n            String raw=c.getSharedPreferences(PrayerAlarmScheduler.PREFS,Context.MODE_PRIVATE).getString(PrayerAlarmScheduler.CONFIG,null);\n            if(raw==null)return Result.success();\n            JSONObject config=new JSONObject(raw),prayers=config.optJSONObject(\"prayers\");boolean active=false;\n            if(prayers!=null)for(String id:new String[]{\"fajr\",\"dhuhr\",\"asr\",\"maghrib\",\"isha\"}){JSONObject p=prayers.optJSONObject(id);if(p!=null&&(p.optBoolean(\"waqtEnabled\",false)||p.optBoolean(\"jamaatEnabled\",false)))active=true;}\n            if(!active){PrayerAlarmScheduler.cancelScheduled(c);return Result.success();}\n            double lat=config.optDouble(\"latitude\",Double.NaN),lon=config.optDouble(\"longitude\",Double.NaN);if(!config.has(\"latitude\")||!config.has(\"longitude\")||Double.isNaN(lat)||Double.isNaN(lon)||Double.isInfinite(lat)||Double.isInfinite(lon))return Result.retry();\n            TimeZone tz=TimeZone.getTimeZone(\"Asia/Dhaka\");Calendar cal=Calendar.getInstance(tz,Locale.US);\n            SimpleDateFormat iso=new SimpleDateFormat(\"yyyy-MM-dd\",Locale.US),api=new SimpleDateFormat(\"dd-MM-yyyy\",Locale.US);iso.setTimeZone(tz);api.setTimeZone(tz);\n            Date todayDate=cal.getTime();cal.add(Calendar.DAY_OF_YEAR,1);Date tomorrowDate=cal.getTime();\n            JSONObject today=fetch(api.format(todayDate),lat,lon,config),tomorrow=fetch(api.format(tomorrowDate),lat,lon,config);\n            PrayerAlarmScheduler.schedule(c,config,today,tomorrow,iso.format(todayDate),iso.format(tomorrowDate));\n            return Result.success();\n        }catch(Exception e){Log.w(\"PrayerAlarmWorker\",\"Refresh failed; previously scheduled alarms retained\",e);return Result.retry();}\n    }\n    private JSONObject fetch(String date,double lat,double lon,JSONObject config)throws Exception{\n        String u=\"https://api.aladhan.com/v1/timings/\"+date+\"?latitude=\"+lat+\"&longitude=\"+lon+\"&method=\"+config.optInt(\"method\",1)+\"&school=\"+config.optInt(\"school\",1);\n        HttpURLConnection cn=(HttpURLConnection)new URL(u).openConnection();cn.setRequestMethod(\"GET\");cn.setConnectTimeout(12000);cn.setReadTimeout(12000);cn.setRequestProperty(\"Accept\",\"application/json\");\n        try{int status=cn.getResponseCode();if(status<200||status>=300)throw new IllegalStateException(\"Aladhan HTTP \"+status);\n            try(InputStream in=cn.getInputStream();BufferedReader r=new BufferedReader(new InputStreamReader(in,\"UTF-8\"))){StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null)b.append(line);\n                JSONObject root=new JSONObject(b.toString());if(root.optInt(\"code\",0)!=200)throw new IllegalStateException(\"Invalid prayer time response\");\n                JSONObject t=root.getJSONObject(\"data\").getJSONObject(\"timings\"),o=config.optJSONObject(\"offsets\");\n                if(o!=null)for(String k:new String[]{\"Fajr\",\"Dhuhr\",\"Asr\",\"Maghrib\",\"Isha\"}){int delta=Math.max(-15,Math.min(15,o.optInt(k,0)));if(delta!=0)t.put(k,shift(t.optString(k,\"\"),delta));}\n                return t;\n            }\n        }finally{cn.disconnect();}\n    }\n    private String shift(String raw,int delta){java.util.regex.Matcher m=java.util.regex.Pattern.compile(\"(\\\\d{1,2}):(\\\\d{2})\").matcher(raw);if(!m.find())return raw;int n=(Integer.parseInt(m.group(1))*60+Integer.parseInt(m.group(2))+delta+1440)%1440;return String.format(Locale.US,\"%02d:%02d\",n/60,n%60);}\n}";
 const prayerAlarmReceiver = "package com.ronykhan.smart.salary;\nimport android.app.NotificationChannel;\nimport android.app.NotificationManager;\nimport android.app.PendingIntent;\nimport android.content.BroadcastReceiver;\nimport android.content.Context;\nimport android.content.Intent;\nimport android.media.AudioAttributes;\nimport android.media.RingtoneManager;\nimport android.os.Build;\nimport androidx.core.app.NotificationCompat;\nimport androidx.core.app.NotificationManagerCompat;\n\npublic class PrayerAlarmReceiver extends BroadcastReceiver {\n    private static final String CHANNEL=\"smart_salary_prayer_alarm_channel\";\n    @Override public void onReceive(Context c,Intent i){\n        String title=i.getStringExtra(\"title\"),body=i.getStringExtra(\"body\"),id=i.getStringExtra(\"alarm_id\");\n        if(title==null||body==null)return;\n        NotificationManager m=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);if(m==null)return;\n        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O&&m.getNotificationChannel(CHANNEL)==null){\n            NotificationChannel ch=new NotificationChannel(CHANNEL,\"নামাজের অ্যালার্ম\",NotificationManager.IMPORTANCE_HIGH);\n            ch.setDescription(\"নামাজের ওয়াক্ত ও জামাতের সময়ের অ্যালার্ম\");ch.enableVibration(true);\n            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());m.createNotificationChannel(ch);\n        }\n        Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());\n        PendingIntent content=launch==null?null:PendingIntent.getActivity(c,(id==null?1:id.hashCode())&0x7fffffff,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);\n        int nid=(id==null?title:id).hashCode()&0x7fffffff;\n        NotificationCompat.Builder b=new NotificationCompat.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(title).setContentText(body).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setAutoCancel(true).setDefaults(NotificationCompat.DEFAULT_SOUND|NotificationCompat.DEFAULT_VIBRATE).setVisibility(NotificationCompat.VISIBILITY_PUBLIC);\n        if(content!=null)b.setContentIntent(content);\n        try{NotificationManagerCompat.from(c).notify(nid,b.build());}catch(SecurityException e){android.util.Log.w(\"PrayerAlarmReceiver\",\"Notification permission missing\",e);}\n    }\n}";
 const prayerAlarmBootReceiver = "package com.ronykhan.smart.salary;\nimport android.content.BroadcastReceiver;\nimport android.content.Context;\nimport android.content.Intent;\npublic class PrayerAlarmBootReceiver extends BroadcastReceiver {\n    @Override public void onReceive(Context c,Intent i){if(i!=null&&i.getAction()!=null)PrayerAlarmScheduler.enqueueRefresh(c);}\n}";
+
+const prayerAlarmActivity = `package com.ronykhan.smart.salary;
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.json.JSONObject;
+
+public class PrayerAlarmActivity extends Activity {
+ private Ringtone tone; private float downX; private boolean closing=false;
+ private int gold=Color.rgb(235,194,92);
+ @Override protected void onCreate(Bundle state){
+  super.onCreate(state);
+  if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
+  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+  String id=getIntent().getStringExtra("alarm_id"),title=getIntent().getStringExtra("title"),body=getIntent().getStringExtra("body"),time=getIntent().getStringExtra("alarm_time");
+  if(title==null)title="নামাজের ওয়াক্ত";
+  String prayer=id==null?"":id.toLowerCase();
+  int[] colors=prayer.contains("fajr")?new int[]{0xff062b38,0xff0b624f}:prayer.contains("dhuhr")?new int[]{0xff092f25,0xff17613a}:prayer.contains("asr")?new int[]{0xff1b2b25,0xff6b4b1d}:prayer.contains("maghrib")?new int[]{0xff071b38,0xff713c22}:new int[]{0xff10172e,0xff4a326b};
+  GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);bg.setCornerRadius(0);
+  LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER);root.setPadding(28,34,28,30);root.setBackground(bg);
+  TextView brand=text("SMART SALARY · PRAYER",13,gold,true);root.addView(brand,matchWrap());
+  TextView mosque=text("🕌",72,Color.WHITE,true);LinearLayout.LayoutParams mp=matchWrap();mp.topMargin=22;root.addView(mosque,mp);
+  TextView heading=text(title,29,Color.WHITE,true);LinearLayout.LayoutParams hp=matchWrap();hp.topMargin=16;root.addView(heading,hp);
+  TextView timing=text("ওয়াক্ত শুরু: "+(time==null?"—":time)+"\nওয়াক্ত শেষ: পরবর্তী ওয়াক্ত শুরু হওয়ার আগে",16,0xffffe7b0,true);LinearLayout.LayoutParams tp=matchWrap();tp.topMargin=14;root.addView(timing,tp);
+  TextView address=text("অবস্থান: "+savedAddress(),14,0xffe7f5ed,false);LinearLayout.LayoutParams ap=matchWrap();ap.topMargin=12;root.addView(address,ap);
+  TextView verse=text("إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا\n\nনিশ্চয়ই নামাজ মুমিনদের ওপর নির্ধারিত সময়ে ফরজ।\n— সূরা আন-নিসা, ৪:১০৩",17,Color.WHITE,true);LinearLayout.LayoutParams vp=matchWrap();vp.topMargin=26;root.addView(verse,vp);
+  TextView swipe=text("অ্যালার্ম বন্ধ করতে ডানে বা বামে সোয়াইপ করুন",14,0xffffe7b0,true);LinearLayout.LayoutParams sp=matchWrap();sp.topMargin=34;root.addView(swipe,sp);
+  Button stop=new Button(this);stop.setText("✓  অ্যালার্ম বন্ধ করুন");stop.setTextSize(17);stop.setTextColor(0xff092319);stop.setBackground(round(0xffd9b85c));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=22;root.addView(stop,bp);stop.setOnClickListener(v->closeAlarm());
+  root.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){downX=e.getX();return true;}if(e.getAction()==MotionEvent.ACTION_UP){float dx=e.getX()-downX;if(Math.abs(dx)>90)closeAlarm();return true;}return true;});
+  setContentView(root);
+  try{Uri uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);tone=RingtoneManager.getRingtone(this,uri);if(tone!=null){if(Build.VERSION.SDK_INT>=21)tone.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());tone.play();}}catch(Exception e){android.util.Log.w("PrayerAlarmActivity","Could not play alarm tone",e);}
+ }
+ private String savedAddress(){try{String raw=getSharedPreferences("smart_salary_prayer_alarm_auto",Context.MODE_PRIVATE).getString("config_json","{}");JSONObject c=new JSONObject(raw);return c.optString("address",c.optString("locationName","নির্বাচিত GPS অবস্থান"));}catch(Exception e){return "নির্বাচিত GPS অবস্থান";}}
+ private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
+ private LinearLayout.LayoutParams matchWrap(){return new LinearLayout.LayoutParams(-1,-2);}
+ private GradientDrawable round(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(32);return d;}
+ private void closeAlarm(){if(closing)return;closing=true;try{if(tone!=null&&tone.isPlaying())tone.stop();}catch(Exception ignored){}finish();}
+ @Override protected void onDestroy(){try{if(tone!=null&&tone.isPlaying())tone.stop();}catch(Exception ignored){}super.onDestroy();}
+}`;
+const prayerAlarmReceiverFullScreen = prayerAlarmReceiver
+ .replace('intent.putExtra("alarm_id",id);intent.putExtra("title",title);intent.putExtra("body",body);','intent.putExtra("alarm_id",id);intent.putExtra("title",title);intent.putExtra("body",body);intent.putExtra("alarm_time",i.getStringExtra("alarm_time"));')
+ .replace('Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());','Intent launch=new Intent(c,PrayerAlarmActivity.class);launch.putExtras(i);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);')
+ .replace('if(content!=null)b.setContentIntent(content);','if(content!=null)b.setContentIntent(content);\n        PendingIntent full=PendingIntent.getActivity(c,(id==null?2:id.hashCode())&0x7fffffff,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.setFullScreenIntent(full,true).setOngoing(true);');
+
 await writeFile(resolve(javaDir, 'PrayerAlarmScheduler.java'), prayerAlarmScheduler, 'utf8');
 await writeFile(resolve(javaDir, 'PrayerAlarmWorker.java'), prayerAlarmWorker, 'utf8');
-await writeFile(resolve(javaDir, 'PrayerAlarmReceiver.java'), prayerAlarmReceiver, 'utf8');
+await writeFile(resolve(javaDir, 'PrayerAlarmReceiver.java'), prayerAlarmReceiverFullScreen, 'utf8');
+await writeFile(resolve(javaDir, 'PrayerAlarmActivity.java'), prayerAlarmActivity, 'utf8');
 await writeFile(resolve(javaDir, 'PrayerAlarmBootReceiver.java'), prayerAlarmBootReceiver, 'utf8');
 
 const compassPlugin = `package com.ronykhan.smart.salary;
@@ -878,6 +937,9 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
 if (!manifest.includes('MosqueMonitorService')) {
   manifest = manifest.replace(/<\/application>/, '    <service android:name=".MosqueMonitorService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\n</application>');
+}
+if (!manifest.includes('PrayerAlarmActivity')) {
+  manifest = manifest.replace(/<\\/application>/, '    <activity android:name=".PrayerAlarmActivity" android:enabled="true" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTop" />\\n</application>');
 }
 if (!manifest.includes('PrayerAlarmReceiver')) {
   manifest = manifest.replace(/<\/application>/, '    <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n</application>');
