@@ -458,6 +458,7 @@ final class PrayerAlarmScheduler {
         if (prayers == null) return;
         String dateKey = dateKey(date);
         JSONObject timings = fetchTimings(config, date);
+        cancelDate(context, manager, dateKey);
         JSONObject offsets = config.optJSONObject("offsets");
         for (int i = 0; i < IDS.length; i++) {
             JSONObject setting = prayers.optJSONObject(IDS[i]);
@@ -476,7 +477,7 @@ final class PrayerAlarmScheduler {
 
     private static void scheduleOne(Context context, AlarmManager manager, Calendar day, String dateKey,
                                     int slot, String prayer, String label, String raw, int offsetMinutes) throws Exception {
-        Matcher match = Pattern.compile("(\\\\d{1,2}):(\\\\d{2})").matcher(raw == null ? "" : raw);
+        Matcher match = Pattern.compile("(\\d{1,2}):(\\d{2})").matcher(raw == null ? "" : raw);
         if (!match.find()) return;
         Calendar at = (Calendar) day.clone();
         at.set(Calendar.HOUR_OF_DAY, Integer.parseInt(match.group(1)));
@@ -496,6 +497,17 @@ final class PrayerAlarmScheduler {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.getTimeInMillis(), pi);
         else manager.setExact(AlarmManager.RTC_WAKEUP, at.getTimeInMillis(), pi);
+    }
+
+    private static void cancelDate(Context context, AlarmManager manager, String date) {
+        for (int slot = 0; slot < 10; slot++) {
+            int request = requestCode(date, slot);
+            Intent intent = new Intent(context, PrayerAlarmReceiver.class);
+            intent.setAction("com.ronykhan.smart.salary.PRAYER_ALARM." + request);
+            PendingIntent pi = PendingIntent.getBroadcast(context, request, intent,
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pi != null) { manager.cancel(pi); pi.cancel(); }
+        }
     }
 
     private static JSONObject fetchTimings(JSONObject config, Calendar date) throws Exception {
