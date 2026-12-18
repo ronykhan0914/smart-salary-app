@@ -371,7 +371,10 @@ public class NativePrintPlugin extends Plugin {
                         try {
                             PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(name);
                             PrintAttributes attributes = new PrintAttributes.Builder()
-                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                String orientation = call.getString("orientation", "portrait");
+                            PrintAttributes.MediaSize mediaSize = PrintAttributes.MediaSize.ISO_A4;
+                            if ("landscape".equalsIgnoreCase(orientation)) mediaSize = mediaSize.asLandscape();
+                            .setMediaSize(mediaSize)
                                 .setResolution(new PrintAttributes.Resolution("smart_salary_print", "Smart Salary", 300, 300))
                                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                 .build();
