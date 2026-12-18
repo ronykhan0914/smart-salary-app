@@ -149,10 +149,14 @@ jobs:
           if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          if(await dashboardPage.locator('.nm-prayer-row').count()!==5)failed=true;
+          const prayerRowCount=await dashboardPage.locator('.nm-prayer-row').count();
+          console.log(JSON.stringify({prayerRowCount}));
+          if(prayerRowCount!==5)failed=true;
           await dashboardPage.locator('.nm-prayer-row').first().click({timeout:10000}).catch(()=>{failed=true});
           const checks=dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]');
-          if(await checks.count()!==3)failed=true;
+          const checkboxCount=await checks.count();
+          console.log(JSON.stringify({checkboxCount}));
+          if(checkboxCount!==3)failed=true;
           await checks.nth(1).check({timeout:10000}).catch(()=>{failed=true});
           const prayerSaved=await dashboardPage.evaluate(()=>{
             const v=JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}');
