@@ -351,6 +351,7 @@ function prayerAlarmView(id){
  '<div class="nm-p05-panel"><h3>২. জামাতের অ্যালার্ম</h3><label class="nm-p05-alarm-toggle"><input id="nmAlarmJamaatEnabled" type="checkbox" '+(saved.jamaatEnabled?'checked':'')+'> জামাতের অ্যালার্ম চালু</label><label class="nm-p05-alarm-label">মসজিদের জামাতের সময়<input id="nmAlarmJamaatTime" type="text" inputmode="text" placeholder="০৫:৩০ AM/PM" value="'+safeTime(saved.jamaatTime)+'"></label></div>'+
  '<div class="nm-p05-panel"><button class="nm-p05-btn" onclick="nmSavePrayer05Alarm(\''+id+'\')">অ্যালার্ম সংরক্ষণ ও চালু</button><button class="nm-p05-warn-link" onclick="nmRequestExactAlarmAccess()">নির্ভুল সময়ে অ্যালার্মের অনুমতি</button><p id="nmAlarmPageStatus" class="nm-p05-disclaimer">ফোনে নোটিফিকেশন ও Alarms & reminders অনুমতি সক্রিয় রাখুন। ইন্টারনেট থাকলে প্রতিদিন ব্যাকগ্রাউন্ডে সময়সূচি রিফ্রেশ হয়; নেটওয়ার্ক না থাকলে আগে নির্ধারিত অ্যালার্ম বজায় থাকে।</p></div><button class="nm-p05-warn-link" onclick="nmGo(\'timetable\')">‹ সময়সূচিতে ফিরে যান</button></section>';
 }
+function nmParsePrayer12h(value){const s=String(value||'').trim(),m=s.match(/^(\\d{1,2}):(\\d{2})\\s*(AM|PM)$/i);if(m){let h=Number(m[1]);if(h<1||h>12||Number(m[2])>59)return '';h=h%12+(m[3].toUpperCase()==='PM'?12:0);return String(h).padStart(2,'0')+':'+m[2]}return /^([01]\\d|2[0-3]):[0-5]\\d$/.test(s)?s:''}
 function nmBuildPrayerAlarmConfig(all){
  const calc=readPrayer05CalcSettings(),prayers={};
  PRAYERS.forEach(p=>{const x=all[p.id]||{};prayers[p.id]={waqtEnabled:!!x.waqtEnabled,jamaatEnabled:!!x.jamaatEnabled,jamaatTime:String(x.jamaatTime||''),advance:Number(x.advance||0)}});
@@ -365,7 +366,7 @@ async function nmRequestExactAlarmAccess(){
  try{await plugin.openExactAlarmSettings();nmSetText('nmAlarmPageStatus','Android-এর Alarms & reminders সেটিংস খুলেছে। অনুমতি দিয়ে অ্যাপে ফিরে অ্যালার্ম সংরক্ষণ চাপুন।')}catch(e){nmSetText('nmAlarmPageStatus','অনুমতি সেটিংস খোলা যায়নি: '+(e.message||''))}
 }
 async function nmSavePrayer05Alarm(id){
- const all=nmReadPrayer05Alarms(),waqt=document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat=document.getElementById('nmAlarmJamaatTime')?.value||'',waqtEnabled=!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled=!!document.getElementById('nmAlarmJamaatEnabled')?.checked;
+ const all=nmReadPrayer05Alarms(),waqt=document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat=nmParsePrayer12h(document.getElementById('nmAlarmJamaatTime')?.value||''),waqtEnabled=!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled=!!document.getElementById('nmAlarmJamaatEnabled')?.checked;
  if(jamaatEnabled&&!/^\d{2}:\d{2}$/.test(jamaat)){nmSetText('nmAlarmPageStatus','জামাতের অ্যালার্ম চালুর আগে জামাতের সময় নির্বাচন করুন।');return}
  all[id]={waqtTime:waqt,jamaatTime:jamaat,advance:Number(document.getElementById('nmAlarmAdvance')?.value||0),waqtEnabled,jamaatEnabled,updatedAt:Date.now()};
  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all))}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষণ হয়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');return}
@@ -383,7 +384,7 @@ async function nmSavePrayer05Alarm(id){
 async function nmLoadPrayerAlarmPage(id){
  const p=PRAYERS.find(x=>x.id===id),input=document.getElementById('nmAlarmWaqtTime');if(!p||!input)return;
  const keys={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
- try{const t=await getTimings(localDate()),m=String(t[keys[id]]||'').match(/(\d{1,2}):(\d{2})/);if(input&&m){input.value=String(m[1]).padStart(2,'0')+':'+m[2];const all=nmReadPrayer05Alarms(),saved=all[id]||{};if(saved.advance!=null&&document.getElementById('nmAlarmAdvance'))document.getElementById('nmAlarmAdvance').value=String(saved.advance);nmSetText('nmAlarmPageStatus','আজকের গণনাকৃত সময় বসানো হয়েছে। প্রতিদিনের নতুন সময় ব্যাকগ্রাউন্ডে নির্ধারিত হবে।')}}catch(e){nmSetText('nmAlarmPageStatus','সময় পাওয়া যায়নি: '+(e.message||'অবস্থান বা ইন্টারনেট পরীক্ষা করুন।'))}
+ try{const t=await getTimings(localDate()),m=String(t[keys[id]]||'').match(/(\d{1,2}):(\d{2})/);if(input&&m){input.value=nmClockTime(localDate(),String(m[1]).padStart(2,'0')+':'+m[2]);const all=nmReadPrayer05Alarms(),saved=all[id]||{};if(saved.advance!=null&&document.getElementById('nmAlarmAdvance'))document.getElementById('nmAlarmAdvance').value=String(saved.advance);nmSetText('nmAlarmPageStatus','আজকের গণনাকৃত সময় বসানো হয়েছে। প্রতিদিনের নতুন সময় ব্যাকগ্রাউন্ডে নির্ধারিত হবে।')}}catch(e){nmSetText('nmAlarmPageStatus','সময় পাওয়া যায়নি: '+(e.message||'অবস্থান বা ইন্টারনেট পরীক্ষা করুন।'))}
 }
 async function nmOpenDefaultAlarm(){nmSetText('nmAlarmPageStatus','অ্যালার্ম এখন Smart Salary অ্যাপের নিজস্ব ব্যবস্থায় চলে; Android Clock handoff বন্ধ।')}
 async function nmOpenDefaultAlarmList(){nmSetText('nmAlarmPageStatus','অ্যালার্ম পরিচালনা Smart Salary-এর পৃথক ওয়াক্ত পৃষ্ঠা থেকে হয়।')}
