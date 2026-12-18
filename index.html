@@ -249,7 +249,7 @@ select,input.f{border-color:rgba(197,163,69,.28)!important}
 select:focus,input.f:focus{border-color:rgba(229,193,91,.68)!important;box-shadow:0 0 0 3px rgba(229,193,91,.12)!important}
 .acc{background:linear-gradient(145deg,#123a28,#0b1b12)!important;border:1px solid rgba(197,163,69,.24)!important}
 </style>
-</head>
+<style id="ss-mosque-background-static-20261219">#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}#main .identity-card{background-image:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 62%),linear-gradient(145deg,var(--card),var(--bg))!important}</style></head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -3696,37 +3696,11 @@ window.openLatestPayslip=function(){
 <script id="smart-salary-request-fixes-r4">
 (function(){
  const pad=n=>String(n).padStart(2,'0');
-  /* SS-WEATHER-02: create and rotate live animated weather scenes, not a hidden placeholder. */
+  /* SS-WEATHER-02: disabled to prevent recurring background animation work on mobile. */
  function installWeather(){
-  let layer=document.getElementById('weatherLiveLayer');
-  if(!layer){layer=document.createElement('div');layer.id='weatherLiveLayer';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);}
-  const scenes=[
-   {name:'সোনালি রোদ',icons:['☀️','🌤️','✨','🌞','☁️','🌼','🦋','🌤️']},
-   {name:'বৃষ্টি',icons:['🌧️','💧','☔','🌦️','💧','🌧️','☁️','💦']},
-   {name:'বজ্রঝড়',icons:['🌩️','⚡','☁️','🌧️','✨','🌩️','💨','🌧️']},
-   {name:'কুয়াশা',icons:['🌫️','☁️','🌁','🌫️','🍃','☁️','🌫️','🌁']},
-   {name:'শীত ও তুষার',icons:['❄️','🌨️','⛄','❄️','🌬️','❄️','🌨️','✨']},
-   {name:'বসন্ত',icons:['🌸','🐦','🌼','🦋','🌿','🌺','🍃','🌸']},
-   {name:'শরৎ',icons:['🍂','🍁','🌾','🍃','🍂','🌤️','🍁','🍃']}
-  ];
-  let scene=0,timer=0;
-  const paint=()=>{
-   const current=scenes[scene];layer.dataset.scene=String(scene);
-   layer.innerHTML=current.icons.map((icon,i)=>'<span class="live-weather-particle" style="--wy:'+((i*13+7)%88)+'%;--wd:'+(19+(i%4)*5)+'s;--wdelay:'+(-i*3.4)+'s;--wo:'+(0.46+(i%3)*0.13)+'">'+icon+'</span>').join('');
-   scene=(scene+1)%scenes.length;
-  };
-  paint();if(timer)clearInterval(timer);timer=window.setInterval(paint,28000);
-  const sync=()=>{
-   const app=document.getElementById('app'),splash=document.getElementById('splash');
-   const active=!!app&&!app.classList.contains('hidden')&&(!splash||splash.classList.contains('hidden'));
-   document.body.classList.toggle('smart-app-active',active);
-  };
-  sync();
-  const app=document.getElementById('app');
-  if(app&&window.MutationObserver){new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});}
-  if(window.MutationObserver){new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
-  window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);
-  window.setInterval(sync,1500);
+  ['weatherAmbience','weatherLiveLayer'].forEach(id=>document.getElementById(id)?.remove());
+  document.querySelectorAll('.ss-dashboard-weather').forEach(el=>el.remove());
+  document.body.classList.remove('smart-app-active');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installWeather,{once:true});else installWeather();
  /* SS-HOME-02: month-to-date earnings plus each day's total only. */
