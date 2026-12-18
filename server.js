@@ -207,6 +207,12 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
   const profile = asObject(body.profile);
   const email = String(body.email || profile.email || '').trim().toLowerCase();
 
+  if (body.termsAccepted !== true) {
+    return res.status(400).json({ error: 'Terms of Service ও Privacy Policy মেনে নেওয়া বাধ্যতামূলক।' });
+  }
+  profile.termsAcceptedAt = new Date().toISOString();
+  profile.termsVersion = '2026-12-19';
+
   if ((email && (!isEmail(email) || email.length > 254)) || !/^[a-z0-9._-]{3,80}$/.test(username) ||
       !employeeCode || employeeCode.length > 80 || password.length < 8 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72) {
     return res.status(400).json({ error: 'সঠিক ইমেইল (ঐচ্ছিক), ৩–৮০ অক্ষরের ইউজারনেম, সর্বোচ্চ ৮০ অক্ষরের কর্মী কোড ও ৮–৭২ বাইটের পাসওয়ার্ড দিন' });
