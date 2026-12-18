@@ -567,6 +567,7 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.location.LocationManager;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -589,6 +590,8 @@ public class NativeMosqueMonitorPlugin extends Plugin {
             android.app.NotificationManager nm=(android.app.NotificationManager)getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
             if (nm==null || !nm.isNotificationPolicyAccessGranted()) { call.reject("DND_ACCESS_REQUIRED"); return; }
         }
+        LocationManager lm=(LocationManager)getContext().getSystemService(android.content.Context.LOCATION_SERVICE);
+        if (lm==null || !lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) { call.reject("GPS_DISABLED"); return; }
         try {
             Intent intent=new Intent(getContext(),MosqueMonitorService.class);
             intent.putExtra("mosques",mosques);
