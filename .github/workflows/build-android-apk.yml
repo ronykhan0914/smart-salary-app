@@ -254,7 +254,9 @@ jobs:
           grep -Fq 'AlarmClock.ACTION_SHOW_ALARMS' "$JAVA"
           grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
-          echo 'PASS: Default Clock intents, SET_ALARM permission, and Capacitor native plugin registration are present.'
+          PRINT=android/app/src/main/java/com/ronykhan/smart/salary/NativePrintPlugin.java
+          grep -Fq 'mediaSize.asLandscape()' "$PRINT"
+          echo 'PASS: Default Clock intents, SET_ALARM permission, Capacitor plugin registration, and A4 landscape print support are present.'
 
       - name: Configure Firebase Android client for FCM
         working-directory: android-wrapper/android
