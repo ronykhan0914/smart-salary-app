@@ -165,15 +165,20 @@ jobs:
           set -euo pipefail
           cmp ../namaz-module.js web/namaz-module.js
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r1' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261218-r1'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r1' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r2' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261218-r2'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r2' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
           grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' web/namaz-module.js
           grep -Fq 'function warningsView' web/namaz-module.js
           grep -Fq 'function nmUpdatePrayer05Countdowns' web/namaz-module.js
           grep -Fq 'function nmTogglePrayerAlarms' web/namaz-module.js
+          grep -Fq 'function prayerAlarmView' web/namaz-module.js
+          grep -Fq 'function prayerCalendarView' web/namaz-module.js
+          grep -Fq 'PRAYER-05-GOLD-03' web/namaz-module.js
+          grep -Fq 'setDefaultAlarm' web/namaz-module.js
+          grep -Fq 'setDefaultAlarm' ../android-wrapper/setup-native-plugins.mjs
           grep -Fq 'function nmEnableCompass' web/namaz-module.js
           grep -Fq 'function nmSetMosqueSilent' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
@@ -430,14 +435,18 @@ jobs:
           test -s "$APK_WEB/NotoSansBengali-VF.ttf"
           cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
           cmp ../web/sw.js "$APK_WEB/sw.js"
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r1' "$APK_WEB/index.html"
-          grep -Fq "smart-salary-prayer-05-gold-20261218-r1" "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r2' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-05-gold-20261218-r2" "$APK_WEB/sw.js"
           grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-01' "$APK_WEB/namaz-module.js"
           grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' "$APK_WEB/namaz-module.js"
           grep -Fq 'function warningsView' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmUpdatePrayer05Countdowns' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmTogglePrayerAlarms' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function prayerAlarmView' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function prayerCalendarView' "$APK_WEB/namaz-module.js"
+          grep -Fq 'PRAYER-05-GOLD-03' "$APK_WEB/namaz-module.js"
+          grep -Fq 'setDefaultAlarm' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmEnableCompass' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSetMosqueSilent' "$APK_WEB/namaz-module.js"
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' "$APK_WEB/namaz-module.js"
