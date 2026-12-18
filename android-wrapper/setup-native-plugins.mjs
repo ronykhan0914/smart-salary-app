@@ -593,7 +593,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "নামাজের অ্যালার্ম", NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("নামাজের ওয়াক্ত ও জামাতের সময়");
             channel.enableVibration(true);
-            channel.setSound(sound, android.media.AudioAttributes.DEFAULT);
+            channel.setSound(sound, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             manager.createNotificationChannel(channel);
         }
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
