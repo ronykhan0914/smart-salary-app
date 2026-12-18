@@ -206,10 +206,10 @@ function updateRamadanClock(now){
  if(isRamadanDate(localDate())){clock.innerHTML='';clock.style.display='none';return}
  clock.style.display='';
  const days=ramadanCountdown();
- if(days===null){clock.innerHTML='<b>--</b><small>দিন</small><b>--</b><small>ঘণ্টা</small><b>--</b><small>মিনিট</small><b>--</b><small>সেকেন্ড</small>';return}
+ if(days===null){clock.innerHTML='<div><b>--</b><small>দিন</small></div><div><b>--</b><small>ঘণ্টা</small></div><div><b>--</b><small>মিনিট</small></div><div><b>--</b><small>সেকেন্ড</small></div>';return}
  const target=prayerDateTime(dateOffset(days),'00:00'),remaining=Math.max(0,target-now),seconds=Math.floor(remaining/1000);
  const parts=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];
- clock.innerHTML=parts.map((v,i)=>'<b>'+bn(v)+'</b><small>'+['দিন','ঘণ্টা','মিনিট','সেকেন্ড'][i]+'</small>').join('');
+ clock.innerHTML=parts.map((v,i)=>'<div><b>'+bn(v)+'</b><small>'+['দিন','ঘণ্টা','মিনিট','সেকেন্ড'][i]+'</small></div>').join('');
 }
 function nmClockTime(date,time,delta){const d=prayerDateTime(date,time);d.setMinutes(d.getMinutes()+(delta||0));return new Intl.DateTimeFormat('bn-BD',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Dhaka'}).format(d)}
 function nmSetText(id,value){const e=document.getElementById(id);if(e)e.textContent=value}
