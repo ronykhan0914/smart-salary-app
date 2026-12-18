@@ -35,6 +35,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Permanently remove legacy animated weather from app source
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          node scripts/remove-weather-animation.mjs
+          if ! git diff --quiet -- index.html; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html
+            git commit -m "Remove all weather animation from app source"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
       - name: Check backend and prayer module JavaScript syntax
         run: |
           node --check server.js
@@ -53,7 +66,11 @@ jobs:
           grep -Fq 'setFullScreenIntent(fullScreen,true)' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'android.permission.USE_FULL_SCREEN_INTENT' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'ssSetBackgroundPattern' index.html
-          grep -Fq '#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}' index.html
+          if grep -Eiq 'weather|ss-seasonal-atmosphere|ss-dashboard-weather|ss-season-particle' index.html; then echo '::error::Weather animation code or assets remain in index.html.'; exit 1; fi
+grep -Fq 'Emerald Mosque' index.html
+grep -Fq 'Royal Gold' index.html
+grep -Fq 'Night Crescent' index.html
+grep -Fq 'Islamic Arch' index.html
           grep -Fq 'id="rAgree"' index.html
           grep -Fq 'termsAccepted:true' index.html
           grep -Fq 'scrollTo({top:0,left:0,behavior:' index.html
