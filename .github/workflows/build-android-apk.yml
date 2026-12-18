@@ -54,10 +54,10 @@ jobs:
           grep -Fq 'android.permission.USE_FULL_SCREEN_INTENT' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'ssSetBackgroundPattern' index.html
           if grep -Eiq 'weather|ss-seasonal-atmosphere|ss-dashboard-weather|ss-season-particle' index.html; then echo '::error::Weather animation code or assets remain in index.html.'; exit 1; fi
-grep -Fq 'Emerald Mosque' index.html
-grep -Fq 'Royal Gold' index.html
-grep -Fq 'Night Crescent' index.html
-grep -Fq 'Islamic Arch' index.html
+          grep -Fq 'Emerald Mosque' index.html
+          grep -Fq 'Royal Gold' index.html
+          grep -Fq 'Night Crescent' index.html
+          grep -Fq 'Islamic Arch' index.html
           grep -Fq 'id="rAgree"' index.html
           grep -Fq 'termsAccepted:true' index.html
           grep -Fq 'scrollTo({top:0,left:0,behavior:' index.html
