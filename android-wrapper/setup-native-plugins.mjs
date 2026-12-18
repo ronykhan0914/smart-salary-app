@@ -458,7 +458,7 @@ final class PrayerAlarmScheduler {
         JSONObject prayers = config.optJSONObject("prayers");
         if (prayers == null) return;
         String dateKey = dateKey(date);
-        JSONObject timings = fetchTimings(config, date);
+        JSONObject timings = fetchTimings(context, config, date);
         cancelDate(context, manager, dateKey);
         JSONObject offsets = config.optJSONObject("offsets");
         for (int i = 0; i < IDS.length; i++) {
@@ -511,7 +511,44 @@ final class PrayerAlarmScheduler {
         }
     }
 
-    private static JSONObject fetchTimings(JSONObject config, Calendar date) throws Exception {
+    private static JSONObject fetchTimings(Context context, JSONObject config, Calendar date) throws Exception {
+        double lat = config.getDouble("latitude"), lon = config.getDouble("longitude");
+        int method = config.optInt("method", 1), school = config.optInt("school", 1);
+        String timezone = config.optString("timezone", TimeZone.getDefault().getID());
+        String dateKey = dateKey(date);
+        String cacheKey = "timings_" + dateKey + "_" + Math.round(lat * 100000) + "_" + Math.round(lon * 100000) + "_" + method + "_" + school + "_" + timezone.hashCode();
+        try {
+            String pathDate = new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(date.getTime());
+            String url = "https://api.aladhan.com/v1/timings/" + pathDate + "?latitude=" + lat + "&longitude=" + lon
+                + "&method=" + method + "&school=" + school + "&timezonestring=" + URLEncoder.encode(timezone, "UTF-8");
+            HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setConnectTimeout(12000);
+            connection.setReadTimeout(12000);
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            try {
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+                if (stream == null) throw new IllegalStateException("নামাজের সময় API সাড়া দেয়নি");
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+                if (status < 200 || status >= 300) throw new IllegalStateException("নামাজের সময় API HTTP " + status);
+                JSONObject root = new JSONObject(body.toString());
+                JSONObject data = root.optJSONObject("data");
+                JSONObject timings = data == null ? null : data.optJSONObject("timings");
+                if (timings == null) throw new IllegalStateException("নামাজের সময়ের তথ্য পাওয়া যায়নি");
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(cacheKey, timings.toString()).apply();
+                return timings;
+            } finally { connection.disconnect(); }
+        } catch (Exception networkError) {
+            String cached = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(cacheKey, null);
+            if (cached != null) return new JSONObject(cached);
+            throw networkError;
+        }
+    }
         double lat = config.getDouble("latitude"), lon = config.getDouble("longitude");
         int method = config.optInt("method", 1), school = config.optInt("school", 1);
         String timezone = config.optString("timezone", TimeZone.getDefault().getID());
