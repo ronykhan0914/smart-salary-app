@@ -110,10 +110,9 @@ jobs:
             adb install -r emulator-results/Smart-Salary-debug.apk
             adb shell settings put system font_scale 1.0
             adb shell monkey -p com.ronykhan.smart.salary 1
-            for attempt in $(seq 1 30); do
-              if adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' && adb shell dumpsys activity activities | grep -m1 'mResumedActivity' | grep -q 'com.ronykhan.smart.salary'; then break; fi
-              sleep 2
-            done
+            sleep 10
+            adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process did not start'; exit 1; }
+            adb shell dumpsys activity activities | grep -m1 'mResumedActivity' | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app is not foregrounded'; exit 1; }
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process did not start'; exit 1; }
             adb shell dumpsys activity activities > emulator-results/activity-before.txt
             grep -m1 'mResumedActivity' emulator-results/activity-before.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app is not foregrounded'; exit 1; }
