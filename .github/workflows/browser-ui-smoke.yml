@@ -1,7 +1,7 @@
 name: Smart Salary Browser UI Smoke Test
 on:
   push:
-    branches: [main, fix/prayer-demo-ui-followthrough-20261218]
+    branches: [main, fix/prayer-demo-ui-followthrough-20261218, feat/prayer-05-gold-03-alarm-clock-20261218]
   workflow_dispatch:
 permissions:
   contents: read
@@ -192,13 +192,46 @@ jobs:
           const timetable=await dashboardPage.evaluate(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return {cards:document.querySelectorAll('.nm-time-card').length,windows:Object.fromEntries(keys.map(k=>[k,{start:document.getElementById('nmStart'+k)?.textContent||'',end:document.getElementById('nmEnd'+k)?.textContent||''}])),next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||'',icons:[...document.querySelectorAll('.nm-time-icon')].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({timetable}));
           if(timetable.cards!==5||Object.values(timetable.windows).some(x=>!x.start||!x.end||x.start==='--:--'||x.end==='--:--')||!timetable.next||!timetable.title.includes('সময়')||timetable.icons.join('')!=='🌙☀️🌤️🌇🌌')failed=true;
-          const p05=await dashboardPage.evaluate(()=>({design:!!document.querySelector('.nm-prayer05'),ramadanTitle:document.querySelector('.nm-p05-ramadan h3')?.textContent||'',clockUnits:document.querySelectorAll('.nm-p05-clock>div').length,naflCards:document.querySelectorAll('.nm-p05-nafl-grid .nm-p05-mini').length,forbiddenCards:document.querySelectorAll('.nm-p05-forbidden-grid .nm-p05-mini').length,alarm:!!document.querySelector('#nmP05AlarmButton'),compass:!!document.querySelector('#nmP05CompassArrow'),activeCountdown:!!document.querySelector('#nmP05CurrentRemaining'),nextCountdown:!!document.querySelector('#nmP05NextRemaining')}));
+          const p05=await dashboardPage.evaluate(()=>({design:!!document.querySelector('.nm-prayer05'),ramadanTitle:document.querySelector('.nm-p05-ramadan h3')?.textContent||'',clockUnits:document.querySelectorAll('.nm-p05-clock>div').length,naflCards:document.querySelectorAll('.nm-p05-nafl-grid .nm-p05-mini').length,forbiddenCards:document.querySelectorAll('.nm-p05-forbidden-grid .nm-p05-mini').length,alarmButtons:document.querySelectorAll('.nm-p05-bell').length,compass:!!document.querySelector('#nmP05CompassArrow'),activeCountdown:!!document.querySelector('#nmP05CurrentRemaining'),nextCountdown:!!document.querySelector('#nmP05NextRemaining')}));
           console.log(JSON.stringify({p05}));
-          if(!p05.design||!p05.ramadanTitle.includes('পবিত্র মাহে রমজানের অপেক্ষা')||p05.clockUnits!==4||p05.naflCards!==4||p05.forbiddenCards!==3||!p05.alarm||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
+          if(!p05.design||!p05.ramadanTitle.includes('পবিত্র মাহে রমজানের অপেক্ষা')||p05.clockUnits!==4||p05.naflCards!==4||p05.forbiddenCards!==3||p05.alarmButtons!==5||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
+          await dashboardPage.locator('.nm-p05-bell').first().click();
+          await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmAlarmWaqtTime')?.value==='05:00',{timeout:10000}).catch(()=>{failed=true});
+          const alarmPage=await dashboardPage.evaluate(()=>({title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat:!!document.getElementById('nmAlarmJamaatTime'),defaultClock:typeof window.nmOpenDefaultAlarm==='function'}));
+          console.log(JSON.stringify({alarmPage}));
+          if(!alarmPage.title.includes('ফজর')||alarmPage.waqt!=='05:00'||!alarmPage.jamaat||!alarmPage.defaultClock)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
           await dashboardPage.locator('.nm-prayer05').filter({hasText:'নিষিদ্ধ সময়ের সতর্কতা'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           const warningCount=await dashboardPage.locator('.nm-prayer05 .nm-p05-panel').count();
           if(warningCount<4)failed=true;
+          const warningSources=await dashboardPage.locator('.nm-prayer05 a[href*="sunnah.com"]').count();
+          if(warningSources<2)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('prayer-calendar'));
+          await dashboardPage.locator('.nm-p05-calendar-table').waitFor({state:'visible',timeout:20000}).catch(()=>{failed=true});
+          const calendarRows=await dashboardPage.locator('.nm-p05-calendar-row').count();
+          if(calendarRows<28)failed=true;
+          const calendarHead=await dashboardPage.locator('.nm-p05-calendar-head').innerText();
+          if(!calendarHead.includes('হিজরি')||!calendarHead.includes('সূর্যোদয়')||!calendarHead.includes('সূর্যাস্ত'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('prayer-settings'));
+          await dashboardPage.locator('#nmCalcMethod').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('#nmCalcMethod').selectOption('3');
+          await dashboardPage.locator('#nmCalcMadhhab').selectOption('shafii');
+          await dashboardPage.locator('#nmOffsetFajr').fill('2');
+          await dashboardPage.locator('button[onclick="nmSavePrayerCalcSettings()"]') .click();
+          const calcSettings=await dashboardPage.evaluate(()=>JSON.parse(localStorage.getItem('ss_prayer05_calc_v1_smokeUser')||'{}'));
+          console.log(JSON.stringify({calcSettings}));
+          if(calcSettings.method!==3||calcSettings.school!==0||calcSettings.offsets?.Fajr!==2)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
+          await dashboardPage.evaluate(()=>window.nmGo('prayer-nafl'));
+          await dashboardPage.locator('#nmP05NaflStatus').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmP05NaflStatus')?.textContent.includes('সময় হালনাগাদ'),{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmGo('prayer-qibla'));
+          const qiblaPage=await dashboardPage.evaluate(()=>({heading:document.querySelector('.nm-head h2')?.textContent||'',compass:!!document.getElementById('nmP05CompassArrow'),button:!!document.querySelector('.nm-p05-alarm-page')||!!document.querySelector('button[onclick="nmEnableCompass()"]')}));
+          console.log(JSON.stringify({qiblaPage}));
+          if(!qiblaPage.heading.includes('কিবলা')||!qiblaPage.compass||!qiblaPage.button)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});

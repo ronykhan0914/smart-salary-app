@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.provider.AlarmClock;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -31,6 +32,45 @@ import com.getcapacitor.annotation.ActivityCallback;
 
 @CapacitorPlugin(name = "NativeBackup")
 public class NativeBackupPlugin extends Plugin {
+    @PluginMethod
+    public void setDefaultAlarm(PluginCall call) {
+        Integer hour = call.getInt("hour");
+        Integer minute = call.getInt("minute");
+        if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            call.reject("Valid 24-hour alarm time is required");
+            return;
+        }
+        try {
+            Intent intent = new Intent(AlarmClock.ACTION_SET_ALARM);
+            intent.putExtra(AlarmClock.EXTRA_HOUR, hour);
+            intent.putExtra(AlarmClock.EXTRA_MINUTES, minute);
+            intent.putExtra(AlarmClock.EXTRA_MESSAGE, call.getString("message", "Smart Salary Prayer Alarm"));
+            intent.putExtra(AlarmClock.EXTRA_VIBRATE, call.getBoolean("vibrate", true));
+            intent.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject result = new JSObject();
+            result.put("opened", true);
+            result.put("hour", hour);
+            result.put("minute", minute);
+            result.put("userConfirmationRequired", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("No compatible Android Clock app could open the alarm screen: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void showDefaultAlarms(PluginCall call) {
+        try {
+            Intent intent = new Intent(AlarmClock.ACTION_SHOW_ALARMS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Android Clock alarm list could not be opened: " + error.getMessage(), error);
+        }
+    }
     @PluginMethod
     public void openNotificationSettings(PluginCall call) {
         try {
@@ -330,8 +370,11 @@ public class NativePrintPlugin extends Plugin {
                     @Override public void onPageFinished(WebView view, String url) {
                         try {
                             PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(name);
+                            String orientation = call.getString("orientation", "portrait");
+                            PrintAttributes.MediaSize mediaSize = PrintAttributes.MediaSize.ISO_A4;
+                            if ("landscape".equalsIgnoreCase(orientation)) mediaSize = mediaSize.asLandscape();
                             PrintAttributes attributes = new PrintAttributes.Builder()
-                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                .setMediaSize(mediaSize)
                                 .setResolution(new PrintAttributes.Resolution("smart_salary_print", "Smart Salary", 300, 300))
                                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                 .build();
@@ -440,7 +483,7 @@ if (!main.includes('NativeDndPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
