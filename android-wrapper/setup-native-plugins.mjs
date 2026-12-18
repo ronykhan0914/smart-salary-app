@@ -430,6 +430,189 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
 `;
 await writeFile(resolve(javaDir, 'NativeCompassPlugin.java'), compassPlugin, 'utf8');
 
+const mosqueMonitor = `package com.ronykhan.smart.salary;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.IBinder;
+import android.util.Log;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.HashMap;
+import java.util.Map;
+
+public class MosqueMonitorService extends Service implements LocationListener {
+    private static final String TAG = "MosqueMonitor";
+    private static final String CHANNEL = "smart_salary_mosque_monitor";
+    private static final String PREFS = "smart_salary_mosque_monitor";
+    private static final String DND_PREFS = "smart_salary_mosque_dnd";
+    private static final String PREVIOUS = "previous_filter";
+    private static final String ACTIVE = "active";
+    private final Map<String, JSONObject> mosques = new HashMap<>();
+    private final Map<String, Long> entered = new HashMap<>();
+    private LocationManager locations;
+
+    @Override public void onCreate() {
+        super.onCreate();
+        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "মসজিদ মোড GPS", NotificationManager.IMPORTANCE_LOW));
+        }
+        Notification notification = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("Smart Salary · মসজিদ মোড").setContentText("মসজিদের অবস্থান ও Silent mode পর্যবেক্ষণ চলছে").setOngoing(true).build()
+            : new Notification.Builder(this).setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("Smart Salary · মসজিদ মোড").setContentText("মসজিদের অবস্থান পর্যবেক্ষণ চলছে").setOngoing(true).build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(9137, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+        else startForeground(9137, notification);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && "STOP".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        try {
+            String raw = intent == null ? null : intent.getStringExtra("mosques");
+            if (raw != null) {
+                JSONArray list = new JSONArray(raw);
+                mosques.clear();
+                for (int i=0;i<list.length();i++) {
+                    JSONObject m=list.getJSONObject(i);
+                    String id=m.optString("id","");
+                    double lat=m.optDouble("lat",Double.NaN),lon=m.optDouble("lon",Double.NaN);
+                    if (!id.isEmpty() && Double.isFinite(lat) && Double.isFinite(lon)) mosques.put(id,m);
+                }
+            }
+            locations=(LocationManager)getSystemService(LOCATION_SERVICE);
+            if (locations == null || !getPackageManager().hasSystemFeature("android.hardware.location.gps")) throw new IllegalStateException("GPS provider unavailable");
+            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw new SecurityException("Precise location permission required");
+            locations.removeUpdates(this);
+            locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000L, 10f, this);
+            return START_STICKY;
+        } catch (Exception e) {
+            Log.e(TAG,"Could not start mosque GPS monitor",e);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+    }
+
+    @Override public void onLocationChanged(Location location) {
+        if (location == null) return;
+        long now=System.currentTimeMillis();
+        boolean insideAny=false;
+        for (Map.Entry<String,JSONObject> entry:mosques.entrySet()) {
+            String id=entry.getKey(); JSONObject m=entry.getValue();
+            float[] distance=new float[1];
+            Location.distanceBetween(location.getLatitude(),location.getLongitude(),m.optDouble("lat"),m.optDouble("lon"),distance);
+            boolean inside=distance[0] <= Math.max(30,Math.min(1000,m.optDouble("radius",100)));
+            if (inside) insideAny=true;
+            if (inside && !entered.containsKey(id)) { entered.put(id,now); saveEvent(id,m,"enter",now,0); }
+            else if (!inside && entered.containsKey(id)) { long start=entered.remove(id); saveEvent(id,m,"exit",now,Math.max(0,now-start)); }
+        }
+        setSilent(insideAny);
+    }
+
+    private void setSilent(boolean enabled) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if (nm==null || !nm.isNotificationPolicyAccessGranted()) return;
+        android.content.SharedPreferences p=getSharedPreferences(DND_PREFS,MODE_PRIVATE);
+        try {
+            if (enabled) {
+                if (!p.getBoolean(ACTIVE,false)) p.edit().putInt(PREVIOUS,nm.getCurrentInterruptionFilter()).putBoolean(ACTIVE,true).apply();
+                nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
+            } else if (p.getBoolean(ACTIVE,false)) {
+                nm.setInterruptionFilter(p.getInt(PREVIOUS,NotificationManager.INTERRUPTION_FILTER_ALL));
+                p.edit().remove(PREVIOUS).putBoolean(ACTIVE,false).apply();
+            }
+        } catch (Exception e) { Log.w(TAG,"Could not change DND filter",e); }
+    }
+
+    private void saveEvent(String id, JSONObject mosque, String type, long at, long duration) {
+        try {
+            android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+            JSONArray events=new JSONArray(p.getString("events","[]"));
+            JSONObject event=new JSONObject();
+            event.put("mosqueId",id); event.put("mosqueName",mosque.optString("name","মসজিদ"));
+            event.put("type",type); event.put("timestamp",at); event.put("durationMs",duration);
+            events.put(event);
+            while(events.length()>500) events.remove(0);
+            p.edit().putString("events",events.toString()).apply();
+        } catch(Exception e) { Log.w(TAG,"Could not save mosque visit event",e); }
+    }
+
+    @Override public void onDestroy() {
+        if (locations != null) try { locations.removeUpdates(this); } catch(Exception ignored) {}
+        if (!entered.isEmpty()) setSilent(false);
+        super.onDestroy();
+    }
+    @Override public IBinder onBind(Intent intent) { return null; }
+}
+`;
+await writeFile(resolve(javaDir, 'MosqueMonitorService.java'), mosqueMonitor, 'utf8');
+
+const mosquePlugin = `package com.ronykhan.smart.salary;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "NativeMosqueMonitor")
+public class NativeMosqueMonitorPlugin extends Plugin {
+    @PluginMethod
+    public void startMonitoring(PluginCall call) {
+        String mosques=call.getString("mosquesJson","[]");
+        if (mosques.length()>50000) { call.reject("Mosque list is too large"); return; }
+        if (getContext().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
+            call.reject("PRECISE_LOCATION_REQUIRED"); return;
+        }
+        if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q && getContext().checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
+            call.reject("BACKGROUND_LOCATION_REQUIRED"); return;
+        }
+        if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.M) {
+            android.app.NotificationManager nm=(android.app.NotificationManager)getContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            if (nm==null || !nm.isNotificationPolicyAccessGranted()) { call.reject("DND_ACCESS_REQUIRED"); return; }
+        }
+        try {
+            Intent intent=new Intent(getContext(),MosqueMonitorService.class);
+            intent.putExtra("mosques",mosques);
+            if (Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) getContext().startForegroundService(intent); else getContext().startService(intent);
+            JSObject result=new JSObject(); result.put("started",true); result.put("backgroundLocationRequired",false); call.resolve(result);
+        } catch(Exception e) { call.reject("Mosque GPS monitor could not start: "+e.getMessage(),e); }
+    }
+
+    @PluginMethod
+    public void stopMonitoring(PluginCall call) {
+        try {
+            Intent intent=new Intent(getContext(),MosqueMonitorService.class);
+            intent.setAction("STOP");
+            getContext().startService(intent);
+            JSObject result=new JSObject(); result.put("stopped",true); call.resolve(result);
+        } catch(Exception e) { call.reject("Mosque GPS monitor could not stop",e); }
+    }
+
+    @PluginMethod
+    public void getEvents(PluginCall call) {
+        try {
+            String raw=getContext().getSharedPreferences("smart_salary_mosque_monitor",0).getString("events","[]");
+            JSObject result=new JSObject(); result.put("events",new org.json.JSONArray(raw)); call.resolve(result);
+        } catch(Exception e) { call.reject("Mosque visit events unavailable",e); }
+    }
+}
+`;
+await writeFile(resolve(javaDir, 'NativeMosqueMonitorPlugin.java'), mosquePlugin, 'utf8');
+
 const mainPath = resolve(javaDir, 'MainActivity.java');
 let main = await readFile(mainPath, 'utf8');
 if (!main.includes('NativeBackupPlugin.class')) {
@@ -465,6 +648,12 @@ import com.getcapacitor.BridgeActivity;`);
   await writeFile(mainPath, main, 'utf8');
 }
 
+
+if (!main.includes('NativeMosqueMonitorPlugin.class')) {
+  if (!main.includes('registerPlugin(NativeBackupPlugin.class);')) throw new Error('NativeBackupPlugin registration missing for mosque monitor');
+  main = main.replace('registerPlugin(NativeBackupPlugin.class);', 'registerPlugin(NativeBackupPlugin.class);\\n        registerPlugin(NativeMosqueMonitorPlugin.class);');
+  await writeFile(mainPath, main, 'utf8');
+}
 
 if (!main.includes('NativeCompassPlugin.class')) {
   if (!main.includes('registerPlugin(NativeBackupPlugin.class);')) throw new Error('NativeBackupPlugin registration missing for compass integration');
@@ -619,7 +808,7 @@ if (!main.includes('NativeDndPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
@@ -633,6 +822,9 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
+if (!manifest.includes('MosqueMonitorService')) {
+  manifest = manifest.replace(/<\\/application>/, '    <service android:name=".MosqueMonitorService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\\n</application>');
+}
 if (!manifest.includes('PrayerAlarmReceiver')) {
   manifest = manifest.replace(/<\/application>/, '    <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n</application>');
 }
