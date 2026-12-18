@@ -173,7 +173,10 @@ jobs:
           grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r3' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
-          grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' web/namaz-module.js
+          grep -Fq 'id="nmRamadanPlannerClock"' web/namaz-module.js
+          grep -Fq 'id="nmFinalRamadanClock"' web/namaz-module.js
+          test -s web/privacy.html
+          test -s web/terms.html
           grep -Fq 'function warningsView' web/namaz-module.js
           grep -Fq 'function nmUpdatePrayer05Countdowns' web/namaz-module.js
           grep -Fq 'function nmTogglePrayerAlarms' web/namaz-module.js
@@ -428,6 +431,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if grep -q 'services.gradle.org/distributions/' gradle/wrapper/gradle-wrapper.properties; then
+            sed -i 's#services.gradle.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
+          fi
           chmod +x ./gradlew
           ./gradlew assembleRelease
           APK=app/build/outputs/apk/release/app-release.apk
@@ -472,7 +478,16 @@ jobs:
           grep -Fq "smart-salary-prayer-05-gold-20261218-r3" "$APK_WEB/sw.js"
           grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-01' "$APK_WEB/namaz-module.js"
-          grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' "$APK_WEB/namaz-module.js"
+          grep -Fq 'id="nmFinalRamadanClock"' "$APK_WEB/namaz-module.js"
+          grep -Fq 'id="nmRamadanPlannerClock"' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function ramadanCalendarFormatter' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function nmBuildPrayerAlarmConfigWithCache' "$APK_WEB/namaz-module.js"
+          grep -Fq 'cachedTodayDate' "$APK_WEB/namaz-module.js"
+          grep -Fq 'watchPosition' "$APK_WEB/namaz-module.js"
+          grep -Fq 'GeomagneticField' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'restoreEntered()' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'persistEntered()' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'cachedSchedule' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs
           grep -Fq 'function warningsView' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmUpdatePrayer05Countdowns' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmTogglePrayerAlarms' "$APK_WEB/namaz-module.js"

@@ -546,6 +546,8 @@ function armExitConfirmation(){
       if(exitingApp){exitingApp=false;return}
       if(!cur)return;
       const st=event.state;
+      // Prayer sub-routes own their history entries; let namaz-module.js handle them.
+      if(st&&st.namazRoute){return;}
       if(st&&st.appPage){
         histIdx=+st.idx||histIdx;
         window.guideLesson=st.appPage==='guide'&&Number.isInteger(st.guideLesson)?st.guideLesson:-1;
@@ -601,7 +603,8 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
     h=`<div class="card"><h4>${p==='slip'?'পে স্লিপ লোড করা যায়নি':'পৃষ্ঠা লোড করা যায়নি'}</h4><p class="muted">${detail}</p><button class="loginbtn" onclick="show('dash',false,true)">ড্যাশবোর্ডে ফিরুন</button></div>`;
   }
   $('#main').innerHTML=`<div class="page">${h}</div>`;
-  if(p==='dash'&&!releaseNoticePending())$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span><nav aria-label="Legal information" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px"><a href="https://smart-salary-frontend-914.onrender.com/privacy.html" style="color:inherit;text-decoration:underline">গোপনীয়তা নীতি · Privacy Policy</a><a href="https://smart-salary-frontend-914.onrender.com/terms.html" style="color:inherit;text-decoration:underline">ব্যবহারের শর্ত · Terms of Service</a></nav></footer>');
+  if(p!=='dash'&&p!=='namaz'){const page=$('#main').querySelector('.page');if(page){const back=document.createElement('button');back.type='button';back.className='btn2';back.id='smartSalaryDynamicBack';back.textContent='‹ পেছনে ফিরুন';back.setAttribute('aria-label','আগের মেনুতে ফিরুন');back.style.cssText='display:inline-flex;align-items:center;width:auto;min-height:42px;margin:0 0 12px;padding:9px 16px';back.addEventListener('click',()=>{if(histIdx>1)history.back();else show('dash')});page.prepend(back)}}
+  if(p==='dash'&&!releaseNoticePending())$('#main').insertAdjacentHTML('beforeend','<footer class="app-owner-footer app-owner-footer-home"><strong>© আব্দুর রহিম খান</strong><span>SMART SALARY · PREMIUM EDITION</span></footer>');
   if(p==='themes'){setAppTheme(localStorage.getItem('smart_salary_theme')||'emerald');}
   if(p==='salarycalc')calculateSalaryEstimate();
   if(p==='input')preview();
@@ -1541,7 +1544,9 @@ var GUIDE_CONTENT=[
 ['থিম ও প্রদর্শন সেটিংস','<h5>অ্যাপের চেহারা পরিবর্তন</h5><ol><li>থিম বা Appearance বিভাগ খুলুন।</li><li>পছন্দের রঙের থিম নির্বাচন করুন।</li><li>হোম, মেনু, কার্ড ও পে স্লিপে রঙ ঠিকভাবে দেখা যাচ্ছে কি না দেখুন।</li><li>ছোট স্ক্রিনে লেখা কেটে গেলে ফোনের Display size বা Font size অতিরিক্ত বড় কি না পরীক্ষা করুন।</li></ol>'],
 ['Admin Panel ও সহায়তা','<h5>প্রশাসনিক অংশ</h5><ol><li>Admin Panel কেবল অনুমোদিত অ্যাডমিন পরিচয় দিয়ে খুলুন।</li><li>ব্যবহারকারীর তথ্য দেখার আগে সঠিক অ্যাকাউন্ট ও অনুমতি যাচাই করুন।</li><li>কোনো ব্যবহারকারী বা রেকর্ড পরিবর্তনের আগে তার পরিচয় ও তথ্য মিলিয়ে নিন।</li><li>অ্যাডমিন পাসওয়ার্ড কাউকে জানাবেন না।</li><li>প্রয়োজনে হোমের Admin Support থেকে সহায়তা নিন।</li></ol><div class="guide-tip">সাধারণ ব্যবহারকারীর লগইন দিয়ে অ্যাডমিন সুবিধা পাওয়া যায় না।</div>'],
 ['দৈনিক নামাজ মডিউল — ব্যবহার নির্দেশিকা','<h5>নামাজের হিসাব ও সময়সূচী</h5><ol><li>হোমের “দৈনিক নামাজ” কার্ড খুলুন।</li><li>অবস্থান পৃষ্ঠায় বিভাগ, জেলা ও উপজেলা নির্বাচন করুন অথবা GPS বোতাম চাপুন। GPS ব্যবহারে Android Location permission Allow করুন।</li><li>হোমের তারিখ কার্ডে বাংলা, হিজরি ও ইংরেজি তারিখের সঙ্গে বাংলাদেশের চলতি ছয় ঋতুর নাম দেখুন।</li><li>দৈনিক নামাজের তালিকা থেকে পাঁচ ওয়াক্ত আলাদা করে খুলুন; সুন্নত, ফরজ ও নফল পৃথকভাবে টিক দিন।</li><li>নামাজের সময়সূচীতে অবস্থানভিত্তিক গণনাকৃত পাঁচ ওয়াক্ত, সূর্যোদয়, সূর্যাস্ত ও পরবর্তী ওয়াক্তের কাউন্টডাউন দেখুন। স্থানীয় মসজিদ বা ইসলামিক ফাউন্ডেশনের প্রকাশিত সময় থাকলে সেটিকে অগ্রাধিকার দিন।</li><li>রিপোর্টে সপ্তাহ, মাস বা বছর বেছে নিয়ে নামাজের স্থান ফিল্টার করুন; CSV বা PDF/প্রিন্ট নিন।</li><li>লক্ষ্য নির্ধারণে দৈনিক ইবাদতের লক্ষ্য লিখে সংরক্ষণ করুন। রমজান প্রস্তুতিতে প্রতিটি সম্পন্ন কাজ টিক দিন।</li><li>হিজরি মাসের শুরুর চূড়ান্ত তারিখ বাংলাদেশ জাতীয় চাঁদ দেখা কমিটির ঘোষণায় নির্ধারিত হয়; ঘোষণার আগে গণনাভিত্তিক তারিখ সম্ভাব্য হিসেবে দেখানো হয়।</li></ol><div class="guide-tip">নামাজের রেকর্ড অ্যাকাউন্টভিত্তিক সংরক্ষিত। ফোন পরিবর্তনের আগে অ্যাপের ব্যাকআপ ব্যবহার করুন।</div>']
-];;
+,
+['গোপনীয়তা নীতি — Privacy Policy','<h5>ব্যক্তিগত তথ্য ও গোপনীয়তা</h5><p>Smart Salary কী তথ্য সংরক্ষণ করে, কীভাবে ব্যবহার করে এবং ব্যবহারকারীর তথ্য কীভাবে সুরক্ষিত থাকে—তার বিস্তারিত নীতি পড়ুন।</p><p><a href="privacy.html">গোপনীয়তা নীতি খুলুন →</a></p><div class="guide-tip">নীতির সর্বশেষ সংস্করণ দেখতে অনলাইন সংযোগ প্রয়োজন হতে পারে।</div>'],
+['ব্যবহারের শর্ত — Terms of Service','<h5>অ্যাপ ব্যবহারের শর্তাবলি</h5><p>Smart Salary ব্যবহার, অ্যাকাউন্ট, তথ্যের দায়িত্ব, সীমাবদ্ধতা ও পরিষেবার শর্তাবলি পড়ুন।</p><p><a href="terms.html">ব্যবহারের শর্ত খুলুন →</a></p><div class="guide-tip">শর্তাবলির সর্বশেষ সংস্করণ দেখতে অনলাইন সংযোগ প্রয়োজন হতে পারে।</div>']];;
 function openGuideLesson(index){
  const next=Number(index);
  if(!Number.isInteger(next)||next < -1 || next >= GUIDE_CONTENT.length)return;
