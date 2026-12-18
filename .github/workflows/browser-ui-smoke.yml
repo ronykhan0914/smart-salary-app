@@ -1,5 +1,7 @@
 name: Smart Salary Browser UI Smoke Test
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main, fix/prayer-demo-ui-followthrough-20261218, feat/prayer-05-gold-03-alarm-clock-20261218, feat/prayer-auto-refreshing-alarms-20261218]
   workflow_dispatch:
