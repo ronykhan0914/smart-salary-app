@@ -615,6 +615,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
 const prayerAlarmBootReceiver = String.raw`package com.ronykhan.smart.salary;
 
 import android.content.BroadcastReceiver;
+import android.content.BroadcastReceiver.PendingResult;
 import android.content.Context;
 import android.content.Intent;
 
