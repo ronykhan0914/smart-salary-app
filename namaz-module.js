@@ -244,7 +244,7 @@ function startPrayerClock(){
    const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>prayerTimingCacheKey(d),offline=prayerTimeCacheMeta[cacheKeyForDate(todayDate)]==='offline-cache'||prayerTimeCacheMeta[cacheKeyForDate(tomorrowDate)]==='offline-cache';
    const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
    nmUpdatePrayer05Countdowns(current,today,tomorrow,tomorrowDate);
-   if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=state.time;if(nextCount)nextCount.textContent=fmt(state.target-current);
+   if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=nmClockTime(todayDate,state.time);if(nextCount)nextCount.textContent=fmt(state.target-current);
    const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>current?sunrise:prayerDateTime(tomorrowDate,tomorrow.Sunrise),nextSunset=sunset>current?sunset:prayerDateTime(tomorrowDate,tomorrow.Sunset);
    if(sunriseEl)sunriseEl.textContent=nmClockTime(nextSunrise.toISOString().slice(0,10),today.Sunrise);if(sunsetEl)sunsetEl.textContent=nmClockTime(nextSunset.toISOString().slice(0,10),today.Sunset);
    document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time'),raw=today[k]||'';el.textContent=(raw?nmClockTime(todayDate,raw):'--')+(offline?' · অফলাইন':'')});
