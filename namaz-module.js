@@ -144,13 +144,14 @@ function prayer05CalcSettingsKey(){return 'ss_prayer05_calc_v1_'+encodeURICompon
 function readPrayer05CalcSettings(){const defaults={method:1,school:1,offsets:{Fajr:0,Dhuhr:0,Asr:0,Maghrib:0,Isha:0}};try{const x=JSON.parse(localStorage.getItem(prayer05CalcSettingsKey())||'{}');return {...defaults,...x,offsets:{...defaults.offsets,...(x.offsets||{})}}}catch(e){return defaults}}
 function prayerTimingCacheKey(date){const c=readPrayer05CalcSettings();return [date,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v2',c.method,c.school,JSON.stringify(c.offsets)].join('|')}
 function applyPrayer05Offsets(timings){const c=readPrayer05CalcSettings(),out={...timings};for(const key of ['Fajr','Dhuhr','Asr','Maghrib','Isha']){const delta=Math.max(-15,Math.min(15,Number(c.offsets[key])||0));if(!delta)continue;out[key]=String(out[key]||'').replace(/(\d{1,2}):(\d{2})/,(_,h,m)=>{let n=(Number(h)*60+Number(m)+delta+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')})}return out}
-function nmSavePrayerCalcSettings(){const method=Number(document.getElementById('nmCalcMethod')?.value||1),school=document.getElementById('nmCalcMadhhab')?.value==='shafii'?0:1,offsets={};for(const key of ['Fajr','Dhuhr','Asr','Maghrib','Isha'])offsets[key]=Math.max(-15,Math.min(15,Number(document.getElementById('nmOffset'+key)?.value)||0));try{localStorage.setItem(prayer05CalcSettingsKey(),JSON.stringify({method,school,offsets,updatedAt:Date.now()}));prayerTimeCache={};prayerTimeCacheMeta={};nmSetText('nmCalcSettingsStatus','হিসাবের পদ্ধতি ও সময় সমন্বয় সংরক্ষিত হয়েছে। সময়সূচি নতুন সেটিংস দিয়ে পুনরায় গণনা হবে।');setTimeout(()=>{if((window.namazRoute||'')==='prayer-settings')render()},350)}catch(e){nmSetText('nmCalcSettingsStatus','সেটিংস সংরক্ষণ হয়নি। ফোনের স্টোরেজ পরীক্ষা করুন।')}}
+function nmSavePrayerCalcSettings(){const method=Number(document.getElementById('nmCalcMethod')?.value||1),school=document.getElementById('nmCalcMadhhab')?.value==='shafii'?0:1,offsets={};for(const key of ['Fajr','Dhuhr','Asr','Maghrib','Isha'])offsets[key]=Math.max(-15,Math.min(15,Number(document.getElementById('nmOffset'+key)?.value)||0));try{localStorage.setItem(prayer05CalcSettingsKey(),JSON.stringify({method,school,offsets,updatedAt:Date.now()}));prayerTimeCache={};prayerTimeCacheMeta={};nmSetText('nmCalcSettingsStatus','হিসাবের পদ্ধতি ও সময় সমন্বয় সংরক্ষিত হয়েছে। সময়সূচিতে ফিরে গেলে নতুন সেটিংস প্রয়োগ হবে।')}catch(e){nmSetText('nmCalcSettingsStatus','সেটিংস সংরক্ষণ হয়নি। ফোনের স্টোরেজ পরীক্ষা করুন।')}}
 async function getTimings(date){
  const key=prayerTimingCacheKey(date),calc=readPrayer05CalcSettings();
  if(prayerTimeCache[key])return prayerTimeCache[key];
  const storageKey='namaz_prayer_cache_v1_'+encodeURIComponent(String(cur||'guest'));
  let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){}
- if(!prayerLocation.lat||!prayerLocation.lon){if(saved[key]?.timings){prayerTimeCache[key]=saved[key].timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}throw Error('অবস্থান নির্বাচন করুন')}
+ const legacyKey=[date,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),defaultCalc=Number(calc.method)===1&&Number(calc.school)===1&&Object.values(calc.offsets||{}).every(v=>!Number(v)),cached=saved[key]||(defaultCalc?saved[legacyKey]:null);
+ if(!prayerLocation.lat||!prayerLocation.lon){if(cached?.timings){prayerTimeCache[key]=applyPrayer05Offsets(cached.timings);prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}throw Error('অবস্থান নির্বাচন করুন')}
  const url='https://api.aladhan.com/v1/timings/'+apiDate(date)+'?latitude='+encodeURIComponent(prayerLocation.lat)+'&longitude='+encodeURIComponent(prayerLocation.lon)+'&method='+encodeURIComponent(calc.method)+'&school='+encodeURIComponent(calc.school);
  try{
   const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('Aladhan API unavailable');
@@ -160,7 +161,7 @@ async function getTimings(date){
   try{const entries=Object.entries(saved).sort((a,b)=>(b[1]?.savedAt||0)-(a[1]?.savedAt||0)).slice(0,120);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)))}catch(e){}
   return prayerTimeCache[key];
  }catch(error){
-  if(saved[key]?.timings){prayerTimeCache[key]=saved[key].timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}
+  if(cached?.timings){prayerTimeCache[key]=applyPrayer05Offsets(cached.timings);prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}
   throw Error('ইন্টারনেট নেই এবং এই তারিখের সংরক্ষিত সময়সূচিও নেই');
  }
 }
