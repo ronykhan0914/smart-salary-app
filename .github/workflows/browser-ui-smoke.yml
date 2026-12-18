@@ -212,6 +212,8 @@ jobs:
           await dashboardPage.locator('.nm-p05-calendar-table').waitFor({state:'visible',timeout:20000}).catch(()=>{failed=true});
           const calendarRows=await dashboardPage.locator('.nm-p05-calendar-row').count();
           if(calendarRows<28)failed=true;
+          const calendarHead=await dashboardPage.locator('.nm-p05-calendar-head').innerText();
+          if(!calendarHead.includes('হিজরি')||!calendarHead.includes('সূর্যোদয়')||!calendarHead.includes('সূর্যাস্ত'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('prayer-settings'));
           await dashboardPage.locator('#nmCalcMethod').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('#nmCalcMethod').selectOption('3');
