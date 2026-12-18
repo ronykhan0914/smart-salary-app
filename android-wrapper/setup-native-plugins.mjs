@@ -957,4 +957,14 @@ if (!appGradle.includes('androidx.work:work-runtime')) {
   await writeFile(appGradlePath, appGradle, 'utf8');
 }
 
+// Prefer Google's public Maven Central mirror to avoid transient Maven Central HTTP 429s.
+const mavenCentralMirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }";
+for (const gradlePath of [resolve('android/settings.gradle'), resolve('android/build.gradle')]) {
+  let gradleSource = await readFile(gradlePath, 'utf8');
+  if (gradleSource.includes('mavenCentral()') && !gradleSource.includes('maven-central.storage-download.googleapis.com')) {
+    gradleSource = gradleSource.replace(/mavenCentral\(\)/g, mavenCentralMirror + '\\n            mavenCentral()');
+    await writeFile(gradlePath, gradleSource, 'utf8');
+  }
+}
+
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
