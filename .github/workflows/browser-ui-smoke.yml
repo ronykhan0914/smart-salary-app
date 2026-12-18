@@ -229,7 +229,8 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('prayer-nafl'));
           await dashboardPage.locator('#nmP05NaflStatus').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.getElementById('nmP05NaflStatus')?.textContent.includes('সময় হালনাগাদ'),{timeout:10000}).catch(()=>{failed=true});
-          console.log(JSON.stringify({naflStatus:document.getElementById('nmP05NaflStatus')?.textContent||''}));
+          const naflStatus=await dashboardPage.evaluate(()=>document.getElementById('nmP05NaflStatus')?.textContent||'');
+          console.log(JSON.stringify({naflStatus}));
           await dashboardPage.evaluate(()=>window.nmGo('prayer-qibla'));
           const qiblaPage=await dashboardPage.evaluate(()=>({heading:document.querySelector('.nm-head h2')?.textContent||'',compass:!!document.getElementById('nmP05CompassArrow'),button:!!document.querySelector('.nm-p05-alarm-page')||!!document.querySelector('button[onclick="nmEnableCompass()"]')}));
           console.log(JSON.stringify({qiblaPage}));
