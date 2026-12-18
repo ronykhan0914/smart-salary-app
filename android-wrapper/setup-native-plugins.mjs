@@ -466,7 +466,7 @@ import com.getcapacitor.BridgeActivity;`);
 
 if (!main.includes('NativeCompassPlugin.class')) {
   if (!main.includes('registerPlugin(NativeBackupPlugin.class);')) throw new Error('NativeBackupPlugin registration missing for compass integration');
-  main = main.replace('registerPlugin(NativeBackupPlugin.class);', 'registerPlugin(NativeBackupPlugin.class);\\n        registerPlugin(NativeCompassPlugin.class);');
+  main = main.replace('registerPlugin(NativeBackupPlugin.class);', 'registerPlugin(NativeBackupPlugin.class);\n        registerPlugin(NativeCompassPlugin.class);');
   await writeFile(mainPath, main, 'utf8');
 }
 
