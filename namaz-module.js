@@ -165,6 +165,31 @@ function nmUpdatePrayer05Countdowns(now,today,tomorrow,tomorrowDate){
  else if(next){if(name)name.textContent=next.name;if(phase)phase.textContent='পরবর্তী ওয়াক্ত';if(label)label.textContent='ওয়াক্ত শুরু হতে বাকি';if(current)current.textContent=fmt(next.start-now.getTime());if(nextLabel)nextLabel.textContent='পরবর্তী ওয়াক্ত শুরু';if(nextRemaining)nextRemaining.textContent=fmt(next.start-now.getTime())}
  const t=calendarLabels(localDate());nmSetText('nmP05EnglishDate',t.english);nmSetText('nmP05BanglaDate',t.bangla+' · '+t.season);nmSetText('nmP05HijriDate',t.hijri);
 }
+let nmPrayerAlarmScheduleDate='',nmPrayerAlarmScheduleBusy=false;
+function nmPrayerAlarmKey(){return 'nm_prayer_alarm_'+encodeURIComponent(String(cur||'guest'))}
+function nmPrayerAlarmEnabled(){try{return localStorage.getItem(nmPrayerAlarmKey())==='1'}catch(e){return false}}
+function nmUpdateAlarmButton(){const on=nmPrayerAlarmEnabled(),b=document.getElementById('nmP05AlarmButton'),s=document.getElementById('nmP05AlarmStatus');if(b)b.textContent=on?'🔔 ওয়াক্তের অ্যালার্ম বন্ধ করুন':'🔔 ওয়াক্তের অ্যালার্ম চালু করুন';if(s)s.textContent=on?'ওয়াক্ত শুরুর নোটিফিকেশন চালু আছে।':'ওয়াক্ত শুরুর নোটিফিকেশন বন্ধ আছে।'}
+async function nmSchedulePrayerAlarms(force){
+ const todayDate=localDate();if(!nmPrayerAlarmEnabled()||nmPrayerAlarmScheduleBusy||(!force&&nmPrayerAlarmScheduleDate===todayDate))return;
+ const plugin=window.Capacitor?.Plugins?.LocalNotifications;if(!plugin){nmSetText('nmP05AlarmStatus','এই APK-তে Local Notifications সেবা পাওয়া যায়নি।');return}
+ nmPrayerAlarmScheduleBusy=true;
+ try{
+  const permission=await plugin.checkPermissions();if(permission.display!=='granted'){const asked=await plugin.requestPermissions();if(asked.display!=='granted'){nmSetText('nmP05AlarmStatus','নোটিফিকেশন অনুমতি দেওয়া হয়নি।');return}}
+  const tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),rows=[['ফজর','Fajr'],['যোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['ইশা','Isha']],now=new Date(),notifications=[];
+  let id=51100;
+  for(const [date,times] of [[todayDate,today],[tomorrowDate,tomorrow]])for(const [name,key] of rows){const at=prayerDateTime(date,times[key]);if(at>now)notifications.push({id:++id,title:'নামাজের ওয়াক্ত শুরু',body:name+' নামাজের ওয়াক্ত শুরু হয়েছে।',schedule:{at,allowWhileIdle:true},sound:'default'});}
+  const pending=await plugin.getPending();const old=(pending.notifications||[]).filter(n=>n.id>=51101&&n.id<=51110).map(n=>({id:n.id}));if(old.length)await plugin.cancel({notifications:old});
+  if(notifications.length)await plugin.schedule({notifications});
+  nmPrayerAlarmScheduleDate=todayDate;nmSetText('nmP05AlarmStatus',notifications.length+'টি পরবর্তী ওয়াক্তের অ্যালার্ম নির্ধারিত। Android নোটিফিকেশন অনুমতি সক্রিয় আছে।');
+ }catch(e){nmSetText('nmP05AlarmStatus','অ্যালার্ম নির্ধারণ হয়নি। নোটিফিকেশন অনুমতি ও ডিভাইস সেটিং পরীক্ষা করুন।');}
+ finally{nmPrayerAlarmScheduleBusy=false}
+}
+async function nmTogglePrayerAlarms(){
+ const plugin=window.Capacitor?.Plugins?.LocalNotifications;if(!plugin){nmSetText('nmP05AlarmStatus','এই APK-তে Local Notifications সেবা পাওয়া যায়নি।');return}
+ if(nmPrayerAlarmEnabled()){
+  try{const pending=await plugin.getPending(),old=(pending.notifications||[]).filter(n=>n.id>=51101&&n.id<=51110).map(n=>({id:n.id}));if(old.length)await plugin.cancel({notifications:old});localStorage.setItem(nmPrayerAlarmKey(),'0');nmPrayerAlarmScheduleDate='';nmUpdateAlarmButton()}catch(e){nmSetText('nmP05AlarmStatus','অ্যালার্ম বন্ধ করা যায়নি।')}
+ }else{try{localStorage.setItem(nmPrayerAlarmKey(),'1');nmUpdateAlarmButton();nmPrayerAlarmScheduleDate='';await nmSchedulePrayerAlarms(true)}catch(e){nmSetText('nmP05AlarmStatus','অ্যালার্ম চালু করা যায়নি।')}}
+}
 function nmQiblaBearing(lat,lon){const rad=x=>x*Math.PI/180,deg=x=>(x*180/Math.PI+360)%360,kaabaLat=rad(21.4225),kaabaLon=rad(39.8262),phi=rad(lat),dl=kaabaLon-rad(lon);return deg(Math.atan2(Math.sin(dl),Math.cos(phi)*Math.tan(kaabaLat)-Math.sin(phi)*Math.cos(dl)))}
 function nmEnableCompass(){if(!prayerLocation.lat||!prayerLocation.lon){if(typeof note==='function')note('আগে GPS বা অবস্থান নির্বাচন করুন');return}const q=nmQiblaBearing(Number(prayerLocation.lat),Number(prayerLocation.lon));nmSetText('nmP05Qibla',Math.round(q)+'°');const status=document.getElementById('nmP05CompassStatus');const attach=()=>{window.addEventListener('deviceorientationabsolute',nmCompassOrientation,true);window.addEventListener('deviceorientation',nmCompassOrientation,true);if(status)status.textContent='ফোন ঘোরালে কম্পাসের দিক পরিবর্তন হবে।'};if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().then(x=>{if(x==='granted')attach();else if(status)status.textContent='কম্পাস সেন্সর অনুমতি পাওয়া যায়নি।'}).catch(()=>{if(status)status.textContent='কম্পাস সেন্সর অনুমতি পাওয়া যায়নি।'})}else attach()}
 function nmCompassOrientation(e){let h=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:(Number.isFinite(e.alpha)?(360-e.alpha):NaN);if(!Number.isFinite(h))return;const q=nmQiblaBearing(Number(prayerLocation.lat),Number(prayerLocation.lon));nmSetText('nmP05Heading',Math.round(h)+'°');const a=document.getElementById('nmP05CompassArrow');if(a)a.style.transform='rotate('+(q-h)+'deg)';}
@@ -199,7 +224,7 @@ function startPrayerClock(){
   try{
    const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>[d,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),offline=prayerTimeCacheMeta[cacheKeyForDate(todayDate)]==='offline-cache'||prayerTimeCacheMeta[cacheKeyForDate(tomorrowDate)]==='offline-cache';
    const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
-   nmUpdatePrayer05Countdowns(current,today,tomorrow,tomorrowDate);
+   nmUpdatePrayer05Countdowns(current,today,tomorrow,tomorrowDate);nmUpdateAlarmButton();if(nmPrayerAlarmEnabled())nmSchedulePrayerAlarms(false);
    if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=state.time;if(nextCount)nextCount.textContent=fmt(state.target-current);
    const sunrise=prayerDateTime(todayDate,today.Sunrise),sunset=prayerDateTime(todayDate,today.Sunset),nextSunrise=sunrise>current?sunrise:prayerDateTime(tomorrowDate,tomorrow.Sunrise),nextSunset=sunset>current?sunset:prayerDateTime(tomorrowDate,tomorrow.Sunset);
    if(sunriseEl)sunriseEl.textContent=fmt(nextSunrise-current);if(sunsetEl)sunsetEl.textContent=fmt(nextSunset-current);
@@ -254,7 +279,7 @@ function prayerIconSvg(id){const icons={fajr:'🌙',dhuhr:'☀️',asr:'🌤️'
  ${header()}
  <div class="nm-p05-panel nm-p05-date"><strong id="nmP05EnglishDate">--</strong><b id="nmP05BanglaDate">--</b><small id="nmP05HijriDate">--</small></div>
  <div class="nm-p05-panel nm-p05-ramadan"><h3>পবিত্র মাহে রমজানের অপেক্ষা</h3><div id="nmFinalRamadanClock" class="nm-p05-clock"><div><b>--</b><small>দিন</small></div><div><b>--</b><small>ঘণ্টা</small></div><div><b>--</b><small>মিনিট</small></div><div><b>--</b><small>সেকেন্ড</small></div></div><div class="nm-p05-suhuriftar"><div><span>🌅</span><small>সাহরি শেষ</small><b id="nmSehri">--:--</b></div><div><span>🌇</span><small>ইফতার</small><b id="nmIftar">--:--</b></div></div><small id="nmRamadanSource" class="nm-p05-disclaimer">স্থানভিত্তিক সময়; সরকারি জেলা-নির্দিষ্ট সময়সূচি অগ্রাধিকার পাবে।</small></div>
- <div class="nm-p05-panel nm-p05-schedule nm-timetable-card"><div class="nm-p05-schedule-head"><div><h3>🕌 পাঁচ ওয়াক্তের নামাজ</h3><small>${locationSummary()}</small></div><button class="nm-p05-warn-link" onclick="nmGo('location')">অবস্থান ›</button></div>
+ <div class="nm-p05-panel nm-p05-schedule nm-timetable-card"><div class="nm-p05-schedule-head"><div><h3>🕌 পাঁচ ওয়াক্তের নামাজ</h3><small>${locationSummary()}</small></div><button class="nm-p05-warn-link" onclick="nmGo('location')">অবস্থান ›</button></div><button class="nm-p05-btn" id="nmP05AlarmButton" onclick="nmTogglePrayerAlarms()">🔔 ওয়াক্তের অ্যালার্ম চালু করুন</button><small id="nmP05AlarmStatus" class="nm-p05-disclaimer">অ্যালার্মের অনুমতি ও অবস্থা যাচাই হয়নি।</small>
  <div class="nm-p05-active"><div class="nm-p05-active-top"><div><small id="nmP05PhaseLabel">বর্তমান ওয়াক্ত</small><div id="nmP05ActivePrayer" class="nm-p05-active-name">--</div></div><div style="text-align:right"><small id="nmP05CountdownLabel">ওয়াক্ত শেষ হতে বাকি</small><div id="nmP05CurrentRemaining" class="nm-p05-active-count">--:--:--</div></div></div><div class="nm-p05-active-bottom"><small id="nmP05NextLabel">পরবর্তী ওয়াক্ত শুরু হতে বাকি</small><b id="nmP05NextRemaining" style="color:#fff;font-variant-numeric:tabular-nums">--:--:--</b></div></div>
  <div class="nm-time-cards">${list.map(x=>'<div class="nm-time-card" data-nm-prayer-card="'+x[2]+'"><span class="nm-time-icon">'+x[1]+'</span><strong>'+x[0]+'</strong><div><small>শুরু</small><b id="nmStart'+x[2]+'">--:--</b></div><div><small>শেষ</small><b id="nmEnd'+x[2]+'">--:--</b></div></div>').join('')}</div>
  <div id="nmNextPrayerName" hidden>--</div><div id="nmNextPrayerTime" hidden>--:--</div><div class="nm-next-count" style="display:none"><small>পরবর্তী ওয়াক্তের কাউন্টডাউন</small><strong id="nmNextPrayerCountdown">--:--:--</strong></div>
