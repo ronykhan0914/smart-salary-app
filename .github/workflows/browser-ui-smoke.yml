@@ -235,10 +235,10 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
-          await dashboardPage.waitForFunction(()=>{const next=document.getElementById('nmNextPrayerCountdown')?.textContent||'',rise=document.getElementById('nmFinalSunrise')?.textContent||'',set=document.getElementById('nmFinalSunset')?.textContent||'';return /^\\d{2,}:\\d{2}:\\d{2}$/.test(next)&&/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(rise)&&/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(set)},{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const next=document.getElementById('nmNextPrayerCountdown')?.textContent||'',rise=document.getElementById('nmFinalSunrise')?.textContent||'',set=document.getElementById('nmFinalSunset')?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(next)&&/^\d{1,2}:\d{2}\s(?:AM|PM)$/.test(rise)&&/^\d{1,2}:\d{2}\s(?:AM|PM)$/.test(set)},{timeout:10000}).catch(()=>{failed=true});
           const liveClocks=await dashboardPage.evaluate(()=>Object.fromEntries(['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'].map(id=>[id,document.getElementById(id)?.textContent||''])));
           console.log(JSON.stringify({liveClocks}));
-          if(!/^\\d{2,}:\\d{2}:\\d{2}$/.test(liveClocks.nmNextPrayerCountdown)||!/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(liveClocks.nmFinalSunrise)||!/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(liveClocks.nmFinalSunset))failed=true;
+          if(!/^\d{2,}:\d{2}:\d{2}$/.test(liveClocks.nmNextPrayerCountdown)||!/^\d{1,2}:\d{2}\s(?:AM|PM)$/.test(liveClocks.nmFinalSunrise)||!/^\d{1,2}:\d{2}\s(?:AM|PM)$/.test(liveClocks.nmFinalSunset))failed=true;
           const homeRamadan=await dashboardPage.evaluate(()=>{const c=document.getElementById('nmFinalRamadanClock');return {visible:!!c&&getComputedStyle(c).display!=='none',units:c?.querySelectorAll(':scope > div').length||0,values:[...(c?.querySelectorAll('b')||[])].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({homeRamadan}));
           if(!homeRamadan.visible||homeRamadan.units!==4||homeRamadan.values.length!==4||homeRamadan.values.some(x=>!x||x==='--'))failed=true;
