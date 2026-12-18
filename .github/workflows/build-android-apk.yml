@@ -41,6 +41,24 @@ jobs:
           node --check namaz-module.js
           node --check android-wrapper/setup-native-plugins.mjs
 
+      - name: Verify requested Ramadan, mosque GPS, alarm, theme and account features
+        run: |
+          set -euo pipefail
+          grep -Fq 'function ramadanCountdown' namaz-module.js
+          grep -Fq 'id="nmRamadanTimes"' namaz-module.js
+          grep -Fq "nmSetText('nmSehri',nmClockTime(date,t.Fajr,-3))" namaz-module.js
+          grep -Fq 'https://overpass-api.de/api/interpreter' namaz-module.js
+          grep -Fq 'nmMosqueUseCurrentGPS' namaz-module.js
+          grep -Fq 'waqt_end' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'setFullScreenIntent(fullScreen,true)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'android.permission.USE_FULL_SCREEN_INTENT' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'ssSetBackgroundPattern' index.html
+          grep -Fq '#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}' index.html
+          grep -Fq 'id="rAgree"' index.html
+          grep -Fq 'termsAccepted:true' index.html
+          grep -Fq 'scrollTo({top:0,left:0,behavior:' index.html
+          echo 'PASS: all requested feature wiring is present in the checked-out PR source.'
+
       - name: Advisory live API and notification check
         continue-on-error: true
         run: |
