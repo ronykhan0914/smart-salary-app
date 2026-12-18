@@ -1214,50 +1214,28 @@ async function processRegistrationIdCard(input){
  }catch(e){if(status)status.textContent='OCR সম্পন্ন হয়নি: '+(e.message||e)}
 }
 function regForm(){
-  const gr=Array.from({length:5},(_,i)=>i+1);
-  window.registrationStep=1;loadSignupSalaryConfig();
-  return `<div class="err" id="err" style="max-width:360px;font-weight:700;min-height:0"></div>
-  <div class="register-progress card" style="width:100%;max-width:420px;padding:14px;margin:0 auto 4px">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b id="regStepTitle">১. ব্যক্তিগত ও অফিস পরিচয়</b><small id="regStepCount" class="muted">ধাপ ১ / ৩</small></div>
-    <div style="display:flex;gap:6px;margin-top:10px">${[1,2,3].map(n=>`<span id="regProgress${n}" style="height:6px;flex:1;border-radius:9px;background:${n===1?'var(--gold)':'var(--line)'}"></span>`).join('')}</div>
-  </div>
-  <div id="regStep1" class="reg-step" style="width:100%;max-width:420px">
-    ${fld('ব্যবহারকারীর বাংলা নাম *',inp('rName','নিজের বাংলা নাম লিখুন'))}
-    ${fld('অফিস আইডি কার্ড *','<div class="idcard-pick-actions"><label class="idcard-pick-btn idcard-gallery-label" for="rIdCard">📷 ফোনের গ্যালারি খুলুন — অফিস আইডি কার্ডের ছবি বাছাই করুন</label><input id="rIdCard" type="file" accept="image/*" onchange="processRegistrationIdCard(this)" style="display:none"><small id="rIdCardFileName" class="muted">কার্ডের সামনে অংশ পরিষ্কারভাবে নির্বাচন করুন।</small><div id="rOcrStatus" class="register-note" role="status">বাংলা ও ইংরেজি—দুই ভাষায় কার্ড যাচাই করে তথ্য পূরণ হবে।</div></div>')}
-    ${fld('ব্যবহারকারীর ইংরেজি নাম',inp('rEName','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
-    ${fld('আইডি নাম্বার *',inp('rId','আইডি কার্ড থেকে স্বয়ংক্রিয়ভাবে পূরণ হবে'))}
-    ${fld('পদবি',inp('rDesig','আইডি কার্ড থেকে পূরণ হবে'))}
-    ${fld('বিভাগ',inp('rDept','আইডি কার্ড থেকে পূরণ হবে'))}
-    ${fld('শাখা',inp('rDiv','আইডি কার্ড থেকে পূরণ হবে'))}
-    ${fld('উপ-শাখা',inp('rSec','আইডি কার্ড থেকে পূরণ হবে'))}
-    ${fld('ইউনিট',inp('rUnit','আইডি কার্ড থেকে পূরণ হবে'))}
-    ${fld('যোগদানের তারিখ *',inp('rDoj','','date'))}
-    ${fld('অফিসের নাম',inp('rCo','আইডি কার্ড থেকে পূরণ হবে'))}
-    ${fld('ব্যক্তিগত ইমেইল (ঐচ্ছিক)',inp('rEmail','আপনার ইমেইল','email'))}
-  </div>
-  <div id="regStep2" class="reg-step" style="display:none;width:100%;max-width:420px">
-    ${fld('হিসাব শুরুর মাস *', `<input id="rSalaryMonth" type="month" value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}" onchange="updateRegistrationWorkingDays()">`)}<div class="register-auto-card"><b id="rDays">—</b><small id="rDaysHint">মাস নির্বাচন করলে কার্যদিবস নির্ণয় হবে</small></div>
-    ${fld('গ্রেড',`<select id="rGrade">${gr.map(x=>`<option>${x}</option>`).join('')}</select>`)}
-    ${fld('সর্বমোট মাসিক বেতন (৳) *',`<input id="rTotalSalary" type="number" min="2451" step="1" placeholder="যেমন: ১৪,৫৪৯" oninput="updateRegisterSalaryTotal()">`)}
-    <div class="register-auto-card register-salary-summary"><div class="register-auto-head"><b>আপনার বেতন কাঠামো</b><small id="rSalaryFormulaHint">মোট বেতন লিখলেই তথ্যগুলো পূরণ হবে</small></div><div class="register-data-grid">${[['মূল মজুরি','rBasic'],['বাড়ি ভাড়া','rHouse'],['চিকিৎসা ভাতা','rMed'],['যাতায়াত ভাতা','rTr'],['খাদ্য ভাতা','rFood'],['ওভারটাইম / ঘণ্টা','rOtRate']].map(([l,id])=>`<div class="register-data-cell"><small>${l}</small><b>৳ <input id="${id}" readonly></b></div>`).join('')}</div></div>
-    ${fld('PF কর্তনের হার (%) · ডিফল্ট ৭%',`<input id="rPF" type="number" min="0" max="100" step=".1" value="7" oninput="updateRegisterSalaryTotal()"><small>মূল মজুরি × ৭%; অফিসের নিয়ম আলাদা হলে হার পরিবর্তন করুন।</small>`)}
-    ${fld('বাস ভাড়া কর্তন (৳)',inp('rBus','0','number'))}
-    <div class="register-note">হাজিরা বোনাস ও শিফট ভাতা আপনার নির্ধারিত সূত্র অনুযায়ী অ্যাপের মাসিক উপস্থিতির তথ্য থেকে স্বয়ংক্রিয়ভাবে হিসাব হবে।</div>
-  </div>
-  <div id="regStep3" class="reg-step" style="display:none;width:100%;max-width:420px">
-    ${fld('ইউজারনেম (ইংরেজিতে) *',inp('rUser','যেমন: rahim01'))}
-    ${fld('পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *',inp('rPw','','password'))}
-    ${fld('পাসওয়ার্ড আবার *',inp('rPw2','','password'))}
-    ${fld('পুনরুদ্ধার প্রশ্ন',sel('rQ',QS))}
-    ${fld('উত্তর (ভুলে গেলে লাগবে) *',inp('rA','উত্তর লিখুন'))}
-    <p class="muted" style="margin:12px 0">আপনার তথ্য যাচাই করে তারপর নতুন হিসাব তৈরি হবে। পাসওয়ার্ড কাউকে জানাবেন না।</p>
-    <button class="loginbtn" type="button" onclick="doRegister()">নতুন হিসাব খুলুন</button>
-  </div>
-  <div class="register-nav" style="width:100%;max-width:420px;display:flex;gap:10px;margin-top:6px">
-    <button id="regBack" class="btn2" type="button" onclick="moveRegisterStep(-1)" style="display:none;flex:1">← আগের ধাপ</button>
-    <button id="regNext" class="loginbtn" type="button" onclick="moveRegisterStep(1)" style="flex:1">পরবর্তী ধাপ →</button>
-  </div>
-  <p class="muted" style="max-width:420px;text-align:center">তিন ধাপে তথ্য দিন। আইডি কার্ডের তথ্য যাচাই করে প্রয়োজনে সংশোধন করতে পারবেন। * চিহ্নিত ঘরগুলো আবশ্যক।</p>`;
+ window.registrationStep=1;
+ return `<div class="card register-progress" style="width:100%;max-width:440px;padding:16px;margin:0 auto 12px">
+ <h3 style="margin:0 0 6px">নতুন স্মার্ট অ্যাকাউন্ট</h3><p class="muted" style="margin:0">অল্প তথ্য দিয়ে সহজে হিসাব খুলুন।</p></div>
+ <div id="regStep1" class="reg-step" style="width:100%;max-width:440px">
+  ${fld('নাম *',inp('rName','আপনার নাম'))}
+  ${fld('অফিসের নাম *',inp('rCo','অফিস / প্রতিষ্ঠানের নাম'))}
+  ${fld('পদবী *',inp('rDesig','আপনার পদবী'))}
+  ${fld('বিভাগ *',inp('rDept','আপনার বিভাগ'))}
+  ${fld('আইডি কার্ড নাম্বার *',inp('rId','কর্মী আইডি / কার্ড নম্বর'))}
+  ${fld('চাকরিতে যোগদানের তারিখ *',inp('rDoj','','date'))}
+  ${fld('ইমেইল / জিমেইল *',inp('rEmail','ব্যাকআপের জন্য ব্যবহৃত ইমেইল','email'))}
+  ${fld('User Name *',inp('rUser','ইংরেজি অক্ষর ও সংখ্যা'))}
+  ${fld('পাসওয়ার্ড *',inp('rPw','কমপক্ষে ৮ অক্ষর','password'))}
+  ${fld('পাসওয়ার্ড নিশ্চিত করুন *',inp('rPw2','আবার পাসওয়ার্ড লিখুন','password'))}
+  ${fld('ভুলে গেলে উদ্ধারের প্রশ্ন *',sel('rQ',QS))}
+  ${fld('উত্তর *',inp('rA','উত্তরটি মনে রাখুন'))}
+ </div>
+ <label class="register-note" style="display:flex;align-items:flex-start;gap:9px;margin:14px 0"><input id="rAgree" type="checkbox" style="width:20px;height:20px;flex:0 0 auto;margin-top:2px"><span>আমি <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> এবং <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> পড়েছি ও মেনে নিচ্ছি। <b>টিক না দিলে অ্যাকাউন্ট খোলা যাবে না।</b></span></label>
+ <div class="register-note" style="margin:10px 0;padding:12px;border-radius:12px">💡 অন্যান্য বাকি সম্পূর্ণ তথ্য প্রোফাইল মেনু থেকে দিয়ে দিতে হবে। না হলে অ্যাপের কাজে বাধাগ্রস্ত হবে।</div>
+ <div class="err" id="err" style="max-width:440px;min-height:0"></div>
+ <button class="loginbtn" type="button" onclick="doRegister()" style="width:100%;max-width:440px">অ্যাকাউন্ট খুলুন</button>
+ <p class="muted" style="max-width:440px;text-align:center">* চিহ্নিত সব তথ্য আবশ্যক।</p>`;
 }
 function moveRegisterStep(delta){
  const total=3,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));if(next===2)updateRegistrationWorkingDays();
@@ -1282,43 +1260,35 @@ function showErr(m){
   note(m);
 }
 async function regNow(){
-  await loadSignupSalaryConfig();updateRegisterSalaryTotal();
-  const v=id=>$('#'+id).value.trim(),n=id=>+$('#'+id).value||0,E=showErr;
-  const req=[['rName','বাংলা নাম'],['rId','আইডি নাম্বার'],['rDoj','যোগদানের তারিখ'],['rSalaryMonth','হিসাব শুরুর মাস'],['rTotalSalary','সর্বমোট মাসিক বেতন'],['rUser','ইউজারনেম'],['rPw','পাসওয়ার্ড'],['rA','পুনরুদ্ধার প্রশ্নের উত্তর']];if($('#rIdCard')?.files?.length&&registrationOcrResult?.employeeId){const cardId=normalizeEmployeeId(registrationOcrResult.employeeId),typedId=normalizeEmployeeId(v('rId'));if(cardId&&typedId&&cardId!==typedId)return E('OCR-এ পড়া আইডি এবং আপনার লেখা আইডি মিলছে না। কার্ড দেখে সঠিক আইডি লিখুন অথবা ছবি আবার যাচাই করুন।')}
-  if(!$('#rIdCard')?.files?.length)return E('অফিস আইডি কার্ডের ছবি নির্বাচন করুন');
-  const miss=req.find(([i])=>!v(i));
-  if(miss)return E(miss[1]+' লিখুন');
-  if(n('rTotalSalary')<=2450)return E('সর্বমোট মাসিক বেতন ২,৪৫০ টাকার বেশি লিখুন');
-  if(n('rPF')<0||n('rPF')>100)return E('PF কর্তনের হার ০ থেকে ১০০ শতাংশের মধ্যে লিখুন');
-  const user=v('rUser').toLowerCase();
-  if(!/^[a-z0-9._-]{3,80}$/.test(user))return E('ইউজারনেম ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)');
-  if(v('rId').length>80)return E('কর্মী কোড সর্বোচ্চ ৮০ অক্ষরের হতে পারবে');
-  if(allKeys().some(k=>creds(k).user===user))return E('এই ইউজারনেম আগে থেকেই ব্যবহৃত হচ্ছে');
-  if(allKeys().some(k=>getU(k).id===v('rId')))return E('এই কোড নম্বরে ইতিমধ্যে হিসাব আছে');
-  if(v('rEmail')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('rEmail')))return E('সঠিক ইমেইল ঠিকানা লিখুন');
-  if(v('rEmail')&&allKeys().some(k=>String(getU(k).email||'').toLowerCase()===v('rEmail').toLowerCase()))return E('এই ইমেইল ঠিকানাটি এই ফোনে অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে');
-  if(v('rPw').length<8)return E('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে');
-  if(v('rPw')!==v('rPw2'))return E('পাসওয়ার্ড দুবার মেলেনি');
-  showErr('হিসাব তৈরি হচ্ছে, একটু অপেক্ষা করুন…');
-  try{
-    // Every public signup must be stored centrally so the same account works on every device.
-    // Never silently create a phone-only account when the shared server is unavailable.
-    const cal=updateRegistrationWorkingDays(),total=n('rTotalSalary'),basic=(total-2450)/1.5,pf=basic*n('rPF')/100;const prof={name:v('rName'),ename:v('rEName')||v('rName'),email:v('rEmail').toLowerCase(),id:v('rId'),desig:v('rDesig')||'—',company:v('rCo')||'—',dept:v('rDept'),div:v('rDiv'),sec:v('rSec'),sub:'',unit:v('rUnit'),grade:$('#rGrade').value,doj:v('rDoj'),salaryMonth:v('rSalaryMonth'),days:cal.workingDays,present:cal.workingDays,salaryTotal:total,pfRate:n('rPF'),pfDed:pf,otRate:basic/208*2,e:{basic,house:basic*.5,medical:750,travel:450,food:1250},adj:0,attB:0,shiftB:0,busDed:n('rBus'),fundDed:pf,hist:[],user,pw:v('rPw')};
-    const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
-    const remoteAuth=await createCentralAccount({username:user,employeeCode:v('rId'),password:v('rPw'),email:v('rEmail').toLowerCase()||null,profile:serverProfile});
-    if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি। একই তথ্য দিয়ে আবার চেষ্টা করার আগে লগইন পরীক্ষা করুন।');
-    const key='srv'+remoteAuth.user.id;
-    const all=custom();all[key]=prof;
-    if(!put('accts',all))return E('হিসাব সংরক্ষণ করা যায়নি। ফোনের ব্রাউজার স্টোরেজে জায়গা আছে কি না দেখুন।');
-    // Always keep a local credential copy for offline login if the API is temporarily unavailable.
-    put('cred_'+key,{user,pw:v('rPw')});
-    localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
-    const hA=await sha(v('rA').toLowerCase()),code=genCode(),hC=await sha(normCode(code));
-    put('rq_'+key,{q:$('#rQ').value,h:hA,hc:hC});
-    const cardFile=$('#rIdCard')?.files?.[0];if(cardFile){try{const cardData=await imageFileData(cardFile,1400,.88);localStorage.setItem('idcard_'+key,cardData)}catch(err){note('অ্যাকাউন্ট তৈরি হয়েছে, তবে আইডি কার্ডের ছবি সংরক্ষণ হয়নি। প্রোফাইল থেকে পরে যোগ করুন।')}}
-    await cloudSync(key).catch(()=>{});
-    showCreated(user,code);
-  }catch(e){showErr('কিছু একটা সমস্যা হয়েছে: '+(e.message||e))}
+ const v=id=>(document.getElementById(id)?.value||'').trim(),E=showErr;
+ const required=[['rName','নাম'],['rCo','অফিসের নাম'],['rDesig','পদবী'],['rDept','বিভাগ'],['rId','আইডি কার্ড নাম্বার'],['rDoj','চাকরিতে যোগদানের তারিখ'],['rEmail','ইমেইল / জিমেইল'],['rUser','User Name'],['rPw','পাসওয়ার্ড'],['rPw2','পাসওয়ার্ড নিশ্চিতকরণ'],['rA','উদ্ধারের প্রশ্নের উত্তর']];
+ const miss=required.find(([id])=>!v(id));if(miss)return E(miss[1]+' লিখুন');
+ if(!document.getElementById('rAgree')?.checked)return E('Terms of Service ও Privacy Policy মেনে নিতে টিক চিহ্ন দিন। সম্মতি ছাড়া অ্যাকাউন্ট খোলা যাবে না।');
+ const user=v('rUser').toLowerCase(),employeeCode=v('rId'),email=v('rEmail').toLowerCase(),password=v('rPw');
+ if(!/^[a-z0-9._-]{3,80}$/.test(user))return E('User Name ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)');
+ if(employeeCode.length>80)return E('আইডি কার্ড নাম্বার সর্বোচ্চ ৮০ অক্ষরের হতে পারবে');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return E('সঠিক ইমেইল / জিমেইল লিখুন');
+ if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))return E('ইমেইল ঠিকানাটি যাচাই করুন');
+ if(allKeys().some(k=>creds(k).user===user))return E('এই User Name আগে থেকেই ব্যবহৃত হচ্ছে');
+ if(allKeys().some(k=>String(getU(k).id||'').toLowerCase()===employeeCode.toLowerCase()))return E('এই আইডি কার্ড নাম্বারে ইতিমধ্যে হিসাব আছে');
+ if(allKeys().some(k=>String(getU(k).email||'').toLowerCase()===email))return E('এই ইমেইল অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে');
+ if(password.length<8)return E('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে');
+ if(password!==v('rPw2'))return E('পাসওয়ার্ড দুবার মেলেনি');
+ if(!QS.includes(document.getElementById('rQ')?.value))return E('উদ্ধারের প্রশ্ন নির্বাচন করুন');
+ E('নিরাপদ অ্যাকাউন্ট তৈরি হচ্ছে…');
+ try{
+  const prof={name:v('rName'),ename:v('rName'),email,id:employeeCode,desig:v('rDesig'),company:v('rCo'),dept:v('rDept'),doj:v('rDoj'),days:0,present:0,salaryTotal:0,pfRate:7,pfDed:0,otRate:0,e:{basic:0,house:0,medical:0,travel:0,food:0},adj:0,attB:0,shiftB:0,busDed:0,fundDed:0,hist:[],user,pw:password};
+  const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
+  const remoteAuth=await createCentralAccount({username:user,employeeCode,password,email,profile:serverProfile});
+  if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।');
+  const key='srv'+remoteAuth.user.id,all=custom();all[key]=prof;
+  if(!put('accts',all))return E('ফোনে অ্যাকাউন্ট তথ্য সংরক্ষণ করা যায়নি।');
+  put('cred_'+key,{user,pw:password});localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
+  const answerHash=await sha(v('rA').toLowerCase()),code=genCode(),codeHash=await sha(normCode(code));
+  put('rq_'+key,{q:document.getElementById('rQ').value,h:answerHash,hc:codeHash});
+  await cloudSync(key).catch(()=>{});
+  showCreated(user,code);
+ }catch(e){showErr('অ্যাকাউন্ট তৈরি হয়নি: '+(e.message||e))}
 }
 let pendingUser='';
 function showCreated(user,code){
