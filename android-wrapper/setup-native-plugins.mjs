@@ -833,7 +833,7 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
-const prayerReceivers = \`
+const prayerReceivers = `
         <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
@@ -842,7 +842,7 @@ const prayerReceivers = \`
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
-        </receiver>\`;
+        </receiver>`;
 if (!manifest.includes('PrayerAlarmBootReceiver')) {
   manifest = manifest.replace('</application>', prayerReceivers + '\\n    </application>');
 }
