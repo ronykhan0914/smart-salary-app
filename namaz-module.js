@@ -96,32 +96,55 @@ async function nmUseGPS(){
   const nativeGeo=window.Capacitor?.Plugins?.Geolocation,isNative=!!(window.Capacitor?.isNativePlatform?.()&&nativeGeo);
   if(isNative&&nativeGeo.requestPermissions){
    const permission=await nativeGeo.requestPermissions();
-   if(permission?.location==='denied'||permission?.coarseLocation==='denied'||permission?.fineLocation==='denied')throw Object.assign(Error('সুনির্দিষ্ট GPS অনুমতি দিন। Android App permissions থেকে Location Allow করুন।'),{code:1});
+   if(permission?.location==='denied'||permission?.coarseLocation==='denied'||permission?.fineLocation==='denied')throw Object.assign(Error('সুনির্দিষ্ট GPS অনুমতি দিন। Android App permissions থেকে Location → Precise location চালু করুন।'),{code:1});
   }
   if(!isNative&&!navigator.geolocation)throw Error('এই ডিভাইসে GPS সুবিধা পাওয়া যায়নি');
   let best=null;
-  for(let attempt=1;attempt<=3;attempt++){
-   let fix;
-   if(isNative){
-    if(!nativeGeo.getCurrentPosition)throw Error('Native Geolocation plugin পাওয়া যায়নি। অ্যাপ আপডেট প্রয়োজন।');
-    fix=await nativeGeo.getCurrentPosition({enableHighAccuracy:true,timeout:30000,maximumAge:0});
-   }else{
-    fix=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:30000,maximumAge:0}));
-   }
-   const accuracy=Number(fix?.coords?.accuracy);
-   if(Number.isFinite(accuracy)&&accuracy>0&&(!best||accuracy<best.coords.accuracy))best={coords:{latitude:fix.coords.latitude,longitude:fix.coords.longitude,accuracy},timestamp:fix.timestamp||Date.now()};
-   if(best&&best.coords.accuracy<=50)break;
+  const accept=fix=>{
+   const lat=Number(fix?.coords?.latitude),lon=Number(fix?.coords?.longitude),accuracy=Number(fix?.coords?.accuracy);
+   if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(accuracy)||accuracy<=0||Math.abs(lat)>90||Math.abs(lon)>180)return;
+   if(!best||accuracy<best.coords.accuracy)best={coords:{latitude:lat,longitude:lon,accuracy},timestamp:fix.timestamp||Date.now()};
+  };
+  const options={enableHighAccuracy:true,timeout:45000,maximumAge:0};
+  // Collect changing GPS fixes instead of accepting three potentially identical cached readings.
+  if(isNative&&nativeGeo.watchPosition&&nativeGeo.clearWatch){
+   let watchId=null,timer=null,finish;
+   const captured=new Promise(resolve=>{finish=resolve});
+   try{
+    watchId=await nativeGeo.watchPosition(options,(fix,error)=>{if(fix)accept(fix);if((best&&best.coords.accuracy<=35)||error)finish()});
+    timer=setTimeout(finish,25000);
+    await captured;
+   }catch(e){}finally{if(timer)clearTimeout(timer);if(watchId)await nativeGeo.clearWatch({id:watchId}).catch(()=>{})}
+  }else if(!isNative&&navigator.geolocation.watchPosition){
+   let watchId=null,timer=null,finish;
+   const captured=new Promise(resolve=>{finish=resolve});
+   try{
+    watchId=navigator.geolocation.watchPosition(fix=>{accept(fix);if(best&&best.coords.accuracy<=35)finish()},()=>finish(),options);
+    timer=setTimeout(finish,25000);
+    await captured;
+   }catch(e){}finally{if(timer)clearTimeout(timer);if(watchId!==null)navigator.geolocation.clearWatch(watchId)}
   }
-  if(!best)throw Error('GPS থেকে নির্ভরযোগ্য নির্ভুলতার তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।');
-  if(best.coords.accuracy>100)throw Error('GPS নির্ভুলতা এখন '+Math.round(best.coords.accuracy)+' মিটার। ১০০ মিটারের মধ্যে নির্ভুল অবস্থান না পাওয়া পর্যন্ত এটি স্থায়ী করা হয়নি। Location services ও Precise location চালু করে খোলা জায়গায় আবার চেষ্টা করুন।');
+  if(!best){
+   for(let attempt=1;attempt<=3;attempt++){
+    const fix=isNative?await nativeGeo.getCurrentPosition(options):await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options));
+    accept(fix);
+    if(best&&best.coords.accuracy<=50)break;
+   }
+  }
+  if(!best)throw Error('GPS থেকে নির্ভরযোগ্য অবস্থান পাওয়া যায়নি। Location services ও Precise location চালু করে খোলা জায়গায় আবার চেষ্টা করুন।');
+  if(best.coords.accuracy>100)throw Error('GPS নির্ভুলতা এখন '+Math.round(best.coords.accuracy)+' মিটার। ১০০ মিটারের মধ্যে নির্ভুল অবস্থান না পাওয়া পর্যন্ত এটি স্থায়ী করা হয়নি। Location services ও Precise location চালু করে আবার চেষ্টা করুন।');
   prayerLocation={...prayerLocation,country:'বাংলাদেশ',countryCode:'BD',lat:best.coords.latitude,lon:best.coords.longitude,gps:true,gpsAccuracy:best.coords.accuracy,gpsVerified:true,gpsTimestamp:best.timestamp,source:'gps-fix'};
+  // Persist the verified coordinates before optional reverse geocoding so offline mode keeps the fix.
+  try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}
   try{
    const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+prayerLocation.lat+'&lon='+prayerLocation.lon+'&zoom=10&accept-language=bn';
-   const r=await fetch(url,{headers:{'Accept-Language':'bn'}});if(r.ok){const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.countryCode=/bangladesh|বাংলাদেশ/i.test(prayerLocation.country)?'BD':'OTHER';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||'';}
+   const controller=typeof AbortController!=='undefined'?new AbortController():null,timeout=controller?setTimeout(()=>controller.abort(),7000):null;
+   try{const r=await fetch(url,{headers:{'Accept-Language':'bn'},...(controller?{signal:controller.signal}:{})});if(r.ok){const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.countryCode=/bangladesh|বাংলাদেশ/i.test(prayerLocation.country)?'BD':'OTHER';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||'';}}finally{if(timeout)clearTimeout(timeout)}
   }catch(e){}
   try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}
-  prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান নিশ্চিত: নির্ভুলতা '+Math.round(best.coords.accuracy)+' মিটার');
- }catch(e){if(typeof note==='function')note(e?.code===1?'GPS-এর Precise Location অনুমতি দিন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'));const p=window.Capacitor?.Plugins?.NativeBackup;if(e?.code===1&&p?.openAppLocationSettings)p.openAppLocationSettings().catch(()=>{});else if(p?.openLocationSettings&&/GPS|Location services|অবস্থান/.test(String(e?.message||'')))p.openLocationSettings().catch(()=>{});}}
+  prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান স্থায়ীভাবে সংরক্ষিত: নির্ভুলতা '+Math.round(best.coords.accuracy)+' মিটার');
+ }catch(e){if(typeof note==='function')note(e?.code===1?'GPS-এর Precise Location অনুমতি দিন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'));const p=window.Capacitor?.Plugins?.NativeBackup;if(e?.code===1&&p?.openAppLocationSettings)p.openAppLocationSettings().catch(()=>{});else if(p?.openLocationSettings&&/GPS|Location services|অবস্থান/.test(String(e?.message||'')))p.openLocationSettings().catch(()=>{});}
+}
 
 const mosqueKey=()=> 'namaz_mosques_'+encodeURIComponent(String(cur||'guest'));
 function loadMosques(){try{const a=JSON.parse(localStorage.getItem(mosqueKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
