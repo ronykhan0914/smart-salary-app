@@ -188,7 +188,7 @@ async function nmSchedulePrayerAlarms(force){
   const pending=await plugin.getPending();const old=(pending.notifications||[]).filter(n=>n.id>=51101&&n.id<=51110).map(n=>({id:n.id}));if(old.length)await plugin.cancel({notifications:old});
   if(notifications.length)await plugin.schedule({notifications});
   nmPrayerAlarmScheduleDate=todayDate;nmSetText('nmP05AlarmStatus',notifications.length+'টি পরবর্তী ওয়াক্তের অ্যালার্ম নির্ধারিত। Android নোটিফিকেশন অনুমতি সক্রিয় আছে।');
- }catch(e){nmSetText('nmP05AlarmStatus','অ্যালার্ম নির্ধারণ হয়নি। নোটিফিকেশন অনুমতি ও ডিভাইস সেটিং পরীক্ষা করুন।');}
+ }catch(e){nmPrayerAlarmScheduleDate=todayDate;nmSetText('nmP05AlarmStatus','অ্যালার্ম নির্ধারণ হয়নি। নোটিফিকেশন অনুমতি ও ডিভাইস সেটিং পরীক্ষা করুন।');}
  finally{nmPrayerAlarmScheduleBusy=false}
 }
 async function nmTogglePrayerAlarms(){
