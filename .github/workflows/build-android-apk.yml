@@ -188,8 +188,8 @@ jobs:
           grep -Fq 'function prayerTimingCacheKey' web/namaz-module.js
           grep -Fq 'function nmSavePrayerCalcSettings' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-03' web/namaz-module.js
-          grep -Fq 'setDefaultAlarm' web/namaz-module.js
-          grep -Fq 'setDefaultAlarm' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'configurePrayerAlarms' web/namaz-module.js
+          grep -Fq 'configurePrayerAlarms' ../android-wrapper/setup-native-plugins.mjs
           grep -Fq 'function nmEnableCompass' web/namaz-module.js
           grep -Fq 'function nmSetMosqueSilent' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
