@@ -370,11 +370,11 @@ public class NativePrintPlugin extends Plugin {
                     @Override public void onPageFinished(WebView view, String url) {
                         try {
                             PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(name);
-                            PrintAttributes attributes = new PrintAttributes.Builder()
-                                String orientation = call.getString("orientation", "portrait");
+                            String orientation = call.getString("orientation", "portrait");
                             PrintAttributes.MediaSize mediaSize = PrintAttributes.MediaSize.ISO_A4;
                             if ("landscape".equalsIgnoreCase(orientation)) mediaSize = mediaSize.asLandscape();
-                            .setMediaSize(mediaSize)
+                            PrintAttributes attributes = new PrintAttributes.Builder()
+                                .setMediaSize(mediaSize)
                                 .setResolution(new PrintAttributes.Resolution("smart_salary_print", "Smart Salary", 300, 300))
                                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                 .build();
