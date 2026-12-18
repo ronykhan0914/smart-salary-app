@@ -423,7 +423,7 @@ public class PrayerAlarmActivity extends Activity {
  @Override protected void onDestroy(){try{if(tone!=null&&tone.isPlaying())tone.stop();}catch(Exception ignored){}super.onDestroy();}
 }`;
 const prayerAlarmReceiverFullScreen = prayerAlarmReceiver
- .replace('intent.putExtra("alarm_id",id);intent.putExtra("title",title);intent.putExtra("body",body);','intent.putExtra("alarm_id",id);intent.putExtra("title",title);intent.putExtra("body",body);intent.putExtra("alarm_time",i.getStringExtra("alarm_time"));')
+ .replace('intent.putExtra("alarm_id",id);intent.putExtra("title",title);intent.putExtra("body",body);intent.putExtra("alarm_time",time);','intent.putExtra("alarm_id",id);intent.putExtra("title",title);intent.putExtra("body",body);intent.putExtra("alarm_time",i.getStringExtra("alarm_time"));')
  .replace('Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());','Intent launch=new Intent(c,PrayerAlarmActivity.class);launch.putExtras(i);launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);')
  .replace('if(content!=null)b.setContentIntent(content);','if(content!=null)b.setContentIntent(content);\n        PendingIntent full=PendingIntent.getActivity(c,(id==null?2:id.hashCode())&0x7fffffff,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.setFullScreenIntent(full,true).setOngoing(true);');
 
