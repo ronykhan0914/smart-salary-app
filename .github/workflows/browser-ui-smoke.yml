@@ -207,12 +207,14 @@ jobs:
           const warningCount=await dashboardPage.locator('.nm-prayer05 .nm-p05-panel').count();
           if(warningCount<4)failed=true;
           const warningSources=await dashboardPage.locator('.nm-prayer05 a[href*="sunnah.com"]').count();
+          console.log(JSON.stringify({warningCount,warningSources}));
           if(warningSources<2)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('prayer-calendar'));
           await dashboardPage.locator('.nm-p05-calendar-table').waitFor({state:'visible',timeout:20000}).catch(()=>{failed=true});
           const calendarRows=await dashboardPage.locator('.nm-p05-calendar-row').count();
           if(calendarRows<28)failed=true;
           const calendarHead=await dashboardPage.locator('.nm-p05-calendar-head').innerText();
+          console.log(JSON.stringify({calendarRows,calendarHead}));
           if(!calendarHead.includes('হিজরি')||!calendarHead.includes('সূর্যোদয়')||!calendarHead.includes('সূর্যাস্ত'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('prayer-settings'));
           await dashboardPage.locator('#nmCalcMethod').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
@@ -227,6 +229,7 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('prayer-nafl'));
           await dashboardPage.locator('#nmP05NaflStatus').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.getElementById('nmP05NaflStatus')?.textContent.includes('সময় হালনাগাদ'),{timeout:10000}).catch(()=>{failed=true});
+          console.log(JSON.stringify({naflStatus:document.getElementById('nmP05NaflStatus')?.textContent||''}));
           await dashboardPage.evaluate(()=>window.nmGo('prayer-qibla'));
           const qiblaPage=await dashboardPage.evaluate(()=>({heading:document.querySelector('.nm-head h2')?.textContent||'',compass:!!document.getElementById('nmP05CompassArrow'),button:!!document.querySelector('.nm-p05-alarm-page')||!!document.querySelector('button[onclick="nmEnableCompass()"]')}));
           console.log(JSON.stringify({qiblaPage}));
