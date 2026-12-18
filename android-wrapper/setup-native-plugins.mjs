@@ -506,6 +506,8 @@ public class MosqueMonitorService extends Service implements LocationListener {
             if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw new SecurityException("Precise location permission required");
             locations.removeUpdates(this);
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000L, 10f, this);
+            restoreEntered();
+            if (!entered.isEmpty()) setSilent(true);
             return START_STICKY;
         } catch (Exception e) {
             Log.e(TAG,"Could not start mosque GPS monitor",e);
@@ -527,7 +529,24 @@ public class MosqueMonitorService extends Service implements LocationListener {
             if (inside && !entered.containsKey(id)) { entered.put(id,now); saveEvent(id,m,"enter",now,0); }
             else if (!inside && entered.containsKey(id)) { long start=entered.remove(id); saveEvent(id,m,"exit",now,Math.max(0,now-start)); }
         }
+        persistEntered();
         setSilent(insideAny);
+    }
+
+    private void restoreEntered() {
+        try {
+            JSONObject saved = new JSONObject(getSharedPreferences(PREFS, MODE_PRIVATE).getString("entered_json", "{}"));
+            java.util.Iterator<String> keys = saved.keys();
+            while (keys.hasNext()) { String id = keys.next(); long at = saved.optLong(id, 0L); if (at > 0 && mosques.containsKey(id)) entered.put(id, at); }
+        } catch (Exception e) { Log.w(TAG, "Could not restore active mosque visits", e); }
+    }
+
+    private void persistEntered() {
+        try {
+            JSONObject saved = new JSONObject();
+            for (Map.Entry<String,Long> item : entered.entrySet()) saved.put(item.getKey(), item.getValue());
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("entered_json", saved.toString()).apply();
+        } catch (Exception e) { Log.w(TAG, "Could not persist active mosque visits", e); }
     }
 
     private void setSilent(boolean enabled) {
@@ -561,6 +580,10 @@ public class MosqueMonitorService extends Service implements LocationListener {
 
     @Override public void onDestroy() {
         if (locations != null) try { locations.removeUpdates(this); } catch(Exception ignored) {}
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String,Long> item : entered.entrySet()) { JSONObject mosque = mosques.get(item.getKey()); if (mosque != null) saveEvent(item.getKey(), mosque, "exit", now, Math.max(0, now - item.getValue())); }
+        entered.clear();
+        persistEntered();
         setSilent(false);
         super.onDestroy();
     }
