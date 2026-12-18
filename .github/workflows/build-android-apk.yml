@@ -186,8 +186,10 @@ jobs:
           grep -Fq 'function prayerTimingCacheKey' web/namaz-module.js
           grep -Fq 'function nmSavePrayerCalcSettings' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-03' web/namaz-module.js
-          grep -Fq 'setDefaultAlarm' web/namaz-module.js
-          grep -Fq 'setDefaultAlarm' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'nmSyncNativePrayerAlarms' web/namaz-module.js
+          grep -Fq 'waqtEnabled' web/namaz-module.js
+          grep -Fq 'configurePrayerAlarms' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'PrayerAlarmScheduler' ../android-wrapper/setup-native-plugins.mjs
           grep -Fq 'function nmEnableCompass' web/namaz-module.js
           grep -Fq 'function nmSetMosqueSilent' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
@@ -246,20 +248,29 @@ jobs:
         working-directory: android-wrapper
         run: node setup-native-plugins.mjs
 
-      - name: Verify generated Android Default Clock alarm bridge
+      - name: Verify generated automatic daily prayer alarm bridge
         working-directory: android-wrapper
         run: |
           set -euo pipefail
           JAVA=android/app/src/main/java/com/ronykhan/smart/salary/NativeBackupPlugin.java
           MANIFEST=android/app/src/main/AndroidManifest.xml
           ACTIVITY=android/app/src/main/java/com/ronykhan/smart/salary/MainActivity.java
-          grep -Fq 'AlarmClock.ACTION_SET_ALARM' "$JAVA"
-          grep -Fq 'AlarmClock.ACTION_SHOW_ALARMS' "$JAVA"
-          grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
+          SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
+          RECEIVER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmReceiver.java
+          BOOT=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmBootReceiver.java
+          grep -Fq 'configurePrayerAlarms' "$JAVA"
+          grep -Fq 'SCHEDULE_EXACT_ALARM' "$MANIFEST"
+          grep -Fq 'RECEIVE_BOOT_COMPLETED' "$MANIFEST"
+          grep -Fq 'PrayerAlarmReceiver' "$MANIFEST"
+          grep -Fq 'PrayerAlarmBootReceiver' "$MANIFEST"
+          grep -Fq 'setExactAndAllowWhileIdle' "$SCHEDULER"
+          grep -Fq 'api.aladhan.com/v1/timings/' "$SCHEDULER"
+          grep -Fq 'PrayerAlarmScheduler.refreshTomorrow' "$RECEIVER"
+          grep -Fq 'ACTION_BOOT_COMPLETED' "$BOOT"
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
           PRINT=android/app/src/main/java/com/ronykhan/smart/salary/NativePrintPlugin.java
           grep -Fq 'mediaSize.asLandscape()' "$PRINT"
-          echo 'PASS: Default Clock intents, SET_ALARM permission, Capacitor plugin registration, and A4 landscape print support are present.'
+          echo 'PASS: Native exact prayer alarms, daily timing refresh, reboot/time-change recovery, permission and A4 landscape print support are present.'
 
       - name: Configure Firebase Android client for FCM
         working-directory: android-wrapper/android
@@ -478,7 +489,8 @@ jobs:
           grep -Fq 'function prayerTimingCacheKey' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSavePrayerCalcSettings' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-03' "$APK_WEB/namaz-module.js"
-          grep -Fq 'setDefaultAlarm' "$APK_WEB/namaz-module.js"
+          grep -Fq 'nmSyncNativePrayerAlarms' "$APK_WEB/namaz-module.js"
+          grep -Fq 'waqtEnabled' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmEnableCompass' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSetMosqueSilent' "$APK_WEB/namaz-module.js"
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' "$APK_WEB/namaz-module.js"
