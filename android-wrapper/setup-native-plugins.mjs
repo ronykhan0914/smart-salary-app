@@ -362,9 +362,85 @@ if (!main.includes('NativePrintPlugin.class')) {
   await writeFile(mainPath, main, 'utf8');
 }
 
+
+const dndPlugin = `package com.ronykhan.smart.salary;
+
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.provider.Settings;
+import android.content.SharedPreferences;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "NativeDnd")
+public class NativeDndPlugin extends Plugin {
+    private static final String PREFS = "smart_salary_mosque_dnd";
+    private static final String PREVIOUS = "previous_filter";
+    private static final String ACTIVE = "active";
+
+    @PluginMethod
+    public void setMosqueSilent(PluginCall call) {
+        boolean enabled = call.getBoolean("enabled", false);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            call.reject("Android DND control requires Android 6 or later");
+            return;
+        }
+        NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) { call.reject("Notification Manager unavailable"); return; }
+        if (!manager.isNotificationPolicyAccessGranted()) {
+            call.reject("DND_ACCESS_REQUIRED");
+            return;
+        }
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        try {
+            if (enabled) {
+                if (!prefs.getBoolean(ACTIVE, false)) {
+                    prefs.edit().putInt(PREVIOUS, manager.getCurrentInterruptionFilter()).putBoolean(ACTIVE, true).apply();
+                }
+                manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
+            } else if (prefs.getBoolean(ACTIVE, false)) {
+                int previous = prefs.getInt(PREVIOUS, NotificationManager.INTERRUPTION_FILTER_ALL);
+                manager.setInterruptionFilter(previous);
+                prefs.edit().putBoolean(ACTIVE, false).remove(PREVIOUS).apply();
+            }
+            JSObject result = new JSObject();
+            result.put("enabled", enabled);
+            result.put("active", prefs.getBoolean(ACTIVE, false));
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("DND mode could not be changed: " + error.getMessage(), error);
+        }
+    }
+
+    @PluginMethod
+    public void openDndSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("DND permission settings could not be opened", error);
+        }
+    }
+}
+`;
+await writeFile(resolve(javaDir, 'NativeDndPlugin.java'), dndPlugin, 'utf8');
+
+if (!main.includes('NativeDndPlugin.class')) {
+  main = main.replace('registerPlugin(NativePrintPlugin.class);', 'registerPlugin(NativePrintPlugin.class);\n        registerPlugin(NativeDndPlugin.class);');
+  if (!main.includes('NativeDndPlugin.class')) throw new Error('Could not register NativeDndPlugin in MainActivity');
+  await writeFile(mainPath, main, 'utf8');
+}
+
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
