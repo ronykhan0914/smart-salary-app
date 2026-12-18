@@ -364,8 +364,9 @@ async function nmRequestExactAlarmAccess(){
  try{await plugin.openExactAlarmSettings();nmSetText('nmAlarmPageStatus','Android-এর Alarms & reminders সেটিংস খুলেছে। অনুমতি দিয়ে অ্যাপে ফিরে অ্যালার্ম সংরক্ষণ চাপুন।')}catch(e){nmSetText('nmAlarmPageStatus','অনুমতি সেটিংস খোলা যায়নি: '+(e.message||''))}
 }
 async function nmSavePrayer05Alarm(id){
- const all=nmReadPrayer05Alarms(),waqt=document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat=document.getElementById('nmAlarmJamaatTime')?.value||'';
- all[id]={waqtTime:waqt,jamaatTime:jamaat,advance:Number(document.getElementById('nmAlarmAdvance')?.value||0),waqtEnabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled:!!document.getElementById('nmAlarmJamaatEnabled')?.checked,updatedAt:Date.now()};
+ const all=nmReadPrayer05Alarms(),waqt=document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat=document.getElementById('nmAlarmJamaatTime')?.value||'',waqtEnabled=!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled=!!document.getElementById('nmAlarmJamaatEnabled')?.checked;
+ if(jamaatEnabled&&!/^\d{2}:\d{2}$/.test(jamaat)){nmSetText('nmAlarmPageStatus','জামাতের অ্যালার্ম চালুর আগে জামাতের সময় নির্বাচন করুন।');return}
+ all[id]={waqtTime:waqt,jamaatTime:jamaat,advance:Number(document.getElementById('nmAlarmAdvance')?.value||0),waqtEnabled,jamaatEnabled,updatedAt:Date.now()};
  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all))}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষণ হয়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');return}
  const active=PRAYERS.some(p=>all[p.id]?.waqtEnabled||all[p.id]?.jamaatEnabled);
  if(active){
