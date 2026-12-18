@@ -249,7 +249,7 @@ select,input.f{border-color:rgba(197,163,69,.28)!important}
 select:focus,input.f:focus{border-color:rgba(229,193,91,.68)!important;box-shadow:0 0 0 3px rgba(229,193,91,.12)!important}
 .acc{background:linear-gradient(145deg,#123a28,#0b1b12)!important;border:1px solid rgba(197,163,69,.24)!important}
 </style>
-<style id="ss-mosque-background-static-20261219">#weatherAmbience,#weatherLiveLayer,.ss-dashboard-weather{display:none!important}#main .identity-card{background-image:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 62%),linear-gradient(145deg,var(--card),var(--bg))!important}</style></head>
+</head>
 <body>
 
 <audio id="bgm" src="./allahu-akbar.mp3" preload="metadata" playsinline></audio>
@@ -787,15 +787,7 @@ async function printCurrentPage(documentName='Smart Salary'){
  const scale=Math.min(1,availablePx/contentH);
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const printCss='@page{size:A4 portrait;margin:10mm}html,body{margin:0!important;padding:0!important;width:190mm!important;background:#fff!important;color:#111!important}#ss-pdf-page{position:relative!important;width:190mm!important;height:277mm!important;max-height:277mm!important;overflow:hidden!important;margin:0 auto!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:190mm!important;transform:scale('+scale.toFixed(4)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:190mm!important;max-width:190mm!important;margin:0!important;padding:8mm!important;box-sizing:border-box!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit .office-slip-actions{display:none!important}';
- const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div>\\n<style id="ss-mosque-background-patterns-20261219">
-body[data-ss-bg-pattern="emerald"]{background-image:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--mint) 15%,transparent),transparent 55%),linear-gradient(145deg,var(--bg),var(--card))!important}
-body[data-ss-bg-pattern="gold"]{background-image:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 52%),linear-gradient(145deg,var(--bg),var(--card))!important}
-body[data-ss-bg-pattern="night"]{background-image:radial-gradient(circle at 82% 12%,color-mix(in srgb,var(--gold) 22%,transparent) 0 2px,transparent 3px),radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--mint) 12%,transparent),transparent 58%),linear-gradient(145deg,var(--bg),var(--card))!important}
-body[data-ss-bg-pattern="arch"]{background-image:radial-gradient(ellipse at 50% 120%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 55%),radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--mint) 9%,transparent),transparent 60%),linear-gradient(145deg,var(--bg),var(--card))!important}
-</style><script id="ss-mosque-background-settings-20261219">
-function ssSetBackgroundPattern(p){const allowed=['emerald','gold','night','arch'];if(!allowed.includes(p))return;try{localStorage.setItem('ss_background_pattern_'+String(cur||'guest'),p)}catch(e){}document.body.dataset.ssBgPattern=p;const n={emerald:'Emerald Mosque',gold:'Royal Gold',night:'Night Crescent',arch:'Islamic Arch'};const s=document.getElementById('ssBackgroundPatternStatus');if(s)s.textContent='নির্বাচিত ব্যাকগ্রাউন্ড: '+n[p]}
-(function(){function restore(){let p='emerald';try{p=localStorage.getItem('ss_background_pattern_'+String(cur||'guest'))||'emerald'}catch(e){}ssSetBackgroundPattern(p)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});else restore()})();
-</script></body></html>';
+ const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+' '+printCss+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div>\n</body></html>';
  const native=window.Capacitor?.Plugins?.NativePrint;
  if(window.Capacitor?.isNativePlatform?.()&&native?.print){
   try{await native.print({documentName,html});note('A4 Portrait-এ এক পাতার PDF তৈরি করার প্রিন্ট স্ক্রিন খোলা হয়েছে। Fit to page নির্বাচন রাখুন।');return}
@@ -1121,7 +1113,7 @@ function loginForm(){return `
     <div class="lbox" style="width:100%"><label for="lu">User Name</label><input id="lu" name="username" autocomplete="username" placeholder="ইউজারনেম লিখুন"></div>
     <div class="lbox" style="width:100%"><label for="lp">Password</label><div class="pwrow"><input id="lp" name="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"><button type="button" class="eye" onclick="const p=$('#lp');p.type=p.type==='password'?'text':'password'">👁</button></div></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--mt);font-size:.9rem"><input type="checkbox" id="remember" checked> এই ফোনে মনে রাখুন (৩০ দিন)</label>
-    <button class="loginbtn" type="submit">Login</button>${errBox()}
+    <button class="loginbtn" type="submit">লগইন করুন</button>${errBox()}
     <button type="button" class="forgot" onclick="showRecover()">ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?</button>
   </form>`}
 let signupSalaryConfig={medical:0,transport:0,food:0,houseRate:0.5},signupSalaryConfigPromise=null,signupSalaryConfigLoaded=false;
@@ -1223,27 +1215,27 @@ async function processRegistrationIdCard(input){
 }
 function regForm(){
  window.registrationStep=1;
- return `<div class="err" id="err" style="max-width:460px;font-weight:700;min-height:0"></div>
- <div class="reg-step" style="width:100%;max-width:460px;display:grid;gap:10px">
-  <h3 style="color:var(--gold);text-align:center">নতুন স্মার্ট হিসাব খুলুন</h3>
-  <p class="muted" style="text-align:center">অল্প কিছু প্রয়োজনীয় তথ্য দিয়ে এক ধাপেই অ্যাকাউন্ট তৈরি করুন।</p>
-  ${fld('নাম *',inp('rName','আপনার পূর্ণ নাম'))}
+ return `<div class="card register-progress" style="width:100%;max-width:440px;padding:16px;margin:0 auto 12px">
+ <h3 style="margin:0 0 6px">নতুন স্মার্ট অ্যাকাউন্ট</h3><p class="muted" style="margin:0">অল্প তথ্য দিয়ে সহজে হিসাব খুলুন।</p></div>
+ <div id="regStep1" class="reg-step" style="width:100%;max-width:440px">
+  ${fld('নাম *',inp('rName','আপনার নাম'))}
   ${fld('অফিসের নাম *',inp('rCo','অফিস / প্রতিষ্ঠানের নাম'))}
   ${fld('পদবী *',inp('rDesig','আপনার পদবী'))}
   ${fld('বিভাগ *',inp('rDept','আপনার বিভাগ'))}
-  ${fld('আইডি কার্ড নাম্বার *',inp('rId','কর্মী আইডি'))}
+  ${fld('আইডি কার্ড নাম্বার *',inp('rId','কর্মী আইডি / কার্ড নম্বর'))}
   ${fld('চাকরিতে যোগদানের তারিখ *',inp('rDoj','','date'))}
-  ${fld('ইমেইল / জিমেইল *',inp('rEmail','ব্যাকআপের জন্য ইমেইল','email'))}
-  ${fld('User Name *',inp('rUser','ইংরেজি ইউজারনেম'))}
+  ${fld('ইমেইল / জিমেইল *',inp('rEmail','ব্যাকআপের জন্য ব্যবহৃত ইমেইল','email'))}
+  ${fld('User Name *',inp('rUser','ইংরেজি অক্ষর ও সংখ্যা'))}
   ${fld('পাসওয়ার্ড *',inp('rPw','কমপক্ষে ৮ অক্ষর','password'))}
   ${fld('পাসওয়ার্ড নিশ্চিত করুন *',inp('rPw2','আবার পাসওয়ার্ড লিখুন','password'))}
-  ${fld('ভুলে গেলে উদ্ধার প্রশ্ন *',sel('rQ',QS))}
-  ${fld('উত্তর *',inp('rA','শুধু আপনি জানেন এমন উত্তর'))}
-  <label style="display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:13px;color:var(--tx);font-size:.82rem;line-height:1.6"><input id="rTermsAccepted" type="checkbox" style="margin-top:4px;flex:0 0 auto"><span>আমি <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> এবং <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> পড়েছি ও মেনে নিচ্ছি। <b>এই বক্সে টিক না দিলে অ্যাকাউন্ট খোলা যাবে না।</b></span></label>
-  <div class="register-note">💡 অন্যান্য বাকি সম্পূর্ণ তথ্য প্রোফাইল মেনু থেকে দিয়ে দিতে হবে। না হলে অ্যাপের কাজে বাধাগ্রস্ত হবে।</div>
-  <button class="loginbtn" type="button" onclick="doRegister()">অ্যাকাউন্ট খুলুন</button>
+  ${fld('ভুলে গেলে উদ্ধারের প্রশ্ন *',sel('rQ',QS))}
+  ${fld('উত্তর *',inp('rA','উত্তরটি মনে রাখুন'))}
  </div>
- <p class="muted" style="max-width:460px;text-align:center">সব তারকাচিহ্নিত তথ্য আবশ্যক।</p>`;
+ <label class="register-note" style="display:flex;align-items:flex-start;gap:9px;margin:14px 0"><input id="rAgree" type="checkbox" style="width:20px;height:20px;flex:0 0 auto;margin-top:2px"><span>আমি <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> এবং <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> পড়েছি ও মেনে নিচ্ছি। <b>টিক না দিলে অ্যাকাউন্ট খোলা যাবে না।</b></span></label>
+ <div class="register-note" style="margin:10px 0;padding:12px;border-radius:12px">💡 অন্যান্য বাকি সম্পূর্ণ তথ্য প্রোফাইল মেনু থেকে দিয়ে দিতে হবে। না হলে অ্যাপের কাজে বাধাগ্রস্ত হবে।</div>
+ <div class="err" id="err" style="max-width:440px;min-height:0"></div>
+ <button class="loginbtn" type="button" onclick="doRegister()" style="width:100%;max-width:440px">অ্যাকাউন্ট খুলুন</button>
+ <p class="muted" style="max-width:440px;text-align:center">* চিহ্নিত সব তথ্য আবশ্যক।</p>`;
 }
 function moveRegisterStep(delta){
  const total=3,next=Math.max(1,Math.min(total,(window.registrationStep||1)+delta));if(next===2)updateRegistrationWorkingDays();
@@ -1268,28 +1260,34 @@ function showErr(m){
   note(m);
 }
 async function regNow(){
- const v=id=>document.getElementById(id)?.value?.trim()||'',E=showErr;
- const required=[['rName','নাম'],['rCo','অফিসের নাম'],['rDesig','পদবী'],['rDept','বিভাগ'],['rId','আইডি কার্ড নাম্বার'],['rDoj','চাকরিতে যোগদানের তারিখ'],['rEmail','ইমেইল'],['rUser','User Name'],['rPw','পাসওয়ার্ড'],['rPw2','পাসওয়ার্ড নিশ্চিতকরণ'],['rA','উদ্ধার প্রশ্নের উত্তর']];
- const missing=required.find(([id])=>!v(id));if(missing)return E(missing[1]+' লিখুন।');
- if(!document.getElementById('rTermsAccepted')?.checked)return E('Terms of Service ও Privacy Policy মেনে নিতে টিক বক্সে চিহ্ন দিন।');
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v('rEmail')))return E('সঠিক ইমেইল ঠিকানা লিখুন।');
- const user=v('rUser').toLowerCase();if(!/^[a-z0-9._-]{3,80}$/.test(user))return E('ইউজারনেম ৩–৮০ অক্ষরের ইংরেজি অক্ষর, সংখ্যা, . _ - দিয়ে লিখুন।');
- if(v('rId').length>80)return E('আইডি কার্ড নাম্বার সর্বোচ্চ ৮০ অক্ষরের মধ্যে লিখুন।');
- if(allKeys().some(k=>creds(k).user===user))return E('এই ইউজারনেম আগে থেকেই ব্যবহৃত হচ্ছে।');
- if(allKeys().some(k=>getU(k).id===v('rId')))return E('এই আইডি কার্ড নাম্বারে ইতিমধ্যে হিসাব আছে।');
- if(v('rPw').length<8)return E('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
- if(v('rPw')!==v('rPw2'))return E('দুটি পাসওয়ার্ড মিলছে না।');
- showErr('অ্যাকাউন্ট তৈরি হচ্ছে…');
+ const v=id=>(document.getElementById(id)?.value||'').trim(),E=showErr;
+ const required=[['rName','নাম'],['rCo','অফিসের নাম'],['rDesig','পদবী'],['rDept','বিভাগ'],['rId','আইডি কার্ড নাম্বার'],['rDoj','চাকরিতে যোগদানের তারিখ'],['rEmail','ইমেইল / জিমেইল'],['rUser','User Name'],['rPw','পাসওয়ার্ড'],['rPw2','পাসওয়ার্ড নিশ্চিতকরণ'],['rA','উদ্ধারের প্রশ্নের উত্তর']];
+ const miss=required.find(([id])=>!v(id));if(miss)return E(miss[1]+' লিখুন');
+ if(!document.getElementById('rAgree')?.checked)return E('Terms of Service ও Privacy Policy মেনে নিতে টিক চিহ্ন দিন। সম্মতি ছাড়া অ্যাকাউন্ট খোলা যাবে না।');
+ const user=v('rUser').toLowerCase(),employeeCode=v('rId'),email=v('rEmail').toLowerCase(),password=v('rPw');
+ if(!/^[a-z0-9._-]{3,80}$/.test(user))return E('User Name ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)');
+ if(employeeCode.length>80)return E('আইডি কার্ড নাম্বার সর্বোচ্চ ৮০ অক্ষরের হতে পারবে');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return E('সঠিক ইমেইল / জিমেইল লিখুন');
+ if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))return E('ইমেইল ঠিকানাটি যাচাই করুন');
+ if(allKeys().some(k=>creds(k).user===user))return E('এই User Name আগে থেকেই ব্যবহৃত হচ্ছে');
+ if(allKeys().some(k=>String(getU(k).id||'').toLowerCase()===employeeCode.toLowerCase()))return E('এই আইডি কার্ড নাম্বারে ইতিমধ্যে হিসাব আছে');
+ if(allKeys().some(k=>String(getU(k).email||'').toLowerCase()===email))return E('এই ইমেইল অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে');
+ if(password.length<8)return E('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে');
+ if(password!==v('rPw2'))return E('পাসওয়ার্ড দুবার মেলেনি');
+ if(!QS.includes(document.getElementById('rQ')?.value))return E('উদ্ধারের প্রশ্ন নির্বাচন করুন');
+ E('নিরাপদ অ্যাকাউন্ট তৈরি হচ্ছে…');
  try{
-  const prof={name:v('rName'),ename:v('rName'),company:v('rCo'),desig:v('rDesig'),dept:v('rDept'),id:v('rId'),doj:v('rDoj'),email:v('rEmail').toLowerCase(),user,pw:v('rPw'),e:{basic:0,house:0,medical:0,travel:0,food:0},salaryTotal:0,pfRate:0,pfDed:0,otRate:0,days:0,present:0,adj:0,attB:0,shiftB:0,busDed:0,fundDed:0,hist:[]};
+  const prof={name:v('rName'),ename:v('rName'),email,id:employeeCode,desig:v('rDesig'),company:v('rCo'),dept:v('rDept'),doj:v('rDoj'),days:0,present:0,salaryTotal:0,pfRate:7,pfDed:0,otRate:0,e:{basic:0,house:0,medical:0,travel:0,food:0},adj:0,attB:0,shiftB:0,busDed:0,fundDed:0,hist:[],user,pw:password};
   const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
-  const remoteAuth=await createCentralAccount({username:user,employeeCode:v('rId'),password:v('rPw'),email:v('rEmail').toLowerCase(),profile:serverProfile});
-  if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করেনি।');
+  const remoteAuth=await createCentralAccount({username:user,employeeCode,password,email,profile:serverProfile,termsAccepted:true});
+  if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।');
   const key='srv'+remoteAuth.user.id,all=custom();all[key]=prof;
-  if(!put('accts',all))throw new Error('অ্যাকাউন্টের স্থানীয় তথ্য সংরক্ষণ হয়নি।');
-  put('cred_'+key,{user,pw:v('rPw')});localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
-  const hA=await sha(v('rA').toLowerCase()),code=genCode(),hC=await sha(normCode(code));put('rq_'+key,{q:document.getElementById('rQ').value,h:hA,hc:hC});
-  await cloudSync(key).catch(()=>{});showCreated(user,code);
+  if(!put('accts',all))return E('ফোনে অ্যাকাউন্ট তথ্য সংরক্ষণ করা যায়নি।');
+  put('cred_'+key,{user,pw:password});localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
+  const answerHash=await sha(v('rA').toLowerCase()),code=genCode(),codeHash=await sha(normCode(code));
+  put('rq_'+key,{q:document.getElementById('rQ').value,h:answerHash,hc:codeHash});
+  await cloudSync(key).catch(()=>{});
+  showCreated(user,code);
  }catch(e){showErr('অ্যাকাউন্ট তৈরি হয়নি: '+(e.message||e))}
 }
 let pendingUser='';
@@ -2091,7 +2089,7 @@ function settingsView(u){
  const sw=native?(window.Capacitor?.Plugins?.PushNotifications?'Native FCM plugin':'Native plugin পাওয়া যায়নি'):(('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়');
  return `<div class="card hero"><h4>⚙️ অ্যাপ সেটিংস</h4><p class="muted">আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।</p><div class="row"><span>অ্যাকাউন্ট</span><b>${String(u.name||u.ename||'ব্যবহারকারী')}</b></div><div class="row"><span>কর্মী আইডি</span><b>${String(u.id||'—')}</b></div><p class="muted">অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।</p></div>
  <div class="card"><h4>⬇️ অ্যাপ ডাউনলোড ও শেয়ার</h4><p class="muted">এই স্থায়ী লিংকটি সবসময় সর্বশেষ প্রকাশিত Smart Salary APK-তে নিয়ে যাবে। অন্যদেরও এই লিংকটি পাঠাতে পারবেন।</p><a class="loginbtn" href="https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:12px">সর্বশেষ APK ডাউনলোড করুন</a><button class="btn2" type="button" onclick="shareApp()">ডাউনলোড লিংক শেয়ার করুন</button></div>
- <div class="card"><h4>🕌 ব্যাকগ্রাউন্ড ডিজাইন</h4><p class="muted">হালকা মসজিদ-অনুপ্রাণিত ব্যাকগ্রাউন্ড বেছে নিন। বর্তমান অ্যাপ থিমের রং স্বয়ংক্রিয়ভাবে ব্যবহার হবে।</p><div class="grid2" style="margin-top:10px"><button class="btn2" type="button" onclick="ssSetBackgroundPattern('emerald')">১ · Emerald Mosque</button><button class="btn2" type="button" onclick="ssSetBackgroundPattern('gold')">২ · Royal Gold</button><button class="btn2" type="button" onclick="ssSetBackgroundPattern('night')">৩ · Night Crescent</button><button class="btn2" type="button" onclick="ssSetBackgroundPattern('arch')">৪ · Islamic Arch</button></div><p id="ssBackgroundPatternStatus" class="muted" style="margin-top:8px">ব্যাকগ্রাউন্ড পছন্দ সংরক্ষিত থাকবে।</p></div><div class="card"><h4>🎨 Theme Studio</h4><p class="muted">১১টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।</p><button class="loginbtn" type="button" onclick="show('themes')">থিম নির্বাচন করুন</button></div><div class="card"><h4>🔐 নিরাপত্তা</h4><p class="muted">বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড সেট করুন। কমপক্ষে ৮ অক্ষর ব্যবহার করুন।</p><p class="muted">এই ফোনে লগইন তথ্য সংরক্ষিত থাকতে পারে। অন্যের ফোনে ব্যবহার শেষে লগআউট করুন এবং ফোনটি সুরক্ষিত রাখুন।</p><button class="btn2" type="button" onclick="togglePasswordPanel()">পাসওয়ার্ড পরিবর্তন</button><div id="passwordPanel" class="hidden" style="margin-top:12px"><label class="lbl">বর্তমান পাসওয়ার্ড</label><input class="f" id="cpCurrent" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড</label><input class="f" id="cpNew" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৮ অক্ষর"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড আবার লিখুন</label><input class="f" id="cpConfirm" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড নিশ্চিত করুন"><button class="loginbtn" style="margin-top:14px" type="button" onclick="changeLoginPassword()">নতুন পাসওয়ার্ড সংরক্ষণ করুন</button><p id="passwordStatus" class="muted" role="status" style="margin-top:10px"></p></div></div>
+ <div class="card"><h4>🎨 Theme Studio</h4><p class="muted">১১টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।</p><button class="loginbtn" type="button" onclick="show('themes')">থিম নির্বাচন করুন</button></div><div class="card"><h4>🔐 নিরাপত্তা</h4><p class="muted">বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড সেট করুন। কমপক্ষে ৮ অক্ষর ব্যবহার করুন।</p><p class="muted">এই ফোনে লগইন তথ্য সংরক্ষিত থাকতে পারে। অন্যের ফোনে ব্যবহার শেষে লগআউট করুন এবং ফোনটি সুরক্ষিত রাখুন।</p><button class="btn2" type="button" onclick="togglePasswordPanel()">পাসওয়ার্ড পরিবর্তন</button><div id="passwordPanel" class="hidden" style="margin-top:12px"><label class="lbl">বর্তমান পাসওয়ার্ড</label><input class="f" id="cpCurrent" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড</label><input class="f" id="cpNew" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৮ অক্ষর"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড আবার লিখুন</label><input class="f" id="cpConfirm" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড নিশ্চিত করুন"><button class="loginbtn" style="margin-top:14px" type="button" onclick="changeLoginPassword()">নতুন পাসওয়ার্ড সংরক্ষণ করুন</button><p id="passwordStatus" class="muted" role="status" style="margin-top:10px"></p></div></div>
  <div class="card"><h4>🔔 দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস।</p><div class="row"><span>ফোনের অনুমতি</span><b>${permission}</b></div><div class="row"><span>${native?'Android Native Push':'এই ব্রাউজারের Push সুবিধা'}</span><b>${sw}</b></div><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:10px">Android 13+ এ চালু করার সময় অনুমতি চাইবে। Android 12 বা পুরোনো সংস্করণে App Notifications Settings খুলে Allow করুন।</p><button class="btn2" type="button" onclick="openNotificationSettings()">নোটিফিকেশন অনুমতি পরীক্ষা করুন</button></div>
  <div class="card"><h4>👤 ব্যক্তিগত ও চাকরির তথ্য</h4><p class="muted">আপনার প্রোফাইল, বেতন কাঠামো ও অফিস আইডি কার্ড।</p><button class="loginbtn" type="button" onclick="show('profile')">প্রোফাইল সেটিংস খুলুন</button></div>
  <div class="card"><h4>☁️ ব্যাকআপ ও পুনরুদ্ধার</h4><p class="muted">Google Drive এবং ব্যক্তিগত JSON ব্যাকআপ/রিস্টোরের সুবিধা হোম পেজের ব্যাকআপ অংশে রয়েছে।</p><button class="btn2" type="button" onclick="show('dash')">ব্যাকআপ অংশে যান</button></div>
@@ -2984,6 +2982,9 @@ document.addEventListener('DOMContentLoaded',function(){
 @media(prefers-reduced-motion:reduce){#weatherAmbience .weather-particle{animation:none!important}#weatherAmbience{opacity:.08!important}.page{animation:none!important}}
 @media print{#weatherAmbience{display:none!important}}
 </style>
+<script id="ss-disable-heavy-weather-timers-20261219">
+(function(){const nativeSetInterval=window.setInterval.bind(window);window.setInterval=function(callback,delay,...args){let source='';try{source=typeof callback==='function'?Function.prototype.toString.call(callback):String(callback)}catch(e){}if(Number(delay)>=20000&&/layer\.innerHTML|weatherScenes|current\.icons|scenes\[index\]/.test(source))return 0;return nativeSetInterval(callback,delay,...args)}})();
+</script>
 <script id="smart-salary-weather-ambience">
 (function(){
  const scenes=[
@@ -3668,11 +3669,37 @@ window.openLatestPayslip=function(){
 <script id="smart-salary-request-fixes-r4">
 (function(){
  const pad=n=>String(n).padStart(2,'0');
-  /* SS-WEATHER-02: disabled to prevent recurring background animation work on mobile. */
+  /* SS-WEATHER-02: create and rotate live animated weather scenes, not a hidden placeholder. */
  function installWeather(){
-  ['weatherAmbience','weatherLiveLayer'].forEach(id=>document.getElementById(id)?.remove());
-  document.querySelectorAll('.ss-dashboard-weather').forEach(el=>el.remove());
-  document.body.classList.remove('smart-app-active');
+  let layer=document.getElementById('weatherLiveLayer');
+  if(!layer){layer=document.createElement('div');layer.id='weatherLiveLayer';layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);}
+  const scenes=[
+   {name:'সোনালি রোদ',icons:['☀️','🌤️','✨','🌞','☁️','🌼','🦋','🌤️']},
+   {name:'বৃষ্টি',icons:['🌧️','💧','☔','🌦️','💧','🌧️','☁️','💦']},
+   {name:'বজ্রঝড়',icons:['🌩️','⚡','☁️','🌧️','✨','🌩️','💨','🌧️']},
+   {name:'কুয়াশা',icons:['🌫️','☁️','🌁','🌫️','🍃','☁️','🌫️','🌁']},
+   {name:'শীত ও তুষার',icons:['❄️','🌨️','⛄','❄️','🌬️','❄️','🌨️','✨']},
+   {name:'বসন্ত',icons:['🌸','🐦','🌼','🦋','🌿','🌺','🍃','🌸']},
+   {name:'শরৎ',icons:['🍂','🍁','🌾','🍃','🍂','🌤️','🍁','🍃']}
+  ];
+  let scene=0,timer=0;
+  const paint=()=>{
+   const current=scenes[scene];layer.dataset.scene=String(scene);
+   layer.innerHTML=current.icons.map((icon,i)=>'<span class="live-weather-particle" style="--wy:'+((i*13+7)%88)+'%;--wd:'+(19+(i%4)*5)+'s;--wdelay:'+(-i*3.4)+'s;--wo:'+(0.46+(i%3)*0.13)+'">'+icon+'</span>').join('');
+   scene=(scene+1)%scenes.length;
+  };
+  paint();if(timer)clearInterval(timer);timer=window.setInterval(paint,28000);
+  const sync=()=>{
+   const app=document.getElementById('app'),splash=document.getElementById('splash');
+   const active=!!app&&!app.classList.contains('hidden')&&(!splash||splash.classList.contains('hidden'));
+   document.body.classList.toggle('smart-app-active',active);
+  };
+  sync();
+  const app=document.getElementById('app');
+  if(app&&window.MutationObserver){new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});}
+  if(window.MutationObserver){new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
+  window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);
+  window.setInterval(sync,1500);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installWeather,{once:true});else installWeather();
  /* SS-HOME-02: month-to-date earnings plus each day's total only. */
@@ -4462,4 +4489,72 @@ html.ss-low-end #ss-splash-ambience .ss-orbit-b,html.ss-low-end #ss-splash-ambie
 <style id="ss-splash-visible-fallback">
 html.ss-startup-boot #splash #splashPortrait,html.ss-startup-boot #splash .iline,html.ss-startup-boot #splash #ownerCredit,html.ss-startup-boot #splash #enterSplash{visibility:visible!important;opacity:1!important;transform:none!important}
 html.ss-startup-boot #splash #enterSplash{display:inline-flex!important;pointer-events:auto!important}
+</style>
+
+<style id="ss-mosque-background-performance-20261219">
+/* Weather scenes are removed from the rendering tree; static mosque art is lightweight. */
+#weatherAmbience,#weatherLiveLayer,#ss-seasonal-atmosphere,.ss-dashboard-weather{display:none!important;animation:none!important}
+#weatherAmbience *,#weatherLiveLayer *,#ss-seasonal-atmosphere *, .ss-dashboard-weather *{animation:none!important;transition:none!important}
+body{background-image:radial-gradient(ellipse at 50% 100%,rgba(30,105,66,.16),transparent 62%)!important}
+body[data-bg-design]::before{content:"";position:fixed;inset:auto 0 0;height:32vh;z-index:0;pointer-events:none;opacity:.12;background:linear-gradient(180deg,transparent,rgba(8,36,22,.8));}
+body[data-bg-design]::after{content:"🕌";position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:0;pointer-events:none;opacity:.07;font-size:clamp(110px,42vw,260px);line-height:1;filter:grayscale(1);white-space:nowrap}
+#app,#nav,#main{position:relative;z-index:1}
+body[data-bg-design="emerald"]{--mosque-glow:rgba(34,197,94,.14)}
+body[data-bg-design="gold"]{--mosque-glow:rgba(212,175,55,.16)}
+body[data-bg-design="night"]{--mosque-glow:rgba(59,130,246,.16)}
+body[data-bg-design="teal"]{--mosque-glow:rgba(20,184,166,.15)}
+body[data-bg-design="violet"]{--mosque-glow:rgba(168,85,247,.14)}
+body[data-bg-design] #main .card{box-shadow:0 8px 24px var(--mosque-glow,rgba(30,105,66,.12))!important}
+.ss-bg-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.ss-bg-choice{min-height:76px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);color:var(--text);font:inherit;text-align:left}
+.ss-bg-choice[aria-pressed="true"]{border:2px solid var(--gold);box-shadow:0 0 0 2px rgba(212,175,55,.12)}
+.ss-bg-swatch{display:block;height:26px;border-radius:8px;margin-bottom:7px;background:linear-gradient(120deg,#063d27,#0d6b43)}
+.ss-bg-choice[data-bg="gold"] .ss-bg-swatch{background:linear-gradient(120deg,#241a08,#9b762c)}
+.ss-bg-choice[data-bg="night"] .ss-bg-swatch{background:linear-gradient(120deg,#06152d,#1d4c83)}
+.ss-bg-choice[data-bg="teal"] .ss-bg-swatch{background:linear-gradient(120deg,#062e31,#13847d)}
+.ss-bg-choice[data-bg="violet"] .ss-bg-swatch{background:linear-gradient(120deg,#211238,#6942a0)}
+@media(prefers-reduced-motion:reduce){body[data-bg-design] *{animation:none!important;transition:none!important}}
+</style>
+<script id="ss-mosque-background-settings-20261219">
+(function(){
+ const designs=[['emerald','মসজিদ এমেরাল্ড'],['gold','মসজিদ গোল্ড'],['night','নাইট স্কাই'],['teal','শান্ত টিল'],['violet','ভায়োলেট আর্ক']];
+ window.setBackgroundDesign=function(value){
+  if(!designs.some(x=>x[0]===value))return;
+  try{localStorage.setItem('ss-bg-design',value)}catch(e){}
+  document.body.dataset.bgDesign=value;
+  document.querySelectorAll('.ss-bg-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bg===value)));
+ };
+ function restore(){let v='emerald';try{v=localStorage.getItem('ss-bg-design')||v}catch(e){}window.setBackgroundDesign(v)}
+ const original=window.settingsView;
+ if(typeof original==='function'&&!original.__mosqueBgWrapped){
+  const wrapped=function(u){
+   const html=original.apply(this,arguments);
+   const current=(()=>{try{return localStorage.getItem('ss-bg-design')||'emerald'}catch(e){return 'emerald'}})();
+   const panel='<div class="card"><h4>🕌 ব্যাকগ্রাউন্ড ডিজাইন</h4><p class="muted">হালকা মসজিদ-অনুপ্রাণিত স্থির নকশা বেছে নিন। আবহাওয়ার ভারী অ্যানিমেশন বন্ধ।</p><div class="ss-bg-picker">'+designs.map(([id,label])=>'<button type="button" class="ss-bg-choice" data-bg="'+id+'" aria-pressed="'+(current===id)+'" onclick="setBackgroundDesign(\''+id+'\')"><span class="ss-bg-swatch"></span><b>'+label+'</b></button>').join('')+'</div></div>';
+   return html+panel;
+  };
+  wrapped.__mosqueBgWrapped=true;window.settingsView=wrapped;
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});else restore();
+})();
+</script>
+<style id="ss-prayer-date-compact-20261219">
+.nm-final-date-progress .nm-date-card{padding:10px!important;gap:5px!important;min-width:0!important;min-height:100%!important;align-content:center!important}
+.nm-final-date-progress .nm-date-card>strong{font-size:clamp(.78rem,2.8vw,.9rem)!important;line-height:1.35!important}
+.nm-final-date-progress .nm-date-card .nm-date-value{display:block!important;font-size:clamp(.65rem,2.55vw,.78rem)!important;font-weight:650!important;line-height:1.45!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+.nm-final-date-progress .nm-date-card .nm-final-icon{font-size:1rem!important}
+</style><style id="ss-auth-page-design-20261219">
+#login{box-sizing:border-box;width:min(100% - 24px,460px)!important;max-width:460px!important;margin:clamp(16px,6vh,52px) auto 28px!important;padding:clamp(18px,5vw,28px)!important;border:1px solid rgba(211,176,91,.48)!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 0,rgba(39,113,73,.34),transparent 56%),linear-gradient(155deg,#0b2016,#07120d 78%)!important;box-shadow:0 18px 54px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06)!important;position:relative!important;isolation:isolate;overflow:hidden!important}
+#login:before{content:"☾  🕌";position:absolute;right:12px;top:8px;z-index:-1;color:rgba(230,196,111,.12);font-size:clamp(58px,17vw,92px);line-height:1;pointer-events:none}
+#login .brand{font-size:clamp(1.45rem,5vw,1.9rem)!important;letter-spacing:.08em!important;font-weight:900!important;color:#f1d58a!important;text-shadow:0 3px 14px rgba(0,0,0,.42)}
+#login .tabs{width:100%;max-width:360px;margin:16px auto 18px!important;padding:4px!important;border:1px solid rgba(211,176,91,.25)!important;border-radius:16px!important;background:rgba(0,0,0,.2)!important}
+#login .tab{flex:1;min-height:44px;border-radius:12px!important;font-weight:750!important}
+#login .tab.on{background:linear-gradient(110deg,#e8ce8d,#b98a36)!important;color:#1b160b!important;box-shadow:0 4px 14px rgba(0,0,0,.24)}
+#authBox .lbox{width:100%;max-width:440px;padding:10px 12px;border:1px solid rgba(205,179,111,.25);border-radius:14px;background:rgba(255,255,255,.045)}
+#authBox .lbox label{font-weight:700;color:#ead7a6}
+#authBox input:not([type=checkbox]),#authBox select{min-height:46px;border-radius:11px!important}
+#authBox .loginbtn{min-height:49px;border-radius:14px!important;font-weight:850!important}
+#authBox .register-note{line-height:1.65}
+@media(max-width:380px){#login{width:calc(100% - 16px)!important;padding:16px 12px!important;margin:12px auto 20px!important;border-radius:20px!important}#login .tabs{margin:10px auto 14px!important}}
+@media(prefers-reduced-motion:reduce){#login *{animation:none!important;transition:none!important}}
 </style>
