@@ -546,6 +546,8 @@ function armExitConfirmation(){
       if(exitingApp){exitingApp=false;return}
       if(!cur)return;
       const st=event.state;
+      // Prayer sub-routes own their history entries; let namaz-module.js handle them.
+      if(st&&st.namazRoute){return;}
       if(st&&st.appPage){
         histIdx=+st.idx||histIdx;
         window.guideLesson=st.appPage==='guide'&&Number.isInteger(st.guideLesson)?st.guideLesson:-1;
