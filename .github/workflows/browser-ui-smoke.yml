@@ -212,6 +212,15 @@ jobs:
           await dashboardPage.locator('.nm-p05-calendar-table').waitFor({state:'visible',timeout:20000}).catch(()=>{failed=true});
           const calendarRows=await dashboardPage.locator('.nm-p05-calendar-row').count();
           if(calendarRows<28)failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('prayer-settings'));
+          await dashboardPage.locator('#nmCalcMethod').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('#nmCalcMethod').selectOption('3');
+          await dashboardPage.locator('#nmCalcMadhhab').selectOption('shafii');
+          await dashboardPage.locator('#nmOffsetFajr').fill('2');
+          await dashboardPage.locator('button[onclick="nmSavePrayerCalcSettings()"]') .click();
+          const calcSettings=await dashboardPage.evaluate(()=>JSON.parse(localStorage.getItem('ss_prayer05_calc_v1_smokeUser')||'{}'));
+          console.log(JSON.stringify({calcSettings}));
+          if(calcSettings.method!==3||calcSettings.school!==0||calcSettings.offsets?.Fajr!==2)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
