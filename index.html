@@ -2982,6 +2982,9 @@ document.addEventListener('DOMContentLoaded',function(){
 @media(prefers-reduced-motion:reduce){#weatherAmbience .weather-particle{animation:none!important}#weatherAmbience{opacity:.08!important}.page{animation:none!important}}
 @media print{#weatherAmbience{display:none!important}}
 </style>
+<script id="ss-disable-heavy-weather-timers-20261219">
+(function(){const nativeSetInterval=window.setInterval.bind(window);window.setInterval=function(callback,delay,...args){let source='';try{source=typeof callback==='function'?Function.prototype.toString.call(callback):String(callback)}catch(e){}if(Number(delay)>=20000&&/layer\.innerHTML|weatherScenes|current\.icons|scenes\[index\]/.test(source))return 0;return nativeSetInterval(callback,delay,...args)}})();
+</script>
 <script id="smart-salary-weather-ambience">
 (function(){
  const scenes=[
