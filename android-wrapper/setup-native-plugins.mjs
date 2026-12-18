@@ -485,7 +485,7 @@ public class MosqueMonitorService extends Service implements LocationListener {
                     JSONObject m=list.getJSONObject(i);
                     String id=m.optString("id","");
                     double lat=m.optDouble("lat",Double.NaN),lon=m.optDouble("lon",Double.NaN);
-                    if (!id.isEmpty() && Double.isFinite(lat) && Double.isFinite(lon)) mosques.put(id,m);
+                    if (!id.isEmpty() && !Double.isNaN(lat) && !Double.isInfinite(lat) && !Double.isNaN(lon) && !Double.isInfinite(lon)) mosques.put(id,m);
                 }
             }
             locations=(LocationManager)getSystemService(LOCATION_SERVICE);
@@ -651,7 +651,7 @@ import com.getcapacitor.BridgeActivity;`);
 
 if (!main.includes('NativeMosqueMonitorPlugin.class')) {
   if (!main.includes('registerPlugin(NativeBackupPlugin.class);')) throw new Error('NativeBackupPlugin registration missing for mosque monitor');
-  main = main.replace('registerPlugin(NativeBackupPlugin.class);', 'registerPlugin(NativeBackupPlugin.class);\\n        registerPlugin(NativeMosqueMonitorPlugin.class);');
+  main = main.replace('registerPlugin(NativeBackupPlugin.class);', 'registerPlugin(NativeBackupPlugin.class);\n        registerPlugin(NativeMosqueMonitorPlugin.class);');
   await writeFile(mainPath, main, 'utf8');
 }
 
@@ -823,7 +823,7 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
 if (!manifest.includes('MosqueMonitorService')) {
-  manifest = manifest.replace(/<\\/application>/, '    <service android:name=".MosqueMonitorService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\\n</application>');
+  manifest = manifest.replace(/<\/application>/, '    <service android:name=".MosqueMonitorService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\n</application>');
 }
 if (!manifest.includes('PrayerAlarmReceiver')) {
   manifest = manifest.replace(/<\/application>/, '    <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n</application>');
