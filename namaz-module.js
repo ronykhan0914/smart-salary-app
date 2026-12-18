@@ -170,7 +170,7 @@ function nmUpdatePrayer05Countdowns(now,today,tomorrow,tomorrowDate){
  document.querySelectorAll('[data-nm-prayer-card]').forEach(el=>el.classList.remove('nm-p05-current'));
  if(active){if(name)name.textContent=active.name;if(phase)phase.textContent='বর্তমান ওয়াক্ত চলছে';if(label)label.textContent='ওয়াক্ত শেষ হতে বাকি';if(current)current.textContent=fmt(active.end-now.getTime());if(nextLabel)nextLabel.textContent='পরবর্তী '+next.name+' শুরু হবে';if(nextRemaining)nextRemaining.textContent=fmt(active.end-now.getTime());const idx=seq.findIndex(x=>x[0]===active.name),key=seq[idx][1],card=document.querySelector('[data-nm-prayer-card="'+({Fajr:'Fajr',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Isha'}[key])+'"]');if(card)card.classList.add('nm-p05-current')}
  else if(next){if(name)name.textContent=next.name;if(phase)phase.textContent='পরবর্তী ওয়াক্ত';if(label)label.textContent='ওয়াক্ত শুরু হতে বাকি';if(current)current.textContent=fmt(next.start-now.getTime());if(nextLabel)nextLabel.textContent='পরবর্তী ওয়াক্ত শুরু';if(nextRemaining)nextRemaining.textContent=fmt(next.start-now.getTime())}
- const t=calendarLabels(localDate());nmSetText('nmP05EnglishDate',t.english);nmSetText('nmP05BanglaDate',t.bangla+' · '+t.season);nmSetText('nmP05HijriDate',t.hijri);
+ const t=calendarLabels(localDate()),hijriDate=now>=prayerDateTime(localDate(),today.Maghrib)?calendarLabels(dateOffset(1)).hijri:t.hijri;nmSetText('nmP05EnglishDate',t.english);nmSetText('nmP05BanglaDate',t.bangla+' · '+t.season);nmSetText('nmP05HijriDate',hijriDate);
 }
 let nmPrayerAlarmScheduleDate='',nmPrayerAlarmScheduleBusy=false;
 function nmPrayerAlarmKey(){return 'nm_prayer_alarm_'+encodeURIComponent(String(cur||'guest'))}
