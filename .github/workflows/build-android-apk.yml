@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           grep -Fq 'function ramadanCountdown' namaz-module.js
           grep -Fq 'id="nmRamadanTimes"' namaz-module.js
-          grep -Fq 'nmSetText(\'nmSehri\',nmClockTime(date,t.Fajr,-3))' namaz-module.js
+          grep -Fq "nmSetText('nmSehri',nmClockTime(date,t.Fajr,-3))" namaz-module.js
           grep -Fq 'https://overpass-api.de/api/interpreter' namaz-module.js
           grep -Fq 'nmMosqueUseCurrentGPS' namaz-module.js
           grep -Fq 'waqt_end' android-wrapper/setup-native-plugins.mjs
