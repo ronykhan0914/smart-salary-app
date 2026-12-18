@@ -164,6 +164,7 @@ jobs:
           });
           console.log(JSON.stringify({prayerSaved}));
           if(!prayerSaved)failed=true;
+          console.log(JSON.stringify({checkpoint:'after-daily-prayer',failed}));
 
           // The live release checker can display an update modal in this source-only browser test; dismiss it before testing prayer controls.
           await dashboardPage.locator('#apkUpdateNotice .update-later').click({timeout:1500}).catch(()=>{});
@@ -239,6 +240,7 @@ jobs:
           const qiblaPage=await dashboardPage.evaluate(()=>({heading:document.querySelector('.nm-head h2')?.textContent||'',compass:!!document.getElementById('nmP05CompassArrow'),button:!!document.querySelector('.nm-p05-alarm-page')||!!document.querySelector('button[onclick="nmEnableCompass()"]')}));
           console.log(JSON.stringify({qiblaPage}));
           if(!qiblaPage.heading.includes('কিবলা')||!qiblaPage.compass||!qiblaPage.button)failed=true;
+          console.log(JSON.stringify({checkpoint:'after-qibla',failed}));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
@@ -310,6 +312,7 @@ jobs:
           const locationReportFilter=await dashboardPage.locator('.nm-report-toolbar select').inputValue();
           console.log(JSON.stringify({locationReportFilter}));
           if(locationReportFilter!=='mosque')failed=true;
+          console.log(JSON.stringify({checkpoint:'after-islamic-and-location-reports',failed}));
           await dashboardPage.close();
           const calcPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await calcPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
@@ -346,6 +349,7 @@ jobs:
             };
           });
           console.log(JSON.stringify({holidayCheck}));
+          console.log(JSON.stringify({checkpoint:'before-final-exit',failed}));
           if(holidayCheck.calendarDays!==31 || holidayCheck.fridays!==4 || holidayCheck.official!==1 ||
              holidayCheck.other!==1 || holidayCheck.workingDays!==25 || !holidayCheck.separateOfficialField ||
              !holidayCheck.separateOtherField || !holidayCheck.officialCalendarOpens || !holidayCheck.otherCalendarStaysClosed ||
