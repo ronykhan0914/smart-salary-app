@@ -428,6 +428,9 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if grep -q 'services.gradle.org/distributions/' gradle/wrapper/gradle-wrapper.properties; then
+            sed -i 's#services.gradle.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
+          fi
           chmod +x ./gradlew
           ./gradlew assembleRelease
           APK=app/build/outputs/apk/release/app-release.apk
