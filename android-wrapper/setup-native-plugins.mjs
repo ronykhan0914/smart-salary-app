@@ -391,10 +391,10 @@ public class PrayerAlarmActivity extends Activity {
     private float downX;
     private boolean dismissed=false;
     private final String[] verses = {
-        "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ\nনিশ্চয়ই নামাজ অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। (সূরা আল-আনকাবুত ২৯:৪৫)",
-        "حَافِظُوا عَلَى الصَّلَوَاتِ\nতোমরা নামাজসমূহের হেফাজত করো। (সূরা আল-বাকারা ২:২৩৮)",
-        "وَارْكَعُوا مَعَ الرَّاكِعِينَ\nরুকুকারীদের সঙ্গে রুকু করো। (সূরা আল-বাকারা ২:৪৩)",
-        "وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ\nনামাজ প্রতিষ্ঠা করো এবং যাকাত দাও। (সূরা আল-বাকারা ২:৪৩)"
+        "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ\\nনিশ্চয়ই নামাজ অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। (সূরা আল-আনকাবুত ২৯:৪৫)",
+        "حَافِظُوا عَلَى الصَّلَوَاتِ\\nতোমরা নামাজসমূহের হেফাজত করো। (সূরা আল-বাকারা ২:২৩৮)",
+        "وَارْكَعُوا مَعَ الرَّاكِعِينَ\\nরুকুকারীদের সঙ্গে রুকু করো। (সূরা আল-বাকারা ২:৪৩)",
+        "وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ\\nনামাজ প্রতিষ্ঠা করো এবং যাকাত দাও। (সূরা আল-বাকারা ২:৪৩)"
     };
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -411,7 +411,7 @@ public class PrayerAlarmActivity extends Activity {
         if(address==null||address.isEmpty())address="আপনার নির্বাচিত অবস্থান";
         int index=Math.floorMod(id==null?title.hashCode():id.hashCode(),verses.length);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER);root.setPadding(28,32,28,32);
-        int[] palette=id!=null&&id.contains(\"_fajr_\")?new int[]{0xff062b38,0xff0b624f,0xff031c24}:id!=null&&id.contains(\"_dhuhr_\")?new int[]{0xff17452d,0xff28633b,0xff0b2418}:id!=null&&id.contains(\"_asr_\")?new int[]{0xff263d2f,0xff77602b,0xff18251e}:id!=null&&id.contains(\"_maghrib_\")?new int[]{0xff071b38,0xff713c22,0xff160d22}:new int[]{0xff10172e,0xff4a326b,0xff080d1b};\n        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette);bg.setStroke(3,Color.rgb(212,177,83));bg.setCornerRadius(38);root.setBackground(bg);
+        int[] palette=id!=null&&id.contains(\"_fajr_\")?new int[]{0xff062b38,0xff0b624f,0xff031c24}:id!=null&&id.contains(\"_dhuhr_\")?new int[]{0xff17452d,0xff28633b,0xff0b2418}:id!=null&&id.contains(\"_asr_\")?new int[]{0xff263d2f,0xff77602b,0xff18251e}:id!=null&&id.contains(\"_maghrib_\")?new int[]{0xff071b38,0xff713c22,0xff160d22}:new int[]{0xff10172e,0xff4a326b,0xff080d1b};\\n        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette);bg.setStroke(3,Color.rgb(212,177,83));bg.setCornerRadius(38);root.setBackground(bg);
         TextView app=label("🕌 SMART SALARY · PRAYER",13,Color.rgb(238,207,116));root.addView(app);
         TextView bell=label("🔔",54,Color.rgb(255,220,120));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=24;root.addView(bell,bp);
         TextView prayer=label(title,30,Color.WHITE);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=14;root.addView(prayer,pp);
