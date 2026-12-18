@@ -37,6 +37,7 @@ jobs:
         run: |
           node --check server.js
           node --check namaz-module.js
+          node --check android-wrapper/setup-native-plugins.mjs
 
       - name: Advisory live API and notification check
         continue-on-error: true
@@ -236,6 +237,19 @@ jobs:
       - name: Add native Downloads backup bridge and notification permission
         working-directory: android-wrapper
         run: node setup-native-plugins.mjs
+
+      - name: Verify generated Android Default Clock alarm bridge
+        working-directory: android-wrapper
+        run: |
+          set -euo pipefail
+          JAVA=android/app/src/main/java/com/ronykhan/smart/salary/NativeBackupPlugin.java
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          ACTIVITY=android/app/src/main/java/com/ronykhan/smart/salary/MainActivity.java
+          grep -Fq 'AlarmClock.ACTION_SET_ALARM' "$JAVA"
+          grep -Fq 'AlarmClock.ACTION_SHOW_ALARMS' "$JAVA"
+          grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
+          grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
+          echo 'PASS: Default Clock intents, SET_ALARM permission, and Capacitor native plugin registration are present.'
 
       - name: Configure Firebase Android client for FCM
         working-directory: android-wrapper/android
