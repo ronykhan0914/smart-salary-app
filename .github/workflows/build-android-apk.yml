@@ -258,8 +258,10 @@ jobs:
           grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
           grep -Fq 'configurePrayerAlarms' "$JAVA"
-          grep -Fq 'PrayerAlarmWorker' ../android-wrapper/setup-native-plugins.mjs
-          grep -Fq 'setExactAndAllowWhileIdle' ../android-wrapper/setup-native-plugins.mjs
+          WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
+          SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
+          grep -Fq 'class PrayerAlarmWorker' "$WORKER"
+          grep -Fq 'setExactAndAllowWhileIdle' "$SCHEDULER"
           grep -Fq 'android.permission.SCHEDULE_EXACT_ALARM' "$MANIFEST"
           PRINT=android/app/src/main/java/com/ronykhan/smart/salary/NativePrintPlugin.java
           grep -Fq 'mediaSize.asLandscape()' "$PRINT"
