@@ -536,4 +536,12 @@ if (!manifest.includes('PrayerAlarmReceiver')) {
   manifest = manifest.replace(/<\/application>/, '    <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n</application>');
 }
 await writeFile(manifestPath, manifest, 'utf8');
+const appGradlePath = resolve('android/app/build.gradle');
+let appGradle = await readFile(appGradlePath, 'utf8');
+if (!appGradle.includes('androidx.work:work-runtime')) {
+  if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Android app Gradle dependencies block is missing');
+  appGradle = appGradle.replace(/dependencies\s*\{/, match => match + "\n    implementation 'androidx.work:work-runtime:2.9.1'");
+  await writeFile(appGradlePath, appGradle, 'utf8');
+}
+
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
