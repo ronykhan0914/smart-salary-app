@@ -353,7 +353,7 @@ function prayerAlarmView(id){
 function nmBuildPrayerAlarmConfig(all){
  const calc=readPrayer05CalcSettings(),prayers={};
  PRAYERS.forEach(p=>{const x=all[p.id]||{};prayers[p.id]={waqtEnabled:!!x.waqtEnabled,jamaatEnabled:!!x.jamaatEnabled,jamaatTime:String(x.jamaatTime||''),advance:Number(x.advance||0)}});
- return {latitude:Number(prayerLocation.lat)||0,longitude:Number(prayerLocation.lon)||0,method:Number(calc.method)||1,school:Number(calc.school)||1,offsets:calc.offsets||{},prayers};
+ return {latitude:prayerLocation.lat==null||prayerLocation.lat===''?null:Number(prayerLocation.lat),longitude:prayerLocation.lon==null||prayerLocation.lon===''?null:Number(prayerLocation.lon),method:Number(calc.method)||1,school:Number(calc.school)||1,offsets:calc.offsets||{},prayers};
 }
 async function nmSyncPrayerAlarmConfig(){
  const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.configurePrayerAlarms)return;
