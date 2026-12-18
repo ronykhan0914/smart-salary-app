@@ -383,9 +383,10 @@ function nmBuildPrayerAlarmConfig(all){
  PRAYERS.forEach(p=>{const x=all[p.id]||{};prayers[p.id]={waqtEnabled:!!x.waqtEnabled,jamaatEnabled:!!x.jamaatEnabled,jamaatTime:String(x.jamaatTime||''),advance:Number(x.advance||0)}});
  return {latitude:prayerLocation.lat==null||prayerLocation.lat===''?null:Number(prayerLocation.lat),longitude:prayerLocation.lon==null||prayerLocation.lon===''?null:Number(prayerLocation.lon),method:Number(calc.method)||1,school:Number(calc.school)||1,offsets:calc.offsets||{},prayers};
 }
+async function nmBuildPrayerAlarmConfigWithCache(all){const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]);return {...nmBuildPrayerAlarmConfig(all),cachedTodayDate:todayDate,cachedTomorrowDate:tomorrowDate,cachedToday:today,cachedTomorrow:tomorrow}}
 async function nmSyncPrayerAlarmConfig(){
  const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.configurePrayerAlarms)return;
- try{const all=nmReadPrayer05Alarms();await plugin.configurePrayerAlarms({configJson:JSON.stringify(nmBuildPrayerAlarmConfig(all))})}catch(e){}
+ try{const all=nmReadPrayer05Alarms(),config=await nmBuildPrayerAlarmConfigWithCache(all);await plugin.configurePrayerAlarms({configJson:JSON.stringify(config)})}catch(e){}
 }
 async function nmRequestExactAlarmAccess(){
  const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.openExactAlarmSettings){nmSetText('nmAlarmPageStatus','এই APK-তে নির্ভুল অ্যালার্মের অনুমতি ব্যবস্থাপনা নেই।');return}
@@ -404,7 +405,7 @@ async function nmSavePrayer05Alarm(id){
  }
  const plugin=window.Capacitor?.Plugins?.NativeBackup;
  if(!plugin?.configurePrayerAlarms){nmSetText('nmAlarmPageStatus','এই সুবিধার জন্য নতুন Android APK প্রয়োজন।');return}
- try{const result=await plugin.configurePrayerAlarms({configJson:JSON.stringify(nmBuildPrayerAlarmConfig(all)),force:true});nmSetText('nmAlarmPageStatus',active?(result.exactAlarmPermission?'অ্যালার্ম সংরক্ষিত। প্রতিদিনের ওয়াক্ত অনুযায়ী স্বয়ংক্রিয় আপডেট চালু।':'অ্যালার্ম সংরক্ষিত। নির্ভুল সময়ের জন্য উপরের অনুমতি চালু করুন।'):'এই ওয়াক্তের অ্যালার্ম বন্ধ হয়েছে।');}
+ try{const config=await nmBuildPrayerAlarmConfigWithCache(all),result=await plugin.configurePrayerAlarms({configJson:JSON.stringify(config),force:true});nmSetText('nmAlarmPageStatus',active?(result.cachedSchedule?'অ্যালার্ম সংরক্ষিত। ফোনের ক্যাশ সময় দিয়ে এখনই নির্ধারিত; ইন্টারনেট এলে সময়সূচি হালনাগাদ হবে।':(result.exactAlarmPermission?'অ্যালার্ম সংরক্ষিত। প্রতিদিনের ওয়াক্ত অনুযায়ী স্বয়ংক্রিয় আপডেট চালু।':'অ্যালার্ম সংরক্ষিত। নির্ভুল সময়ের জন্য উপরের অনুমতি চালু করুন।')):'এই ওয়াক্তের অ্যালার্ম বন্ধ হয়েছে।');}
  catch(e){nmSetText('nmAlarmPageStatus','অ্যালার্ম সংরক্ষণ হয়নি: '+(e.message||'Android সেটিংস পরীক্ষা করুন।'))}
 }
 async function nmLoadPrayerAlarmPage(id){
