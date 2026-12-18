@@ -387,7 +387,9 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
             manager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
             rotation = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
             if (rotation == null) {
-                call.resolve(new JSObject().put("available", false));
+                JSObject unavailable = new JSObject();
+                unavailable.put("available", false);
+                call.resolve(unavailable);
                 return;
             }
             if (!running) running = manager.registerListener(this, rotation, SensorManager.SENSOR_DELAY_UI);
