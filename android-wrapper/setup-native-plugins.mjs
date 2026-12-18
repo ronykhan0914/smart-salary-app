@@ -548,7 +548,7 @@ public class MosqueMonitorService extends Service implements LocationListener {
 
     @Override public void onDestroy() {
         if (locations != null) try { locations.removeUpdates(this); } catch(Exception ignored) {}
-        if (!entered.isEmpty()) setSilent(false);
+        setSilent(false);
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }
