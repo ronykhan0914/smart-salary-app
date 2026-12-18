@@ -65,11 +65,11 @@ public class NativeBackupPlugin extends Plugin {
         String configJson = call.getString("configJson");
         if (configJson == null || configJson.length() > 20000) { call.reject("Prayer alarm configuration is missing or too large"); return; }
         try {
-            PrayerAlarmScheduler.saveConfig(getContext(), configJson);
+            boolean changed = PrayerAlarmScheduler.saveConfig(getContext(), configJson);
             if (!PrayerAlarmScheduler.hasActiveAlarms(configJson)) {
                 PrayerAlarmScheduler.cancelScheduled(getContext());
                 PrayerAlarmScheduler.cancelRefresh(getContext());
-            } else if (call.getBoolean("force", false) || PrayerAlarmScheduler.canScheduleExactAlarms(getContext())) {
+            } else if (changed || call.getBoolean("force", false)) {
                 PrayerAlarmScheduler.enqueueRefresh(getContext());
             }
             JSObject result = new JSObject();
