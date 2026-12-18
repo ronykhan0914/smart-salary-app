@@ -117,7 +117,7 @@ async function nmUseGPS(){
    const r=await fetch(url,{headers:{'Accept-Language':'bn'}});if(r.ok){const j=await r.json(),a=j.address||{};prayerLocation.country=a.country||'বাংলাদেশ';prayerLocation.division=a.state||a.region||'';prayerLocation.district=a.county||a.state_district||'';prayerLocation.upazila=a.city_district||a.town||a.suburb||'';prayerLocation.village=a.village||a.neighbourhood||a.hamlet||'';}
   }catch(e){}
   try{localStorage.setItem('namaz_location_'+encodeURIComponent(String(cur||'guest')),JSON.stringify(prayerLocation))}catch(e){}
-  prayerTimeCache={};render();if(typeof note==='function')note('GPS অবস্থান নিশ্চিত: নির্ভুলতা '+Math.round(best.coords.accuracy)+' মিটার');
+  prayerTimeCache={};nmSyncNativePrayerAlarms(false);render();if(typeof note==='function')note('GPS অবস্থান নিশ্চিত: নির্ভুলতা '+Math.round(best.coords.accuracy)+' মিটার');
  }catch(e){if(typeof note==='function')note(e?.code===1?'GPS-এর Precise Location অনুমতি দিন':(e?.message||'GPS অবস্থান পাওয়া যায়নি'));}}
 
 const mosqueKey=()=> 'namaz_mosques_'+encodeURIComponent(String(cur||'guest'));
@@ -352,7 +352,7 @@ function prayerAlarmView(id){
  async function nmSavePrayer05Alarm(id){
   const all=nmReadPrayer05Alarms(),waqt=document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat=document.getElementById('nmAlarmJamaatTime')?.value||'';
   all[id]={waqtTime:waqt,jamaatTime:jamaat,advance:Number(document.getElementById('nmAlarmAdvance')?.value||0),waqtEnabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled:!!document.getElementById('nmAlarmJamaatEnabled')?.checked,updatedAt:Date.now()};
-  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all));const scheduled=await nmSyncNativePrayerAlarms(true);if(scheduled)nmSetText('nmAlarmPageStatus','এই ওয়াক্তের সেটিংস সংরক্ষিত এবং অ্যালার্ম নির্ধারিত। আগামী দিনের ওয়াক্তের সময়ও স্বয়ংক্রিয়ভাবে আপডেট হবে।')}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষিত, কিন্তু অ্যালার্ম নির্ধারণ হয়নি: '+(e.message||'অনুমতি ও অবস্থান পরীক্ষা করুন।'))}
+  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all));const active=Object.values(all).some(v=>v&&(v.waqtEnabled||v.jamaatEnabled));const scheduled=await nmSyncNativePrayerAlarms(true);if(scheduled)nmSetText('nmAlarmPageStatus',active?'এই ওয়াক্তের সেটিংস সংরক্ষিত এবং অ্যালার্ম নির্ধারিত। আগামী দিনের ওয়াক্তের সময়ও স্বয়ংক্রিয়ভাবে আপডেট হবে।':'সব নামাজের অ্যালার্ম বন্ধ করা হয়েছে।')}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষিত, কিন্তু অ্যালার্ম নির্ধারণ হয়নি: '+(e.message||'অনুমতি ও অবস্থান পরীক্ষা করুন।'))}
  }
  async function nmSyncNativePrayerAlarms(requestPermission){
   const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.configurePrayerAlarms)return false;
@@ -360,7 +360,7 @@ function prayerAlarmView(id){
   let enabled=false;
   for(const p of PRAYERS){const v=all[p.id]||{};prayers[p.id]={waqtEnabled:!!v.waqtEnabled,jamaatEnabled:!!v.jamaatEnabled,jamaatTime:String(v.jamaatTime||''),advance:Number(v.advance||0)};enabled=enabled||prayers[p.id].waqtEnabled||prayers[p.id].jamaatEnabled}
   if(!enabled){try{await plugin.cancelPrayerAlarms?.()}catch(e){}return true}
-  if(prayerLocation.lat==null||prayerLocation.lon==null||!Number.isFinite(Number(prayerLocation.lat))||!Number.isFinite(Number(prayerLocation.lon))){nmSetText('nmAlarmPageStatus','অ্যালার্ম চালুর আগে GPS বা সঠিক অবস্থান নির্বাচন করুন।');return false}
+  if(prayerLocation.lat==null||prayerLocation.lon==null||String(prayerLocation.lat).trim()===''||String(prayerLocation.lon).trim()===''||!Number.isFinite(Number(prayerLocation.lat))||!Number.isFinite(Number(prayerLocation.lon))){nmSetText('nmAlarmPageStatus','অ্যালার্ম চালুর আগে GPS বা সঠিক অবস্থান নির্বাচন করুন।');return false}
   const config={enabled:true,latitude:Number(prayerLocation.lat),longitude:Number(prayerLocation.lon),method:Number(calc.method||1),school:Number(calc.school??1),offsets:calc.offsets||{},timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Dhaka',prayers};
   try{
    const local=window.Capacitor?.Plugins?.LocalNotifications;
