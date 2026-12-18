@@ -491,6 +491,7 @@ public class MosqueMonitorService extends Service implements LocationListener {
             }
             locations=(LocationManager)getSystemService(LOCATION_SERVICE);
             if (locations == null || !getPackageManager().hasSystemFeature("android.hardware.location.gps")) throw new IllegalStateException("GPS provider unavailable");
+            if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) throw new IllegalStateException("GPS_DISABLED");
             if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw new SecurityException("Precise location permission required");
             locations.removeUpdates(this);
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000L, 10f, this);
