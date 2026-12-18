@@ -27,6 +27,8 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.content.SharedPreferences;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.annotation.ActivityCallback;
 
@@ -71,6 +73,54 @@ public class NativeBackupPlugin extends Plugin {
             call.reject("Android Clock alarm list could not be opened: " + error.getMessage(), error);
         }
     }
+    @PluginMethod
+    public void configurePrayerAlarms(PluginCall call) {
+        JSObject config = call.getObject("config");
+        if (config == null) { call.reject("Prayer alarm configuration is missing"); return; }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+            if (alarmManager == null || !alarmManager.canScheduleExactAlarms()) {
+                call.reject("EXACT_ALARM_PERMISSION_REQUIRED");
+                return;
+            }
+        }
+        getContext().getSharedPreferences("smart_salary_prayer_alarms", Context.MODE_PRIVATE)
+            .edit().putString("config", config.toString()).apply();
+        PrayerAlarmScheduler.refresh(getContext(), (ok, message) -> {
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("scheduled", ok);
+            result.put("message", message);
+            call.resolve(result);
+        });
+    }
+
+    @PluginMethod
+    public void requestPrayerAlarmPermission(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+                if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                    Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:" + getContext().getPackageName()));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(intent);
+                }
+            }
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Android exact-alarm permission settings could not be opened", error);
+        }
+    }
+
+    @PluginMethod
+    public void cancelPrayerAlarms(PluginCall call) {
+        getContext().getSharedPreferences("smart_salary_prayer_alarms", Context.MODE_PRIVATE)
+            .edit().remove("config").apply();
+        PrayerAlarmScheduler.cancelAll(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void openNotificationSettings(PluginCall call) {
         try {
@@ -301,6 +351,263 @@ public class NativeBackupPlugin extends Plugin {
 `;
 await writeFile(resolve(javaDir, 'NativeBackupPlugin.java'), plugin, 'utf8');
 
+const prayerAlarmScheduler = String.raw`package com.ronykhan.smart.salary;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+final class PrayerAlarmScheduler {
+    interface Callback { void done(boolean ok, String message); }
+    private static final String PREFS = "smart_salary_prayer_alarms";
+    private static final String[] IDS = {"fajr","dhuhr","asr","maghrib","isha"};
+    private static final String[] KEYS = {"Fajr","Dhuhr","Asr","Maghrib","Isha"};
+    private static final String[] BN = {"ফজর","যোহর","আসর","মাগরিব","ইশা"};
+    private PrayerAlarmScheduler() {}
+
+    static void refresh(Context context, Callback callback) {
+        new Thread(() -> {
+            try {
+                JSONObject config = readConfig(context);
+                if (config == null || !config.optBoolean("enabled", false)) {
+                    cancelAll(context);
+                    if (callback != null) callback.done(true, "অ্যালার্ম বন্ধ");
+                    return;
+                }
+                requireExactPermission(context);
+                Calendar today = Calendar.getInstance();
+                Calendar tomorrow = (Calendar) today.clone();
+                tomorrow.add(Calendar.DAY_OF_YEAR, 1);
+                scheduleDate(context, config, today);
+                scheduleDate(context, config, tomorrow);
+                if (callback != null) callback.done(true, "আজ ও আগামী দিনের নামাজের অ্যালার্ম নির্ধারিত");
+            } catch (Exception e) {
+                if (callback != null) callback.done(false, e.getMessage() == null ? "নামাজের সময় পাওয়া যায়নি" : e.getMessage());
+            }
+        }, "prayer-alarm-refresh").start();
+    }
+
+    static void refreshTomorrow(Context context) {
+        new Thread(() -> {
+            try {
+                JSONObject config = readConfig(context);
+                if (config == null || !config.optBoolean("enabled", false)) return;
+                requireExactPermission(context);
+                Calendar tomorrow = Calendar.getInstance();
+                tomorrow.add(Calendar.DAY_OF_YEAR, 1);
+                scheduleDate(context, config, tomorrow);
+            } catch (Exception ignored) {}
+        }, "prayer-alarm-next-day").start();
+    }
+
+    static void cancelAll(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager == null) return;
+        Calendar day = Calendar.getInstance();
+        day.add(Calendar.DAY_OF_YEAR, -1);
+        for (int d = 0; d < 35; d++) {
+            String date = dateKey(day);
+            for (int i = 0; i < 10; i++) {
+                int request = requestCode(date, i);
+                Intent intent = new Intent(context, PrayerAlarmReceiver.class);
+                intent.setAction("com.ronykhan.smart.salary.PRAYER_ALARM." + request);
+                PendingIntent pi = PendingIntent.getBroadcast(context, request, intent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (pi != null) { manager.cancel(pi); pi.cancel(); }
+            }
+            day.add(Calendar.DAY_OF_YEAR, 1);
+        }
+    }
+
+    private static JSONObject readConfig(Context context) {
+        try {
+            String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("config", null);
+            return raw == null ? null : new JSONObject(raw);
+        } catch (Exception e) { return null; }
+    }
+
+    private static void requireExactPermission(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (manager == null || !manager.canScheduleExactAlarms())
+                throw new IllegalStateException("Android-এর Alarms & reminders অনুমতি চালু করুন");
+        }
+    }
+
+    private static void scheduleDate(Context context, JSONObject config, Calendar date) throws Exception {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager == null) throw new IllegalStateException("Android AlarmManager পাওয়া যায়নি");
+        JSONObject prayers = config.optJSONObject("prayers");
+        if (prayers == null) return;
+        String dateKey = dateKey(date);
+        JSONObject timings = fetchTimings(config, date);
+        JSONObject offsets = config.optJSONObject("offsets");
+        for (int i = 0; i < IDS.length; i++) {
+            JSONObject setting = prayers.optJSONObject(IDS[i]);
+            if (setting == null) continue;
+            if (setting.optBoolean("waqtEnabled", false)) {
+                int offset = offsets == null ? 0 : offsets.optInt(KEYS[i], 0);
+                int advance = setting.optInt("advance", 0);
+                scheduleOne(context, manager, date, dateKey, i * 2, IDS[i], BN[i] + " ওয়াক্ত", timings.optString(KEYS[i]), offset - advance);
+            }
+            if (setting.optBoolean("jamaatEnabled", false)) {
+                String jamaat = setting.optString("jamaatTime", "");
+                scheduleOne(context, manager, date, dateKey, i * 2 + 1, IDS[i], BN[i] + " জামাত", jamaat, 0);
+            }
+        }
+    }
+
+    private static void scheduleOne(Context context, AlarmManager manager, Calendar day, String dateKey,
+                                    int slot, String prayer, String label, String raw, int offsetMinutes) throws Exception {
+        Matcher match = Pattern.compile("(\\\\d{1,2}):(\\\\d{2})").matcher(raw == null ? "" : raw);
+        if (!match.find()) return;
+        Calendar at = (Calendar) day.clone();
+        at.set(Calendar.HOUR_OF_DAY, Integer.parseInt(match.group(1)));
+        at.set(Calendar.MINUTE, Integer.parseInt(match.group(2)));
+        at.set(Calendar.SECOND, 0);
+        at.set(Calendar.MILLISECOND, 0);
+        at.add(Calendar.MINUTE, offsetMinutes);
+        if (at.getTimeInMillis() <= System.currentTimeMillis()) return;
+        int request = requestCode(dateKey, slot);
+        Intent intent = new Intent(context, PrayerAlarmReceiver.class);
+        intent.setAction("com.ronykhan.smart.salary.PRAYER_ALARM." + request);
+        intent.putExtra("prayer", prayer);
+        intent.putExtra("label", label);
+        intent.putExtra("date", dateKey);
+        PendingIntent pi = PendingIntent.getBroadcast(context, request, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.getTimeInMillis(), pi);
+        else manager.setExact(AlarmManager.RTC_WAKEUP, at.getTimeInMillis(), pi);
+    }
+
+    private static JSONObject fetchTimings(JSONObject config, Calendar date) throws Exception {
+        double lat = config.getDouble("latitude"), lon = config.getDouble("longitude");
+        int method = config.optInt("method", 1), school = config.optInt("school", 1);
+        String timezone = config.optString("timezone", TimeZone.getDefault().getID());
+        String pathDate = new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(date.getTime());
+        String url = "https://api.aladhan.com/v1/timings/" + pathDate + "?latitude=" + lat + "&longitude=" + lon
+            + "&method=" + method + "&school=" + school + "&timezonestring=" + URLEncoder.encode(timezone, "UTF-8");
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setConnectTimeout(12000);
+        connection.setReadTimeout(12000);
+        connection.setRequestMethod("GET");
+        connection.setRequestProperty("Accept", "application/json");
+        try {
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+            if (stream == null) throw new IllegalStateException("নামাজের সময় API সাড়া দেয়নি");
+            StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                String line;
+                while ((line = reader.readLine()) != null) body.append(line);
+            }
+            if (status < 200 || status >= 300) throw new IllegalStateException("নামাজের সময় API HTTP " + status);
+            JSONObject root = new JSONObject(body.toString());
+            JSONObject data = root.optJSONObject("data");
+            JSONObject timings = data == null ? null : data.optJSONObject("timings");
+            if (timings == null) throw new IllegalStateException("নামাজের সময়ের তথ্য পাওয়া যায়নি");
+            return timings;
+        } finally { connection.disconnect(); }
+    }
+
+    private static String dateKey(Calendar date) { return new SimpleDateFormat("yyyyMMdd", Locale.US).format(date.getTime()); }
+    private static int requestCode(String date, int slot) {
+        try { return Integer.parseInt(date) * 10 + slot; }
+        catch (Exception e) { return Math.abs((date + slot).hashCode()); }
+    }
+}
+`;
+const prayerAlarmReceiver = String.raw`package com.ronykhan.smart.salary;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+
+public class PrayerAlarmReceiver extends BroadcastReceiver {
+    private static final String CHANNEL = "smart_salary_prayer_alarm";
+    @Override public void onReceive(Context context, Intent intent) {
+        String label = intent == null ? "নামাজের সময়" : intent.getStringExtra("label");
+        if (label == null) label = "নামাজের সময়";
+        showAlarmNotification(context, label);
+        PrayerAlarmScheduler.refreshTomorrow(context);
+    }
+
+    private void showAlarmNotification(Context context, String label) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "নামাজের অ্যালার্ম", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("নামাজের ওয়াক্ত ও জামাতের সময়");
+            channel.enableVibration(true);
+            channel.setSound(sound, android.media.AudioAttributes.DEFAULT);
+            manager.createNotificationChannel(channel);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
+        builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("Smart Salary · নামাজের অ্যালার্ম")
+            .setContentText(label + " শুরু হয়েছে")
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setPriority(Notification.PRIORITY_MAX)
+            .setVibrate(new long[]{0, 700, 350, 700});
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+            builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+        manager.notify((int)(System.currentTimeMillis() & 0x7fffffff), builder.build());
+    }
+}
+`;
+const prayerAlarmBootReceiver = String.raw`package com.ronykhan.smart.salary;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public class PrayerAlarmBootReceiver extends BroadcastReceiver {
+    @Override public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action) ||
+            Intent.ACTION_TIME_CHANGED.equals(action) ||
+            Intent.ACTION_TIMEZONE_CHANGED.equals(action) ||
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(action)) {
+            PrayerAlarmScheduler.refresh(context, null);
+        }
+    }
+}
+`;
+await writeFile(resolve(javaDir, 'PrayerAlarmScheduler.java'), prayerAlarmScheduler, 'utf8');
+await writeFile(resolve(javaDir, 'PrayerAlarmReceiver.java'), prayerAlarmReceiver, 'utf8');
+await writeFile(resolve(javaDir, 'PrayerAlarmBootReceiver.java'), prayerAlarmBootReceiver, 'utf8');
+
 const mainPath = resolve(javaDir, 'MainActivity.java');
 let main = await readFile(mainPath, 'utf8');
 if (!main.includes('NativeBackupPlugin.class')) {
@@ -483,7 +790,7 @@ if (!main.includes('NativeDndPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
@@ -497,5 +804,18 @@ if (/<application\b[^>]*\ballowBackup\s*=/.test(manifest)) {
   manifest = manifest.replace(/<application\b/, '<application android:allowBackup="true"');
 }
 manifest = manifest.replace(/\s*<uses-permission\s+android:name=["']android\.permission\.REQUEST_INSTALL_PACKAGES["']\s*\/>/g, '');
+const prayerReceivers = \`
+        <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>\`;
+if (!manifest.includes('PrayerAlarmBootReceiver')) {
+  manifest = manifest.replace('</application>', prayerReceivers + '\\n    </application>');
+}
 await writeFile(manifestPath, manifest, 'utf8');
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
