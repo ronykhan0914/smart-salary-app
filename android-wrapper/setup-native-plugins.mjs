@@ -921,7 +921,7 @@ if (!main.includes('NativeDndPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED'];
+const requiredPermissions = ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.USE_FULL_SCREEN_INTENT'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
@@ -939,7 +939,7 @@ if (!manifest.includes('MosqueMonitorService')) {
   manifest = manifest.replace(/<\/application>/, '    <service android:name=".MosqueMonitorService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" />\n</application>');
 }
 if (!manifest.includes('PrayerAlarmActivity')) {
-  manifest = manifest.replace(/<\\/application>/, '    <activity android:name=".PrayerAlarmActivity" android:enabled="true" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTop" />\\n</application>');
+  manifest = manifest.replace(/<\/application>/, '    <activity android:name=".PrayerAlarmActivity" android:enabled="true" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTop" />\n</application>');
 }
 if (!manifest.includes('PrayerAlarmReceiver')) {
   manifest = manifest.replace(/<\/application>/, '    <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n</application>');
