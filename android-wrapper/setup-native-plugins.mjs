@@ -369,6 +369,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.GeomagneticField;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -380,11 +381,17 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
     private SensorManager manager;
     private Sensor rotation;
     private boolean running = false;
+    private double declination = 0.0;
 
     @PluginMethod
     public void start(PluginCall call) {
         try {
             manager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
+            double latitude = call.getDouble("latitude", 0.0), longitude = call.getDouble("longitude", 0.0);
+            if (Double.isFinite(latitude) && Double.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
+                GeomagneticField field = new GeomagneticField((float)latitude, (float)longitude, 0f, System.currentTimeMillis());
+                declination = field.getDeclination();
+            }
             rotation = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
             if (rotation == null) {
                 JSObject unavailable = new JSObject();
@@ -413,9 +420,12 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
         float[] orientation = new float[3];
         SensorManager.getRotationMatrixFromVector(matrix, event.values);
         SensorManager.getOrientation(matrix, orientation);
-        double heading = (Math.toDegrees(orientation[0]) + 360.0) % 360.0;
+        double magneticHeading = (Math.toDegrees(orientation[0]) + 360.0) % 360.0;
+        double heading = (magneticHeading + declination + 360.0) % 360.0;
         JSObject payload = new JSObject();
         payload.put("heading", heading);
+        payload.put("magneticHeading", magneticHeading);
+        payload.put("declination", declination);
         notifyListeners("heading", payload);
     }
 
