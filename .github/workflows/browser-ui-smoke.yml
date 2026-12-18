@@ -192,9 +192,9 @@ jobs:
           const timetable=await dashboardPage.evaluate(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return {cards:document.querySelectorAll('.nm-time-card').length,windows:Object.fromEntries(keys.map(k=>[k,{start:document.getElementById('nmStart'+k)?.textContent||'',end:document.getElementById('nmEnd'+k)?.textContent||''}])),next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||'',icons:[...document.querySelectorAll('.nm-time-icon')].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({timetable}));
           if(timetable.cards!==5||Object.values(timetable.windows).some(x=>!x.start||!x.end||x.start==='--:--'||x.end==='--:--')||!timetable.next||!timetable.title.includes('সময়')||timetable.icons.join('')!=='🌙☀️🌤️🌇🌌')failed=true;
-          const p05=await dashboardPage.evaluate(()=>({design:!!document.querySelector('.nm-prayer05'),ramadanTitle:document.querySelector('.nm-p05-ramadan h3')?.textContent||'',clockUnits:document.querySelectorAll('.nm-p05-clock>div').length,naflCards:document.querySelectorAll('.nm-p05-nafl-grid .nm-p05-mini').length,forbiddenCards:document.querySelectorAll('.nm-p05-forbidden-grid .nm-p05-mini').length,alarmButtons:document.querySelectorAll('.nm-p05-bell').length,compass:!!document.querySelector('#nmP05CompassArrow'),activeCountdown:!!document.querySelector('#nmP05CurrentRemaining'),nextCountdown:!!document.querySelector('#nmP05NextRemaining')}));
+          const p05=await dashboardPage.evaluate(()=>({design:!!document.querySelector('.nm-prayer05'),ramadanCountdownRemovedFromTimetable:!document.querySelector('#nmFinalRamadanClock')&&!document.querySelector('#nmRamadanPlannerClock'),naflCards:document.querySelectorAll('.nm-p05-nafl-grid .nm-p05-mini').length,forbiddenCards:document.querySelectorAll('.nm-p05-forbidden-grid .nm-p05-mini').length,alarmButtons:document.querySelectorAll('.nm-p05-bell').length,compass:!!document.querySelector('#nmP05CompassArrow'),activeCountdown:!!document.querySelector('#nmP05CurrentRemaining'),nextCountdown:!!document.querySelector('#nmP05NextRemaining')}));
           console.log(JSON.stringify({p05}));
-          if(!p05.design||!p05.ramadanTitle.includes('পবিত্র মাহে রমজানের অপেক্ষা')||p05.clockUnits!==4||p05.naflCards!==4||p05.forbiddenCards!==3||p05.alarmButtons!==5||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
+          if(!p05.design||!p05.ramadanCountdownRemovedFromTimetable||p05.naflCards!==4||p05.forbiddenCards!==3||p05.alarmButtons!==5||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
           await dashboardPage.locator('.nm-p05-bell').first().click();
           await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.getElementById('nmAlarmWaqtTime')?.value==='05:00',{timeout:10000}).catch(()=>{failed=true});
@@ -235,18 +235,27 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
-          await dashboardPage.waitForFunction(()=>{const ids=['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'];return ids.every(id=>{const t=document.getElementById(id)?.textContent||'';return /^\d{2,}:\d{2}:\d{2}$/.test(t)})},{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>{const next=document.getElementById('nmNextPrayerCountdown')?.textContent||'',rise=document.getElementById('nmFinalSunrise')?.textContent||'',set=document.getElementById('nmFinalSunset')?.textContent||'';return /^\\d{2,}:\\d{2}:\\d{2}$/.test(next)&&/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(rise)&&/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(set)},{timeout:10000}).catch(()=>{failed=true});
           const liveClocks=await dashboardPage.evaluate(()=>Object.fromEntries(['nmNextPrayerCountdown','nmFinalSunrise','nmFinalSunset'].map(id=>[id,document.getElementById(id)?.textContent||''])));
           console.log(JSON.stringify({liveClocks}));
-          if(Object.values(liveClocks).some(t=>!/^\d{2,}:\d{2}:\d{2}$/.test(t)))failed=true;
-          await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-16'));
-          const banglaDate=await dashboardPage.locator('.nm-date-card b').first().textContent();
+          if(!/^\\d{2,}:\\d{2}:\\d{2}$/.test(liveClocks.nmNextPrayerCountdown)||!/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(liveClocks.nmFinalSunrise)||!/^\\d{1,2}:\\d{2}\\s(?:AM|PM)$/.test(liveClocks.nmFinalSunset))failed=true;
+          const homeRamadan=await dashboardPage.evaluate(()=>{const c=document.getElementById('nmFinalRamadanClock');return {visible:!!c&&getComputedStyle(c).display!=='none',units:c?.querySelectorAll(':scope > div').length||0,values:[...(c?.querySelectorAll('b')||[])].map(x=>x.textContent.trim())}});
+          console.log(JSON.stringify({homeRamadan}));
+          if(!homeRamadan.visible||homeRamadan.units!==4||homeRamadan.values.length!==4||homeRamadan.values.some(x=>!x||x==='--'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('ramadan'));
+          const ramadanMenu=await dashboardPage.evaluate(()=>{const c=document.getElementById('nmRamadanPlannerClock');return {heading:document.querySelector('.nm-head h2')?.textContent||'',clock:!!c,units:c?.querySelectorAll(':scope > div').length||0,values:[...(c?.querySelectorAll('b')||[])].map(x=>x.textContent.trim())}});
+          console.log(JSON.stringify({ramadanMenu}));
+          if(!ramadanMenu.heading.includes('রমজান')||!ramadanMenu.clock||ramadanMenu.units!==4||ramadanMenu.values.length!==4||ramadanMenu.values.some(x=>!x||x==='--'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('home'));
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
+          
+          const banglaDate=await dashboardPage.locator('.nm-date-card b.nm-date-value').nth(1).textContent();
           console.log(JSON.stringify({banglaDate}));
           if(!banglaDate?.includes('পৌষ')||!banglaDate.includes('১৪৩৩'))failed=true;
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
-          const hijriDate=await dashboardPage.locator('.nm-date-card b').nth(1).textContent();
+          const hijriDate=await dashboardPage.locator('.nm-date-card b.nm-date-value').nth(2).textContent();
           console.log(JSON.stringify({hijriDate}));
           if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
           // Calendar day and month pickers must accept valid dates and route to the selected day.
@@ -268,7 +277,7 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
-          const seasonLabel=await dashboardPage.locator('.nm-season-label').textContent();
+          const seasonLabel=await dashboardPage.locator('.nm-date-card b.nm-date-value').nth(3).textContent();
           console.log(JSON.stringify({seasonLabel}));
           if(!seasonLabel?.includes('হেমন্তকাল'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('goals'));
