@@ -58,6 +58,9 @@ jobs:
           node setup-native-plugins.mjs
           npx cap sync android
           cd android
+          if grep -q 'services.gradle.org/distributions/' gradle/wrapper/gradle-wrapper.properties; then
+            sed -i 's#services.gradle.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
+          fi
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
           APK=app/build/outputs/apk/debug/app-debug.apk
