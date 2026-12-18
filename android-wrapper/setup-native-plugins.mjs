@@ -962,7 +962,7 @@ const mavenCentralMirror = "maven { url 'https://maven-central.storage-download.
 for (const gradlePath of [resolve('android/settings.gradle'), resolve('android/build.gradle')]) {
   let gradleSource = await readFile(gradlePath, 'utf8');
   if (gradleSource.includes('mavenCentral()') && !gradleSource.includes('maven-central.storage-download.googleapis.com')) {
-    gradleSource = gradleSource.replace(/mavenCentral\(\)/g, mavenCentralMirror + '\\n            mavenCentral()');
+    gradleSource = gradleSource.replace(/mavenCentral\(\)/g, mavenCentralMirror + '\n            mavenCentral()');
     await writeFile(gradlePath, gradleSource, 'utf8');
   }
 }
