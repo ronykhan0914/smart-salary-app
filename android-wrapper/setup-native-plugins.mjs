@@ -93,6 +93,27 @@ public class NativeBackupPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openLocationSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) { call.reject("Location settings could not be opened", error); }
+    }
+
+    @PluginMethod
+    public void openAppLocationSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) { call.reject("App location permission settings could not be opened", error); }
+    }
+
+    @PluginMethod
     public void showDefaultAlarms(PluginCall call) {
         try {
             Intent intent = new Intent(AlarmClock.ACTION_SHOW_ALARMS);
@@ -341,6 +362,72 @@ await writeFile(resolve(javaDir, 'PrayerAlarmWorker.java'), prayerAlarmWorker, '
 await writeFile(resolve(javaDir, 'PrayerAlarmReceiver.java'), prayerAlarmReceiver, 'utf8');
 await writeFile(resolve(javaDir, 'PrayerAlarmBootReceiver.java'), prayerAlarmBootReceiver, 'utf8');
 
+const compassPlugin = `package com.ronykhan.smart.salary;
+
+import android.content.Context;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "NativeCompass")
+public class NativeCompassPlugin extends Plugin implements SensorEventListener {
+    private SensorManager manager;
+    private Sensor rotation;
+    private boolean running = false;
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        try {
+            manager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
+            rotation = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (rotation == null) {
+                call.resolve(new JSObject().put("available", false));
+                return;
+            }
+            if (!running) running = manager.registerListener(this, rotation, SensorManager.SENSOR_DELAY_UI);
+            JSObject result = new JSObject();
+            result.put("available", running);
+            result.put("sensor", rotation.getName());
+            call.resolve(result);
+        } catch (Exception error) { call.reject("Compass sensor could not start: " + error.getMessage(), error); }
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        if (manager != null && running) manager.unregisterListener(this);
+        running = false;
+        call.resolve();
+    }
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
+        float[] matrix = new float[9];
+        float[] orientation = new float[3];
+        SensorManager.getRotationMatrixFromVector(matrix, event.values);
+        SensorManager.getOrientation(matrix, orientation);
+        double heading = (Math.toDegrees(orientation[0]) + 360.0) % 360.0;
+        JSObject payload = new JSObject();
+        payload.put("heading", heading);
+        notifyListeners("heading", payload);
+    }
+
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+    @Override protected void handleOnDestroy() {
+        if (manager != null && running) manager.unregisterListener(this);
+        running = false;
+        super.handleOnDestroy();
+    }
+}
+`;
+await writeFile(resolve(javaDir, 'NativeCompassPlugin.java'), compassPlugin, 'utf8');
+
 const mainPath = resolve(javaDir, 'MainActivity.java');
 let main = await readFile(mainPath, 'utf8');
 if (!main.includes('NativeBackupPlugin.class')) {
@@ -354,6 +441,7 @@ import com.getcapacitor.BridgeActivity;`);
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativeBackupPlugin.class);
+        registerPlugin(NativeCompassPlugin.class);
         super.onCreate(savedInstanceState);
         // SS-LOW-RAM-WEBVIEW-SOFTWARE-FALLBACK: reduce GPU compositor pressure on low-RAM / 32-bit devices.
         if (getBridge() != null && getBridge().getWebView() != null) {
