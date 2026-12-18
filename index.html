@@ -4517,3 +4517,51 @@ html.ss-low-end #ss-splash-ambience .ss-orbit-b,html.ss-low-end #ss-splash-ambie
 html.ss-startup-boot #splash #splashPortrait,html.ss-startup-boot #splash .iline,html.ss-startup-boot #splash #ownerCredit,html.ss-startup-boot #splash #enterSplash{visibility:visible!important;opacity:1!important;transform:none!important}
 html.ss-startup-boot #splash #enterSplash{display:inline-flex!important;pointer-events:auto!important}
 </style>
+
+<style id="ss-mosque-background-performance-20261219">
+/* Weather scenes are removed from the rendering tree; static mosque art is lightweight. */
+#weatherAmbience,#weatherLiveLayer,#ss-seasonal-atmosphere,.ss-dashboard-weather{display:none!important;animation:none!important}
+#weatherAmbience *,#weatherLiveLayer *,#ss-seasonal-atmosphere *, .ss-dashboard-weather *{animation:none!important;transition:none!important}
+body{background-image:radial-gradient(ellipse at 50% 100%,rgba(30,105,66,.16),transparent 62%)!important}
+body[data-bg-design]::before{content:"";position:fixed;inset:auto 0 0;height:32vh;z-index:0;pointer-events:none;opacity:.12;background:linear-gradient(180deg,transparent,rgba(8,36,22,.8));}
+body[data-bg-design]::after{content:"🕌";position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:0;pointer-events:none;opacity:.07;font-size:clamp(110px,42vw,260px);line-height:1;filter:grayscale(1);white-space:nowrap}
+#app,#nav,#main{position:relative;z-index:1}
+body[data-bg-design="emerald"]{--mosque-glow:rgba(34,197,94,.14)}
+body[data-bg-design="gold"]{--mosque-glow:rgba(212,175,55,.16)}
+body[data-bg-design="night"]{--mosque-glow:rgba(59,130,246,.16)}
+body[data-bg-design="teal"]{--mosque-glow:rgba(20,184,166,.15)}
+body[data-bg-design="violet"]{--mosque-glow:rgba(168,85,247,.14)}
+body[data-bg-design] #main .card{box-shadow:0 8px 24px var(--mosque-glow,rgba(30,105,66,.12))!important}
+.ss-bg-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.ss-bg-choice{min-height:76px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);color:var(--text);font:inherit;text-align:left}
+.ss-bg-choice[aria-pressed="true"]{border:2px solid var(--gold);box-shadow:0 0 0 2px rgba(212,175,55,.12)}
+.ss-bg-swatch{display:block;height:26px;border-radius:8px;margin-bottom:7px;background:linear-gradient(120deg,#063d27,#0d6b43)}
+.ss-bg-choice[data-bg="gold"] .ss-bg-swatch{background:linear-gradient(120deg,#241a08,#9b762c)}
+.ss-bg-choice[data-bg="night"] .ss-bg-swatch{background:linear-gradient(120deg,#06152d,#1d4c83)}
+.ss-bg-choice[data-bg="teal"] .ss-bg-swatch{background:linear-gradient(120deg,#062e31,#13847d)}
+.ss-bg-choice[data-bg="violet"] .ss-bg-swatch{background:linear-gradient(120deg,#211238,#6942a0)}
+@media(prefers-reduced-motion:reduce){body[data-bg-design] *{animation:none!important;transition:none!important}}
+</style>
+<script id="ss-mosque-background-settings-20261219">
+(function(){
+ const designs=[['emerald','মসজিদ এমেরাল্ড'],['gold','মসজিদ গোল্ড'],['night','নাইট স্কাই'],['teal','শান্ত টিল'],['violet','ভায়োলেট আর্ক']];
+ window.setBackgroundDesign=function(value){
+  if(!designs.some(x=>x[0]===value))return;
+  try{localStorage.setItem('ss-bg-design',value)}catch(e){}
+  document.body.dataset.bgDesign=value;
+  document.querySelectorAll('.ss-bg-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bg===value)));
+ };
+ function restore(){let v='emerald';try{v=localStorage.getItem('ss-bg-design')||v}catch(e){}window.setBackgroundDesign(v)}
+ const original=window.settingsView;
+ if(typeof original==='function'&&!original.__mosqueBgWrapped){
+  const wrapped=function(u){
+   const html=original.apply(this,arguments);
+   const current=(()=>{try{return localStorage.getItem('ss-bg-design')||'emerald'}catch(e){return 'emerald'}})();
+   const panel='<div class="card"><h4>🕌 ব্যাকগ্রাউন্ড ডিজাইন</h4><p class="muted">হালকা মসজিদ-অনুপ্রাণিত স্থির নকশা বেছে নিন। আবহাওয়ার ভারী অ্যানিমেশন বন্ধ।</p><div class="ss-bg-picker">'+designs.map(([id,label])=>'<button type="button" class="ss-bg-choice" data-bg="'+id+'" aria-pressed="'+(current===id)+'" onclick="setBackgroundDesign(\''+id+'\')"><span class="ss-bg-swatch"></span><b>'+label+'</b></button>').join('')+'</div></div>';
+   return html+panel;
+  };
+  wrapped.__mosqueBgWrapped=true;window.settingsView=wrapped;
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});else restore();
+})();
+</script>
