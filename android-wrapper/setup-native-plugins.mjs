@@ -405,7 +405,7 @@ final class PrayerAlarmScheduler {
         }, "prayer-alarm-refresh").start();
     }
 
-    static void refreshTomorrow(Context context) {
+    static void refreshTomorrow(Context context, Runnable finished) {
         new Thread(() -> {
             try {
                 JSONObject config = readConfig(context);
@@ -414,7 +414,10 @@ final class PrayerAlarmScheduler {
                 Calendar tomorrow = Calendar.getInstance();
                 tomorrow.add(Calendar.DAY_OF_YEAR, 1);
                 scheduleDate(context, config, tomorrow);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            } finally {
+                if (finished != null) finished.run();
+            }
         }, "prayer-alarm-next-day").start();
     }
 
@@ -561,6 +564,7 @@ const prayerAlarmReceiver = String.raw`package com.ronykhan.smart.salary;
 
 import android.Manifest;
 import android.app.Notification;
+import android.content.BroadcastReceiver.PendingResult;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
@@ -577,7 +581,8 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         String label = intent == null ? "নামাজের সময়" : intent.getStringExtra("label");
         if (label == null) label = "নামাজের সময়";
         showAlarmNotification(context, label);
-        PrayerAlarmScheduler.refreshTomorrow(context);
+        PendingResult pending = goAsync();
+        PrayerAlarmScheduler.refreshTomorrow(context, pending::finish);
     }
 
     private void showAlarmNotification(Context context, String label) {
@@ -621,7 +626,8 @@ public class PrayerAlarmBootReceiver extends BroadcastReceiver {
             Intent.ACTION_TIME_CHANGED.equals(action) ||
             Intent.ACTION_TIMEZONE_CHANGED.equals(action) ||
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(action)) {
-            PrayerAlarmScheduler.refresh(context, null);
+            PendingResult pending = goAsync();
+            PrayerAlarmScheduler.refresh(context, (ok, message) -> pending.finish());
         }
     }
 }
