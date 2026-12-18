@@ -9,6 +9,7 @@ const plugin = `package com.ronykhan.smart.salary;
 
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.Context;
 import android.content.ClipData;
 import android.net.Uri;
 import android.os.Build;
