@@ -409,7 +409,7 @@ public class PrayerAlarmActivity extends Activity {
         if(title==null)title="নামাজের সময়";
         if(body==null)body="নামাজের ওয়াক্ত শুরু হয়েছে।";
         if(address==null||address.isEmpty())address="আপনার নির্বাচিত অবস্থান";
-        int index=Math.abs(id==null?title.hashCode():id.hashCode())%verses.length;
+        int index=Math.floorMod(id==null?title.hashCode():id.hashCode(),verses.length);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER);root.setPadding(28,32,28,32);
         int[] palette=id!=null&&id.contains(\"_fajr_\")?new int[]{0xff062b38,0xff0b624f,0xff031c24}:id!=null&&id.contains(\"_dhuhr_\")?new int[]{0xff17452d,0xff28633b,0xff0b2418}:id!=null&&id.contains(\"_asr_\")?new int[]{0xff263d2f,0xff77602b,0xff18251e}:id!=null&&id.contains(\"_maghrib_\")?new int[]{0xff071b38,0xff713c22,0xff160d22}:new int[]{0xff10172e,0xff4a326b,0xff080d1b};\n        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette);bg.setStroke(3,Color.rgb(212,177,83));bg.setCornerRadius(38);root.setBackground(bg);
         TextView app=label("🕌 SMART SALARY · PRAYER",13,Color.rgb(238,207,116));root.addView(app);
