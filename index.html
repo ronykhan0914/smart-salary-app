@@ -1279,7 +1279,7 @@ async function regNow(){
  try{
   const prof={name:v('rName'),ename:v('rName'),email,id:employeeCode,desig:v('rDesig'),company:v('rCo'),dept:v('rDept'),doj:v('rDoj'),days:0,present:0,salaryTotal:0,pfRate:7,pfDed:0,otRate:0,e:{basic:0,house:0,medical:0,travel:0,food:0},adj:0,attB:0,shiftB:0,busDed:0,fundDed:0,hist:[],user,pw:password};
   const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
-  const remoteAuth=await createCentralAccount({username:user,employeeCode,password,email,profile:serverProfile});
+  const remoteAuth=await createCentralAccount({username:user,employeeCode,password,email,profile:serverProfile,termsAccepted:true});
   if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।');
   const key='srv'+remoteAuth.user.id,all=custom();all[key]=prof;
   if(!put('accts',all))return E('ফোনে অ্যাকাউন্ট তথ্য সংরক্ষণ করা যায়নি।');
