@@ -66,14 +66,26 @@ public class NativeBackupPlugin extends Plugin {
         if (configJson == null || configJson.length() > 20000) { call.reject("Prayer alarm configuration is missing or too large"); return; }
         try {
             boolean changed = PrayerAlarmScheduler.saveConfig(getContext(), configJson);
+            boolean cachedSchedule = false;
             if (!PrayerAlarmScheduler.hasActiveAlarms(configJson)) {
                 PrayerAlarmScheduler.cancelScheduled(getContext());
                 PrayerAlarmScheduler.cancelRefresh(getContext());
-            } else if (changed || call.getBoolean("force", false)) {
-                PrayerAlarmScheduler.enqueueRefresh(getContext());
+            } else {
+                org.json.JSONObject config = new org.json.JSONObject(configJson);
+                org.json.JSONObject today = config.optJSONObject("cachedToday");
+                org.json.JSONObject tomorrow = config.optJSONObject("cachedTomorrow");
+                String todayDate = config.optString("cachedTodayDate", "");
+                String tomorrowDate = config.optString("cachedTomorrowDate", "");
+                if (today != null && tomorrow != null && !todayDate.isEmpty() && !tomorrowDate.isEmpty()) {
+                    PrayerAlarmScheduler.schedule(getContext(), config, today, tomorrow, todayDate, tomorrowDate);
+                    java.util.Set<String> ids = getContext().getSharedPreferences(PrayerAlarmScheduler.PREFS, android.content.Context.MODE_PRIVATE).getStringSet("scheduled_ids", java.util.Collections.emptySet());
+                    cachedSchedule = ids != null && !ids.isEmpty();
+                }
+                if (changed || call.getBoolean("force", false)) PrayerAlarmScheduler.enqueueRefresh(getContext());
             }
             JSObject result = new JSObject();
             result.put("accepted", true);
+            result.put("cachedSchedule", cachedSchedule);
             result.put("exactAlarmPermission", PrayerAlarmScheduler.canScheduleExactAlarms(getContext()));
             call.resolve(result);
         } catch (Exception error) { call.reject("Prayer alarms could not be saved: " + error.getMessage(), error); }
