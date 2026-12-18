@@ -150,8 +150,8 @@ async function getTimings(date){
  if(prayerTimeCache[key])return prayerTimeCache[key];
  const storageKey='namaz_prayer_cache_v1_'+encodeURIComponent(String(cur||'guest'));
  let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){}
- const legacyKey=[date,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),defaultCalc=Number(calc.method)===1&&Number(calc.school)===1&&Object.values(calc.offsets||{}).every(v=>!Number(v)),cached=saved[key]||(defaultCalc?saved[legacyKey]:null);
- if(!prayerLocation.lat||!prayerLocation.lon){if(cached?.timings){prayerTimeCache[key]=applyPrayer05Offsets(cached.timings);prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}throw Error('অবস্থান নির্বাচন করুন')}
+ const legacyKey=[date,Number(prayerLocation.lat).toFixed(5),Number(prayerLocation.lon).toFixed(5),'aladhan-v1'].join('|'),defaultCalc=Number(calc.method)===1&&Number(calc.school)===1&&Object.values(calc.offsets||{}).every(v=>!Number(v)),cached=saved[key]||(defaultCalc?saved[legacyKey]:null),cachedNeedsOffsets=!saved[key]?.timings&&!!saved[legacyKey]?.timings&&defaultCalc;
+ if(!prayerLocation.lat||!prayerLocation.lon){if(cached?.timings){prayerTimeCache[key]=cachedNeedsOffsets?applyPrayer05Offsets(cached.timings):cached.timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}throw Error('অবস্থান নির্বাচন করুন')}
  const url='https://api.aladhan.com/v1/timings/'+apiDate(date)+'?latitude='+encodeURIComponent(prayerLocation.lat)+'&longitude='+encodeURIComponent(prayerLocation.lon)+'&method='+encodeURIComponent(calc.method)+'&school='+encodeURIComponent(calc.school);
  try{
   const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('Aladhan API unavailable');
@@ -161,7 +161,7 @@ async function getTimings(date){
   try{const entries=Object.entries(saved).sort((a,b)=>(b[1]?.savedAt||0)-(a[1]?.savedAt||0)).slice(0,120);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)))}catch(e){}
   return prayerTimeCache[key];
  }catch(error){
-  if(cached?.timings){prayerTimeCache[key]=applyPrayer05Offsets(cached.timings);prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}
+  if(cached?.timings){prayerTimeCache[key]=cachedNeedsOffsets?applyPrayer05Offsets(cached.timings):cached.timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}
   throw Error('ইন্টারনেট নেই এবং এই তারিখের সংরক্ষিত সময়সূচিও নেই');
  }
 }
