@@ -4,6 +4,7 @@
 const PRAYERS=[{id:'fajr',name:'ফজর'},{id:'dhuhr',name:'জোহর'},{id:'asr',name:'আসর'},{id:'maghrib',name:'মাগরিব'},{id:'isha',name:'এশা'}];
 const LOCATIONS=[['mosque','মসজিদ'],['home','বাড়ি'],['other','অন্য স্থান']],METHODS=[['jamaat','জামাতে'],['alone','একা']];
 let selectedDate=localDate(),reportMonth=selectedDate.slice(0,7),reportYear=selectedDate.slice(0,4),reportLocationFilter='all';
+let ramadanTargetCacheKey='',ramadanTargetCacheValue=null;
 function localDate(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day}
 function accountKey(){let id='guest';try{id=String(cur||'guest')}catch(e){}return 'namaz_'+id}
 function emptyPrayer(){return {sunnah:false,fard:false,nafl:false,location:'',method:''}}
@@ -39,16 +40,17 @@ function calendarLabels(date){
  return {bangla,hijri,english,season:bangladeshSeason(date)};
 }
 function ramadanCountdown(){
+ const today=localDate();if(ramadanTargetCacheKey===today)return ramadanTargetCacheValue;
  try{
-  const today=localDate(),[y,m,d]=today.split('-').map(Number),cursor=new Date(Date.UTC(y,m-1,d,12));
+  const [y,m,d]=today.split('-').map(Number),cursor=new Date(Date.UTC(y,m-1,d,12));
   const fmt=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{month:'long',day:'numeric',timeZone:'Asia/Dhaka'});
   for(let i=0;i<=370;i++){
    const x=new Date(cursor);x.setUTCDate(cursor.getUTCDate()+i);
    const parts=fmt.formatToParts(x),month=parts.find(p=>p.type==='month')?.value||'',day=Number(parts.find(p=>p.type==='day')?.value||0);
-   if(/ramadan/i.test(month)&&day===1){const gy=x.getUTCFullYear(),gm=String(x.getUTCMonth()+1).padStart(2,'0'),gd=String(x.getUTCDate()).padStart(2,'0');return gy+'-'+gm+'-'+gd;}
+   if(/ramadan/i.test(month)&&day===1){const gy=x.getUTCFullYear(),gm=String(x.getUTCMonth()+1).padStart(2,'0'),gd=String(x.getUTCDate()).padStart(2,'0');ramadanTargetCacheKey=today;ramadanTargetCacheValue=gy+'-'+gm+'-'+gd;return ramadanTargetCacheValue;}
   }
  }catch(e){}
- return null;
+ ramadanTargetCacheKey=today;ramadanTargetCacheValue=null;return null;
 }
 function pickCalendarDate(value){if(/^\d{4}-\d{2}-\d{2}$/.test(value)){selectedDate=value;go('daily')}}
 function mainView(){
