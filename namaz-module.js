@@ -352,7 +352,7 @@ function prayerAlarmView(id){
  async function nmSavePrayer05Alarm(id){
   const all=nmReadPrayer05Alarms(),waqt=document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat=document.getElementById('nmAlarmJamaatTime')?.value||'';
   all[id]={waqtTime:waqt,jamaatTime:jamaat,advance:Number(document.getElementById('nmAlarmAdvance')?.value||0),waqtEnabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled:!!document.getElementById('nmAlarmJamaatEnabled')?.checked,updatedAt:Date.now()};
-  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all));const scheduled=await nmSyncNativePrayerAlarms(true);if(scheduled)nmSetText('nmAlarmPageStatus','এই ওয়াক্তের সেটিংস সংরক্ষিত এবং অ্যালার্ম নির্ধারিত। আগামী দিনের ওয়াক্তের সময়ও স্বয়ংক্রিয়ভাবে আপডেট হবে.')}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষিত, কিন্তু অ্যালার্ম নির্ধারণ হয়নি: '+(e.message||'অনুমতি ও অবস্থান পরীক্ষা করুন।'))}
+  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all));const scheduled=await nmSyncNativePrayerAlarms(true);if(scheduled)nmSetText('nmAlarmPageStatus','এই ওয়াক্তের সেটিংস সংরক্ষিত এবং অ্যালার্ম নির্ধারিত। আগামী দিনের ওয়াক্তের সময়ও স্বয়ংক্রিয়ভাবে আপডেট হবে।')}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষিত, কিন্তু অ্যালার্ম নির্ধারণ হয়নি: '+(e.message||'অনুমতি ও অবস্থান পরীক্ষা করুন।'))}
  }
  async function nmSyncNativePrayerAlarms(requestPermission){
   const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.configurePrayerAlarms)return false;
@@ -367,7 +367,7 @@ function prayerAlarmView(id){
    if(local?.checkPermissions){let perm=await local.checkPermissions();if(perm.display!=='granted'){perm=await local.requestPermissions();if(perm.display!=='granted')throw Error('নোটিফিকেশন অনুমতি চালু করুন')}}
    const result=await plugin.configurePrayerAlarms({config});
    if(result?.scheduled===false)throw Error(result.message||'অ্যালার্ম নির্ধারণ হয়নি');
-   nmSetText('nmAlarmPageStatus','অ্যালার্ম নির্ধারিত। আগামী দিনের ওয়াক্তের সময়ও স্বয়ংক্রিয়ভাবে পুনর্নির্ধারিত হবে।');
+   nmSetText('nmAlarmPageStatus','অ্যালার্ম নির্ধারিত। আগামী দিনের ওয়াক্তের সময়ও স্বয়ংক্রিয়ভাবে পুনর্নির্ধারিত হবে।');return true;
   }catch(e){
    const message=String(e?.message||e);
    if(message.includes('EXACT_ALARM_PERMISSION_REQUIRED')){
