@@ -113,7 +113,7 @@ jobs:
             done
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process did not start'; exit 1; }
             adb shell dumpsys activity activities > emulator-results/activity-before.txt
-            grep -q 'com.ronykhan.smart.salary' emulator-results/activity-before.txt || { echo 'FAIL: app is not foregrounded'; exit 1; }
+            grep -m1 'mResumedActivity' emulator-results/activity-before.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app is not foregrounded'; exit 1; }
             adb exec-out screencap -p > emulator-results/splash-screen.png
             test -s emulator-results/splash-screen.png || { echo 'FAIL: splash screenshot is empty'; exit 1; }
             # WebView accessibility trees can report a null root on Android emulators. Capture the tree best-effort; do not fail a valid foreground app for that platform limitation.
@@ -129,7 +129,7 @@ jobs:
             adb exec-out screencap -p > emulator-results/after-entry-screen.png
             test -s emulator-results/after-entry-screen.png || { echo 'FAIL: post-entry screenshot is empty'; exit 1; }
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
-            grep -q 'com.ronykhan.smart.salary' emulator-results/activity-after.txt || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
+            grep -m1 'mResumedActivity' emulator-results/activity-after.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml > emulator-results/uiautomator-after.txt 2>&1; then
               adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1 || true
               if grep -q '<hierarchy' emulator-results/after-entry-window.xml 2>/dev/null; then
