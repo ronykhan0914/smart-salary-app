@@ -1113,7 +1113,7 @@ function loginForm(){return `
     <div class="lbox" style="width:100%"><label for="lu">User Name</label><input id="lu" name="username" autocomplete="username" placeholder="ইউজারনেম লিখুন"></div>
     <div class="lbox" style="width:100%"><label for="lp">Password</label><div class="pwrow"><input id="lp" name="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"><button type="button" class="eye" onclick="const p=$('#lp');p.type=p.type==='password'?'text':'password'">👁</button></div></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--mt);font-size:.9rem"><input type="checkbox" id="remember" checked> এই ফোনে মনে রাখুন (৩০ দিন)</label>
-    <button class="loginbtn" type="submit">Login</button>${errBox()}
+    <button class="loginbtn" type="submit">লগইন করুন</button>${errBox()}
     <button type="button" class="forgot" onclick="showRecover()">ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?</button>
   </form>`}
 let signupSalaryConfig={medical:0,transport:0,food:0,houseRate:0.5},signupSalaryConfigPromise=null,signupSalaryConfigLoaded=false;
@@ -4543,4 +4543,18 @@ body[data-bg-design] #main .card{box-shadow:0 8px 24px var(--mosque-glow,rgba(30
 .nm-final-date-progress .nm-date-card>strong{font-size:clamp(.78rem,2.8vw,.9rem)!important;line-height:1.35!important}
 .nm-final-date-progress .nm-date-card .nm-date-value{display:block!important;font-size:clamp(.65rem,2.55vw,.78rem)!important;font-weight:650!important;line-height:1.45!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
 .nm-final-date-progress .nm-date-card .nm-final-icon{font-size:1rem!important}
+</style><style id="ss-auth-page-design-20261219">
+#login{box-sizing:border-box;width:min(100% - 24px,460px)!important;max-width:460px!important;margin:clamp(16px,6vh,52px) auto 28px!important;padding:clamp(18px,5vw,28px)!important;border:1px solid rgba(211,176,91,.48)!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 0,rgba(39,113,73,.34),transparent 56%),linear-gradient(155deg,#0b2016,#07120d 78%)!important;box-shadow:0 18px 54px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06)!important;position:relative!important;isolation:isolate;overflow:hidden!important}
+#login:before{content:"☾  🕌";position:absolute;right:12px;top:8px;z-index:-1;color:rgba(230,196,111,.12);font-size:clamp(58px,17vw,92px);line-height:1;pointer-events:none}
+#login .brand{font-size:clamp(1.45rem,5vw,1.9rem)!important;letter-spacing:.08em!important;font-weight:900!important;color:#f1d58a!important;text-shadow:0 3px 14px rgba(0,0,0,.42)}
+#login .tabs{width:100%;max-width:360px;margin:16px auto 18px!important;padding:4px!important;border:1px solid rgba(211,176,91,.25)!important;border-radius:16px!important;background:rgba(0,0,0,.2)!important}
+#login .tab{flex:1;min-height:44px;border-radius:12px!important;font-weight:750!important}
+#login .tab.on{background:linear-gradient(110deg,#e8ce8d,#b98a36)!important;color:#1b160b!important;box-shadow:0 4px 14px rgba(0,0,0,.24)}
+#authBox .lbox{width:100%;max-width:440px;padding:10px 12px;border:1px solid rgba(205,179,111,.25);border-radius:14px;background:rgba(255,255,255,.045)}
+#authBox .lbox label{font-weight:700;color:#ead7a6}
+#authBox input:not([type=checkbox]),#authBox select{min-height:46px;border-radius:11px!important}
+#authBox .loginbtn{min-height:49px;border-radius:14px!important;font-weight:850!important}
+#authBox .register-note{line-height:1.65}
+@media(max-width:380px){#login{width:calc(100% - 16px)!important;padding:16px 12px!important;margin:12px auto 20px!important;border-radius:20px!important}#login .tabs{margin:10px auto 14px!important}}
+@media(prefers-reduced-motion:reduce){#login *{animation:none!important;transition:none!important}}
 </style>
