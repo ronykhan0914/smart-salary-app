@@ -2,6 +2,8 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     paths:
       - 'android-wrapper/**'
@@ -166,9 +168,9 @@ jobs:
           set -euo pipefail
           cmp ../namaz-module.js web/namaz-module.js
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r2' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261218-r2'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r2' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r3' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261218-r3'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r3' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
           grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' web/namaz-module.js
@@ -186,8 +188,8 @@ jobs:
           grep -Fq 'function prayerTimingCacheKey' web/namaz-module.js
           grep -Fq 'function nmSavePrayerCalcSettings' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-03' web/namaz-module.js
-          grep -Fq 'setDefaultAlarm' web/namaz-module.js
-          grep -Fq 'setDefaultAlarm' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'configurePrayerAlarms' web/namaz-module.js
+          grep -Fq 'configurePrayerAlarms' ../android-wrapper/setup-native-plugins.mjs
           grep -Fq 'function nmEnableCompass' web/namaz-module.js
           grep -Fq 'function nmSetMosqueSilent' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
@@ -257,6 +259,12 @@ jobs:
           grep -Fq 'AlarmClock.ACTION_SHOW_ALARMS' "$JAVA"
           grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
+          grep -Fq 'configurePrayerAlarms' "$JAVA"
+          WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
+          SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
+          grep -Fq 'class PrayerAlarmWorker' "$WORKER"
+          grep -Fq 'setExactAndAllowWhileIdle' "$SCHEDULER"
+          grep -Fq 'android.permission.SCHEDULE_EXACT_ALARM' "$MANIFEST"
           PRINT=android/app/src/main/java/com/ronykhan/smart/salary/NativePrintPlugin.java
           grep -Fq 'mediaSize.asLandscape()' "$PRINT"
           echo 'PASS: Default Clock intents, SET_ALARM permission, Capacitor plugin registration, and A4 landscape print support are present.'
@@ -391,6 +399,7 @@ jobs:
               implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
               implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
               implementation project(':capacitor-android')
+              implementation "androidx.work:work-runtime:2.9.1"
               testImplementation "junit:junit:$junitVersion"
               androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
               androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
@@ -459,8 +468,8 @@ jobs:
           test -s "$APK_WEB/NotoSansBengali-VF.ttf"
           cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
           cmp ../web/sw.js "$APK_WEB/sw.js"
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r2' "$APK_WEB/index.html"
-          grep -Fq "smart-salary-prayer-05-gold-20261218-r2" "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r3' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-05-gold-20261218-r3" "$APK_WEB/sw.js"
           grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-01' "$APK_WEB/namaz-module.js"
           grep -Fq 'পবিত্র মাহে রমজানের অপেক্ষা' "$APK_WEB/namaz-module.js"
@@ -478,7 +487,7 @@ jobs:
           grep -Fq 'function prayerTimingCacheKey' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSavePrayerCalcSettings' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-03' "$APK_WEB/namaz-module.js"
-          grep -Fq 'setDefaultAlarm' "$APK_WEB/namaz-module.js"
+          grep -Fq 'configurePrayerAlarms' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmEnableCompass' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSetMosqueSilent' "$APK_WEB/namaz-module.js"
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' "$APK_WEB/namaz-module.js"
