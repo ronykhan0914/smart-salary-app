@@ -478,7 +478,7 @@ public class MosqueMonitorService extends Service implements LocationListener {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && "STOP".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
         try {
-            String raw = intent == null ? null : intent.getStringExtra("mosques");
+            String raw = intent == null ? getSharedPreferences(PREFS, MODE_PRIVATE).getString("mosques_json", "[]") : intent.getStringExtra("mosques");
             if (raw != null) {
                 JSONArray list = new JSONArray(raw);
                 mosques.clear();
@@ -488,6 +488,7 @@ public class MosqueMonitorService extends Service implements LocationListener {
                     double lat=m.optDouble("lat",Double.NaN),lon=m.optDouble("lon",Double.NaN);
                     if (!id.isEmpty() && !Double.isNaN(lat) && !Double.isInfinite(lat) && !Double.isNaN(lon) && !Double.isInfinite(lon)) mosques.put(id,m);
                 }
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("mosques_json", raw).apply();
             }
             locations=(LocationManager)getSystemService(LOCATION_SERVICE);
             if (locations == null || !getPackageManager().hasSystemFeature("android.hardware.location.gps")) throw new IllegalStateException("GPS provider unavailable");
