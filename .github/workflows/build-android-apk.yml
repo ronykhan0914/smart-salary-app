@@ -65,6 +65,9 @@ jobs:
           grep -Fq 'id="rAgree"' index.html
           grep -Fq 'termsAccepted:true' index.html
           grep -Fq 'scrollTo({top:0,left:0,behavior:' index.html
+          grep -Fq 'background-image:url("./Ronykhan_Salaryapp_launcher_1.png")' index.html
+          grep -Fq 'enterApp(k,true);return;' index.html
+          grep -Fq "cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)})" index.html
           echo 'PASS: all requested feature wiring is present in the checked-out PR source.'
 
       - name: Advisory live API and notification check
