@@ -433,7 +433,7 @@ async function nmSavePrayer05Alarm(id){
  if(jamaatEnabled&&!/^\d{2}:\d{2}$/.test(jamaat)){nmSetText('nmAlarmPageStatus','জামাতের অ্যালার্ম চালুর আগে জামাতের সময় নির্বাচন করুন।');return}
  all[id]={waqtTime:waqt,jamaatTime:jamaat,advance:Number(document.getElementById('nmAlarmAdvance')?.value??(id==='dhuhr'?0:5)),fixedWaqtTime:id==='dhuhr'?'12:50':'',waqtEnabled,jamaatEnabled,jummahEnabled:id==='dhuhr'?(document.getElementById('nmAlarmJummahEnabled')?.checked!==false):(all.dhuhr?.jummahEnabled!==false),updatedAt:Date.now()};
  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all))}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষণ হয়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');return}
- const active=PRAYERS.some(p=>all[p.id]?.waqtEnabled||all[p.id]?.jamaatEnabled);
+ const active=all.dhuhr?.jummahEnabled!==false||PRAYERS.some(p=>all[p.id]?.waqtEnabled||all[p.id]?.jamaatEnabled);
  if(active){
   if(!prayerLocation.lat||!prayerLocation.lon){nmSetText('nmAlarmPageStatus','আগে GPS বা অবস্থান নির্বাচন করে সংরক্ষণ করুন।');return}
   const notifications=window.Capacitor?.Plugins?.LocalNotifications;
