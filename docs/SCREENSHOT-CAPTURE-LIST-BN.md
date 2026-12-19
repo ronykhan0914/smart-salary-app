@@ -1,7 +1,7 @@
 # Smart Salary — Screenshot Capture List (বাংলা)
 
 **উদ্দেশ্য:** Intro video এবং সর্বশেষ handover-এর জন্য একই ক্রমে আসল অ্যাপের স্ক্রিনশট সংগ্রহ।  
-**Capture source:** সর্বশেষ প্রকাশিত Smart Salary APK `v1.0.796-build796` বা তার চেয়ে নতুন যাচাইকৃত সংস্করণ। স্ক্রিনে দৃশ্যমান Version label-টিও রেকর্ড করুন।  
+**Capture source:** সর্বশেষ প্রকাশিত Smart Salary APK `v1.0.1535-build1535` বা তার চেয়ে নতুন যাচাইকৃত সংস্করণ। স্ক্রিনে দৃশ্যমান Version label-টিও রেকর্ড করুন।  
 **Format:** PNG, সম্পূর্ণ ফোন স্ক্রিন, portrait orientation, original resolution; status bar বাদ দেবেন না যদি না ব্যক্তিগত তথ্য থাকে।  
 **Privacy:** demo account/data ব্যবহার করুন। নাম, ফোন, ইমেইল, কোম্পানি, বেতন, প্রোফাইল ছবি, OTP, token বা ব্যক্তিগত তথ্য থাকলে blur/redact করুন। কোনো কাল্পনিক screen বানাবেন না।
 
@@ -37,6 +37,6 @@ Smart-Salary-Screenshots/
   SCREENSHOT-NOTES.txt
 ```
 
-ZIP name: `Smart-Salary-Screenshots-v1.0.796.zip`
+ZIP name: `Smart-Salary-Screenshots-v1.0.1535.zip`
 
 `SCREENSHOT-NOTES.txt`-এ লিখুন: App version, Android version, device model, screen resolution, capture date, এবং কোন serial unavailable ছিল। APK/source ZIP-এর সঙ্গে screenshot ZIP মেশাবেন না।
