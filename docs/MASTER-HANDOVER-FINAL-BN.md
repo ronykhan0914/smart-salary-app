@@ -33,10 +33,10 @@
 | Root `VERSION` | `1.0.672` | Canonical base version; major/minor অংশ Android release version তৈরিতে ব্যবহৃত |
 | Root `package.json` | `1.0.672` | Backend package metadata; Android APK version নয় |
 | `android-wrapper/package.json` | `1.0.672` | Android wrapper package metadata; APK version নয় |
-| সর্বশেষ নিশ্চিত release label | `1.0.1535` | Build #1535-এর workflow-generated Android versionName |
-| Release tag | `v1.0.1535-build1535` | Release version + GitHub Actions build number |
+| সর্বশেষ প্রকাশিত release label | [Latest APK release](https://github.com/ronykhan0914/smart-salary-app-download/releases/latest)-এর versionName |
+| Release tag | [Latest APK release](https://github.com/ronykhan0914/smart-salary-app-download/releases/latest)-এর tag |
 
-Canonical Android versioning rule: workflow `VERSION` থেকে major/minor নেয় এবং `GITHUB_RUN_NUMBER`-কে patch হিসেবে যোগ করে: `APP_VERSION=MAJOR.MINOR.GITHUB_RUN_NUMBER`; tag হয় `vAPP_VERSION-buildGITHUB_RUN_NUMBER`; Android `versionCode=GITHUB_RUN_NUMBER+1`। সুতরাং Build #1535-এর workflow-expected versionName `1.0.1535` এবং expected versionCode `1536`; binary manifest আলাদাভাবে পরীক্ষা না করে এটিকে APK-inspected fact বলা যাবে না।
+Canonical Android versioning rule: workflow `VERSION` থেকে major/minor নেয় এবং `GITHUB_RUN_NUMBER`-কে patch হিসেবে যোগ করে: `APP_VERSION=MAJOR.MINOR.GITHUB_RUN_NUMBER`; tag হয় `vAPP_VERSION-buildGITHUB_RUN_NUMBER`; Android `versionCode=GITHUB_RUN_NUMBER+1`। সর্বশেষ versionName ও versionCode কেবল Latest APK release-এর APK metadata থেকে পড়তে হবে; এই নথিতে কোনো পুরোনো build number-কে বর্তমান বলা হয় না।
 
 কোনো জায়গায় পুরোনো package version `1.0.324` বা `1.0.326`-কে app release version বলা যাবে না। npm package metadata base version-এর সঙ্গে মিলিয়ে রাখা হয়েছে; APK-এর চূড়ান্ত version workflow নির্ধারণ করে। `VERSION`-এর patch অংশ workflow-generated APK patch number নয়।
 
