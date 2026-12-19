@@ -16,6 +16,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.provider.AlarmClock;
+import android.media.RingtoneManager;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -46,6 +47,8 @@ public class NativeBackupPlugin extends Plugin {
             intent.putExtra(AlarmClock.EXTRA_MINUTES, minute);
             intent.putExtra(AlarmClock.EXTRA_MESSAGE, call.getString("message", "Smart Salary Prayer Alarm"));
             intent.putExtra(AlarmClock.EXTRA_VIBRATE, call.getBoolean("vibrate", true));
+            String selectedTone=getContext().getSharedPreferences(PrayerAlarmScheduler.PREFS, android.content.Context.MODE_PRIVATE).getString("ringtone_uri", null);
+            if(selectedTone!=null&&!selectedTone.isEmpty())intent.putExtra(AlarmClock.EXTRA_RINGTONE, selectedTone);
             intent.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
@@ -89,6 +92,31 @@ public class NativeBackupPlugin extends Plugin {
             result.put("exactAlarmPermission", PrayerAlarmScheduler.canScheduleExactAlarms(getContext()));
             call.resolve(result);
         } catch (Exception error) { call.reject("Prayer alarms could not be saved: " + error.getMessage(), error); }
+    }
+
+    @PluginMethod
+    public void pickPrayerAlarmRingtone(PluginCall call) {
+        try {
+            Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "নামাজের অ্যালার্মের শব্দ নির্বাচন");
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+            startActivityForResult(call, intent, "handlePrayerAlarmRingtone");
+        } catch (Exception error) { call.reject("Android alarm tone picker could not be opened: " + error.getMessage(), error); }
+    }
+
+    @ActivityCallback
+    private void handlePrayerAlarmRingtone(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK) { JSObject cancelled = new JSObject(); cancelled.put("cancelled", true); call.resolve(cancelled); return; }
+        Intent data = result.getData();
+        Uri uri = data == null ? null : data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        String value = uri == null ? null : uri.toString();
+        if (value == null || value.isEmpty()) { call.reject("No alarm tone was selected"); return; }
+        getContext().getSharedPreferences(PrayerAlarmScheduler.PREFS, android.content.Context.MODE_PRIVATE).edit().putString("ringtone_uri", value).apply();
+        JSObject selected = new JSObject(); selected.put("cancelled", false); selected.put("uri", value); call.resolve(selected);
     }
 
     @PluginMethod
