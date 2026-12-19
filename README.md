@@ -1,6 +1,6 @@
 # Smart Salary App — Repository Guide
 
-Updated: 2026-12-01
+Updated: 2026-12-19
 
 This repository is the canonical source for Smart Salary App. Use the current `main` branch only after checking its latest commit and deployment status.
 
