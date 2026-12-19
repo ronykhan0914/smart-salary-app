@@ -6,10 +6,10 @@ This repository is the canonical source for Smart Salary App. Use the current `m
 
 ## Start here
 - [Canonical Master Handover (Bangla)](docs/MASTER-HANDOVER-FINAL-BN.md)
-- [Owner control, backup & release policy](docs/OWNER-CONTROL-AND-RELEASE-BN.md)
+- [Historical owner-control notes](docs/OWNER-CONTROL-AND-RELEASE-BN.md)
 - [Offline-first roadmap](OFFLINE-FIRST-ROADMAP-BN.md)
 - [Regression checklist](docs/REGRESSION-CHECKLIST-BN.md)
-- [Current release version](VERSION)
+- [Canonical base version input](VERSION)
 
 The current `main` branch is the canonical source baseline. `docs/MASTER-HANDOVER-FINAL-BN.md` is the single current project-status handover. Root `VERSION` is the canonical base-version input; the Android release workflow generates the final APK version from its major/minor components plus the GitHub Actions run number.
 
@@ -29,7 +29,7 @@ Deployment endpoints and historical service configuration are documented in the 
 ## Data and security
 Never commit `.env`, secrets, API tokens, database passwords, private salary data, push private keys, OAuth secrets, signing keystores or passwords. Git source history is not a database backup. Back up production data securely and test restore before migrations.
 
-## Single-app / single-branch policy (owner requirement)
+## Single-app / protected-branch policy (owner requirement)
 - Follow `AGENTS.md` and `STRICT_DEVELOPER_POLICY.md`: use a named feature/fix branch and a reviewable pull request by default. Do not commit directly to `main` unless the owner explicitly authorizes that specific exception.
 - This repository represents exactly one Android app identity: package/application ID `com.ronykhan.smart.salary`, display name `Smart Salary`, and one canonical source/deployment configuration.
 - Every release/version must retain the same project structure and app identity. Do not create a differently named or structurally unrelated app that could be mistaken for Smart Salary or conflict with updates.
