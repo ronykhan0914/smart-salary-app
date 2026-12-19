@@ -3,7 +3,7 @@
 **সর্বশেষ যাচাই:** ১৯ ডিসেম্বর ২০২৬ (বাংলাদেশ সময়)  
 **Canonical repository:** https://github.com/ronykhan0914/smart-salary-app  
 **Production branch:** `main`  
-**সর্বশেষ যাচাইকৃত main commit:** `e44f5b772f36c3bbc0c94fedbdc868e169e77468`  
+**সর্বশেষ চূড়ান্ত build/source commit:** সর্বশেষ Main-ভিত্তিক প্রকাশিত Release-এর source commit; নির্দিষ্ট SHA ওই Release-এর source tag-এ যাচাইযোগ্য।  
 **Android app:** Smart Salary  
 **Application ID:** `com.ronykhan.smart.salary`  
 **Capacitor appName:** `Smart Salary`; **webDir:** `web`
@@ -16,17 +16,15 @@
 |---|---|
 | Canonical source | `ronykhan0914/smart-salary-app` |
 | Production branch | `main` |
-| সর্বশেষ main commit | `e44f5b772f36c3bbc0c94fedbdc868e169e77468` |
+| Main source baseline | সর্বশেষ প্রকাশিত Main-ভিত্তিক release tag-এর source commit |
 | সর্বশেষ feature integration commit | `7ed38ebaf3c076fea27d8c20c955433338dca6e2` — Prayer reliability/Ramadan integration |
-| সর্বশেষ নিশ্চিত public release record | `v1.0.1535-build1535` |
+| সর্বশেষ নিশ্চিত public release | [Latest release](https://github.com/ronykhan0914/smart-salary-app-download/releases/latest) |
 | APK distribution repo | https://github.com/ronykhan0914/smart-salary-app-download |
-| APK download | https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.1535-build1535/Smart-Salary.apk |
-| Source archive | https://github.com/ronykhan0914/smart-salary-app/releases/download/v1.0.1535-build1535/Smart-Salary-Source.zip |
-| Source ZIP SHA-256 | `2f857a14e0ebb9420da1e3f133ff01c9c6ee33badde061ad48984b950a1a1b1b` |
+| APK download | https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk |
+| Source archive | সর্বশেষ Main-ভিত্তিক release page-এর source ZIP asset |
+| Source ZIP SHA-256 | সর্বশেষ release asset থেকে পুনরায় গণনা করতে হবে; পুরোনো checksum পুনর্ব্যবহার নয় |
 
-**গুরুত্বপূর্ণ পার্থক্য:** `e44f5b7` commit-টি কেবল Android PR checkout ও Maven Central retry-সংক্রান্ত workflow পরিবর্তন। এটি নতুন APK release নয়। এই commit-এ Android Emulator Smoke Test, Browser UI Smoke Test এবং Daily Quran/Hadith notification workflow সফল হয়েছে; কিন্তু এই commit-এর জন্য নতুন signed release APK build/publish হয়েছে—এমন প্রমাণ নেই। Android build workflow-এর path filter-এ emulator-smoke workflow file বাদ দেওয়া আছে, তাই এই workflow-only commit থেকে release build ট্রিগার হয়নি।
-
-সর্বশেষ নিশ্চিত release tag-এর source snapshot এবং বর্তমান main HEAD একই commit—এমন দাবি করা হচ্ছে না। APK-এর সর্বশেষ binary SHA-256 এই audit-এ independently যাচাই হয়নি; তাই পুরোনো APK checksum এখানে পুনর্ব্যবহার করা হয়নি।
+এই handover-এর release তথ্য স্থির build number দিয়ে লেখা হয় না। একমাত্র বর্তমান release হলো [APK repository-এর Latest release](https://github.com/ronykhan0914/smart-salary-app-download/releases/latest)। Main-এ merge হওয়া commit থেকে successful release workflow না চলা পর্যন্ত নতুন build-কে final বলা যাবে না। ওই release-এর tag, source commit, versionName, versionCode, APK SHA-256 ও source ZIP checksum একই release record থেকে যাচাই করতে হবে।
 
 ## 2. Versioning — এক নিয়ম, পৃথক অর্থ
 
@@ -53,7 +51,7 @@ Canonical Android versioning rule: workflow `VERSION` থেকে major/minor �
 
 ## 4. Main-এ অন্তর্ভুক্ত Prayer/Taqwa পরিবর্তন
 
-সর্বশেষ feature integration commit `7ed38ebaf3c076fea27d8c20c955433338dca6e2`-এর message ও source workflow checks-এ অন্তর্ভুক্ত বিষয়:
+Prayer feature integration commit `7ed38ebaf3c076fea27d8c20c955433338dca6e2`-এ source/workflow assertions অনুযায়ী অন্তর্ভুক্ত বিষয়:
 - Ramadan timetable/countdown ও Sehri/Iftar live updater wiring
 - GPS mosque proximity detection, coordinate autofill ও nearby mosque selection
 - Selectable mosque/background patterns
@@ -101,7 +99,7 @@ BBS village count বা candidate JSON row count Bangla village-name correctnes
 
 ## 7. Automated verification snapshot
 
-সর্বশেষ main commit `e44f5b772f36c3bbc0c94fedbdc868e169e77468`-এ fetch করা GitHub Actions run summary:
+পূর্ববর্তী main commit-এর historical GitHub Actions run summary (বর্তমান release gate নয়):
 - Android Emulator Smoke Test — run #455 — success
 - Smart Salary Browser UI Smoke Test — run #425 — success
 - Daily Quran and Hadith notifications — run #995 — success
@@ -144,8 +142,8 @@ BBS village count বা candidate JSON row count Bangla village-name correctnes
 
 - [Main source repository](https://github.com/ronykhan0914/smart-salary-app)
 - [Main branch](https://github.com/ronykhan0914/smart-salary-app/tree/main)
-- [Latest confirmed APK release](https://github.com/ronykhan0914/smart-salary-app-download/releases/tag/v1.0.1535-build1535)
-- [APK direct download](https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.1535-build1535/Smart-Salary.apk)
-- [Source archive direct download](https://github.com/ronykhan0914/smart-salary-app/releases/download/v1.0.1535-build1535/Smart-Salary-Source.zip)
+- [Latest APK release — authoritative](https://github.com/ronykhan0914/smart-salary-app-download/releases/latest)
+- [APK direct download — always latest](https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk)
+- [Source archive releases](https://github.com/ronykhan0914/smart-salary-app/releases/latest)
 
 **সতর্কতা:** কোনো secret, keystore, password, API token, database credential, OAuth secret, Firebase service-account private key বা বাস্তব salary/user data handover ZIP বা Git repository-তে রাখা যাবে না।
