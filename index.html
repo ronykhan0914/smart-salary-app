@@ -1610,6 +1610,8 @@ function sessGet(){
   return null;
 }
 function enterApp(k,freshLogin=false){
+  // Dismiss the Android soft keyboard before swapping the authentication view for the dashboard.
+  try{const focused=document.activeElement;if(focused&&typeof focused.blur==='function')focused.blur()}catch(_){}
   if(cur!==k)clearDriveSession();cur=k;document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
@@ -1622,7 +1624,7 @@ function enterApp(k,freshLogin=false){
   ensureAppHistory();
   // First authentication/registration always lands at the top of the dashboard, never a stale form scroll offset.
   show(page,!!resume,!!freshLogin,0);
-  if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container]').forEach(el=>{el.scrollTop=0;el.scrollLeft=0})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
+  if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container]').forEach(el=>{el.scrollTop=0;el.scrollLeft=0})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000);setTimeout(resetScroll,1500)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
   armExitConfirmation();
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
