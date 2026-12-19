@@ -1,3 +1,5 @@
+> **ঐতিহাসিক নথি — বর্তমান অবস্থা নয়।** এই ফাইলে থাকা release/version/branch/deploy/test তথ্য পুরোনো snapshot এবং বর্তমান নির্দেশনা হিসেবে ব্যবহারযোগ্য নয়। একমাত্র বর্তমান Source of Truth: [docs/MASTER-HANDOVER-FINAL-BN.md](docs/MASTER-HANDOVER-FINAL-BN.md)। এই নথিটি ইতিহাস ও পুরোনো requirement reference হিসেবে রাখা হয়েছে।
+
 # Smart Salary App — পূর্ণ প্রকল্প সংরক্ষণ ও হস্তান্তর নথি
 
 > **বর্তমান কাজের ভিত্তি (৩ ডিসেম্বর ২০২৬):** এই অ্যাপের একমাত্র সক্রিয় সোর্স হলো GitHub-এর `main` ব্রাঞ্চ এবং root-এর `VERSION` ফাইল (বর্তমান `1.0.328`)। পরবর্তী সব পরিবর্তন এই একই source ও app identity বজায় রেখে করতে হবে।
