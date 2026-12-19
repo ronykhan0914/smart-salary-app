@@ -1,3 +1,5 @@
+> **ঐতিহাসিক নথি — বর্তমান অবস্থা নয়।** এই ফাইলে থাকা release/version/branch/deploy/test তথ্য পুরোনো snapshot এবং বর্তমান নির্দেশনা হিসেবে ব্যবহারযোগ্য নয়। একমাত্র বর্তমান Source of Truth: [docs/MASTER-HANDOVER-FINAL-BN.md](docs/MASTER-HANDOVER-FINAL-BN.md)। এই নথিটি ইতিহাস ও পুরোনো requirement reference হিসেবে রাখা হয়েছে।
+
 # Smart Salary App — মালিকানা, সোর্স, আপডেট ও হস্তান্তর
 
 সর্বশেষ হালনাগাদ: ১৮ নভেম্বর ২০২৬
