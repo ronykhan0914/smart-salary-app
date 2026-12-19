@@ -122,7 +122,7 @@ BBS village count বা candidate JSON row count Bangla village-name correctnes
 - README-তে থাকা “সরাসরি main-এ commit” নির্দেশটি policy-র সঙ্গে বিরোধী ছিল; README-কে PR-only policy-র সঙ্গে সামঞ্জস্য করা হয়েছে।
 - কোনো branch delete, force-push, history rewrite বা open PR close করা হয়নি।
 - Open PR #58 two-app plan এবং অন্য unmerged PR-গুলো main-এ অন্তর্ভুক্ত বলে গণ্য নয়। PR open থাকা মানেই feature main-এ আছে—এমন নয়।
-- Main branch-এ সরাসরি commit নয়; বর্তমান reconciliation কাজ আলাদা documentation branch-এ PR হিসেবে রাখা হয়েছে।
+- PR #60-এর documentation ও release-source reconciliation পরিবর্তনগুলো সফলভাবে `main`-এ merge হয়েছে। এই handover-সহ সব বর্তমান project file-এর authoritative copy হলো `main` branch; পুরোনো feature branch বা PR snapshot নয়।
 
 ## 10. Release gate — প্রতিটি release-এ প্রমাণ লাগবে
 
