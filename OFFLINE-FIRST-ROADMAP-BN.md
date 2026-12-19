@@ -2,7 +2,7 @@
 
 ## Scope / safety
 - Preserve existing production PWA, API, Render services, PostgreSQL schema/data, and users.
-- The current Capacitor APK is a hosted WebView wrapper and is NOT offline-first.
+- The current Capacitor Android shell bundles the app's web assets locally through `android-wrapper/build-local-web.mjs`; this supports local app-shell loading but does NOT prove complete offline-first data capability.
 - Work in isolated Android/offline modules first; do not overwrite production payloads or apply DB migrations without backup, reviewed migration, and test plan.
 
 ## Target behavior
@@ -17,7 +17,7 @@
 9. Notifications: local scheduled Android notifications at 09:00 Asia/Dhaka Quran and 21:00 Asia/Dhaka hadith, with tap deep-link into detail page. Push notifications may supplement when online; avoid duplicate local+push deliveries for same date/type.
 10. QA: test airplane mode cold start, offline login, salary calculations, saving/editing/deleting, restart persistence, reconnect sync, two-device concurrent edits/conflicts, backup/restore, notification timing/permission, deep-link, Android back, storage limits, and upgrade/migration rollback.
 
-## অগ্রগতি (2026-11-18)
+## বর্তমান অবস্থা (২০২৬-১২-১৯)\n- Android local web shell/assets bundling is implemented in the current main source.\n- Offline authentication, encrypted local database, operation-based multi-device sync/conflict resolution and airplane-mode end-to-end acceptance are not confirmed complete.\n- Current main/release facts are maintained only in `docs/MASTER-HANDOVER-FINAL-BN.md`.\n\n## ঐতিহাসিক অগ্রগতি (2026-11-18)
 - প্রথম নিরাপদ ভিত্তি তৈরি: Android build workflow এখন root app files (`index.html`, `daily.html`, `admin.html`, config, images, audio) Android `web/` assets-এ bundle করে।
 - Capacitor remote `server.url` সরানো হয়েছে; Android shell আর hosted website-এ বাধ্যতামূলকভাবে নির্ভর করবে না।
 - এই commit series Android build automation trigger করেছে; build result এখনো pending. এটি offline data-sync/notification completion নয়।
@@ -34,4 +34,4 @@
 - Current frontend stores salary/month/day/account-related data in localStorage (keys include rec_, day_, sal_, cred_, api_token_).
 - Current cloud sync sends a full snapshot to PUT /api/sync, and server replaces the user_data payload on each request. This must not be used as a naive offline queue for multi-device changes because independent edits can overwrite each other.
 - Current daily notification API stores daily Quran/Hadith items in PostgreSQL and delivers Web Push. This does not guarantee offline delivery in a native WebView. Local Android notifications and bundled/cacheable content are required.
-- Current Capacitor config uses server.url to load the hosted site. Remove server.url for an offline-capable bundled app after integrating local app assets; retain API endpoint separately for online sync.
+- The current Capacitor config uses local `webDir: web` and does not declare a remote `server.url`; the API endpoint remains separately configured for online backend operations.
