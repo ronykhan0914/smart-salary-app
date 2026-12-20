@@ -888,19 +888,22 @@ async function hydrateQuranRecord(row){
  const match=String(row.content_key||'').match(/^(\d{1,3}):(\d{1,3})$/);
  if(!match)return row;
  const sura=Number(match[1]),aya=Number(match[2]);
- let transliteration=String(row.transliteration||'').trim();
+ let transliteration=String(row.transliteration||'').trim(),footnotes=String(row.footnotes||'');
  if(!transliteration){
   try{
    const phonetic=await fetchDailyJson('https://api.alquran.cloud/v1/ayah/'+sura+':'+aya+'/en.transliteration');
    transliteration=String(phonetic.data?.text||'').trim();
   }catch(error){console.warn('Quran transliteration backfill skipped:',error.message||String(error))}
  }
+ if(!footnotes){
+  try{const noteData=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/bengali_zakaria/'+sura+'/'+aya);footnotes=String((noteData.result||noteData).footnotes||'')}catch(error){console.warn('QuranEnc footnote backfill skipped:',error.message||String(error))}
+ }
  const reference='সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya;
  const sourceName=String(row.source_name||'QuranEnc.com')+(transliteration&&!String(row.source_name||'').includes('Quran.com API')?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'');
- if(transliteration!==String(row.transliteration||'')||reference!==row.reference||sourceName!==row.source_name){
-  await pool.query('UPDATE daily_notifications SET transliteration=$1,reference=$2,source_name=$3 WHERE kind=$4 AND content_date=$5',[transliteration,reference,sourceName,row.kind,row.content_date]);
+ if(transliteration!==String(row.transliteration||'')||footnotes!==String(row.footnotes||'')||reference!==row.reference||sourceName!==row.source_name){
+  await pool.query('UPDATE daily_notifications SET transliteration=$1,footnotes=$2,reference=$3,source_name=$4 WHERE kind=$5 AND content_date=$6',[transliteration,footnotes,reference,sourceName,row.kind,row.content_date]);
  }
- return {...row,transliteration,reference,source_name:sourceName};
+ return {...row,transliteration,footnotes,reference,source_name:sourceName};
 }
 const hadithSectionCache=new Map();
 async function fetchHadithSection(book,edition,section){
