@@ -22,6 +22,15 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Prepare test-only bundled Quran pack
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFile } from 'node:fs/promises';
+          const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+          const today=p.year+'-'+p.month+'-'+p.day;
+          const items=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-44+i);const date=d.toISOString().slice(0,10);return {kind:'quran',content_date:date,content_key:'20:'+(70+i),title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',reference:'সূরা ত্ব-হা (২০), আয়াত '+(70+i),source_name:'QuranEnc.com · browser fixture',source_url:'https://quranenc.com'}});
+          await writeFile('daily-quran-offline.json',JSON.stringify({ok:true,days:45,items},null,2),'utf8');
+          NODE
       - name: Serve app locally
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/smart-salary-http.log 2>&1 &
@@ -141,8 +150,7 @@ jobs:
               days:26,present:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]
             }}));
             localStorage.setItem('sess', JSON.stringify({k:'smokeUser',exp:Date.now()+86400000}));
-            const ayahParts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const ayahDate=ayahParts.year+'-'+ayahParts.month+'-'+ayahParts.day;
-            localStorage.setItem('ss_daily_quran_archive_v1',JSON.stringify({[ayahDate]:{kind:'quran',content_date:ayahDate,title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',reference:'সূরা ত্ব-হা (২০), আয়াত ১১৪',source_name:'QuranEnc.com · test fixture',source_url:'https://quranenc.com'}}));
+
           });
           await dashboardPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           await dashboardPage.locator('#splash').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
@@ -173,7 +181,7 @@ jobs:
           // Seed a deterministic daily ayah response so the offline cache and archive UI are tested without a live provider.
           await dashboardPage.route('**/api/daily/quran/archive/45*',async route=>{
             const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const date=parts.year+'-'+parts.month+'-'+parts.day;
-            await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,days:45,items:[{kind:'quran',content_date:date,title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',reference:'সূরা ত্ব-হা (২০), আয়াত ১১৪',source_name:'QuranEnc.com · test fixture',source_url:'https://quranenc.com'}]})});
+            await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'offline test: remote Quran API unavailable'})});
           });
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
