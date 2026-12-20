@@ -450,15 +450,15 @@ public class PrayerAlarmActivity extends Activity {
         String englishDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",java.util.Locale.US).format(new Date());
         String banglaDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).format(new Date());
         String hijriDate=\"\";if(Build.VERSION.SDK_INT>=26){try{java.time.chrono.HijrahDate hd=java.time.chrono.HijrahDate.now();java.time.format.DateTimeFormatter hf=java.time.format.DateTimeFormatter.ofPattern(\"d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).withChronology(java.time.chrono.HijrahChronology.INSTANCE);hijriDate=hf.format(hd)+\" হিজরি\";}catch(Exception ignored){}}
-        TextView date=label(englishDate+\"\\n\"+banglaDate+(hijriDate.isEmpty()?\"\":\"\\n\"+hijriDate),12,Color.WHITE);root.addView(date);
+        TextView date=label(englishDate+\"\\n\"+banglaDate+(hijriDate.isEmpty()?\"\":\"\\n\"+hijriDate),12,Color.WHITE);date.setBackground(panel(0x5540525c));root.addView(date);
         android.widget.TextClock clock=new android.widget.TextClock(this);clock.setFormat12Hour("hh:mm:ss a");clock.setTextColor(Color.WHITE);clock.setTextSize(38);clock.setGravity(Gravity.CENTER);root.addView(clock);
         TextView bell=label("🔔",42,Color.rgb(255,220,120));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=10;root.addView(bell,bp);
         TextView prayer=label(title,30,Color.WHITE);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=8;root.addView(prayer,pp);
-        TextView msg=label(body,16,Color.rgb(255,230,155));msg.setBackground(panel(0x5540525c));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=6;root.addView(msg,mp);
-        TextView place=label("📍 "+address,14,Color.WHITE);place.setBackground(panel(0x5540525c));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=10;root.addView(place,lp);
-        TextView times=label("ওয়াক্ত শুরু: "+(start==null?"—":start)+"   ·   শেষ: "+(end==null?"—":end),13,Color.rgb(255,220,120));times.setBackground(panel(0x5540525c));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=8;root.addView(times,tp);
-        TextView verse=label(verses[index],15,Color.WHITE);verse.setBackground(panel(0x6640525c));LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.topMargin=12;root.addView(verse,vp);
-        TextView swipe=label("➜  ডানদিকে সোয়াইপ করে অ্যালার্ম বন্ধ করুন",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=14;root.addView(swipe,sp);
+        TextView msg=label(body,16,Color.rgb(255,230,155));msg.setBackground(panel(0x5540525c));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=6;msg.setBackground(panel(0x5540525c));root.addView(msg,mp);
+        TextView place=label("📍 "+address,14,Color.WHITE);place.setBackground(panel(0x5540525c));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=10;place.setBackground(panel(0x5540525c));root.addView(place,lp);
+        TextView times=label("ওয়াক্ত শুরু: "+(start==null?"—":start)+"   ·   শেষ: "+(end==null?"—":end),13,Color.rgb(255,220,120));times.setBackground(panel(0x5540525c));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=8;times.setBackground(panel(0x5540525c));root.addView(times,tp);
+        TextView verse=label(verses[index],15,Color.WHITE);verse.setBackground(panel(0x6640525c));LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.topMargin=12;verse.setBackground(panel(0x6640525c));root.addView(verse,vp);
+        TextView swipe=label("➜  ডানদিকে সোয়াইপ করে অ্যালার্ম বন্ধ করুন",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=14;swipe.setBackground(panel(0x8840525c));root.addView(swipe,sp);
         root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>Math.max(100,v.getWidth()*.28f)){dismissAlarm();return true;}return true;}return true;});
         setContentView(root);
         try{Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);ringtone=RingtoneManager.getRingtone(this,sound);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
@@ -480,6 +480,7 @@ public class PrayerAlarmActivity extends Activity {
         void palm(Canvas c,float x,float y,float ht){p.setColor(0xff194338);p.setStrokeWidth(5);c.drawLine(x,y,x+ht*.04f,y-ht,p);p.setStrokeWidth(3);for(int i=0;i<7;i++){double a=Math.PI*i/3;c.drawLine(x+ht*.04f,y-ht,x+ht*.04f+(float)Math.cos(a)*ht*.34f,y-ht+(float)Math.sin(a)*ht*.20f,p);}}
         @Override public void setAlpha(int a){}@Override public void setColorFilter(android.graphics.ColorFilter f){}@Override public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
     }
+    private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(22);d.setStroke(1,0x88f1d18a);return d;}
     private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(22);d.setStroke(1,0x88f1d18a);return d;}
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setPadding(6,5,6,5);return t;}
     private void dismissAlarm(){if(dismissed)return;dismissed=true;try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}finish();}
