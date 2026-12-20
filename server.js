@@ -778,6 +778,7 @@ async function fetchDailyJson(url){
   if(!r.ok) throw new Error('Content provider HTTP '+r.status);
   return r.json();
 }
+const QURAN_SURAH_BN=["আল-ফাতিহা","আল-বাকারা","আলে ইমরান","আন-নিসা","আল-মায়িদা","আল-আনআম","আল-আরাফ","আল-আনফাল","আত-তাওবা","ইউনুস","হুদ","ইউসুফ","আর-রাদ","ইবরাহিম","আল-হিজর","আন-নাহল","আল-ইসরা","আল-কাহফ","মারইয়াম","ত্ব-হা","আল-আম্বিয়া","আল-হজ্জ","আল-মুমিনুন","আন-নূর","আল-ফুরকান","আশ-শুআরা","আন-নামল","আল-কাসাস","আল-আনকাবুত","আর-রূম","লুকমান","আস-সাজদাহ","আল-আহযাব","সাবা","ফাতির","ইয়াসিন","আস-সাফফাত","সোয়াদ","আয-যুমার","গাফির","ফুসসিলাত","আশ-শূরা","আয-যুখরুফ","আদ-দুখান","আল-জাসিয়া","আল-আহকাফ","মুহাম্মদ","আল-ফাতহ","আল-হুজুরাত","কাফ","আয-যারিয়াত","আত-তূর","আন-নাজম","আল-কামার","আর-রহমান","আল-ওয়াকিয়া","আল-হাদিদ","আল-মুজাদিলা","আল-হাশর","আল-মুমতাহিনা","আস-সাফ","আল-জুমুআ","আল-মুনাফিকুন","আত-তাগাবুন","আত-তালাক","আত-তাহরিম","আল-মুলক","আল-কলম","আল-হাক্কাহ","আল-মাআরিজ","নূহ","আল-জিন","আল-মুজ্জাম্মিল","আল-মুদ্দাসসির","আল-কিয়ামাহ","আল-ইনসান","আল-মুরসালাত","আন-নাবা","আন-নাযিআত","আবাসা","আত-তাকবির","আল-ইনফিতার","আল-মুতাফফিফিন","আল-ইনশিকাক","আল-বুরুজ","আত-তারিক","আল-আলা","আল-গাশিয়াহ","আল-ফজর","আল-বালাদ","আশ-শামস","আল-লাইল","আদ-দুহা","আশ-শারহ","আত-তিন","আল-আলাক","আল-কদর","আল-বাইয়িনাহ","আয-যিলযাল","আল-আদিয়াত","আল-কারিয়াহ","আত-তাকাসুর","আল-আসর","আল-হুমাযাহ","আল-ফিল","কুরাইশ","আল-মাউন","আল-কাউসার","আল-কাফিরুন","আন-নাসর","আল-মাসাদ","আল-ইখলাস","আল-ফালাক","আন-নাস"];
 const QURAN_COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 async function makeQuranItem(date){
   const day=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
@@ -800,7 +801,7 @@ async function makeQuranItem(date){
     const data=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/'+encodeURIComponent(tr.key)+'/'+sura+'/'+aya);
     const v=data.result||data;
     if(!v.arabic_text||!v.translation) continue;
-    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,translation:v.translation,reference:'সূরা '+sura+', আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version};
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration:String(v.transliteration||v.transliteration_text||v.transliteration_bn||'').trim(),translation:v.translation,reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version};
   }
   throw new Error('No unused Quran verse remains');
 }
@@ -898,8 +899,8 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
         console.warn('Hadith provider unavailable; using previously stored verified item:',providerError.message);
       }
     }
-    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
-      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName]);
+    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
+      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'']);
     result=inserted.rowCount?inserted:await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   }
   const item=result.rows[0], subs=await pool.query("SELECT ps.endpoint,ps.subscription FROM push_subscriptions ps LEFT JOIN notification_preferences np ON np.user_id=ps.user_id WHERE CASE WHEN $1='quran' THEN COALESCE(np.quran_enabled,TRUE) ELSE COALESCE(np.hadith_enabled,TRUE) END",[kind]);
@@ -920,10 +921,37 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
 }));
 
 app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
-  if(!['quran','hadith'].includes(req.params.kind)||!/^\d{4}-\d{2}-\d{2}$/.test(req.params.date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
-  const q=await pool.query('SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[req.params.kind,req.params.date]);
+  const {kind,date}=req.params;
+  if(!['quran','hadith'].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
+  let q=await pool.query('SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  if(!q.rowCount&&kind==='quran'){
+    const item=await makeQuranItem(date);
+    await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,content_date) DO NOTHING",
+      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'']);
+    q=await pool.query('SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  }
   if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
+  res.setHeader('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
   return res.json(q.rows[0]);
+}));
+
+app.get('/api/daily/quran/archive/:days',asyncRoute(async(req,res)=>{
+  const days=Math.max(1,Math.min(90,Number.parseInt(req.params.days,10)||45));
+  const today=dhakaDate(),items=[];
+  for(let offset=days-1;offset>=0;offset--){
+    const d=new Date(today+'T12:00:00+06:00');d.setDate(d.getDate()-offset);
+    const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+    let q=await pool.query("SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
+    if(!q.rowCount){
+      const item=await makeQuranItem(date);
+      await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,transliteration,translation,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,content_date) DO NOTHING",
+        [item.kind,item.date,item.contentKey,item.title,item.arabic,item.transliteration||'',item.translation,item.reference,item.sourceUrl,item.sourceName]);
+      q=await pool.query("SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
+    }
+    if(q.rowCount)items.push(q.rows[0]);
+  }
+  res.setHeader('Cache-Control','private, max-age=3600');
+  return res.json({ok:true,days,items});
 }));
 
 
