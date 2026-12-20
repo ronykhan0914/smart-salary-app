@@ -875,6 +875,26 @@ async function makeQuranItem(date){
   }
   throw new Error('No unused Quran verse remains');
 }
+async function hydrateQuranRecord(row){
+ if(!row||row.kind!=='quran')return row;
+ const match=String(row.content_key||'').match(/^(\d{1,3}):(\d{1,3})$/);
+ if(!match)return row;
+ const sura=Number(match[1]),aya=Number(match[2]);
+ let transliteration=String(row.transliteration||'').trim();
+ if(!transliteration){
+  try{
+   const phonetic=await fetchDailyJson('https://api.quran.com/api/v4/verses/by_key/'+sura+':'+aya+'?translations=57');
+   const verse=phonetic.verse||phonetic;
+   transliteration=String(verse.translations?.[0]?.text||verse.transliteration||'').trim();
+  }catch(error){console.warn('Quran transliteration backfill skipped:',error.message||String(error))}
+ }
+ const reference='সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya;
+ const sourceName=String(row.source_name||'QuranEnc.com')+(transliteration&&!String(row.source_name||'').includes('Quran.com API')?' · উচ্চারণ: Quran.com API, resource 57':'');
+ if(transliteration!==String(row.transliteration||'')||reference!==row.reference||sourceName!==row.source_name){
+  await pool.query('UPDATE daily_notifications SET transliteration=$1,reference=$2,source_name=$3 WHERE kind=$4 AND content_date=$5',[transliteration,reference,sourceName,row.kind,row.content_date]);
+ }
+ return {...row,transliteration,reference,source_name:sourceName};
+}
 const hadithSectionCache=new Map();
 async function fetchHadithSection(book,edition,section){
   const cacheKey=book+':'+edition+':'+section;
@@ -993,7 +1013,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
 app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
   const {kind,date}=req.params;
   if(!['quran','hadith'].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
-  let q=await pool.query('SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  let q=await pool.query('SELECT kind,content_date,content_key,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   if(!q.rowCount&&kind==='quran'){
     const item=await makeQuranItem(date);
     await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,content_date) DO NOTHING",
@@ -1001,6 +1021,7 @@ app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
     q=await pool.query('SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   }
   if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
+  if(kind==='quran')q.rows[0]=await hydrateQuranRecord(q.rows[0]);
   res.setHeader('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
   return res.json(q.rows[0]);
 }));
@@ -1016,9 +1037,10 @@ app.get('/api/daily/quran/archive/:days',asyncRoute(async(req,res)=>{
   }
   const fromDate=new Date(today+'T12:00:00+06:00');fromDate.setDate(fromDate.getDate()-(days-1));
   const from=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(fromDate);
-  const q=await pool.query("SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date >= $1 AND content_date <= $2 ORDER BY content_date DESC LIMIT $3",[from,today,days]);
+  const q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date >= $1 AND content_date <= $2 ORDER BY content_date DESC LIMIT $3",[from,today,days]);
+  const hydrated=[];for(let i=0;i<q.rows.length;i+=5)hydrated.push(...await Promise.all(q.rows.slice(i,i+5).map(hydrateQuranRecord)));
   res.setHeader('Cache-Control','private, max-age=3600');
-  return res.json({ok:true,days,items:q.rows});
+  return res.json({ok:true,days,items:hydrated});
 }));
 
 
