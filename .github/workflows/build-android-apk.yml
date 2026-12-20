@@ -292,6 +292,7 @@ jobs:
           grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
           grep -Fq 'configurePrayerAlarms' "$JAVA"
+          grep -Fq 'hideKeyboard' "$JAVA"
           WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
           grep -Fq 'class PrayerAlarmWorker' "$WORKER"
