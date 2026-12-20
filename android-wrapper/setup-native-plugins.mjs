@@ -33,6 +33,24 @@ import com.getcapacitor.annotation.ActivityCallback;
 @CapacitorPlugin(name = "NativeBackup")
 public class NativeBackupPlugin extends Plugin {
     @PluginMethod
+    public void hideKeyboard(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) { call.resolve(); return; }
+        activity.runOnUiThread(() -> {
+            try {
+                android.view.View focused = activity.getCurrentFocus();
+                android.view.inputmethod.InputMethodManager manager = (android.view.inputmethod.InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (focused != null) {
+                    if (manager != null) manager.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+                    focused.clearFocus();
+                }
+                activity.getWindow().getDecorView().clearFocus();
+                call.resolve();
+            } catch (Exception error) { call.reject("Authentication keyboard could not be dismissed", error); }
+        });
+    }
+
+    @PluginMethod
     public void setDefaultAlarm(PluginCall call) {
         Integer hour = call.getInt("hour");
         Integer minute = call.getInt("minute");
