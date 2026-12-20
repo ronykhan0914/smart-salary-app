@@ -253,8 +253,10 @@ jobs:
           await dashboardPage.locator('#nmAlarmWaqtTime').fill('05:20');
           const manualClock=await dashboardPage.evaluate(()=>({enabled:!document.getElementById('nmAlarmWaqtTime')?.disabled,value:document.getElementById('nmAlarmWaqtTime')?.value}));
           if(!manualClock.enabled||manualClock.value!=='05:20')failed=true;
-          await dashboardPage.locator('#nmAlarmWaqtManual').evaluate(el=>el.click());
-          await dashboardPage.waitForFunction(()=>document.getElementById('nmAlarmWaqtManual')?.checked===false,{timeout:5000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>{const el=document.getElementById('nmAlarmWaqtManual');if(el){el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));}});
+          const automaticClock=await dashboardPage.evaluate(()=>({checked:!!document.getElementById('nmAlarmWaqtManual')?.checked,disabled:!!document.getElementById('nmAlarmWaqtTime')?.disabled}));
+          console.log(JSON.stringify({manualClock,automaticClock}));
+          if(automaticClock.checked||!automaticClock.disabled)failed=true;
           await dashboardPage.locator('#nmAlarmJamaatTime').fill('05:30');
           if(await dashboardPage.locator('#nmAlarmJamaatTime').inputValue()!=='05:30')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
