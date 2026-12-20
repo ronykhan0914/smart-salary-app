@@ -274,17 +274,17 @@ function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPo
 async function persistOfflineCredential(key,username,password){const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.saveOfflineCredential){try{await native.saveOfflineCredential({username,password});put('cred_'+key,{user:username});const accounts=custom();if(accounts[key]){delete accounts[key].pw;delete accounts[key].password;put('accts',accounts)}return true}catch(error){console.warn('Secure offline login enrollment failed:',error?.message||error)}}put('cred_'+key,{user:username,pw:password});return false}
 async function verifyOfflineLogin(username,password){const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.verifyOfflineCredential){try{const result=await native.verifyOfflineCredential({username,password});if(result?.valid)return true}catch(error){console.warn('Secure offline login verification failed:',error?.message||error)}}const legacy=allKeys().find(key=>creds(key).user===username&&creds(key).pw===password);if(!legacy)return false;await persistOfflineCredential(legacy,username,password);return true}
 async function doLogin(){
-  const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
+  const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;let offlineAuthenticated=false;
   if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));await persistOfflineCredential(k,u,p);if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)}).catch(syncErr=>{console.warn('Login succeeded; cloud restore deferred:',syncErr);if(cur===k&&currentPage==='dash')note('লগইন সফল হয়েছে। ড্যাশবোর্ড চালু আছে; ক্লাউড সিঙ্ক পরে আবার চেষ্টা হবে।')});return}catch(e){
       // Only permit local/offline login when the API cannot be reached.
       // Never bypass a server-side 401/403 (wrong password or disabled account).
       if(!e.network){$('#err').textContent=e.message||'অনলাইন লগইন ব্যর্থ';return}
       const local=allKeys().find(x=>creds(x).user===u);
       const offlineValid=local&&await verifyOfflineLogin(u,p);
-      if(!offlineValid){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি';return}
+      if(!offlineValid){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি';return}offlineAuthenticated=true
     }}
   const k=allKeys().find(x=>creds(x).user===u);
-  if(!k||creds(k).pw!==p){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
+  if(!k||(!offlineAuthenticated&&creds(k).pw!==p)){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
   $('#err').textContent='';if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);return;
 }
 function goLogin(k){
