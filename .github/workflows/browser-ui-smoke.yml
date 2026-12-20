@@ -145,6 +145,19 @@ jobs:
           const syncDeletion=await authPage.evaluate(()=>{localStorage.setItem('rec_smokeLogin',JSON.stringify([{y:2026,m:1,source:'local'},{y:2026,m:2,source:'local'}]));applyOfflineSyncState('smokeLogin',[{storage_key:'rec',payload:[{y:2026,m:1,source:'remote'},{y:2026,m:2,source:'remote'}]}],true);const first=JSON.parse(localStorage.getItem('rec_smokeLogin')||'[]');const initialMergeKeptLocal=first.length===2&&first.find(x=>x.m===1)?.source==='local';applyOfflineSyncState('smokeLogin',[{storage_key:'rec',payload:[{y:2026,m:2,source:'remote'}]}],false);const finalRows=JSON.parse(localStorage.getItem('rec_smokeLogin')||'[]');return {initialMergeKeptLocal,remoteDeletionApplied:finalRows.length===1&&finalRows[0].m===2}});
           console.log(JSON.stringify({syncDeletion}));
           if(!syncDeletion.initialMergeKeptLocal||!syncDeletion.remoteDeletionApplied)failed=true;
+          const syncDelta=await authPage.evaluate(()=>{
+            const old=[{y:2026,m:1,value:'old'},{y:2026,m:2,value:'same'}],stale=buildOfflineSyncPayload('rec',old,{rec:old}),deleted=buildOfflineSyncPayload('rec',[old[1]],{rec:old}),edited=buildOfflineSyncPayload('rec',[old[0],{...old[1],value:'changed'}],{rec:old}),profile=buildOfflineSyncPayload('profile',{name:'old',dept:'local-change'},{profile:{name:'old',dept:'old'}});
+            localStorage.setItem('cloud_sync_snapshot_syncQA',JSON.stringify({rec:old,profile:{name:'old',dept:'old'}}));
+            localStorage.setItem('rec_syncQA',JSON.stringify(old));
+            applyOfflineSyncState('syncQA',[{storage_key:'rec',payload:[{...old[0],value:'remote-new'},old[1]]}],true);
+            const merged=JSON.parse(localStorage.getItem('rec_syncQA')||'[]');
+            localStorage.setItem('rec_syncQA',JSON.stringify([old[1]]));
+            applyOfflineSyncState('syncQA',[{storage_key:'rec',payload:[{...old[0],value:'remote-new'},old[1]]}],true);
+            const afterDelete=JSON.parse(localStorage.getItem('rec_syncQA')||'[]');
+            return {staleNoop:stale===undefined,deleteTombstone:deleted?.deletedKeys?.includes('2026-1')&&deleted.items.length===0,changedOnly:edited?.items?.length===1&&edited.items[0].m===2,profileOnlyChanged:profile?.name===undefined&&profile?.dept==='local-change',remoteUpdateNotOverwritten:merged[0]?.value==='remote-new',localDeletionPreserved:afterDelete.length===1&&afterDelete[0].m===2};
+          });
+          console.log(JSON.stringify({syncDelta}));
+          if(Object.values(syncDelta).some(v=>!v))failed=true;
           await authPage.close();
 
           // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
