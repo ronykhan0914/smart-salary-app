@@ -183,9 +183,10 @@ jobs:
           await dashboardPage.waitForFunction(()=>{const a=JSON.parse(localStorage.getItem('accts')||'{}'),c=JSON.parse(localStorage.getItem('offline_credential_smokeUser')||'null');return !a.smokeUser?.pw&&!!c?.hash},{timeout:10000}).catch(()=>{failed=true});
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
           await dashboardPage.locator('nav button[data-p="input"]').click({timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.locator('#smartSalaryDynamicBack').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          const salaryBackLabel=await dashboardPage.locator('#smartSalaryDynamicBack').innerText().catch(()=>'');
-          console.log(JSON.stringify({salaryBackLabel}));
+          await dashboardPage.waitForFunction(()=>document.querySelector('#smartSalaryDynamicBack')?.textContent?.includes('পেছনে'),{timeout:10000}).catch(()=>{failed=true});
+          const salaryBackState=await dashboardPage.evaluate(()=>({currentPage:window.currentPage||null,button:document.getElementById('smartSalaryDynamicBack')?.outerHTML||'',mainText:document.querySelector('#main')?.innerText?.slice(0,260)||''}));
+          const salaryBackLabel=salaryBackState.button;
+          console.log(JSON.stringify({salaryBackState}));
           if(!salaryBackLabel.includes('পেছনে'))failed=true;
           await dashboardPage.locator('#smartSalaryDynamicBack').click().catch(()=>{failed=true});
           await dashboardPage.locator('.namaz-launch-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
@@ -218,6 +219,7 @@ jobs:
           if(!dailyAyah.arabic||!dailyAyah.pronunciation.includes('Wa qul')||!dailyAyah.meaning||!dailyAyah.footnotes.includes('অনুবাদের টীকা')||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('quran'));
           await dashboardPage.locator('#nmQuranArchiveCard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmQuranArchiveCard')?.innerText?.includes('Wa qul'),{timeout:10000}).catch(()=>{failed=true});
           const quranArchive=await dashboardPage.locator('#nmQuranArchiveCard').innerText().catch(()=>'');
           console.log(JSON.stringify({quranArchive}));
           if(!quranArchive.includes('Wa qul')||!quranArchive.includes('ত্ব-হা')||!quranArchive.includes('পরীক্ষার জন্য অনুবাদের টীকা'))failed=true;
