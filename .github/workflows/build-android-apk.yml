@@ -61,6 +61,7 @@ jobs:
           grep -Fq 'response.put("systemDefault", selectedUri.isEmpty())' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'JSONArray cachedSchedule' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'd<days.length' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'compareTo(tomorrowDate)>0' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'cachedSchedule' namaz-module.js
           grep -Fq 'delayAfter:5' namaz-module.js
           grep -Fq 'const TALIM_LIBRARY=[' namaz-module.js
