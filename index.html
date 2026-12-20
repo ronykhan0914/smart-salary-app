@@ -897,7 +897,7 @@ function applyBk(b){
     for(const [key,value] of before){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch(rollbackError){console.error('Backup restore rollback failed for',key,rollbackError)}}
     throw new Error('ফোনে পর্যাপ্ত জায়গা না থাকায় পুনরুদ্ধার সম্পন্ন হয়নি। আগের তথ্য পুনরুদ্ধার করা হয়েছে। '+(error?.message||''));
   }
-  cloudSync(cur).catch(error=>console.warn('Restored data cloud sync pending',error));
+  queueCloudSync(cur);
   note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
 async function bkFile(){
