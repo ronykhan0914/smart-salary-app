@@ -277,7 +277,7 @@ function nmSavePrayerCalcSettings(){const method=Number(document.getElementById(
 function nmOfflinePrayerTimings(date,latitude,longitude,method=1,school=1){
  const parts=String(date).split('-').map(Number),year=parts[0],month=parts[1],day=parts[2],lat=Number(latitude),lon=Number(longitude);
  if(!year||!month||!day||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error('অফলাইন নামাজের সময় গণনার জন্য সঠিক অবস্থান প্রয়োজন');
- const rad=Math.PI/180,deg=180/Math.PI,tz=-new Date(year,month-1,day,12).getTimezoneOffset()/60;
+ const rad=Math.PI/180,deg=180/Math.PI,tz=6; // Bangladesh Standard Time (Asia/Dhaka), matching prayerDateTime().
  const a=Math.floor((14-month)/12),yy=year+4800-a,mm=month+12*a-3,jdn=day+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045,jd=jdn-0.5+(12-tz)/24,T=(jd-2451545)/36525;
  const L0=(280.46646+36000.76983*T+0.0003032*T*T)%360,M=(357.52911+35999.05029*T-0.0001537*T*T)%360,e=0.016708634-0.000042037*T-0.0000001267*T*T;
  const C=(1.914602-0.004817*T-0.000014*T*T)*Math.sin(M*rad)+(0.019993-0.000101*T)*Math.sin(2*M*rad)+0.000289*Math.sin(3*M*rad),trueLongitude=L0+C,omega=125.04-1934.136*T,lambda=trueLongitude-0.00569-0.00478*Math.sin(omega*rad),epsilon=23.439291-0.0130042*T+0.00256*Math.cos(omega*rad),declination=Math.asin(Math.sin(epsilon*rad)*Math.sin(lambda*rad))*deg,y= Math.tan(epsilon*rad/2)**2;
