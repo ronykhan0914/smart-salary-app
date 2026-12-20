@@ -366,6 +366,7 @@ jobs:
           grep -Fq 'FLAG_FULLSCREEN' "$SETUP"
           grep -Fq 'dx>Math.max(75' "$SETUP"
           grep -Fq 'String invitation=' "$SETUP"
+          grep -Fq 'title.contains("জুম্মা")' "$SETUP"
           grep -Fq 'আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ' "$SETUP"
           grep -Fq 'ObjectAnimator.ofFloat(swipeIcon' "$SETUP"
           grep -Fq 'setMinimumHeight(82)' "$SETUP"
