@@ -128,6 +128,9 @@ jobs:
           const loginEntry=await authPage.evaluate(()=>({appVisible:!document.querySelector('#app')?.classList.contains('hidden'),loginHidden:document.querySelector('#login')?.classList.contains('hidden'),page:document.querySelector('#main .page')?.innerText?.slice(0,120)||'',scrollY:window.scrollY,mainScroll:document.querySelector('#main')?.scrollTop||0,activeTag:document.activeElement?.tagName||''}));
           console.log(JSON.stringify({loginEntry}));
           if(!loginEntry.appVisible||!loginEntry.loginHidden||!loginEntry.page||loginEntry.scrollY>1||loginEntry.mainScroll>1||['INPUT','TEXTAREA','SELECT'].includes(loginEntry.activeTag))failed=true;
+          const syncDeletion=await authPage.evaluate(()=>{localStorage.setItem('rec_smokeLogin',JSON.stringify([{y:2026,m:1},{y:2026,m:2}]));applyOfflineSyncState('smokeLogin',[{storage_key:'rec',payload:[{y:2026,m:2}]}],true);const first=JSON.parse(localStorage.getItem('rec_smokeLogin')||'[]').length;applyOfflineSyncState('smokeLogin',[{storage_key:'rec',payload:[{y:2026,m:2}]}],false);const finalRows=JSON.parse(localStorage.getItem('rec_smokeLogin')||'[]');return {initialMergeKeptLocal:first===2,remoteDeletionApplied:finalRows.length===1&&finalRows[0].m===2}});
+          console.log(JSON.stringify({syncDeletion}));
+          if(!syncDeletion.initialMergeKeptLocal||!syncDeletion.remoteDeletionApplied)failed=true;
           await authPage.close();
 
           // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
