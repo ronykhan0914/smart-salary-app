@@ -176,6 +176,12 @@ jobs:
           }));
           console.log(JSON.stringify({restoredDashboard}));
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
+          await dashboardPage.locator('nav button[data-p="input"]').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('#smartSalaryDynamicBack').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const salaryBackLabel=await dashboardPage.locator('#smartSalaryDynamicBack').innerText().catch(()=>'');
+          if(!salaryBackLabel.includes('পেছনে'))failed=true;
+          await dashboardPage.locator('#smartSalaryDynamicBack').click().catch(()=>{failed=true});
+          await dashboardPage.locator('.namaz-launch-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
 
           // Seed a deterministic daily ayah response so the offline cache and archive UI are tested without a live provider.
