@@ -420,7 +420,7 @@ public class PrayerAlarmActivity extends Activity {
         TextView place=label("📍 "+address,15,Color.WHITE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=26;root.addView(place,lp);
         TextView times=label("ওয়াক্ত শুরু: "+(start==null?"—":start)+"   ·   শেষ: "+(end==null?"—":end),14,Color.rgb(255,220,120));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=8;root.addView(times,tp);
         TextView verse=label(verses[index],18,Color.WHITE);LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.topMargin=34;root.addView(verse,vp);
-        TextView swipe=label("⟵  বামে বা ডানে সোয়াইপ করে অ্যালার্ম বন্ধ করুন  ⟶",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=40;root.addView(swipe,sp);
+        TextView swipe=label("➜  ডানে স্লাইড করে অ্যালার্ম বন্ধ করুন  ➜",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=40;root.addView(swipe,sp);
         root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>90){dismissAlarm();return true;}return true;}return true;});
         setContentView(root);
         try{Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);ringtone=RingtoneManager.getRingtone(this,sound);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
