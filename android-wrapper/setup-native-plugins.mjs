@@ -508,9 +508,6 @@ const prayerAlarmReceiver = "package com.ronykhan.smart.salary;\nimport android.
 const prayerAlarmActivity = `package com.ronykhan.smart.salary;
 
 import android.app.Activity;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -534,7 +531,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 public class PrayerAlarmActivity extends Activity {
-    private Ringtone ringtone;
     private float downX;
     private boolean dismissed=false;
     private final String[] verses = {
@@ -579,7 +575,6 @@ public class PrayerAlarmActivity extends Activity {
         TextView swipe=label("➜  ডানদিকে সোয়াইপ করে অ্যালার্ম বন্ধ করুন",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=14;swipe.setBackground(panel(0x8840525c));root.addView(swipe,sp);
         root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>Math.max(100,v.getWidth()*.28f)){dismissAlarm();return true;}return true;}return true;});
         setContentView(root);
-        try{String saved=getSharedPreferences(PrayerAlarmScheduler.PREFS,MODE_PRIVATE).getString("alarm_ringtone_uri","");Uri sound=saved.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM):Uri.parse(saved);ringtone=RingtoneManager.getRingtone(this,sound);if(ringtone==null)ringtone=RingtoneManager.getRingtone(this,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
     }
     private static final class PrayerSceneryDrawable extends Drawable {
         final Paint p=new Paint(3);final String prayer;final int design;
@@ -601,9 +596,9 @@ public class PrayerAlarmActivity extends Activity {
     private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(22);d.setStroke(1,0x88f1d18a);return d;}
 
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setPadding(6,5,6,5);return t;}
-    private void dismissAlarm(){if(dismissed)return;dismissed=true;try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}finish();}
+    private void dismissAlarm(){if(dismissed)return;dismissed=true;finish();}
     @Override public void onBackPressed(){dismissAlarm();}
-    @Override protected void onDestroy(){try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}super.onDestroy();}
+    @Override protected void onDestroy(){super.onDestroy();}
 }`;
 await writeFile(resolve(javaDir, 'PrayerAlarmActivity.java'), prayerAlarmActivity, 'utf8');
 
