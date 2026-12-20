@@ -293,7 +293,7 @@ jobs:
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
           grep -Fq 'configurePrayerAlarms' "$JAVA"
           grep -Fq 'hideKeyboard' "$JAVA"
-          SETUP=android-wrapper/setup-native-plugins.mjs
+          SETUP=setup-native-plugins.mjs
           grep -Fq 'PrayerSceneryDrawable' "$SETUP"
           grep -Fq 'design=prayer.equals' "$SETUP"
           grep -Fq 'TextClock' "$SETUP"
