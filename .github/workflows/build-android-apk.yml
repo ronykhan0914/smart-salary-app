@@ -599,6 +599,8 @@ jobs:
           grep -Fq 'function nmEnableCompass' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmSetMosqueSilent' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmTalimItemForDate' "$APK_WEB/namaz-module.js"
+          grep -Fq 'function nmOfflinePrayerTimings' "$APK_WEB/namaz-module.js"
+          grep -Fq "offline-calculated" "$APK_WEB/namaz-module.js"
           grep -Fq 'window.nmTalimLibraryAudit=function' "$APK_WEB/namaz-module.js"
           grep -Fq 'window.nmAndroidBack=function' "$APK_WEB/namaz-module.js"
           grep -Fq 'function nmPickAlarmRingtone' "$APK_WEB/namaz-module.js"
