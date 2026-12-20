@@ -240,6 +240,12 @@ jobs:
           const alarmPage=await dashboardPage.evaluate(()=>({title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat:!!document.getElementById('nmAlarmJamaatTime'),defaultClock:typeof window.nmOpenDefaultAlarm==='function',defaultEnabled:document.getElementById('nmAlarmWaqtEnabled')?.checked===true,delay:document.getElementById('nmAlarmAdvance')?.value||'',clockButton:[...document.querySelectorAll('.nm-p05-alarm-page button')].some(b=>b.textContent.includes('Android Clock-এ এই সময় সেট করুন'))}));
           console.log(JSON.stringify({alarmPage}));
           if(!alarmPage.title.includes('ফজর')||!/^0?5:00 AM$/.test(alarmPage.waqt)||!alarmPage.jamaat||!alarmPage.defaultClock||!alarmPage.defaultEnabled||alarmPage.delay!=='5'||!alarmPage.clockButton)failed=true;
+          const clockHandoff=await dashboardPage.evaluate(async()=>{window.Capacitor={Plugins:{NativeBackup:{setDefaultAlarm:async args=>{window.__clockArgs=args;return {opened:true}}}}};await window.nmOpenDefaultAlarm();return window.__clockArgs||null});
+          if(!clockHandoff||clockHandoff.hour!==5||clockHandoff.minute!==5)failed=true;
+          const fridayClock=await dashboardPage.evaluate(async()=>{const old=window.localDate;window.localDate=()=>'2026-12-18';window.namazRoute='alarm:dhuhr';document.getElementById('nmAlarmWaqtTime').value='12:00 PM';await window.nmOpenDefaultAlarm();const result=window.__clockArgs;window.localDate=old;return result});
+          const weekdayClock=await dashboardPage.evaluate(async()=>{const old=window.localDate;window.localDate=()=>'2026-12-20';window.namazRoute='alarm:dhuhr';await window.nmOpenDefaultAlarm();const result=window.__clockArgs;window.localDate=old;return result});
+          console.log(JSON.stringify({clockHandoff,fridayClock,weekdayClock}));
+          if(!fridayClock||fridayClock.hour!==12||fridayClock.minute!==35||!weekdayClock||weekdayClock.hour!==12||weekdayClock.minute!==50)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
           await dashboardPage.locator('.nm-prayer05').filter({hasText:'নিষিদ্ধ সময়ের সতর্কতা'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
