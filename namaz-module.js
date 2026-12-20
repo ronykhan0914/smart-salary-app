@@ -426,7 +426,7 @@ function nmParsePrayer12h(value){const s=String(value||'').trim().replace(/[০-
 function nmBuildPrayerAlarmConfig(all){
  const calc=readPrayer05CalcSettings(),prayers={};
  PRAYERS.forEach(p=>{const x=all[p.id]||{};prayers[p.id]={waqtEnabled:x.waqtEnabled!==false,jamaatEnabled:!!x.jamaatEnabled,jamaatTime:String(x.jamaatTime||''),delayAfter:Number(x.delayAfter??5),waqtManual:p.id==='dhuhr'?false:!!x.waqtManual,waqtAlarmTime:String(x.waqtAlarmTime||'')}});
- return {latitude:prayerLocation.lat==null||prayerLocation.lat===''?null:Number(prayerLocation.lat),longitude:prayerLocation.lon==null||prayerLocation.lon===''?null:Number(prayerLocation.lon),address:locationSummary(),locationName:locationSummary(),method:Number(calc.method)||1,school:Number(calc.school)||1,offsets:calc.offsets||{},prayers};
+ const profile=typeof getU==='function'?getU(cur):null;\n return {latitude:prayerLocation.lat==null||prayerLocation.lat===''?null:Number(prayerLocation.lat),longitude:prayerLocation.lon==null||prayerLocation.lon===''?null:Number(prayerLocation.lon),address:locationSummary(),locationName:locationSummary(),profileName:String(profile?.ename||profile?.name||''),method:Number(calc.method)||1,school:Number(calc.school)||1,offsets:calc.offsets||{},prayers};
 }
 async function nmBuildPrayerAlarmConfigWithCache(all){const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]);return {...nmBuildPrayerAlarmConfig(all),cachedTodayDate:todayDate,cachedTomorrowDate:tomorrowDate,cachedToday:today,cachedTomorrow:tomorrow}}
 async function nmSyncPrayerAlarmConfig(){
