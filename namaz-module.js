@@ -439,6 +439,7 @@ async function nmRequestExactAlarmAccess(){
 }
 async function nmSavePrayer05Alarm(id){
  const all=nmReadPrayer05Alarms(),waqtAlarmTime=document.getElementById('nmAlarmWaqtTime')?.value||'',waqtManual=!!document.getElementById('nmAlarmWaqtManual')?.checked,jamaat=nmParsePrayer12h(document.getElementById('nmAlarmJamaatTime')?.value||''),waqtEnabled=!!document.getElementById('nmAlarmWaqtEnabled')?.checked,jamaatEnabled=!!document.getElementById('nmAlarmJamaatEnabled')?.checked;
+ if(waqtManual&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(waqtAlarmTime)){nmSetText('nmAlarmPageStatus','ওয়াক্তের অ্যালার্মের জন্য সঠিক সময় নির্বাচন করুন।');return}
  if(jamaatEnabled&&!/^\d{2}:\d{2}$/.test(jamaat)){nmSetText('nmAlarmPageStatus','জামাতের অ্যালার্ম চালুর আগে জামাতের সময় নির্বাচন করুন।');return}
  all[id]={waqtAlarmTime:waqtManual?waqtAlarmTime:'',waqtManual:waqtManual&&id!=='dhuhr',jamaatTime:jamaat,delayAfter:Number(document.getElementById('nmAlarmDelayAfter')?.value??5),waqtEnabled,jamaatEnabled,updatedAt:Date.now()};
  try{localStorage.setItem(nmPrayer05AlarmKey(),JSON.stringify(all))}catch(e){nmSetText('nmAlarmPageStatus','সেটিংস সংরক্ষণ হয়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');return}
