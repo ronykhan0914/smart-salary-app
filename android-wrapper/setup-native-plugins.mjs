@@ -8,6 +8,7 @@ await mkdir(javaDir, { recursive: true });
 const plugin = `package com.ronykhan.smart.salary;
 
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.ClipData;
 import android.net.Uri;
