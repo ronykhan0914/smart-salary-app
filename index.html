@@ -380,6 +380,8 @@ function armExitConfirmation(){
         return;
       }
       if(!cur)return;
+      // Prayer module has its own nested route stack; consume one route before leaving the module.
+      if(currentPage==='namaz'&&typeof window.nmAndroidBack==='function'&&window.nmAndroidBack())return;
       if(currentPage&&currentPage!=='dash'&&histIdx>1){
         history.back();
         return;
