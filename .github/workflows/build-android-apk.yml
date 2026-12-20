@@ -270,7 +270,7 @@ jobs:
           grep -Fq 'verifyOfflineCredential' ../android-wrapper/setup-native-plugins.mjs
           grep -Fq 'function talimView' web/namaz-module.js
           grep -Fq 'repeatGroup' web/namaz-module.js
-          grep -Fq 'nmDailyAyahFootnotes' web/namaz-module.js
+          grep -Fq 'nmDailyAyahMeaning' web/namaz-module.js
           grep -Fq 'window.nmAndroidBack' ../index.html
           grep -Fq 'smartSalaryDynamicBack' ../index.html
           grep -Fq 'backButton' ../index.html
