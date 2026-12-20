@@ -358,6 +358,14 @@ function ensureAppHistory(){
     history.pushState({appPage:'dash',idx:1,scrollY:0},'',location.href);
   }catch(e){}
 }
+function resetAppHistory(){
+  try{
+    history.replaceState({appSentinel:true,idx:0},'',location.href);
+    histIdx=1;
+    history.pushState({appPage:'dash',idx:1,scrollY:0},'',location.href);
+    appHistoryReady=true;
+  }catch(error){appHistoryReady=false;ensureAppHistory()}
+}
 function showExitDialog(){
   $('#exitConfirm').classList.remove('hidden');
   const yesButton=$('.exit-yes');if(yesButton)yesButton.focus({preventScroll:true});
@@ -1669,7 +1677,7 @@ function enterApp(k,freshLogin=false){
   const page=freshLogin?'dash':(resume&&allowed.includes(resume.page)?resume.page:'dash');
   // A fresh app launch/login must land on the dashboard, not an acknowledgement-gated release card.
   if(freshLogin){try{localStorage.setItem('smart_salary_update_ack_'+APP_VERSION,'yes')}catch(_){}}
-  ensureAppHistory();
+  if(freshLogin)resetAppHistory();else ensureAppHistory();
   // First authentication/registration always lands at the top of the dashboard, never a stale form scroll offset.
   show(page,!!resume,!!freshLogin,0);
   if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container]').forEach(el=>{el.scrollTop=0;el.scrollLeft=0})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
