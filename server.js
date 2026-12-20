@@ -374,7 +374,9 @@ function mergeOfflineSyncPayload(key,existing,incoming){
   const mergedQada=qada.filter(x=>!deletedQada.has(String(x.id)));
   const daily={...asObject(goalsA.daily),...asObject(goalsB.daily)},deletedDaily=new Set((b.__deletedGoalDays||[]).map(String));deletedDaily.forEach(d=>delete daily[d]);
   const planDays={...asObject(ramadanA.days),...asObject(ramadanB.days)},deletedPlan=new Set((b.__deletedRamadanDays||[]).map(String));deletedPlan.forEach(d=>delete planDays[d]);
-  return {...a,...b,days,qada:mergedQada,goals:{...goalsA,...goalsB,daily},ramadanPlan:{...ramadanA,...ramadanB,days:planDays}};
+  const result={...a,...b,days,qada:mergedQada,goals:{...goalsA,...goalsB,daily},ramadanPlan:{...ramadanA,...ramadanB,days:planDays}};
+  ['__deletedDays','__deletedQada','__deletedGoalDays','__deletedRamadanDays'].forEach(k=>delete result[k]);
+  return result;
  }
  if(['fund','calendarHolidays','profile'].includes(key)){
   const merged={...asObject(prior),...asObject(incoming)},deleted=new Set((incoming?.__deletedKeys||[]).map(String));deleted.forEach(k=>delete merged[k]);delete merged.__deletedKeys;return merged;
@@ -399,6 +401,7 @@ app.post('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
+  await client.query('SELECT pg_advisory_xact_lock($1::bigint)',[req.claims.sub]);
   for(const op of operations){
    const operationId=String(op?.operationId||''),entity=String(op?.entity||'');
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)||!SYNC_ENTITY_KEYS.has(entity))throw Object.assign(new Error('সিঙ্ক অপারেশনের পরিচয় বা ধরন সঠিক নয়'),{status:400});
