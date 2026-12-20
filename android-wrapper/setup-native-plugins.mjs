@@ -510,6 +510,8 @@ const prayerAlarmReceiver = "package com.ronykhan.smart.salary;\nimport android.
 const prayerAlarmActivity = `package com.ronykhan.smart.salary;
 
 import android.app.Activity;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -519,6 +521,7 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -535,6 +538,7 @@ import java.util.Date;
 public class PrayerAlarmActivity extends Activity {
     private float downX;
     private boolean dismissed=false;
+    private ObjectAnimator swipeAnimator;
     private final String[] verses = {
         "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ\\nনিশ্চয়ই নামাজ অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। (সূরা আল-আনকাবুত ২৯:৪৫)",
         "حَافِظُوا عَلَى الصَّلَوَاتِ\\nতোমরা নামাজসমূহের হেফাজত করো। (সূরা আল-বাকারা ২:২৩৮)",
@@ -549,16 +553,14 @@ public class PrayerAlarmActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN);
         String id=getIntent().getStringExtra("alarm_id");
         String title=getIntent().getStringExtra("title");
-        String body=getIntent().getStringExtra("body");
         String address=getIntent().getStringExtra("address");
         String start=getIntent().getStringExtra("waqt_start");
         String end=getIntent().getStringExtra("waqt_end");
         if(title==null)title="নামাজের সময়";
-        if(body==null)body="নামাজের ওয়াক্ত শুরু হয়েছে।";
         if(address==null||address.isEmpty())address="আপনার নির্বাচিত অবস্থান";
         int index=Math.floorMod(id==null?title.hashCode():id.hashCode(),verses.length);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER);root.setPadding(18,16,18,16);
-        root.setBackground(new PrayerSceneryDrawable(id));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(18,18,18,28);
+        root.setBackgroundColor(Color.TRANSPARENT);
         ImageView logo=new ImageView(this);try{logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));}catch(Exception ignored){}LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(42,42);logoParams.gravity=Gravity.CENTER;root.addView(logo,logoParams);
         TextView app=label(\"🕌 SMART SALARY · PRAYER\",13,Color.rgb(238,207,116));root.addView(app);
         String profileName=getIntent().getStringExtra(\"profile_name\");if(profileName==null||profileName.trim().isEmpty())profileName=\"Smart Salary ব্যবহারকারী\";
@@ -570,14 +572,22 @@ public class PrayerAlarmActivity extends Activity {
         android.widget.TextClock clock=new android.widget.TextClock(this);clock.setFormat12Hour("hh:mm:ss a");clock.setTextColor(Color.WHITE);clock.setTextSize(38);clock.setGravity(Gravity.CENTER);root.addView(clock);
         TextView bell=label("🔔",42,Color.rgb(255,220,120));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=10;root.addView(bell,bp);
         TextView prayer=label(title,30,Color.WHITE);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=8;root.addView(prayer,pp);
-        TextView msg=label(body,16,Color.rgb(255,230,155));msg.setBackground(panel(0x5540525c));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=6;msg.setBackground(panel(0x5540525c));root.addView(msg,mp);
+        String prayerName=id!=null&&id.contains("_fajr_")?"ফজর":id!=null&&id.contains("_dhuhr_")?"যোহর":id!=null&&id.contains("_asr_")?"আসর":id!=null&&id.contains("_maghrib_")?"মাগরিব":"এশা";
+        String invitation="প্রিয় "+profileName+", "+prayerName+" নামাজের ওয়াক্ত হয়েছে।\\nজামায়াতের সঙ্গে নামাজ আদায় করে নিলে আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ।";
+        TextView msg=label(invitation,18,Color.rgb(255,239,190));msg.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));msg.setGravity(Gravity.CENTER);msg.setPadding(18,17,18,17);msg.setBackground(panel(0x99513d20));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=12;mp.bottomMargin=5;root.addView(msg,mp);
         TextView place=label("📍 "+address,14,Color.WHITE);place.setBackground(panel(0x5540525c));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=10;place.setBackground(panel(0x5540525c));root.addView(place,lp);
         TextView times=label("ওয়াক্ত শুরু: "+(start==null?"—":start)+"   ·   শেষ: "+(end==null?"—":end),13,Color.rgb(255,220,120));times.setBackground(panel(0x5540525c));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=8;times.setBackground(panel(0x5540525c));root.addView(times,tp);
         TextView verse=label(verses[index],15,Color.WHITE);verse.setBackground(panel(0x6640525c));LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.topMargin=12;verse.setBackground(panel(0x6640525c));root.addView(verse,vp);
-        TextView swipe=label("➜  ডানদিকে সোয়াইপ করে অ্যালার্ম বন্ধ করুন",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=14;swipe.setBackground(panel(0x8840525c));root.addView(swipe,sp);
-        root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>Math.max(100,v.getWidth()*.28f)){dismissAlarm();return true;}return true;}return true;});
-        setContentView(root);
+        LinearLayout swipeBox=new LinearLayout(this);swipeBox.setOrientation(LinearLayout.HORIZONTAL);swipeBox.setGravity(Gravity.CENTER_VERTICAL);swipeBox.setPadding(20,12,20,12);swipeBox.setMinimumHeight(82);
+        GradientDrawable swipeBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff244a50,0xff10283b,0xff18213a});swipeBg.setCornerRadius(42f);swipeBg.setStroke(2,0xffffd36f);swipeBox.setBackground(swipeBg);
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=20;sp.bottomMargin=10;swipeBox.setLayoutParams(sp);
+        TextView swipeIcon=label("➜",38,Color.rgb(255,220,120));swipeIcon.setGravity(Gravity.CENTER);swipeBox.addView(swipeIcon,new LinearLayout.LayoutParams(58,58));
+        TextView swipe=label("ডানদিকে টেনে অ্যালার্ম বন্ধ করুন",16,Color.WHITE);swipe.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));swipe.setGravity(Gravity.CENTER);LinearLayout.LayoutParams stp=new LinearLayout.LayoutParams(0,-2,1f);stp.leftMargin=10;swipeBox.addView(swipe,stp);root.addView(swipeBox,sp);
+        swipeAnimator=ObjectAnimator.ofFloat(swipeIcon,"translationX",0f,26f,0f);swipeAnimator.setDuration(1350);swipeAnimator.setRepeatCount(ValueAnimator.INFINITE);swipeAnimator.setRepeatMode(ValueAnimator.RESTART);swipeAnimator.start();
+        swipeBox.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>Math.max(75,v.getWidth()*.22f)){dismissAlarm();return true;}return true;}return true;});
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);scroll.setBackground(new PrayerSceneryDrawable(id));scroll.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);
     }
+    @Override protected void onDestroy(){if(swipeAnimator!=null){swipeAnimator.cancel();swipeAnimator=null;}super.onDestroy();}
     private static final class PrayerSceneryDrawable extends Drawable {
         final Paint p=new Paint(3);final String prayer;final int design;
         PrayerSceneryDrawable(String id){prayer=id==null?"isha":id.contains(\"_fajr_\")?\"fajr\":id.contains(\"_dhuhr_\")?\"dhuhr\":id.contains(\"_asr_\")?\"asr\":id.contains(\"_maghrib_\")?\"maghrib\":\"isha\";design=prayer.equals(\"fajr\")?3:prayer.equals(\"dhuhr\")?4:prayer.equals(\"asr\")?5:prayer.equals(\"maghrib\")?3:2;}
