@@ -55,6 +55,17 @@ jobs:
           grep -Fq 'nmMosqueUseCurrentGPS' namaz-module.js
           grep -Fq 'waqt_end' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'setFullScreenIntent(fullScreen,true)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'new NotificationCompat.BigPictureStyle()' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'ACTION_RINGTONE_PICKER' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'alarm_ringtone_uri' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'JSONArray cachedSchedule' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'd<days.length' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'cachedSchedule' namaz-module.js
+          grep -Fq 'delayAfter:5' namaz-module.js
+          grep -Fq 'const TALIM_LIBRARY=[' namaz-module.js
+          grep -Fq 'repeatGroups:groups.size' namaz-module.js
+          grep -Fq '/api/sync/operations' server.js
+          grep -Fq 'Android Keystore AES-GCM' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'android.permission.USE_FULL_SCREEN_INTENT' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'ssSetBackgroundPattern' index.html
           if grep -Eiq 'weather|ss-seasonal-atmosphere|ss-dashboard-weather|ss-season-particle' index.html; then echo '::error::Weather animation code or assets remain in index.html.'; exit 1; fi
