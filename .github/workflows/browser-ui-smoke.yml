@@ -208,7 +208,7 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmAndroidBack());
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-salary-return').click();
-          await dashboardPage.waitForFunction(()=>document.querySelector('#main .page')&&!document.querySelector('#main .page').innerText.includes('নামাজের হিসাব'),{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>!!document.querySelector('.namaz-launch-card')&&!document.querySelector('.nm-final-dashboard'),{timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
