@@ -457,7 +457,7 @@ async function nmOpenDefaultAlarm(){
  if(!parsed){nmSetText('nmAlarmPageStatus','ওয়াক্তের সঠিক সময় পাওয়া যায়নি।');return}
  let [hour,minute]=parsed.split(':').map(Number);
  if(id==='dhuhr'){
-  const friday=new Date(localDate()+'T12:00:00+06:00').getDay()===5;
+  const friday=new Date(localDate()+'T00:00:00Z').getUTCDay()===5;
   hour=12;minute=friday?35:50;
  }else{
   const delay=Number(document.getElementById('nmAlarmAdvance')?.value??5),total=(hour*60+minute+delay)%1440;
