@@ -463,7 +463,7 @@ async function nmOpenDefaultAlarm(){
   const delay=Number(document.getElementById('nmAlarmAdvance')?.value??5),total=(hour*60+minute+delay)%1440;
   hour=Math.floor(total/60);minute=total%60;
  }
- try{const result=await plugin.setDefaultAlarm({hour,minute,message:'Smart Salary · নামাজের অ্যালার্ম',vibrate:true});nmSetText('nmAlarmPageStatus',result?.opened?'Android Clock-এ '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' সময় বসানো হয়েছে। Clock অ্যাপে Save চাপুন।':'Android Clock অ্যালার্ম খোলা যায়নি।')}
+ const profile=getU(cur)||{},prayerName=id==='dhuhr'&&new Date(localDate()+'T00:00:00Z').getUTCDay()===5?'জুম্মা':(PRAYERS.find(p=>p.id===id)?.name||'নামাজ'),userName=String(profile.name||profile.ename||'').trim(),alarmLabel=(userName?userName+' ':'')+prayerName+' নামাজের ওয়াক্ত হয়েছে';try{const result=await plugin.setDefaultAlarm({hour,minute,message:alarmLabel,vibrate:true});nmSetText('nmAlarmPageStatus',result?.opened?'Android Clock-এ '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+' সময় বসানো হয়েছে। Clock অ্যাপে Save চাপুন।':'Android Clock অ্যালার্ম খোলা যায়নি।')}
  catch(e){nmSetText('nmAlarmPageStatus','Android Clock খোলা যায়নি: '+(e.message||''))}
 }
 async function nmOpenDefaultAlarmList(){const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.showDefaultAlarms){nmSetText('nmAlarmPageStatus','এই APK-তে Android Clock তালিকা খোলার সুবিধা নেই।');return}try{await plugin.showDefaultAlarms();nmSetText('nmAlarmPageStatus','ফোনের Clock অ্যালার্ম তালিকা খুলেছে।')}catch(e){nmSetText('nmAlarmPageStatus','Clock তালিকা খোলা যায়নি: '+(e.message||''))}}
