@@ -326,7 +326,8 @@ async function doLogin(){
       if(!offlineValid){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি';return}offlineAuthenticated=true
     }}
   const k=allKeys().find(x=>creds(x).user===u);
-  if(!k||(!offlineAuthenticated&&creds(k).pw!==p)){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
+  if(!k){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
+  if(!offlineAuthenticated){const valid=await verifyOfflineLogin(u,p);if(!valid){$('#err').textContent='এই ডিভাইসে নিরাপদ অফলাইন লগইন তথ্য নেই অথবা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}}
   $('#err').textContent='';if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);return;
 }
 function goLogin(k){
