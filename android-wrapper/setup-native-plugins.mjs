@@ -572,7 +572,7 @@ public class PrayerAlarmActivity extends Activity {
         android.widget.TextClock clock=new android.widget.TextClock(this);clock.setFormat12Hour("hh:mm:ss a");clock.setTextColor(Color.WHITE);clock.setTextSize(38);clock.setGravity(Gravity.CENTER);root.addView(clock);
         TextView bell=label("🔔",42,Color.rgb(255,220,120));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=10;root.addView(bell,bp);
         TextView prayer=label(title,30,Color.WHITE);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=8;root.addView(prayer,pp);
-        String prayerName=id!=null&&id.contains("_fajr_")?"ফজর":id!=null&&id.contains("_dhuhr_")?"যোহর":id!=null&&id.contains("_asr_")?"আসর":id!=null&&id.contains("_maghrib_")?"মাগরিব":"এশা";
+        String prayerName=title.contains("জুম্মা")?"জুম্মা":id!=null&&id.contains("_fajr_")?"ফজর":id!=null&&id.contains("_dhuhr_")?"যোহর":id!=null&&id.contains("_asr_")?"আসর":id!=null&&id.contains("_maghrib_")?"মাগরিব":"এশা";
         String invitation="প্রিয় "+profileName+", "+prayerName+" নামাজের ওয়াক্ত হয়েছে।\\nজামায়াতের সঙ্গে নামাজ আদায় করে নিলে আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ।";
         TextView msg=label(invitation,18,Color.rgb(255,239,190));msg.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));msg.setGravity(Gravity.CENTER);msg.setPadding(18,17,18,17);msg.setBackground(panel(0x99513d20));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=12;mp.bottomMargin=5;root.addView(msg,mp);
         TextView place=label("📍 "+address,14,Color.WHITE);place.setBackground(panel(0x5540525c));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=10;place.setBackground(panel(0x5540525c));root.addView(place,lp);
