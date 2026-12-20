@@ -457,13 +457,13 @@ async function nmLoadPrayerAlarmPage(id){
  const p=PRAYERS.find(x=>x.id===id),input=document.getElementById('nmAlarmWaqtTime');if(!p||!input)return;
  const keys={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
  try{
-  const t=await getTimings(localDate()),m=String(t[keys[id]]||'').match(/(\\d{1,2}):(\\d{2})/),all=nmReadPrayer05Alarms(),saved=all[id]||{};
+  const t=await getTimings(localDate()),m=String(t[keys[id]]||'').match(/(\d{1,2}):(\d{2})/),all=nmReadPrayer05Alarms(),saved=all[id]||{};
   if(id==='dhuhr'){const friday=new Date(localDate()+'T12:00:00+06:00').getDay()===5;input.value=friday?'12:30':'12:45';input.disabled=true}
   else if(m){
    const base=String(m[1]).padStart(2,'0')+':'+m[2];input.dataset.baseTime=base;
    const delay=document.getElementById('nmAlarmDelayAfter');if(delay)delay.value=String(saved.delayAfter??5);
    const manual=document.getElementById('nmAlarmWaqtManual');if(manual)manual.checked=!!saved.waqtManual;
-   if(saved.waqtManual&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
+   if(saved.waqtManual&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
    else{const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
    nmToggleWaqtClock(!!saved.waqtManual);
   }
