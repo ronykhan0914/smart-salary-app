@@ -315,7 +315,7 @@ jobs:
           const offlineAlarmSchedule=await dashboardPage.evaluate(async()=>{
             const all=Object.fromEntries(['fajr','dhuhr','asr','maghrib','isha'].map(id=>[id,{waqtEnabled:true,jamaatEnabled:false,delayAfter:5,waqtManual:false,waqtAlarmTime:''}]));
             const config=await window.nmBuildPrayerAlarmConfigWithCache(all),rows=config.cachedSchedule||[],dates=rows.map(x=>x.date),unique=new Set(dates),keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
-            return {count:rows.length,unique:unique.size,first:dates[0],last:dates[dates.length-1],complete:rows.every(x=>keys.every(k=>/^\\d{2}:\\d{2}$/.test(String(x.timings?.[k]||'')))),futureOffline:rows.slice(2).every(x=>x.source==='offline-solar-calculation')};
+            return {count:rows.length,unique:unique.size,first:dates[0],last:dates[dates.length-1],complete:rows.every(x=>keys.every(k=>/^\d{2}:\d{2}$/.test(String(x.timings?.[k]||'')))),futureOffline:rows.slice(2).every(x=>x.source==='offline-solar-calculation')};
           });
           console.log(JSON.stringify({offlineAlarmSchedule}));
           if(offlineAlarmSchedule.count!==45||offlineAlarmSchedule.unique!==45||!offlineAlarmSchedule.first||!offlineAlarmSchedule.last||!offlineAlarmSchedule.complete||!offlineAlarmSchedule.futureOffline)failed=true;
