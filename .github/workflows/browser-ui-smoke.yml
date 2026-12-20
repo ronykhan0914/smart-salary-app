@@ -109,17 +109,16 @@ jobs:
           await authPage.locator('#enterSplash').click({timeout:10000});
           await authPage.locator('#login').waitFor({state:'visible',timeout:10000});
           const authLogo = await authPage.evaluate(async () => {
-            const brand=document.querySelector('#login .brand');
-            const image=getComputedStyle(brand,'::before').backgroundImage;
+            const image=document.querySelector('#login .brand .auth-logo');
             const response=await fetch('./Ronykhan_Salaryapp_launcher_1.png');
-            return {image,logoHttpOk:response.ok,logoBytes:Number(response.headers.get('content-length')||0)};
+            return {src:image?.getAttribute('src')||'',loaded:!!image?.complete&&image.naturalWidth>0,logoHttpOk:response.ok,logoBytes:Number(response.headers.get('content-length')||0)};
           });
           console.log(JSON.stringify({authLogo}));
-          if(!authLogo.image.includes('Ronykhan_Salaryapp_launcher_1.png')||!authLogo.logoHttpOk)failed=true;
+          if(!authLogo.src.includes('Ronykhan_Salaryapp_launcher_1.png')||!authLogo.loaded||!authLogo.logoHttpOk)failed=true;
           await authPage.evaluate(()=>{window.API_BASE=''});
           await authPage.locator('#tR').click();
-          const signupLogo=await authPage.evaluate(()=>getComputedStyle(document.querySelector('#login .brand'),'::before').backgroundImage);
-          if(!signupLogo.includes('Ronykhan_Salaryapp_launcher_1.png'))failed=true;
+          const signupLogo=await authPage.evaluate(()=>{const image=document.querySelector('#login .brand .auth-logo');return {src:image?.getAttribute('src')||'',loaded:!!image?.complete&&image.naturalWidth>0}});
+          if(!signupLogo.src.includes('Ronykhan_Salaryapp_launcher_1.png')||!signupLogo.loaded)failed=true;
           await authPage.locator('#tL').click();
           await authPage.locator('#lu').fill('smoke');
           await authPage.locator('#lp').fill('test');
