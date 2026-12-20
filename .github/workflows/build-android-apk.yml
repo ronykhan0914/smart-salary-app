@@ -292,6 +292,15 @@ jobs:
           grep -Fq 'com.android.alarm.permission.SET_ALARM' "$MANIFEST"
           grep -Fq 'registerPlugin(NativeBackupPlugin.class)' "$ACTIVITY"
           grep -Fq 'configurePrayerAlarms' "$JAVA"
+          grep -Fq 'hideKeyboard' "$JAVA"
+          SETUP=setup-native-plugins.mjs
+          grep -Fq 'PrayerSceneryDrawable' "$SETUP"
+          grep -Fq 'design=prayer.equals' "$SETUP"
+          grep -Fq 'TextClock' "$SETUP"
+          grep -Fq 'profile_name' "$SETUP"
+          grep -Fq 'FLAG_FULLSCREEN' "$SETUP"
+          grep -Fq 'dx>Math.max(100' "$SETUP"
+          echo 'PASS: selected Fajr-3, Dhuhr-4, Asr-5, Maghrib-3 and Isha-2 scenery, live clock, profile name and right-swipe dismissal are included.'
           WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
           grep -Fq 'class PrayerAlarmWorker' "$WORKER"

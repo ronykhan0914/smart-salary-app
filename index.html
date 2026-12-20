@@ -1610,6 +1610,8 @@ function sessGet(){
   return null;
 }
 function enterApp(k,freshLogin=false){
+  // Blur authentication fields before hiding the form so Android WebView dismisses its soft keyboard.
+  try{const focused=document.activeElement;if(focused&&typeof focused.blur==='function')focused.blur();const auth=document.getElementById('authBox');if(auth)auth.querySelectorAll('input,textarea,select').forEach(el=>el.blur?.());const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.hideKeyboard)native.hideKeyboard().catch(()=>{});}catch(e){}
   if(cur!==k)clearDriveSession();cur=k;document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
