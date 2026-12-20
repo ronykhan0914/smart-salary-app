@@ -388,14 +388,14 @@ function startPrayerClock(){
   }
   if(busy)return;busy=true;
   try{
-   const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>prayerTimingCacheKey(d),offline=['offline-cache','offline-calculated'].includes(prayerTimeCacheMeta[cacheKeyForDate(todayDate)])||['offline-cache','offline-calculated'].includes(prayerTimeCacheMeta[cacheKeyForDate(tomorrowDate)]);
+   const todayDate=localDate(),tomorrowDate=dateOffset(1),[today,tomorrow]=await Promise.all([getTimings(todayDate),getTimings(tomorrowDate)]),current=new Date(),state=livePrayerState(current,today,tomorrow,tomorrowDate),cacheKeyForDate=d=>prayerTimingCacheKey(d),todayMeta=prayerTimeCacheMeta[cacheKeyForDate(todayDate)],tomorrowMeta=prayerTimeCacheMeta[cacheKeyForDate(tomorrowDate)],offlineCalculated=todayMeta==='offline-calculated'||tomorrowMeta==='offline-calculated',offline=['offline-cache','offline-calculated'].includes(todayMeta)||['offline-cache','offline-calculated'].includes(tomorrowMeta),offlineLabel=offlineCalculated?' · অফলাইন সৌর-গণনা (আনুমানিক)':offline?' · অফলাইন ক্যাশ':'';
    const fmt=ms=>{let sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
    nmUpdatePrayer05Countdowns(current,today,tomorrow,tomorrowDate);
-   if(nextName)nextName.textContent=state.name+(offline?' · অফলাইন':'');if(nextTime)nextTime.textContent=nmClockTime(todayDate,state.time);if(nextCount)nextCount.textContent=fmt(state.target-current);
+   if(nextName)nextName.textContent=state.name+offlineLabel;if(nextTime)nextTime.textContent=nmClockTime(todayDate,state.time);if(nextCount)nextCount.textContent=fmt(state.target-current);
    if(sunriseEl)sunriseEl.textContent=nmClockTime(todayDate,today.Sunrise);if(sunsetEl)sunsetEl.textContent=nmClockTime(todayDate,today.Sunset);
-   document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time'),raw=today[k]||'';el.textContent=(raw?nmClockTime(todayDate,raw):'--')+(offline?' · অফলাইন':'')});
+   document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time'),raw=today[k]||'';el.textContent=(raw?nmClockTime(todayDate,raw):'--')+offlineLabel});
    nmUpdatePrayerInfo(todayDate,today,tomorrowDate,tomorrow);
-   updatePrayerInfoRows(today,todayDate,offline);
+   updatePrayerInfoRows(today,todayDate,offlineLabel);
   }catch(e){
    if(nextName)nextName.textContent='সময় পাওয়া যায়নি';if(nextCount)nextCount.textContent='ইন্টারনেট ও অবস্থান যাচাই করুন';
    if(sunriseEl)sunriseEl.textContent='সময় পাওয়া যায়নি';if(sunsetEl)sunsetEl.textContent='সময় পাওয়া যায়নি';
@@ -409,8 +409,8 @@ function prayerInfoDate(date,time,minutes){const d=prayerDateTime(date,time);ret
 function updatePrayerInfoRows(t,date,offline){
  const sunrise=prayerDateTime(date,t.Sunrise),sunset=prayerDateTime(date,t.Sunset),fajr=prayerDateTime(date,t.Fajr),asr=prayerDateTime(date,t.Asr),dhuhr=prayerDateTime(date,t.Dhuhr),maghrib=prayerDateTime(date,t.Maghrib),isha=prayerDateTime(date,t.Isha);
  const afterSunrise=prayerInfoDate(date,t.Sunrise,15),zawalStart=new Date(dhuhr.getTime()-5*60000),midMorning=new Date(sunrise.getTime()+(sunset.getTime()-sunrise.getTime())/4);
- const clock=d=>formatPrayerInfoClock(d),range=(a,b)=>clock(a)+' – '+clock(b)+(offline?' · অফলাইন':'');
- const set=(kind,value)=>document.querySelectorAll('[data-nm-'+kind+']').forEach(el=>{const key=el.getAttribute('data-nm-'+kind);if(key==='afterFajr')el.textContent=range(fajr,sunrise);else if(key==='sunrise')el.textContent=range(sunrise,afterSunrise);else if(key==='zawal')el.textContent=range(zawalStart,dhuhr);else if(key==='afterAsr')el.textContent=range(asr,sunset);else if(key==='sunset')el.textContent=clock(sunset)+(offline?' · অফলাইন':'');else if(key==='ishraq')el.textContent=clock(afterSunrise)+' থেকে যোহরের আগে';else if(key==='chasht')el.textContent=clock(midMorning)+' থেকে যোহরের আগে';else if(key==='awwabin')el.textContent=clock(maghrib)+' থেকে '+clock(isha)});
+ const clock=d=>formatPrayerInfoClock(d),suffix=typeof offline==='string'?offline:(offline?' · অফলাইন':''),range=(a,b)=>clock(a)+' – '+clock(b)+suffix;
+ const set=(kind,value)=>document.querySelectorAll('[data-nm-'+kind+']').forEach(el=>{const key=el.getAttribute('data-nm-'+kind);if(key==='afterFajr')el.textContent=range(fajr,sunrise);else if(key==='sunrise')el.textContent=range(sunrise,afterSunrise);else if(key==='zawal')el.textContent=range(zawalStart,dhuhr);else if(key==='afterAsr')el.textContent=range(asr,sunset);else if(key==='sunset')el.textContent=clock(sunset)+suffix;else if(key==='ishraq')el.textContent=clock(afterSunrise)+' থেকে যোহরের আগে';else if(key==='chasht')el.textContent=clock(midMorning)+' থেকে যোহরের আগে';else if(key==='awwabin')el.textContent=clock(maghrib)+' থেকে '+clock(isha)});
  set('prohibited','');set('nafl','');
  const tomorrow=dateOffset(1),nextTimes=prayerTimeCache[prayerTimingCacheKey(tomorrow)]||null;
  const rangeSet=(key,a,b)=>document.querySelectorAll('[data-nm-range="'+key+'"]').forEach(el=>el.textContent=range(a,b));
