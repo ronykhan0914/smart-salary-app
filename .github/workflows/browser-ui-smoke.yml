@@ -236,17 +236,24 @@ jobs:
           if(!p05.design||!p05.ramadanCountdownRemovedFromTimetable||p05.naflCards!==4||p05.forbiddenCards!==3||p05.alarmButtons!==5||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;
           await dashboardPage.locator('.nm-p05-bell').first().click();
           await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.waitForFunction(()=>/^0?5:00 AM$/.test(document.getElementById('nmAlarmWaqtTime')?.value||''),{timeout:10000}).catch(()=>{failed=true});
-          const alarmPage=await dashboardPage.evaluate(()=>({title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat:!!document.getElementById('nmAlarmJamaatTime'),defaultClock:typeof window.nmOpenDefaultAlarm==='function',waqtChecked:document.getElementById('nmAlarmWaqtEnabled')?.checked,delayValue:document.getElementById('nmAlarmDelayAfter')?.value,clockButton:!!document.querySelector('button[onclick="nmOpenDefaultAlarm()"]')}));
+          await dashboardPage.waitForFunction(()=>/^05:05$/.test(document.getElementById('nmAlarmWaqtTime')?.value||''),{timeout:10000}).catch(()=>{failed=true});
+          const alarmPage=await dashboardPage.evaluate(()=>({title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',waqtType:document.getElementById('nmAlarmWaqtTime')?.type||'',waqtDisabled:!!document.getElementById('nmAlarmWaqtTime')?.disabled,waqtManualToggle:!!document.getElementById('nmAlarmWaqtManual'),jamaatType:document.getElementById('nmAlarmJamaatTime')?.type||'',defaultClock:typeof window.nmOpenDefaultAlarm==='function',waqtChecked:document.getElementById('nmAlarmWaqtEnabled')?.checked,delayValue:document.getElementById('nmAlarmDelayAfter')?.value,clockButton:!!document.querySelector('button[onclick="nmOpenDefaultAlarm()"]')}));
           const alarmDefaults=[];
           for(const id of ['fajr','dhuhr','asr','maghrib','isha']){
             await dashboardPage.evaluate(id=>window.nmGo('alarm:'+id),id);
             await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000});
-            await dashboardPage.waitForFunction(()=>!!document.getElementById('nmAlarmWaqtEnabled')&&!!document.getElementById('nmAlarmDelayAfter'),{timeout:10000});
-            alarmDefaults.push(await dashboardPage.evaluate(()=>({enabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,delay:document.getElementById('nmAlarmDelayAfter')?.value})));
+            await dashboardPage.waitForFunction(id=>!!document.getElementById('nmAlarmWaqtEnabled')&&(id==='dhuhr'||!!document.getElementById('nmAlarmDelayAfter')),id,{timeout:10000});
+            alarmDefaults.push(await dashboardPage.evaluate(id=>({enabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,delay:document.getElementById('nmAlarmDelayAfter')?.value??null,manual:!!document.getElementById('nmAlarmWaqtManual')}),id));
           }
           console.log(JSON.stringify({alarmPage,alarmDefaults}));
-          if(!alarmPage.title.includes('ফজর')||!/^0?5:00 AM$/.test(alarmPage.waqt)||!alarmPage.jamaat||!alarmPage.defaultClock||!alarmPage.waqtChecked||alarmPage.delayValue!=='5'||!alarmPage.clockButton||alarmDefaults.some(x=>!x.enabled||x.delay!=='5'))failed=true;
+          if(!alarmPage.title.includes('ফজর')||alarmPage.waqt!=='05:05'||alarmPage.waqtType!=='time'||!alarmPage.waqtDisabled||!alarmPage.waqtManualToggle||alarmPage.jamaatType!=='time'||!alarmPage.defaultClock||!alarmPage.waqtChecked||alarmPage.delayValue!=='5'||!alarmPage.clockButton||alarmDefaults.some((x,i)=>!x.enabled||(i===1?x.delay!==null:x.delay!=='5')))failed=true;
+          await dashboardPage.locator('#nmAlarmWaqtManual').check();
+          await dashboardPage.locator('#nmAlarmWaqtTime').fill('05:20');
+          const manualClock=await dashboardPage.evaluate(()=>({enabled:!document.getElementById('nmAlarmWaqtTime')?.disabled,value:document.getElementById('nmAlarmWaqtTime')?.value}));
+          if(!manualClock.enabled||manualClock.value!=='05:20')failed=true;
+          await dashboardPage.locator('#nmAlarmWaqtManual').uncheck();
+          await dashboardPage.locator('#nmAlarmJamaatTime').fill('05:30');
+          if(await dashboardPage.locator('#nmAlarmJamaatTime').inputValue()!=='05:30')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
           await dashboardPage.locator('.nm-prayer05').filter({hasText:'নিষিদ্ধ সময়ের সতর্কতা'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
