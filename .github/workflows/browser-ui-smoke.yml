@@ -247,11 +247,14 @@ jobs:
           }
           console.log(JSON.stringify({alarmPage,alarmDefaults}));
           if(!alarmPage.title.includes('ফজর')||alarmPage.waqt!=='05:05'||alarmPage.waqtType!=='time'||!alarmPage.waqtDisabled||!alarmPage.waqtManualToggle||alarmPage.jamaatType!=='time'||!alarmPage.defaultClock||!alarmPage.waqtChecked||alarmPage.delayValue!=='5'||!alarmPage.clockButton||alarmDefaults.some((x,i)=>!x.enabled||(i===1?x.delay!==null:x.delay!=='5')))failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('alarm:fajr'));
+          await dashboardPage.waitForFunction(()=>document.querySelector('.nm-head h2')?.textContent.includes('ফজর')&&!!document.getElementById('nmAlarmWaqtManual'),{timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('#nmAlarmWaqtManual').check();
           await dashboardPage.locator('#nmAlarmWaqtTime').fill('05:20');
           const manualClock=await dashboardPage.evaluate(()=>({enabled:!document.getElementById('nmAlarmWaqtTime')?.disabled,value:document.getElementById('nmAlarmWaqtTime')?.value}));
           if(!manualClock.enabled||manualClock.value!=='05:20')failed=true;
-          await dashboardPage.locator('#nmAlarmWaqtManual').uncheck();
+          await dashboardPage.locator('#nmAlarmWaqtManual').evaluate(el=>el.click());
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmAlarmWaqtManual')?.checked===false,{timeout:5000}).catch(()=>{failed=true});
           await dashboardPage.locator('#nmAlarmJamaatTime').fill('05:30');
           if(await dashboardPage.locator('#nmAlarmJamaatTime').inputValue()!=='05:30')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
