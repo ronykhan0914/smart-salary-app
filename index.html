@@ -1735,7 +1735,12 @@ async function shareApp(){
   const data={title:'স্মার্ট স্যালারি অ্যাপ ডাউনলোড',text,url};
   try{
     // Android Capacitor WebView: invoke native Android Sharesheet explicitly.
-    const nativeShare=window.Capacitor?.Plugins?.Share;
+    const capacitor=window.Capacitor;
+    let nativeShare=capacitor?.Plugins?.Share;
+    // Capacitor 8 exposes plugins through registerPlugin; use it when the legacy Plugins map is absent.
+    if(!nativeShare?.share&&typeof capacitor?.registerPlugin==='function'){
+      try{nativeShare=capacitor.registerPlugin('Share')}catch(_){}
+    }
     if(nativeShare?.share){await nativeShare.share(data);return}
     // Browser/PWA fallback where Web Share API is supported.
     if(navigator.share){await navigator.share(data);return}
