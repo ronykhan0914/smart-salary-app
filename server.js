@@ -879,6 +879,7 @@ async function makeQuranItem(date){
         transliteration=String(phonetic.data?.text||'').trim();
       }catch(error){console.warn('Quran transliteration provider unavailable:',error.message||String(error));}
     }
+    if(!transliteration)continue;
     return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,footnotes:String(v.footnotes||''),reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com/bn/browse/bengali_zakaria',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'')};
   }
   throw new Error('No unused Quran verse remains');
