@@ -165,6 +165,11 @@ jobs:
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
           await dashboardPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
 
+          // Seed a deterministic daily ayah response so the offline cache and archive UI are tested without a live provider.
+          await dashboardPage.route('**/api/daily/quran/archive/45*',async route=>{
+            const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,days:45,items:[{kind:'quran',content_date:date,title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',reference:'সূরা ত্ব-হা (২০), আয়াত ১১৪',source_name:'QuranEnc.com · test fixture',source_url:'https://quranenc.com'}]})});
+          });
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
@@ -181,6 +186,31 @@ jobs:
           }));
           console.log(JSON.stringify({prayerHome}));
           if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmDailyAyahArabic')?.textContent.includes('وَقُل'),{timeout:10000}).catch(()=>{failed=true});
+          const dailyAyah=await dashboardPage.evaluate(()=>({arabic:document.getElementById('nmDailyAyahArabic')?.textContent||'',pronunciation:document.getElementById('nmDailyAyahTransliteration')?.textContent||'',meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||''}));
+          console.log(JSON.stringify({dailyAyah}));
+          if(!dailyAyah.arabic||!dailyAyah.pronunciation.includes('Wa qul')||!dailyAyah.meaning||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('quran'));
+          await dashboardPage.locator('#nmQuranArchiveCard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const quranArchive=await dashboardPage.locator('#nmQuranArchiveCard').innerText().catch(()=>'');
+          if(!quranArchive.includes('Wa qul')||!quranArchive.includes('ত্ব-হা'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmAndroidBack());
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmGo('goals'));
+          await dashboardPage.locator('.nm-page button').filter({hasText:'প্রতিদিনের তালিম'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-page button').filter({hasText:'প্রতিদিনের তালিম'}).click();
+          await dashboardPage.locator('.nm-page h3').filter({hasText:'পূর্ববর্তী ৪৫ দিনের পাঠ'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const talim=await dashboardPage.evaluate(()=>{const card=document.querySelector('.nm-page article');const buttons=[...document.querySelectorAll('.nm-page button[onclick^="nmChangeTalimDate"]')];return {title:card?.querySelector('h3')?.textContent||'',body:card?.innerText||'',archiveCount:buttons.length,uniqueArchiveTitles:new Set(buttons.map(b=>b.querySelector('b')?.textContent||'')).size,source:card?.querySelector('a[href]')?.href||'',backButton:!!document.querySelector('.nm-head .nm-back')}}); 
+          console.log(JSON.stringify({talim}));
+          if(!talim.title||!talim.body.includes('প্রেক্ষাপট')||!talim.body.includes('আমাদের শিক্ষা')||!talim.body.includes('যাচাইযোগ্য সূত্র')||talim.archiveCount!==45||talim.uniqueArchiveTitles!==45||!talim.source.startsWith('https://')||!talim.backButton)failed=true;
+          await dashboardPage.evaluate(()=>window.nmAndroidBack());
+          await dashboardPage.locator('.nm-page').filter({hasText:'সাপ্তাহিক লক্ষ্য সেটিংস'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmAndroidBack());
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-salary-return').click();
+          await dashboardPage.waitForFunction(()=>document.querySelector('#main .page')&&!document.querySelector('#main .page').innerText.includes('নামাজের হিসাব'),{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           const prayerRowCount=await dashboardPage.locator('.nm-prayer-row').count();
