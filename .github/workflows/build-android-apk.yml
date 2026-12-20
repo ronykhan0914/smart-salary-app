@@ -81,6 +81,7 @@ jobs:
           grep -Fq 'background-image:url("./Ronykhan_Salaryapp_launcher_1.png")' index.html
           grep -Fq 'enterApp(k,true);return;' index.html
           grep -Fq "capacitor.registerPlugin('Share')" index.html
+          grep -Fq "capacitor.isPluginAvailable('Share')" index.html
           grep -Fq '"@capacitor/share"' android-wrapper/package.json
           grep -Fq "cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)})" index.html
           echo 'PASS: all requested feature wiring is present in the checked-out PR source.'
