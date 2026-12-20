@@ -187,6 +187,8 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
     await pool.query('SELECT id, username, employee_code, password_hash, profile, email, is_active, created_at, updated_at FROM app_users LIMIT 0');
     await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
+    await pool.query('SELECT user_id, storage_key, payload, revision, updated_at FROM user_sync_state LIMIT 0');
+    await pool.query('SELECT id, user_id, operation_id, storage_key, created_at FROM user_sync_operations LIMIT 0');
     // Verify notification schema too; ensureSchema applies these additive tables safely.
     await pool.query('SELECT id, user_id, endpoint, subscription FROM push_subscriptions LIMIT 0');
     await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name, transliteration, footnotes FROM daily_notifications LIMIT 0');
