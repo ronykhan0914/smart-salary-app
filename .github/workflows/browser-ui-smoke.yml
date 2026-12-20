@@ -22,6 +22,15 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Prepare test-only bundled Quran pack
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFile } from 'node:fs/promises';
+          const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+          const today=p.year+'-'+p.month+'-'+p.day;
+          const items=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-44+i);const date=d.toISOString().slice(0,10);return {kind:'quran',content_date:date,content_key:'20:114',title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',footnotes:'পরীক্ষার জন্য অনুবাদের টীকা',reference:'সূরা ত্ব-হা (২০), আয়াত ১১৪',source_name:'QuranEnc.com · browser fixture',source_url:'https://quranenc.com'}});
+          await writeFile('daily-quran-offline.json',JSON.stringify({ok:true,days:45,items},null,2),'utf8');
+          NODE
       - name: Serve app locally
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/smart-salary-http.log 2>&1 &
@@ -100,9 +109,14 @@ jobs:
           }
           // Authentication regression: both Login and New Account show the real app logo, and a valid local login enters the dashboard at scroll position zero without waiting for cloud sync.
           const authPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
-          await authPage.addInitScript(() => {
+          await authPage.addInitScript(async () => {
             localStorage.setItem('accts', JSON.stringify({smokeLogin:{name:'Smoke Login',ename:'S',user:'smoke',id:'QA',dept:'QA',grade:'QA',days:26,present:0,salaryTotal:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]}}));
-            localStorage.setItem('cred_smokeLogin', JSON.stringify({user:'smoke',pw:'test'}));
+            const salt=crypto.getRandomValues(new Uint8Array(16));
+            const material=await crypto.subtle.importKey('raw',new TextEncoder().encode('test'),'PBKDF2',false,['deriveBits']);
+            const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,256));
+            const encode=v=>btoa(String.fromCharCode(...v));
+            localStorage.setItem('offline_credential_smokeLogin',JSON.stringify({user:'smoke',salt:encode(salt),hash:encode(bits),iterations:210000,algorithm:'PBKDF2-HMAC-SHA256'}));
+            localStorage.setItem('cred_smokeLogin', JSON.stringify({user:'smoke'}));
           });
           await authPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           await authPage.locator('#enterSplash.ss-revealed').waitFor({state:'visible',timeout:30000});
@@ -125,9 +139,25 @@ jobs:
           await authPage.locator('#lp').fill('test');
           await authPage.locator('#lform button[type="submit"]').click();
           await authPage.waitForFunction(()=>document.querySelector('#app')&&!document.querySelector('#app').classList.contains('hidden')&&document.querySelector('#login')?.classList.contains('hidden')&&!!document.querySelector('#main .page'),{timeout:10000}).catch(()=>{failed=true});
-          const loginEntry=await authPage.evaluate(()=>({appVisible:!document.querySelector('#app')?.classList.contains('hidden'),loginHidden:document.querySelector('#login')?.classList.contains('hidden'),page:document.querySelector('#main .page')?.innerText?.slice(0,120)||'',scrollY:window.scrollY,mainScroll:document.querySelector('#main')?.scrollTop||0,activeTag:document.activeElement?.tagName||''}));
+          const loginEntry=await authPage.evaluate(()=>{const credential=JSON.parse(localStorage.getItem('offline_credential_smokeLogin')||'null'),stored=JSON.parse(localStorage.getItem('cred_smokeLogin')||'{}'),accounts=JSON.parse(localStorage.getItem('accts')||'{}');return {appVisible:!document.querySelector('#app')?.classList.contains('hidden'),loginHidden:document.querySelector('#login')?.classList.contains('hidden'),page:document.querySelector('#main .page')?.innerText?.slice(0,120)||'',scrollY:window.scrollY,mainScroll:document.querySelector('#main')?.scrollTop||0,activeTag:document.activeElement?.tagName||'',dashboardTiles:document.querySelectorAll('#main .home-menu-tile').length,splashVisible:!!document.getElementById('splash'),offlineCredentialStored:!!credential?.hash,plaintextRemoved:!stored.pw&&!accounts.smokeLogin?.pw}});
           console.log(JSON.stringify({loginEntry}));
-          if(!loginEntry.appVisible||!loginEntry.loginHidden||!loginEntry.page||loginEntry.scrollY>1||loginEntry.mainScroll>1||['INPUT','TEXTAREA','SELECT'].includes(loginEntry.activeTag))failed=true;
+          if(!loginEntry.appVisible||!loginEntry.loginHidden||!loginEntry.page||loginEntry.scrollY>1||loginEntry.mainScroll>1||['INPUT','TEXTAREA','SELECT'].includes(loginEntry.activeTag)||loginEntry.dashboardTiles<1||loginEntry.splashVisible||!loginEntry.offlineCredentialStored||!loginEntry.plaintextRemoved)failed=true;
+          const syncDeletion=await authPage.evaluate(()=>{localStorage.setItem('rec_smokeLogin',JSON.stringify([{y:2026,m:1,source:'local'},{y:2026,m:2,source:'local'}]));applyOfflineSyncState('smokeLogin',[{storage_key:'rec',payload:[{y:2026,m:1,source:'remote'},{y:2026,m:2,source:'remote'}]}],true);const first=JSON.parse(localStorage.getItem('rec_smokeLogin')||'[]');const initialMergeKeptLocal=first.length===2&&first.find(x=>x.m===1)?.source==='local';applyOfflineSyncState('smokeLogin',[{storage_key:'rec',payload:[{y:2026,m:2,source:'remote'}]}],false);const finalRows=JSON.parse(localStorage.getItem('rec_smokeLogin')||'[]');return {initialMergeKeptLocal,remoteDeletionApplied:finalRows.length===1&&finalRows[0].m===2}});
+          console.log(JSON.stringify({syncDeletion}));
+          if(!syncDeletion.initialMergeKeptLocal||!syncDeletion.remoteDeletionApplied)failed=true;
+          const syncDelta=await authPage.evaluate(()=>{
+            const old=[{y:2026,m:1,value:'old'},{y:2026,m:2,value:'same'}],stale=buildOfflineSyncPayload('rec',old,{rec:old}),deleted=buildOfflineSyncPayload('rec',[old[1]],{rec:old}),edited=buildOfflineSyncPayload('rec',[old[0],{...old[1],value:'changed'}],{rec:old}),profile=buildOfflineSyncPayload('profile',{name:'old',dept:'local-change'},{profile:{name:'old',dept:'old'}});
+            localStorage.setItem('cloud_sync_snapshot_syncQA',JSON.stringify({rec:old,profile:{name:'old',dept:'old'}}));
+            localStorage.setItem('rec_syncQA',JSON.stringify(old));
+            applyOfflineSyncState('syncQA',[{storage_key:'rec',payload:[{...old[0],value:'remote-new'},old[1]]}],true);
+            const merged=JSON.parse(localStorage.getItem('rec_syncQA')||'[]');
+            localStorage.setItem('rec_syncQA',JSON.stringify([old[1]]));
+            applyOfflineSyncState('syncQA',[{storage_key:'rec',payload:[{...old[0],value:'remote-new'},old[1]]}],true);
+            const afterDelete=JSON.parse(localStorage.getItem('rec_syncQA')||'[]');
+            return {staleNoop:stale===undefined,deleteTombstone:deleted?.deletedKeys?.includes('2026-1')&&deleted.items.length===0,changedOnly:edited?.items?.length===1&&edited.items[0].m===2,profileOnlyChanged:profile?.name===undefined&&profile?.dept==='local-change',remoteUpdateNotOverwritten:merged[0]?.value==='remote-new',localDeletionPreserved:afterDelete.length===1&&afterDelete[0].m===2};
+          });
+          console.log(JSON.stringify({syncDelta}));
+          if(Object.values(syncDelta).some(v=>!v))failed=true;
           await authPage.close();
 
           // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
@@ -138,6 +168,7 @@ jobs:
               days:26,present:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]
             }}));
             localStorage.setItem('sess', JSON.stringify({k:'smokeUser',exp:Date.now()+86400000}));
+
           });
           await dashboardPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           await dashboardPage.locator('#splash').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
@@ -162,9 +193,23 @@ jobs:
             mainText:document.querySelector('#main')?.innerText?.slice(0,240)||''
           }));
           console.log(JSON.stringify({restoredDashboard}));
+          await dashboardPage.waitForFunction(()=>{const a=JSON.parse(localStorage.getItem('accts')||'{}'),c=JSON.parse(localStorage.getItem('offline_credential_smokeUser')||'null');return !a.smokeUser?.pw&&!!c?.hash},{timeout:10000}).catch(()=>{failed=true});
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
+          await dashboardPage.locator('.home-menu-tile').filter({hasText:'দৈনিক ইনপুট'}).click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.querySelector('#smartSalaryDynamicBack')?.textContent?.includes('পেছনে'),{timeout:10000}).catch(()=>{failed=true});
+          const salaryBackState=await dashboardPage.evaluate(()=>({currentPage:window.currentPage||null,button:document.getElementById('smartSalaryDynamicBack')?.outerHTML||'',mainText:document.querySelector('#main')?.innerText?.slice(0,260)||''}));
+          const salaryBackLabel=salaryBackState.button;
+          console.log(JSON.stringify({salaryBackState}));
+          if(!salaryBackLabel.includes('পেছনে'))failed=true;
+          await dashboardPage.locator('#smartSalaryDynamicBack').click().catch(()=>{failed=true});
+          await dashboardPage.locator('.namaz-launch-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
 
+          // Seed a deterministic daily ayah response so the offline cache and archive UI are tested without a live provider.
+          await dashboardPage.route('**/api/daily/quran/archive/45*',async route=>{
+            const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const date=parts.year+'-'+parts.month+'-'+parts.day;
+            await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'offline test: remote Quran API unavailable'})});
+          });
           // The existing Emerald Design 06 prayer module must open, track each component, and persist per account.
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
@@ -181,6 +226,42 @@ jobs:
           }));
           console.log(JSON.stringify({prayerHome}));
           if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
+          const offlinePrayer=await dashboardPage.evaluate(()=>{const t=window.nmOfflinePrayerTimings('2026-12-20',23.8103,90.4125,1,1),keys=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Sunset','Isha'],ordered=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'],mins=ordered.map(k=>{const [h,m]=t[k].split(':').map(Number);return h*60+m});return {times:t,allValid:keys.every(k=>/^\d{2}:\d{2}$/.test(t[k])),chronological:mins.every((v,i)=>i===0||v>mins[i-1]),hanafiAsr:t.Asr,shafiiAsr:window.nmOfflinePrayerTimings('2026-12-20',23.8103,90.4125,1,0).Asr,method:1}});
+          console.log(JSON.stringify({offlinePrayer}));
+          if(!offlinePrayer.allValid||!offlinePrayer.chronological||offlinePrayer.hanafiAsr<=offlinePrayer.shafiiAsr)failed=true;
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmDailyAyahArabic')?.textContent.includes('وَقُل'),{timeout:10000}).catch(()=>{failed=true});
+          const dailyAyah=await dashboardPage.evaluate(()=>({arabic:document.getElementById('nmDailyAyahArabic')?.textContent||'',pronunciation:document.getElementById('nmDailyAyahTransliteration')?.textContent||'',meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',footnotes:document.getElementById('nmDailyAyahFootnotes')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||''}));
+          console.log(JSON.stringify({dailyAyah}));
+          if(!dailyAyah.arabic||!dailyAyah.pronunciation.includes('Wa qul')||!dailyAyah.meaning||!dailyAyah.footnotes.includes('অনুবাদের টীকা')||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmGo('quran'));
+          await dashboardPage.locator('#nmQuranArchiveCard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmQuranArchiveCard')?.innerText?.includes('Wa qul'),{timeout:10000}).catch(()=>{failed=true});
+          const quranArchive=await dashboardPage.locator('#nmQuranArchiveCard').innerText().catch(()=>'');
+          console.log(JSON.stringify({quranArchive}));
+          if(!quranArchive.includes('Wa qul')||!quranArchive.includes('ত্ব-হা')||!quranArchive.includes('পরীক্ষার জন্য অনুবাদের টীকা'))failed=true;
+          await dashboardPage.evaluate(()=>window.nmAndroidBack());
+          await dashboardPage.waitForTimeout(250);
+          console.log(JSON.stringify({afterGoalsBack:{route:await dashboardPage.evaluate(()=>window.namazRoute),finalDashboard:await dashboardPage.locator('.nm-final-dashboard').count()}}));
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmGo('goals'));
+          await dashboardPage.locator('.nm-page button').filter({hasText:'প্রতিদিনের তালিম'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-page button').filter({hasText:'প্রতিদিনের তালিম'}).click();
+          await dashboardPage.locator('.nm-page h3').filter({hasText:'তারিখভিত্তিক পাঠের আর্কাইভ'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const talim=await dashboardPage.evaluate(()=>{const audit=window.nmTalimLibraryAudit(),card=document.querySelector('.nm-page article'),buttons=[...document.querySelectorAll('.nm-page button[onclick^="nmChangeTalimDate"]')],p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])),today=p.year+'-'+p.month+'-'+p.day,dates=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-i);return d.toISOString().slice(0,10)}),groups=dates.map(date=>{const item=window.nmTalimItemForDate(date);return item.repeatGroup||item.id});return {audit,title:card?.querySelector('h3')?.textContent||'',body:card?.innerText||'',archiveCount:buttons.length,uniqueArchiveTitles:new Set(buttons.map(b=>b.querySelector('b')?.textContent||'')).size,uniqueRepeatGroups:new Set(groups).size,source:card?.querySelector('a[href]')?.href||'',backButton:!!document.querySelector('.nm-head .nm-back')}}); 
+          console.log(JSON.stringify({talim, talimChecks:{archiveCount:talim.archiveCount,uniqueArchiveTitles:talim.uniqueArchiveTitles,uniqueRepeatGroups:talim.uniqueRepeatGroups,sourceOk:talim.source.startsWith('https://'),backButton:talim.backButton}}));
+          if(talim.audit?.entries!==65||talim.audit?.repeatGroups!==48||talim.audit?.scholarEntries!==3||!talim.audit?.categories?.includes('প্রসিদ্ধ আলেম')||!talim.audit?.complete||!talim.title||!talim.body.includes('প্রেক্ষাপট')||!talim.body.includes('আমাদের শিক্ষা')||!talim.body.includes('যাচাইযোগ্য সূত্র')||talim.archiveCount!==45||talim.uniqueArchiveTitles!==45||talim.uniqueRepeatGroups!==45||!talim.source.startsWith('https://')||!talim.backButton)failed=true;
+          await dashboardPage.evaluate(()=>window.nmAndroidBack());
+          await dashboardPage.waitForTimeout(250);
+          console.log(JSON.stringify({afterTalimBack:{route:await dashboardPage.evaluate(()=>window.namazRoute),text:(await dashboardPage.locator('.nm-page').innerText().catch(()=>'' )).slice(0,500)}}));
+          await dashboardPage.locator('.nm-page').filter({hasText:'সাপ্তাহিক লক্ষ্য সেটিংস'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.evaluate(()=>window.nmAndroidBack());
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-salary-return').click();
+          await dashboardPage.waitForTimeout(250);
+          console.log(JSON.stringify({afterSalaryReturn:{page:await dashboardPage.evaluate(()=>window.currentPage||null),namazRoute:await dashboardPage.evaluate(()=>window.namazRoute),launchCard:await dashboardPage.locator('.namaz-launch-card').count(),finalDashboard:await dashboardPage.locator('.nm-final-dashboard').count()}}));
+          await dashboardPage.waitForFunction(()=>!!document.querySelector('.namaz-launch-card')&&!document.querySelector('.nm-final-dashboard'),{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           const prayerRowCount=await dashboardPage.locator('.nm-prayer-row').count();
@@ -224,13 +305,20 @@ jobs:
           const gpsSaved=await dashboardPage.evaluate(()=>{const v=JSON.parse(localStorage.getItem('namaz_location_smokeUser')||'{}');return {gps:v.gps,lat:v.lat,lon:v.lon,division:v.division}});
           console.log(JSON.stringify({gpsSaved}));
           if(gpsSaved.gps!==true||Math.abs(Number(gpsSaved.lat)-23.8103)>0.001||Math.abs(Number(gpsSaved.lon)-90.4125)>0.001)failed=true;
-          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:200,data:{timings:{Fajr:'05:00',Sunrise:'06:15',Dhuhr:'12:00',Asr:'15:30',Sunset:'17:45',Maghrib:'17:45',Isha:'19:00'}}})}));
+          await dashboardPage.route('https://api.aladhan.com/v1/timings/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({code:200,data:{timings:{Fajr:'05:00 (BST)',Sunrise:'06:15 (BST)',Dhuhr:'12:00 (BST)',Asr:'15:30 (BST)',Sunset:'17:45 (BST)',Maghrib:'17:45 (BST)',Isha:'19:00 (BST)'}}})}));
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.locator('.nm-timetable-card').waitFor({state:'visible',timeout:10000});
           await dashboardPage.waitForFunction(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return document.querySelectorAll('.nm-time-card').length===5&&keys.every(k=>{const a=document.getElementById('nmStart'+k)?.textContent||'',b=document.getElementById('nmEnd'+k)?.textContent||'';return a&&b&&a!=='--:--'&&b!=='--:--'})},{timeout:15000}).catch(()=>{failed=true});
           const timetable=await dashboardPage.evaluate(()=>{const keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];return {cards:document.querySelectorAll('.nm-time-card').length,windows:Object.fromEntries(keys.map(k=>[k,{start:document.getElementById('nmStart'+k)?.textContent||'',end:document.getElementById('nmEnd'+k)?.textContent||''}])),next:!!document.querySelector('.nm-next-count'),title:document.querySelector('.nm-head h2')?.textContent||'',icons:[...document.querySelectorAll('.nm-time-icon')].map(x=>x.textContent.trim())}});
           console.log(JSON.stringify({timetable}));
           if(timetable.cards!==5||Object.values(timetable.windows).some(x=>!x.start||!x.end||x.start==='--:--'||x.end==='--:--')||!timetable.next||!timetable.title.includes('সময়')||timetable.icons.join('')!=='🌙☀️🌤️🌇🌌')failed=true;
+          const offlineAlarmSchedule=await dashboardPage.evaluate(async()=>{
+            const all=Object.fromEntries(['fajr','dhuhr','asr','maghrib','isha'].map(id=>[id,{waqtEnabled:true,jamaatEnabled:false,delayAfter:5,waqtManual:false,waqtAlarmTime:''}]));
+            const config=await window.nmBuildPrayerAlarmConfigWithCache(all),rows=config.cachedSchedule||[],dates=rows.map(x=>x.date),unique=new Set(dates),keys=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+            const invalid=rows.filter(x=>!keys.every(k=>/^\d{2}:\d{2}$/.test(String(x.timings?.[k]||'')))).map(x=>({date:x.date,timings:x.timings}));return {count:rows.length,unique:unique.size,first:dates[0],last:dates[dates.length-1],complete:invalid.length===0,invalid:invalid.slice(0,4),futureOffline:rows.slice(2).every(x=>x.source==='offline-solar-calculation')};
+          });
+          console.log(JSON.stringify({offlineAlarmSchedule}));
+          if(offlineAlarmSchedule.count!==45||offlineAlarmSchedule.unique!==45||!offlineAlarmSchedule.first||!offlineAlarmSchedule.last||!offlineAlarmSchedule.complete||!offlineAlarmSchedule.futureOffline)failed=true;
           const p05=await dashboardPage.evaluate(()=>({design:!!document.querySelector('.nm-prayer05'),ramadanCountdownRemovedFromTimetable:!document.querySelector('#nmFinalRamadanClock')&&!document.querySelector('#nmRamadanPlannerClock'),naflCards:document.querySelectorAll('.nm-p05-nafl-grid .nm-p05-mini').length,forbiddenCards:document.querySelectorAll('.nm-p05-forbidden-grid .nm-p05-mini').length,alarmButtons:document.querySelectorAll('.nm-p05-bell').length,compass:!!document.querySelector('#nmP05CompassArrow'),activeCountdown:!!document.querySelector('#nmP05CurrentRemaining'),nextCountdown:!!document.querySelector('#nmP05NextRemaining')}));
           console.log(JSON.stringify({p05}));
           if(!p05.design||!p05.ramadanCountdownRemovedFromTimetable||p05.naflCards!==4||p05.forbiddenCards!==3||p05.alarmButtons!==5||!p05.compass||!p05.activeCountdown||!p05.nextCountdown)failed=true;

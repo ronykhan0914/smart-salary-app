@@ -40,6 +40,25 @@ ALTER TABLE user_data ADD COLUMN IF NOT EXISTS payload JSONB NOT NULL DEFAULT '{
 ALTER TABLE user_data ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 -- Additive tables for Web Push and daily Islamic content. Existing salary/account rows remain untouched.
+-- Versioned per-domain offline sync state. Operations are idempotent and additive.
+CREATE TABLE IF NOT EXISTS user_sync_state (
+ user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+ storage_key TEXT NOT NULL,
+ payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+ revision BIGINT NOT NULL DEFAULT 1,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(user_id,storage_key)
+);
+CREATE TABLE IF NOT EXISTS user_sync_operations (
+ id BIGSERIAL PRIMARY KEY,
+ user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+ operation_id UUID NOT NULL,
+ storage_key TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(user_id,operation_id)
+);
+CREATE INDEX IF NOT EXISTS user_sync_operations_user_id_idx ON user_sync_operations(user_id,id DESC);
+
 CREATE TABLE IF NOT EXISTS push_subscriptions (
  id BIGSERIAL PRIMARY KEY,
  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
@@ -60,10 +79,14 @@ CREATE TABLE IF NOT EXISTS daily_notifications (
  reference TEXT NOT NULL,
  source_url TEXT NOT NULL,
  source_name TEXT NOT NULL,
+ transliteration TEXT NOT NULL DEFAULT '',
+ footnotes TEXT NOT NULL DEFAULT '',
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  UNIQUE(kind,content_date),
  UNIQUE(kind,content_key)
 );
+ALTER TABLE daily_notifications ADD COLUMN IF NOT EXISTS transliteration TEXT NOT NULL DEFAULT '';
+ALTER TABLE daily_notifications ADD COLUMN IF NOT EXISTS footnotes TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS notification_preferences (
  user_id BIGINT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
  quran_enabled BOOLEAN NOT NULL DEFAULT TRUE,

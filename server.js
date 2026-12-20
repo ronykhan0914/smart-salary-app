@@ -187,9 +187,11 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
     await pool.query('SELECT id, username, employee_code, password_hash, profile, email, is_active, created_at, updated_at FROM app_users LIMIT 0');
     await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
+    await pool.query('SELECT user_id, storage_key, payload, revision, updated_at FROM user_sync_state LIMIT 0');
+    await pool.query('SELECT id, user_id, operation_id, storage_key, created_at FROM user_sync_operations LIMIT 0');
     // Verify notification schema too; ensureSchema applies these additive tables safely.
     await pool.query('SELECT id, user_id, endpoint, subscription FROM push_subscriptions LIMIT 0');
-    await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name FROM daily_notifications LIMIT 0');
+    await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name, transliteration, footnotes FROM daily_notifications LIMIT 0');
     await pool.query('SELECT daily_id, endpoint, sent_at FROM push_delivery_log LIMIT 0');
     return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready', adminRecoveryConfigured: Boolean(process.env.ADMIN_RECOVERY_CODE && process.env.ADMIN_RECOVERY_CODE.length >= 32) });
   } catch (err) {
@@ -350,6 +352,81 @@ app.put('/api/sync', bearer, asyncRoute(async (req, res) => {
     [req.claims.sub, serialized]
   );
   return res.json({ ok: true, updatedAt: new Date().toISOString() });
+}));
+
+const SYNC_ENTITY_KEYS=new Set(['rec','day','leave','fund','calendarHolidays','namaz','profile','idCard','photo']);
+function mergeSyncRows(existing,incoming,keyFn){
+ const map=new Map();
+ (Array.isArray(existing)?existing:[]).forEach(row=>map.set(String(keyFn(row)),row));
+ (Array.isArray(incoming)?incoming:[]).forEach(row=>map.set(String(keyFn(row)),row));
+ return [...map.values()];
+}
+function mergeOfflineSyncPayload(key,existing,incoming){
+ const prior=existing??(key==='namaz'?{}:Array.isArray(incoming)||['rec','day','leave'].includes(key)?[]:{});
+ if(['rec','day','leave'].includes(key)){
+  const rows=Array.isArray(incoming)?incoming:(Array.isArray(incoming?.items)?incoming.items:[]);
+  const keyFn=key==='rec'?x=>String(x.y)+'-'+String(x.m):key==='day'?x=>String(x.d):x=>String(x.id);
+  const merged=mergeSyncRows(prior,rows,keyFn),deleted=new Set((Array.isArray(incoming?.deletedKeys)?incoming.deletedKeys:[]).map(String));
+  return merged.filter(row=>!deleted.has(String(keyFn(row))));
+ }
+ if(key==='namaz'){
+  const a=asObject(prior),b=asObject(incoming),goalsA=asObject(a.goals),goalsB=asObject(b.goals),ramadanA=asObject(a.ramadanPlan),ramadanB=asObject(b.ramadanPlan);
+  const days={...asObject(a.days),...asObject(b.days)},deletedDays=new Set((b.__deletedDays||[]).map(String));deletedDays.forEach(d=>delete days[d]);
+  const qada=mergeSyncRows(a.qada,b.qada,x=>String(x.id)),deletedQada=new Set((b.__deletedQada||[]).map(String));
+  const mergedQada=qada.filter(x=>!deletedQada.has(String(x.id)));
+  const daily={...asObject(goalsA.daily),...asObject(goalsB.daily)},deletedDaily=new Set((b.__deletedGoalDays||[]).map(String));deletedDaily.forEach(d=>delete daily[d]);
+  const planDays={...asObject(ramadanA.days),...asObject(ramadanB.days)},deletedPlan=new Set((b.__deletedRamadanDays||[]).map(String));deletedPlan.forEach(d=>delete planDays[d]);
+  const mergedGoals={...goalsA,...goalsB,daily},mergedRamadan={...ramadanA,...ramadanB,days:planDays},result={...a,...b,days,qada:mergedQada,goals:mergedGoals,ramadanPlan:mergedRamadan};
+  (Array.isArray(b.__deletedTopLevel)?b.__deletedTopLevel:[]).forEach(k=>delete result[String(k)]);
+  (Array.isArray(goalsB.__deletedKeys)?goalsB.__deletedKeys:[]).forEach(k=>delete mergedGoals[String(k)]);
+  (Array.isArray(ramadanB.__deletedKeys)?ramadanB.__deletedKeys:[]).forEach(k=>delete mergedRamadan[String(k)]);
+  ['__deletedDays','__deletedQada','__deletedGoalDays','__deletedRamadanDays','__deletedTopLevel'].forEach(k=>delete result[k]);
+  delete mergedGoals.__deletedKeys;delete mergedRamadan.__deletedKeys;
+  return result;
+ }
+ if(['fund','calendarHolidays','profile'].includes(key)){
+  const merged={...asObject(prior),...asObject(incoming)},deleted=new Set((incoming?.__deletedKeys||[]).map(String));deleted.forEach(k=>delete merged[k]);delete merged.__deletedKeys;return merged;
+ }
+ return incoming;
+}
+async function readOfflineSyncState(userId){
+ const q=await pool.query('SELECT storage_key,payload,revision,updated_at FROM user_sync_state WHERE user_id=$1 ORDER BY storage_key',[userId]);
+ const revision=await pool.query('SELECT COALESCE(MAX(id),0) AS revision FROM user_sync_operations WHERE user_id=$1',[userId]);
+ return {state:q.rows,revision:Number(revision.rows[0]?.revision||0),updatedAt:q.rows.reduce((v,x)=>!v||new Date(x.updated_at)>new Date(v)?x.updated_at:v,null)};
+}
+app.get('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
+ if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+ const result=await readOfflineSyncState(req.claims.sub);
+ res.setHeader('Cache-Control','no-store, private');
+ return res.json({ok:true,...result});
+}));
+app.post('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
+ if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+ const operations=req.body?.operations;
+ if(!Array.isArray(operations)||operations.length<1||operations.length>12)return res.status(400).json({error:'সিঙ্ক অপারেশনের সংখ্যা সঠিক নয়'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  await client.query('SELECT pg_advisory_xact_lock($1::bigint)',[req.claims.sub]);
+  for(const op of operations){
+   const operationId=String(op?.operationId||''),entity=String(op?.entity||'');
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)||!SYNC_ENTITY_KEYS.has(entity))throw Object.assign(new Error('সিঙ্ক অপারেশনের পরিচয় বা ধরন সঠিক নয়'),{status:400});
+   const payload=op.payload;
+   if(payload===undefined||(payload===null&&!['idCard','photo'].includes(entity))||(payload!==null&&typeof payload!=='object'&&typeof payload!=='string'))throw Object.assign(new Error('সিঙ্ক ডেটা সঠিক নয়'),{status:400});
+   const serialized=JSON.stringify(payload);
+   if(!serialized||Buffer.byteLength(serialized,'utf8')>1500000)throw Object.assign(new Error('সিঙ্ক ডেটা ১.৫ MB সীমা অতিক্রম করেছে'),{status:413});
+   const claimed=await client.query('INSERT INTO user_sync_operations(user_id,operation_id,storage_key) VALUES($1,$2,$3) ON CONFLICT(user_id,operation_id) DO NOTHING RETURNING id',[req.claims.sub,operationId,entity]);
+   if(!claimed.rowCount)continue;
+   const prior=await client.query('SELECT payload FROM user_sync_state WHERE user_id=$1 AND storage_key=$2 FOR UPDATE',[req.claims.sub,entity]);
+   const merged=mergeOfflineSyncPayload(entity,prior.rowCount?prior.rows[0].payload:null,payload);
+   await client.query('INSERT INTO user_sync_state(user_id,storage_key,payload,revision,updated_at) VALUES($1,$2,$3::jsonb,1,NOW()) ON CONFLICT(user_id,storage_key) DO UPDATE SET payload=EXCLUDED.payload,revision=user_sync_state.revision+1,updated_at=NOW()',[req.claims.sub,entity,JSON.stringify(merged)]);
+  }
+  await client.query('COMMIT');
+ }catch(error){await client.query('ROLLBACK');throw error}
+ finally{client.release()}
+ const result=await readOfflineSyncState(req.claims.sub);
+ res.setHeader('Cache-Control','no-store, private');
+ return res.json({ok:true,...result});
 }));
 
 app.get('/api/restore', bearer, asyncRoute(async (req, res) => {
@@ -778,6 +855,7 @@ async function fetchDailyJson(url){
   if(!r.ok) throw new Error('Content provider HTTP '+r.status);
   return r.json();
 }
+const QURAN_SURAH_BN=["আল-ফাতিহা","আল-বাকারা","আলে ইমরান","আন-নিসা","আল-মায়িদা","আল-আনআম","আল-আরাফ","আল-আনফাল","আত-তাওবা","ইউনুস","হুদ","ইউসুফ","আর-রাদ","ইবরাহিম","আল-হিজর","আন-নাহল","আল-ইসরা","আল-কাহফ","মারইয়াম","ত্ব-হা","আল-আম্বিয়া","আল-হজ্জ","আল-মুমিনুন","আন-নূর","আল-ফুরকান","আশ-শুআরা","আন-নামল","আল-কাসাস","আল-আনকাবুত","আর-রূম","লুকমান","আস-সাজদাহ","আল-আহযাব","সাবা","ফাতির","ইয়াসিন","আস-সাফফাত","সোয়াদ","আয-যুমার","গাফির","ফুসসিলাত","আশ-শূরা","আয-যুখরুফ","আদ-দুখান","আল-জাসিয়া","আল-আহকাফ","মুহাম্মদ","আল-ফাতহ","আল-হুজুরাত","কাফ","আয-যারিয়াত","আত-তূর","আন-নাজম","আল-কামার","আর-রহমান","আল-ওয়াকিয়া","আল-হাদিদ","আল-মুজাদিলা","আল-হাশর","আল-মুমতাহিনা","আস-সাফ","আল-জুমুআ","আল-মুনাফিকুন","আত-তাগাবুন","আত-তালাক","আত-তাহরিম","আল-মুলক","আল-কলম","আল-হাক্কাহ","আল-মাআরিজ","নূহ","আল-জিন","আল-মুজ্জাম্মিল","আল-মুদ্দাসসির","আল-কিয়ামাহ","আল-ইনসান","আল-মুরসালাত","আন-নাবা","আন-নাযিআত","আবাসা","আত-তাকবির","আল-ইনফিতার","আল-মুতাফফিফিন","আল-ইনশিকাক","আল-বুরুজ","আত-তারিক","আল-আলা","আল-গাশিয়াহ","আল-ফজর","আল-বালাদ","আশ-শামস","আল-লাইল","আদ-দুহা","আশ-শারহ","আত-তিন","আল-আলাক","আল-কদর","আল-বাইয়িনাহ","আয-যিলযাল","আল-আদিয়াত","আল-কারিয়াহ","আত-তাকাসুর","আল-আসর","আল-হুমাযাহ","আল-ফিল","কুরাইশ","আল-মাউন","আল-কাউসার","আল-কাফিরুন","আন-নাসর","আল-মাসাদ","আল-ইখলাস","আল-ফালাক","আন-নাস"];
 const QURAN_COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 async function makeQuranItem(date){
   const day=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
@@ -800,9 +878,39 @@ async function makeQuranItem(date){
     const data=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/'+encodeURIComponent(tr.key)+'/'+sura+'/'+aya);
     const v=data.result||data;
     if(!v.arabic_text||!v.translation) continue;
-    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,translation:v.translation,reference:'সূরা '+sura+', আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version};
+    let transliteration=String(v.transliteration||v.transliteration_text||v.transliteration_bn||'').trim();
+    if(!transliteration){
+      try{
+        const phonetic=await fetchDailyJson('https://api.alquran.cloud/v1/ayah/'+sura+':'+aya+'/en.transliteration');
+        transliteration=String(phonetic.data?.text||'').trim();
+      }catch(error){console.warn('Quran transliteration provider unavailable:',error.message||String(error));}
+    }
+    if(!transliteration)continue;
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,footnotes:String(v.footnotes||''),reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com/bn/browse/bengali_zakaria',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'')};
   }
   throw new Error('No unused Quran verse remains');
+}
+async function hydrateQuranRecord(row){
+ if(!row||row.kind!=='quran')return row;
+ const match=String(row.content_key||'').match(/^(\d{1,3}):(\d{1,3})$/);
+ if(!match)return row;
+ const sura=Number(match[1]),aya=Number(match[2]);
+ let transliteration=String(row.transliteration||'').trim(),footnotes=String(row.footnotes||'');
+ if(!transliteration){
+  try{
+   const phonetic=await fetchDailyJson('https://api.alquran.cloud/v1/ayah/'+sura+':'+aya+'/en.transliteration');
+   transliteration=String(phonetic.data?.text||'').trim();
+  }catch(error){console.warn('Quran transliteration backfill skipped:',error.message||String(error))}
+ }
+ if(!footnotes){
+  try{const noteData=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/bengali_zakaria/'+sura+'/'+aya);footnotes=String((noteData.result||noteData).footnotes||'')}catch(error){console.warn('QuranEnc footnote backfill skipped:',error.message||String(error))}
+ }
+ const reference='সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya;
+ const sourceName=String(row.source_name||'QuranEnc.com')+(transliteration&&!String(row.source_name||'').includes('Quran.com API')?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'');
+ if(transliteration!==String(row.transliteration||'')||footnotes!==String(row.footnotes||'')||reference!==row.reference||sourceName!==row.source_name){
+  await pool.query('UPDATE daily_notifications SET transliteration=$1,footnotes=$2,reference=$3,source_name=$4 WHERE kind=$5 AND content_date=$6',[transliteration,footnotes,reference,sourceName,row.kind,row.content_date]);
+ }
+ return {...row,transliteration,footnotes,reference,source_name:sourceName};
 }
 const hadithSectionCache=new Map();
 async function fetchHadithSection(book,edition,section){
@@ -898,8 +1006,8 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
         console.warn('Hadith provider unavailable; using previously stored verified item:',providerError.message);
       }
     }
-    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
-      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName]);
+    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration,footnotes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
+      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'',item.footnotes||'']);
     result=inserted.rowCount?inserted:await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   }
   const item=result.rows[0], subs=await pool.query("SELECT ps.endpoint,ps.subscription FROM push_subscriptions ps LEFT JOIN notification_preferences np ON np.user_id=ps.user_id WHERE CASE WHEN $1='quran' THEN COALESCE(np.quran_enabled,TRUE) ELSE COALESCE(np.hadith_enabled,TRUE) END",[kind]);
@@ -920,10 +1028,38 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
 }));
 
 app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
-  if(!['quran','hadith'].includes(req.params.kind)||!/^\d{4}-\d{2}-\d{2}$/.test(req.params.date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
-  const q=await pool.query('SELECT kind,content_date,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[req.params.kind,req.params.date]);
+  const {kind,date}=req.params;
+  if(!['quran','hadith'].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
+  let q=await pool.query('SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  if(!q.rowCount&&kind==='quran'){
+    const item=await makeQuranItem(date);
+    await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration,footnotes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING",
+      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'',item.footnotes||'']);
+    q=await pool.query('SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+  }
   if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
+  if(kind==='quran')q.rows[0]=await hydrateQuranRecord(q.rows[0]);
+  res.setHeader('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
   return res.json(q.rows[0]);
+}));
+
+app.get('/api/daily/quran/archive/:days',asyncRoute(async(req,res)=>{
+  const days=Math.max(1,Math.min(90,Number.parseInt(req.params.days,10)||45));
+  const today=dhakaDate(),items=[];
+  for(let offset=days-1;offset>=0;offset--){
+    const d=new Date(today+'T12:00:00+06:00');d.setDate(d.getDate()-offset);
+    const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+    let q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
+    if(!q.rowCount){
+      const item=await makeQuranItem(date);
+      await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING",
+        [item.kind,item.date,item.contentKey,item.title,item.arabic,item.transliteration||'',item.translation,item.footnotes||'',item.reference,item.sourceUrl,item.sourceName]);
+      q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
+    }
+    if(q.rowCount)items.push(await hydrateQuranRecord(q.rows[0]));
+  }
+  res.setHeader('Cache-Control','private, max-age=3600');
+  return res.json({ok:true,days,items});
 }));
 
 

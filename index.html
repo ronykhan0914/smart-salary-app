@@ -37,7 +37,7 @@ nav button[data-p=dash],nav button[data-p=input],nav button[data-p=hist],nav but
 <link rel="apple-touch-icon" href="/Ronykhan_Salaryapp_launcher_1.png">
 
 <script src="./api-config.js" defer></script>
-<script src="./namaz-module.js?v=prayer-05-gold-20261218-r3" defer></script>
+<script src="./namaz-module.js?v=prayer-05-gold-20261220-offline-r3" defer></script>
 
 <style id="v917-final">#appClosing{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,12,9,.96)}#appClosing.hidden{display:none!important}#appClosing .ac-box{width:min(88vw,340px);text-align:center;padding:24px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,#173a26,#10271a);color:#f6fdf9;box-shadow:0 14px 44px #000b}#appClosing .ac-title{font-size:1.08rem;font-weight:800;color:#6ee7a0;margin-bottom:8px}#appClosing .ac-text{font-size:.9rem;line-height:1.6;color:#dbf5e6;margin:0 0 16px}#appClosing .ac-back{width:100%;padding:13px 10px;border:0;border-radius:13px;background:linear-gradient(110deg,#6ee7a0,#62e699);color:#081e11;font:inherit;font-weight:800}/* pay slip — final compact model */
 #slipBox.slip-v2{background:#fff;color:#111;border:0;border-radius:14px;padding:16px 18px;font-size:.9rem;line-height:1.35;box-shadow:0 14px 36px rgba(0,0,0,.45);min-width:0;max-width:100%}#slipBox.slip-v2 .pv-head{text-align:center;padding-bottom:8px;border-bottom:2px solid #111;margin-bottom:8px}#slipBox.slip-v2 .pv-company{font-weight:800;font-size:1.08rem;color:#0e582d;overflow-wrap:anywhere}#slipBox.slip-v2 .pv-title{font-size:.84rem;margin-top:2px;color:#333;font-weight:600;overflow-wrap:anywhere}#slipBox.slip-v2 .pv-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px;margin-bottom:6px}#slipBox.slip-v2 .pv-kv{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:2px 0;border-bottom:1px dotted #cfcfcf;min-width:0}#slipBox.slip-v2 .pv-kv span{color:#444;flex:none;max-width:48%;overflow-wrap:anywhere}#slipBox.slip-v2 .pv-kv b{text-align:right;font-weight:700;overflow-wrap:anywhere;min-width:0}#slipBox.slip-v2 .pv-block{margin-top:8px}#slipBox.slip-v2 .pv-sec{font-weight:800;border-bottom:1px solid #111;padding-bottom:2px;margin-bottom:2px;font-size:.92rem}#slipBox.slip-v2 .pv-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:1px 0;min-width:0}#slipBox.slip-v2 .pv-row span{overflow-wrap:anywhere;min-width:0}#slipBox.slip-v2 .pv-row b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#slipBox.slip-v2 .pv-sub{border-top:1px solid #777;margin-top:3px;padding-top:2px}#slipBox.slip-v2 .pv-sub b{font-weight:800}#slipBox.slip-v2 .pv-net{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:6px 0;border-top:2px solid #111;border-bottom:2px solid #111;font-weight:800;font-size:1.02rem}#slipBox.slip-v2 .pv-net b{white-space:nowrap}#slipBox.slip-v2 .pv-sign{display:flex;justify-content:space-between;gap:10px;margin-top:24px;font-size:.78rem;color:#333}@media print{#slipBox.slip-v2{box-shadow:none;border-radius:0;padding:8mm 10mm;max-width:none}}/* Ten recovered payslip themes — same current slip data/layout,theme-only presentation */
@@ -262,26 +262,83 @@ async function apiCall(path,opts={},token=''){const base=String(window.API_BASE|
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),calendarHolidays:store('calendar_holidays_'+k)||{},namaz:(()=>{const n=store('namaz_'+k);return n&&typeof n==='object'&&!Array.isArray(n)?n:{days:{},qada:[]}})(),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
-function mergeCloudRows(localRows,remoteRows,keyFn){const m=new Map();(Array.isArray(localRows)?localRows:[]).forEach(x=>m.set(keyFn(x),x));(Array.isArray(remoteRows)?remoteRows:[]).forEach(x=>m.set(keyFn(x),x));return [...m.values()]}
-function queueCloudSyncForKey(key){if(autoCloudSyncPause||!cur)return;let k=null;if(key==='accts')k=cur;else if(/^(rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_)/.test(key))k=key.replace(/^(rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_)/,'');if(k&&localStorage.getItem('api_token_'+k))queueCloudSync(k)}
+function mergeCloudRows(localRows,remoteRows,keyFn){const m=new Map();(Array.isArray(remoteRows)?remoteRows:[]).forEach(x=>m.set(keyFn(x),x));(Array.isArray(localRows)?localRows:[]).forEach(x=>m.set(keyFn(x),x));return [...m.values()]}
+function newSyncOperationId(){if(window.crypto?.randomUUID)return window.crypto.randomUUID();const b=new Uint8Array(16);window.crypto.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+function readCloudSyncSnapshot(k){try{return JSON.parse(localStorage.getItem('cloud_sync_snapshot_'+k)||'{}')||{}}catch(e){return {}}}
+function saveCloudSyncSnapshot(k,rows){try{const snapshot={};(Array.isArray(rows)?rows:[]).forEach(row=>snapshot[row.storage_key]=row.payload);localStorage.setItem('cloud_sync_snapshot_'+k,JSON.stringify(snapshot))}catch(e){}}
+function syncPayloadEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function syncChangedObject(oldValue,localValue,remoteValue,exclude=[]){const old=oldValue&&typeof oldValue==='object'?oldValue:{},local=localValue&&typeof localValue==='object'?localValue:{},remote=remoteValue&&typeof remoteValue==='object'?remoteValue:{},out={...remote};Object.entries(local).forEach(([key,value])=>{if(exclude.includes(key))return;if(!(key in old)||!syncPayloadEqual(old[key],value))out[key]=value});Object.keys(old).forEach(key=>{if(!exclude.includes(key)&&!(key in local))delete out[key]});return out}
+function syncChangedRows(oldRows,localRows,remoteRows,keyFn){const old=Array.isArray(oldRows)?oldRows:[],local=Array.isArray(localRows)?localRows:[],remote=Array.isArray(remoteRows)?remoteRows:[],oldMap=new Map(old.map(x=>[String(keyFn(x)),x])),localMap=new Map(local.map(x=>[String(keyFn(x)),x])),changed=local.filter(x=>!oldMap.has(String(keyFn(x)))||!syncPayloadEqual(oldMap.get(String(keyFn(x))),x)),deleted=new Set(old.map(x=>String(keyFn(x))).filter(key=>!localMap.has(key)));return mergeCloudRows(changed,remote,keyFn).filter(x=>!deleted.has(String(keyFn(x))))}
+function buildOfflineSyncPayload(entity,value,previous){const prior=previous?.[entity];if(['rec','day','leave'].includes(entity)){const keyFn=entity==='rec'?x=>String(x.y)+'-'+String(x.m):entity==='day'?x=>String(x.d):x=>String(x.id),old=Array.isArray(prior)?prior:[],current=Array.isArray(value)?value:[],oldMap=new Map(old.map(x=>[String(keyFn(x)),x])),currentMap=new Map(current.map(x=>[String(keyFn(x)),x])),items=current.filter(x=>!oldMap.has(String(keyFn(x)))||!syncPayloadEqual(oldMap.get(String(keyFn(x))),x)),deletedKeys=old.map(keyFn).map(String).filter(key=>!currentMap.has(key));return items.length||deletedKeys.length?{items,deletedKeys}:undefined}
+ if(entity==='namaz'){const a=prior||{},b=value||{},out={},excluded=['days','qada','goals','ramadanPlan'];Object.keys(b).forEach(key=>{if(!excluded.includes(key)&&(!(key in a)||!syncPayloadEqual(a[key],b[key])))out[key]=b[key]});Object.keys(a).forEach(key=>{if(!excluded.includes(key)&&!(key in b))out.__deletedTopLevel=(out.__deletedTopLevel||[]).concat(key)});
+ const diffMap=(oldMap,newMap)=>{const old=oldMap&&typeof oldMap==='object'?oldMap:{},now=newMap&&typeof newMap==='object'?newMap:{},changed={};Object.entries(now).forEach(([key,v])=>{if(!(key in old)||!syncPayloadEqual(old[key],v))changed[key]=v});const deleted=Object.keys(old).filter(key=>!(key in now));return {changed,deleted}};
+ const days=diffMap(a.days,b.days);if(Object.keys(days.changed).length)out.days=days.changed;if(days.deleted.length)out.__deletedDays=days.deleted;
+ const oldQ=Array.isArray(a.qada)?a.qada:[],newQ=Array.isArray(b.qada)?b.qada:[],qKey=x=>String(x.id),oldQMap=new Map(oldQ.map(x=>[qKey(x),x])),newQMap=new Map(newQ.map(x=>[qKey(x),x])),qChanged=newQ.filter(x=>!oldQMap.has(qKey(x))||!syncPayloadEqual(oldQMap.get(qKey(x)),x)),qDeleted=oldQ.map(qKey).filter(id=>!newQMap.has(id));if(qChanged.length)out.qada=qChanged;if(qDeleted.length)out.__deletedQada=qDeleted;
+ const ag=a.goals||{},bg=b.goals||{},goalTop={};Object.keys(bg).forEach(key=>{if(key!=='daily'&&(!(key in ag)||!syncPayloadEqual(ag[key],bg[key])))goalTop[key]=bg[key]});Object.keys(ag).forEach(key=>{if(key!=='daily'&&!(key in bg))goalTop.__deletedKeys=(goalTop.__deletedKeys||[]).concat(key)});const gd=diffMap(ag.daily,bg.daily);if(Object.keys(gd.changed).length)goalTop.daily=gd.changed;if(gd.deleted.length)out.__deletedGoalDays=gd.deleted;if(Object.keys(goalTop).length)out.goals=goalTop;
+ const ar=a.ramadanPlan||{},br=b.ramadanPlan||{},ramadanTop={};Object.keys(br).forEach(key=>{if(key!=='days'&&(!(key in ar)||!syncPayloadEqual(ar[key],br[key])))ramadanTop[key]=br[key]});Object.keys(ar).forEach(key=>{if(key!=='days'&&!(key in br))ramadanTop.__deletedKeys=(ramadanTop.__deletedKeys||[]).concat(key)});const rd=diffMap(ar.days,br.days);if(Object.keys(rd.changed).length)ramadanTop.days=rd.changed;if(rd.deleted.length)out.__deletedRamadanDays=rd.deleted;if(Object.keys(ramadanTop).length)out.ramadanPlan=ramadanTop;
+ return Object.keys(out).length?out:undefined}
+ if(['fund','calendarHolidays','profile'].includes(entity)){const old=prior&&typeof prior==='object'?prior:{},now=value&&typeof value==='object'?value:{},changed={};Object.entries(now).forEach(([key,v])=>{if(!(key in old)||!syncPayloadEqual(old[key],v))changed[key]=v});const deletedKeys=Object.keys(old).filter(key=>!(key in now));if(deletedKeys.length)changed.__deletedKeys=deletedKeys;return Object.keys(changed).length?changed:undefined}
+ return syncPayloadEqual(prior,value)?undefined:value}
+function applyOfflineSyncState(k,rows,preserveLocal=false){if(!Array.isArray(rows))return;const snapshot=readCloudSyncSnapshot(k);autoCloudSyncPause++;try{for(const row of rows){const entity=row.storage_key,remote=row.payload;if(entity==='rec'){const local=store('rec_'+k)||[],next=preserveLocal?syncChangedRows(snapshot.rec,local,remote,x=>String(x.y)+'-'+String(x.m)):(Array.isArray(remote)?remote:[]);put('rec_'+k,next)}else if(entity==='day'){const local=store('day_'+k)||[],next=preserveLocal?syncChangedRows(snapshot.day,local,remote,x=>String(x.d)):(Array.isArray(remote)?remote:[]);put('day_'+k,next);dayStore(k)}else if(entity==='leave'){const local=store('leave_'+k)||[],next=preserveLocal?syncChangedRows(snapshot.leave,local,remote,x=>String(x.id)):(Array.isArray(remote)?remote:[]);put('leave_'+k,next)}else if(entity==='namaz'){const local=store('namaz_'+k)||{days:{},qada:[]},b=remote||{};if(!preserveLocal){put('namaz_'+k,b);continue}const old=snapshot.namaz||{},days=syncChangedObject(old.days,local.days,b.days),qada=syncChangedRows(old.qada,local.qada,b.qada,x=>String(x.id)),goalsOld=old.goals||{},goalsLocal=local.goals||{},goalsRemote=b.goals||{},goals={...syncChangedObject(goalsOld,goalsLocal,goalsRemote,['daily']),daily:syncChangedObject(goalsOld.daily,goalsLocal.daily,goalsRemote.daily)},ramOld=old.ramadanPlan||{},ramLocal=local.ramadanPlan||{},ramRemote=b.ramadanPlan||{},ramadanPlan={...syncChangedObject(ramOld,ramLocal,ramRemote,['days']),days:syncChangedObject(ramOld.days,ramLocal.days,ramRemote.days)},top=syncChangedObject(old,local,b,['days','qada','goals','ramadanPlan']);put('namaz_'+k,{...top,days,qada,goals,ramadanPlan})}else if(entity==='fund')put('fund_hist_'+k,preserveLocal?syncChangedObject(snapshot.fund,store('fund_hist_'+k)||{},remote):remote||{});else if(entity==='calendarHolidays')put('calendar_holidays_'+k,preserveLocal?syncChangedObject(snapshot.calendarHolidays,store('calendar_holidays_'+k)||{},remote):remote||{});else if(entity==='profile'){const accounts=custom(),local=accounts[k]||{},merged=preserveLocal?syncChangedObject(snapshot.profile,local,remote):{...local,...(remote||{})};delete merged.pw;delete merged.password;accounts[k]=merged;put('accts',accounts)}else if(entity==='idCard'){const local=localStorage.getItem('idcard_'+k),hasSnapshot=Object.prototype.hasOwnProperty.call(snapshot,'idCard'),changed=preserveLocal&&(hasSnapshot?local!==snapshot.idCard:local!==null);if(!changed){if(remote==null)localStorage.removeItem('idcard_'+k);else localStorage.setItem('idcard_'+k,String(remote))}}else if(entity==='photo'){const local=localStorage.getItem('photo_'+k),hasSnapshot=Object.prototype.hasOwnProperty.call(snapshot,'photo'),changed=preserveLocal&&(hasSnapshot?local!==snapshot.photo:local!==null);if(!changed){if(remote==null)localStorage.removeItem('photo_'+k);else localStorage.setItem('photo_'+k,String(remote))}}}}finally{autoCloudSyncPause--}}
+function queueCloudSyncForKey(key){if(autoCloudSyncPause||!cur)return;let k=null;if(key==='accts')k=cur;else if(/^(rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_|idcard_|photo_)/.test(key))k=key.replace(/^(rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_|idcard_|photo_)/,'');if(k&&localStorage.getItem('api_token_'+k))queueCloudSync(k)}
 function queueLocalBackupForKey(key){if(!cur||!(/^(accts|rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_|idcard_|photo_)/.test(key)))return;clearTimeout(window.__ssAutoBackupTimer);window.__ssAutoBackupTimer=setTimeout(()=>saveAutoLocalBackup(cur).catch(e=>console.warn('Automatic phone backup skipped:',e?.message||e)),1800)}
 async function saveAutoLocalBackup(k=cur){if(!k||k!==cur||!window.Capacitor?.isNativePlatform?.())return false;const native=window.Capacitor?.Plugins?.NativeBackup;if(!native?.saveToDownloads)return false;try{const data=btoa(unescape(encodeURIComponent(JSON.stringify(bkData()))));const result=await native.saveToDownloads({fileName:'Smart-Salary-AutoBackup-'+String(k).replace(/[^A-Za-z0-9_-]/g,'_')+'.json',data});if(!result?.uri||!result?.fileName)throw new Error('Android did not confirm the backup file');localStorage.setItem('local_auto_backup_at_'+k,String(Date.now()));return true}catch(error){console.warn('Automatic phone backup failed:',error?.message||error);return false}}
-function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k)){queueCloudSync(k);return}cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));localStorage.setItem('cloud_sync_error_'+k,'');}catch(e){localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');}finally{cloudSyncBusy.delete(k)}},850))}
-async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const result=await apiCall('/api/sync',{method:'PUT',body:JSON.stringify({payload:cloudPayload(k)})},token);if(k===cur)saveAutoLocalBackup(k).catch(()=>{});return result}
-async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.namaz&&typeof b.namaz==='object'&&!Array.isArray(b.namaz)){const local=store('namaz_'+k)||{days:{},qada:[]},remote=b.namaz;const days=firstSync?{...(local.days||{}),...(remote.days||{})}:(remote.days||{});const qada=firstSync?[...new Map([...(local.qada||[]),...(remote.qada||[])].map(q=>[String(q.id),q])).values()]:(Array.isArray(remote.qada)?remote.qada:[]);if(firstSync&&(Object.keys(days).length>Object.keys(remote.days||{}).length||qada.length>(remote.qada||[]).length))localOnly=true;put('namaz_'+k,{days,qada})}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...local,...b.fund}:b.fund)}if(b.calendarHolidays&&typeof b.calendarHolidays==='object')put('calendar_holidays_'+k,b.calendarHolidays);if(b.idCard)localStorage.setItem('idcard_'+k,b.idCard);if(b.photo)localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]={...(all[k]||{}),...b.profile};put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);return true}
-async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const j=await apiCall('/api/restore',{},token),remoteAt=Date.parse(j.updatedAt||'')||0,localAt=Number(localStorage.getItem('cloud_sync_at_'+k)||0);if(remoteAt>localAt)await cloudRestore(k)}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
-function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));setTimeout(()=>{if(document.visibilityState==='visible'){cloudPoll(k);saveAutoLocalBackup(k).catch(()=>{})}},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k){cloudPoll(k);saveAutoLocalBackup(k).catch(()=>{})}})}
+function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');if(navigator.onLine===false)return;clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k)){queueCloudSync(k);return}cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);localStorage.removeItem('cloud_sync_attempts_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));if(result?.revision)localStorage.setItem('cloud_sync_revision_'+k,String(result.revision));localStorage.setItem('cloud_sync_error_'+k,'')}catch(e){const attempts=Math.min(9,Number(localStorage.getItem('cloud_sync_attempts_'+k)||0)+1);localStorage.setItem('cloud_sync_attempts_'+k,String(attempts));localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');const wait=Math.min(300000,1000*Math.pow(2,attempts));cloudSyncTimers.set(k,setTimeout(()=>queueCloudSync(k),wait))}finally{cloudSyncBusy.delete(k)}},850))}
+window.addEventListener('online',()=>{const k=cur;if(k&&localStorage.getItem('cloud_sync_pending_'+k))queueCloudSync(k)});
+async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const payload=cloudPayload(k),previous=readCloudSyncSnapshot(k),operations=Object.entries(payload).map(([entity,value])=>({operationId:newSyncOperationId(),entity,payload:buildOfflineSyncPayload(entity,value,previous)})).filter(op=>op.payload!==undefined),core=operations.filter(x=>x.entity!=='idCard'&&x.entity!=='photo'),media=operations.filter(x=>x.entity==='idCard'||x.entity==='photo');let result=null;for(let i=0;i<core.length;i+=3)result=await apiCall('/api/sync/operations',{method:'POST',body:JSON.stringify({operations:core.slice(i,i+3)})},token);for(const operation of media)result=await apiCall('/api/sync/operations',{method:'POST',body:JSON.stringify({operations:[operation]})},token);if(!result)return {ok:true,unchanged:true};applyOfflineSyncState(k,result.state);saveCloudSyncSnapshot(k,result.state);if(result.revision)localStorage.setItem('cloud_sync_revision_'+k,String(result.revision));if(k===cur)saveAutoLocalBackup(k).catch(()=>{});return result}
+async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const operationState=await apiCall('/api/sync/operations',{},token);if(Array.isArray(operationState.state)&&operationState.state.length){const preserveLocal=!localStorage.getItem('cloud_sync_snapshot_'+k)||!!localStorage.getItem('cloud_sync_pending_'+k);applyOfflineSyncState(k,operationState.state,preserveLocal);saveCloudSyncSnapshot(k,operationState.state);localStorage.setItem('cloud_sync_revision_'+k,String(operationState.revision||0));localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(operationState.updatedAt)||Date.now()));try{await cloudSync(k)}catch(syncError){console.warn('Local changes remain queued for operation sync:',syncError?.message||syncError)}return true}const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.namaz&&typeof b.namaz==='object'&&!Array.isArray(b.namaz)){const local=store('namaz_'+k)||{days:{},qada:[]},remote=b.namaz;const days=firstSync?{...(remote.days||{}),...(local.days||{})}:(remote.days||{});const qada=firstSync?[...new Map([...(local.qada||[]),...(remote.qada||[])].map(q=>[String(q.id),q])).values()]:(Array.isArray(remote.qada)?remote.qada:[]);if(firstSync&&(Object.keys(days).length>Object.keys(remote.days||{}).length||qada.length>(remote.qada||[]).length))localOnly=true;put('namaz_'+k,{days,qada})}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...b.fund,...local}:b.fund)}if(b.calendarHolidays&&typeof b.calendarHolidays==='object'){const local=store('calendar_holidays_'+k)||{};put('calendar_holidays_'+k,firstSync?{...b.calendarHolidays,...local}:b.calendarHolidays);}if(b.idCard&&(!firstSync||!localStorage.getItem('idcard_'+k)))localStorage.setItem('idcard_'+k,b.idCard);if(b.photo&&(!firstSync||!localStorage.getItem('photo_'+k)))localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]=firstSync?{...b.profile,...(all[k]||{})}:{...(all[k]||{}),...b.profile};delete all[k].pw;delete all[k].password;put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);try{await cloudSync(k)}catch(syncError){console.warn('Operation sync deferred:',syncError?.message||syncError)}return true}
+async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const result=await apiCall('/api/sync/operations',{},token),remoteRevision=Number(result.revision||0),localRevision=Number(localStorage.getItem('cloud_sync_revision_'+k)||0);if(remoteRevision>localRevision){applyOfflineSyncState(k,result.state);saveCloudSyncSnapshot(k,result.state);localStorage.setItem('cloud_sync_revision_'+k,String(remoteRevision));localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()))}}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
+function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;if(localStorage.getItem('cloud_sync_pending_'+k))queueCloudSync(k);cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));setTimeout(()=>{if(document.visibilityState==='visible'){cloudPoll(k);saveAutoLocalBackup(k).catch(()=>{})}},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k){cloudPoll(k);saveAutoLocalBackup(k).catch(()=>{})}})}
+async function persistOfflineCredential(key,username,password){
+ const native=window.Capacitor?.Plugins?.NativeBackup,isNative=!!window.Capacitor?.isNativePlatform?.();
+ if(isNative&&native?.saveOfflineCredential){
+  try{await native.saveOfflineCredential({username,password});put('cred_'+key,{user:username});const accounts=custom();if(accounts[key]){delete accounts[key].pw;delete accounts[key].password;put('accts',accounts)}return true}
+  catch(error){console.warn('Android Keystore offline credential enrollment failed:',error?.message||error)}
+ }
+ if(!isNative&&window.crypto?.subtle){
+  try{
+   const salt=crypto.getRandomValues(new Uint8Array(16)),material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,256);
+   const encode=v=>btoa(String.fromCharCode(...v));
+   localStorage.setItem('offline_credential_'+key,JSON.stringify({user:username,salt:encode(salt),hash:encode(new Uint8Array(bits)),iterations:210000,algorithm:'PBKDF2-HMAC-SHA256'}));
+   put('cred_'+key,{user:username});const accounts=custom();if(accounts[key]){delete accounts[key].pw;delete accounts[key].password;put('accts',accounts)}return true;
+  }catch(error){console.warn('WebCrypto offline credential enrollment failed:',error?.message||error)}
+ }
+ // Never retain a plaintext password as an offline-login fallback.
+ try{localStorage.removeItem('cred_'+key);const accounts=custom();if(accounts[key]){delete accounts[key].pw;delete accounts[key].password;put('accts',accounts)}}catch(error){}
+ return false;
+}
+async function verifyOfflineLogin(username,password){
+ const key=allKeys().find(candidate=>creds(candidate).user===username);if(!key)return false;
+ const native=window.Capacitor?.Plugins?.NativeBackup;
+ if(window.Capacitor?.isNativePlatform?.()){
+  if(!native?.verifyOfflineCredential)return false;
+  try{return !!(await native.verifyOfflineCredential({username,password}))?.valid}catch(error){console.warn('Android Keystore offline login verification failed:',error?.message||error);return false}
+ }
+ try{
+  const record=JSON.parse(localStorage.getItem('offline_credential_'+key)||'null');
+  if(record?.user===username&&record.salt&&record.hash&&window.crypto?.subtle){
+   const decode=v=>Uint8Array.from(atob(v),c=>c.charCodeAt(0)),material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+   const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:decode(record.salt),iterations:Number(record.iterations)||210000,hash:'SHA-256'},material,256)),expected=decode(record.hash);
+   if(bits.length!==expected.length)return false;let diff=0;for(let i=0;i<bits.length;i++)diff|=bits[i]^expected[i];return diff===0;
+  }
+ }catch(error){console.warn('WebCrypto offline login verification failed:',error?.message||error);return false}
+ // Offline login accepts only a previously enrolled PBKDF2 credential.
+ return false;
+}
 async function doLogin(){
-  const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
-  if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));put('cred_'+k,{user:u,pw:p});if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)}).catch(syncErr=>{console.warn('Login succeeded; cloud restore deferred:',syncErr);if(cur===k&&currentPage==='dash')note('লগইন সফল হয়েছে। ড্যাশবোর্ড চালু আছে; ক্লাউড সিঙ্ক পরে আবার চেষ্টা হবে।')});return}catch(e){
+  const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;let offlineAuthenticated=false;
+  if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));await persistOfflineCredential(k,u,p);if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)}).catch(syncErr=>{console.warn('Login succeeded; cloud restore deferred:',syncErr);if(cur===k&&currentPage==='dash')note('লগইন সফল হয়েছে। ড্যাশবোর্ড চালু আছে; ক্লাউড সিঙ্ক পরে আবার চেষ্টা হবে।')});return}catch(e){
       // Only permit local/offline login when the API cannot be reached.
       // Never bypass a server-side 401/403 (wrong password or disabled account).
       if(!e.network){$('#err').textContent=e.message||'অনলাইন লগইন ব্যর্থ';return}
-      const local=allKeys().find(x=>creds(x).user===u&&creds(x).pw===p);
-      if(!local){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; আবার চেষ্টা করুন';return}
+      const local=allKeys().find(x=>creds(x).user===u);
+      const offlineValid=local&&await verifyOfflineLogin(u,p);
+      if(!offlineValid){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি';return}offlineAuthenticated=true
     }}
   const k=allKeys().find(x=>creds(x).user===u);
-  if(!k||creds(k).pw!==p){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
+  if(!k){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
+  if(!offlineAuthenticated){const valid=await verifyOfflineLogin(u,p);if(!valid){$('#err').textContent='এই ডিভাইসে নিরাপদ অফলাইন লগইন তথ্য নেই অথবা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}}
   $('#err').textContent='';if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);return;
 }
 function goLogin(k){
@@ -311,6 +368,14 @@ function ensureAppHistory(){
     histIdx=1;
     history.pushState({appPage:'dash',idx:1,scrollY:0},'',location.href);
   }catch(e){}
+}
+function resetAppHistory(){
+  try{
+    history.replaceState({appSentinel:true,idx:0},'',location.href);
+    histIdx=1;
+    history.pushState({appPage:'dash',idx:1,scrollY:0},'',location.href);
+    appHistoryReady=true;
+  }catch(error){appHistoryReady=false;ensureAppHistory()}
 }
 function showExitDialog(){
   $('#exitConfirm').classList.remove('hidden');
@@ -380,6 +445,8 @@ function armExitConfirmation(){
         return;
       }
       if(!cur)return;
+      // Prayer module has its own nested route stack; consume one route before leaving the module.
+      if(currentPage==='namaz'&&typeof window.nmAndroidBack==='function'&&window.nmAndroidBack())return;
       if(currentPage&&currentPage!=='dash'&&histIdx>1){
         history.back();
         return;
@@ -841,7 +908,7 @@ function applyBk(b){
     for(const [key,value] of before){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch(rollbackError){console.error('Backup restore rollback failed for',key,rollbackError)}}
     throw new Error('ফোনে পর্যাপ্ত জায়গা না থাকায় পুনরুদ্ধার সম্পন্ন হয়নি। আগের তথ্য পুনরুদ্ধার করা হয়েছে। '+(error?.message||''));
   }
-  cloudSync(cur).catch(error=>console.warn('Restored data cloud sync pending',error));
+  queueCloudSync(cur);
   note('তথ্য পুনরুদ্ধার হয়েছে।');show('dash');
 }
 async function bkFile(){
@@ -1134,7 +1201,7 @@ async function regNow(){
   if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।');
   const key='srv'+remoteAuth.user.id,all=custom();all[key]=prof;
   if(!put('accts',all))return E('ফোনে অ্যাকাউন্ট তথ্য সংরক্ষণ করা যায়নি।');
-  put('cred_'+key,{user,pw:password});localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
+  await persistOfflineCredential(key,user,password);localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
   const answerHash=await sha(v('rA').toLowerCase()),code=genCode(),codeHash=await sha(normCode(code));
   put('rq_'+key,{q:document.getElementById('rQ').value,h:answerHash,hc:codeHash});
   await cloudSync(key).catch(()=>{});
@@ -1232,11 +1299,11 @@ async function recStep2(){
     ${fld('নতুন পাসওয়ার্ড আবার',inp('nPw2','','password'))}
     <button class="loginbtn" onclick="recStep3()">পাসওয়ার্ড বদলান</button>${errBox()}`;
 }
-function recStep3(){
+async function recStep3(){
   const p=$('#nPw').value,p2=$('#nPw2').value;
   if(p.length<8)return $('#err').textContent='পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে';
   if(p!==p2)return $('#err').textContent='পাসওয়ার্ড দুবার মেলেনি';
-  put('cred_'+recKey,{user:creds(recKey).user,pw:p});
+  await persistOfflineCredential(recKey,creds(recKey).user,p);
   note('নতুন পাসওয়ার্ড সংরক্ষিত হয়েছে। এখন লগইন করুন।');authTab('l');
 }
 authTab('l');
@@ -1525,7 +1592,7 @@ function setPhoto(ev){
     const sc=160/Math.max(img.width,img.height),c=document.createElement('canvas');
     c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    try{localStorage.setItem('photo_'+cur,c.toDataURL('image/jpeg',.8))}catch(e){note('ছবি সংরক্ষণ করা যায়নি')}
+    try{localStorage.setItem('photo_'+cur,c.toDataURL('image/jpeg',.8));queueCloudSync(cur);queueLocalBackupForKey('photo_'+cur)}catch(e){note('ছবি সংরক্ষণ করা যায়নি')}
     show('dash');
   };img.src=r.result};
   r.readAsDataURL(f);
@@ -1612,7 +1679,11 @@ function sessGet(){
 function enterApp(k,freshLogin=false){
   // Blur authentication fields before hiding the form so Android WebView dismisses its soft keyboard.
   try{const focused=document.activeElement;if(focused&&typeof focused.blur==='function')focused.blur();const auth=document.getElementById('authBox');if(auth)auth.querySelectorAll('input,textarea,select').forEach(el=>el.blur?.());const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.hideKeyboard)native.hideKeyboard().catch(()=>{});}catch(e){}
-  if(cur!==k)clearDriveSession();cur=k;document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
+  if(cur!==k)clearDriveSession();cur=k;
+  // One-time migration for an already authenticated saved session: replace any legacy
+  // plaintext local password with a device-backed hash, then erase the plaintext field.
+  try{const legacy=creds(k)?.pw,username=creds(k)?.user||getU(k)?.user;if(legacy&&username)persistOfflineCredential(k,username,legacy).catch(error=>console.warn('Legacy credential migration deferred:',error?.message||error))}catch(error){}
+  document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
   $('#av').textContent=getU(k).ename[0];
@@ -1621,7 +1692,7 @@ function enterApp(k,freshLogin=false){
   const page=freshLogin?'dash':(resume&&allowed.includes(resume.page)?resume.page:'dash');
   // A fresh app launch/login must land on the dashboard, not an acknowledgement-gated release card.
   if(freshLogin){try{localStorage.setItem('smart_salary_update_ack_'+APP_VERSION,'yes')}catch(_){}}
-  ensureAppHistory();
+  if(freshLogin)resetAppHistory();else ensureAppHistory();
   // First authentication/registration always lands at the top of the dashboard, never a stale form scroll offset.
   show(page,!!resume,!!freshLogin,0);
   if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container]').forEach(el=>{el.scrollTop=0;el.scrollLeft=0})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
@@ -1863,7 +1934,7 @@ function totalsCard(u){
  ${rw('মোট মূল মজুরি',tk(+wage.toFixed(2)))}${rw('ওভারটাইম হার',tk(+rate.toFixed(2))+' / ঘণ্টা')}${rw('মোট ওভারটাইম টাকা',tk(+ot.toFixed(2)))}${rw('টিফিন বিল',tk(ti))}${rw('নাইট বিল',tk(ni))}<div class="row"><b>মোট প্রাপ্য (দৈনিক হিসাব)</b><b class="mint">${tk(+(wage+ot+ti+ni).toFixed(2))}</b></div></div>`;
 }
 function imageFileData(file,maxDim=1400,quality=.88){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('ছবির ফাইল সঠিক নয়'));const rd=new FileReader();rd.onerror=()=>reject(new Error('ছবি পড়া যায়নি'));rd.onload=()=>{const im=new Image();im.onerror=()=>reject(new Error('ছবি খোলা যায়নি'));im.onload=()=>{const sc=Math.min(1,maxDim/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};im.src=rd.result};rd.readAsDataURL(file)})}
-function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');cloudSync(cur).catch(()=>{});show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
+function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');queueCloudSync(cur);queueLocalBackupForKey('idcard_'+cur);show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
 
 function pushBase64ToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function ensurePushAuthToken(k){
@@ -1958,8 +2029,8 @@ async function changeLoginPassword(){
  try{
   const token=await ensurePushAuthToken(cur);
   await apiCall('/api/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword:current,newPassword:next})},token);
-  const savedCredentials=creds(cur);put('cred_'+cur,{...savedCredentials,pw:next});
-  const accounts=custom();if(accounts[cur]){accounts[cur]={...accounts[cur],pw:next};put('accts',accounts)}
+  const savedCredentials=creds(cur);await persistOfflineCredential(cur,savedCredentials.user,next);
+  const accounts=custom();if(accounts[cur]){accounts[cur]={...accounts[cur]};delete accounts[cur].pw;delete accounts[cur].password;put('accts',accounts)}
   ['cpCurrent','cpNew','cpConfirm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
   if(status)status.textContent='পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে। পরবর্তী লগইনে নতুন পাসওয়ার্ড ব্যবহার করুন।';
   note('লগইন পাসওয়ার্ড পরিবর্তন হয়েছে');
