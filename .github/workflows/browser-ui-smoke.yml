@@ -138,6 +138,8 @@ jobs:
               days:26,present:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]
             }}));
             localStorage.setItem('sess', JSON.stringify({k:'smokeUser',exp:Date.now()+86400000}));
+            const ayahDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            localStorage.setItem('ss_daily_quran_archive_v1',JSON.stringify({[ayahDate]:{kind:'quran',content_date:ayahDate,title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',reference:'সূরা ত্ব-হা (২০), আয়াত ১১৪',source_name:'QuranEnc.com · test fixture',source_url:'https://quranenc.com'}}));
           });
           await dashboardPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           await dashboardPage.locator('#splash').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
