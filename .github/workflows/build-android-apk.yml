@@ -225,6 +225,8 @@ jobs:
           grep -Fq 'delayMinutes' web/namaz-module.js
           grep -Fq 'userName' web/namaz-module.js
           grep -Fq 'Calendar.FRIDAY' setup-native-plugins.mjs
+          grep -Fq '12:35' setup-native-plugins.mjs
+          grep -Fq '12:50' setup-native-plugins.mjs
           grep -Fq 'ACTION_SET_ALARM' setup-native-plugins.mjs
           grep -Fq 'if(dx>90)' setup-native-plugins.mjs
           grep -Fq 'Android Clock-এ এই সময় সেট করুন' web/namaz-module.js
