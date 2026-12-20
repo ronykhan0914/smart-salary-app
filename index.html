@@ -1610,6 +1610,9 @@ function sessGet(){
   return null;
 }
 function enterApp(k,freshLogin=false){
+  // Dismiss the authentication IME and release the focused field before switching to the dashboard.
+  try{const focused=document.activeElement;if(focused&&typeof focused.blur==='function')focused.blur();}catch(_){}
+  try{document.getSelection?.()?.removeAllRanges?.()}catch(_){}
   if(cur!==k)clearDriveSession();cur=k;document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
