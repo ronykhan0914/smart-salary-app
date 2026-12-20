@@ -257,7 +257,7 @@ jobs:
           await dashboardPage.locator('button[aria-label="লেখা বড় করুন"]').click();
           const fontAfter=await dashboardPage.locator('#nmTalimCurrent p').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
           if(fontAfter<=fontBefore)failed=true;
-          const expectedArchiveDate=(talim.archiveButton.match(/'(\\d{4}-\\d{2}-\\d{2})'/)||[])[1]||'';
+          const expectedArchiveDate=(talim.archiveButton.match(/'(\d{4}-\d{2}-\d{2})'/)||[])[1]||'';
           await dashboardPage.locator('.nm-page button[onclick^="nmChangeTalimDate"]').nth(1).click();
           await dashboardPage.waitForFunction((expected)=>document.querySelector('.nm-page input[type="date"]')?.value===expected,expectedArchiveDate,{timeout:10000}).catch(()=>{failed=true});
           const archivedReading=await dashboardPage.evaluate(()=>({date:document.querySelector('.nm-page input[type="date"]')?.value||'',body:document.getElementById('nmTalimCurrent')?.innerText||'',title:document.getElementById('nmTalimCurrent')?.querySelector('h2')?.textContent||''}));
