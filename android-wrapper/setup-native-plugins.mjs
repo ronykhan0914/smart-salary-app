@@ -25,6 +25,18 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import java.security.KeyStore;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
@@ -34,6 +46,82 @@ import com.getcapacitor.annotation.ActivityCallback;
 
 @CapacitorPlugin(name = "NativeBackup")
 public class NativeBackupPlugin extends Plugin {
+    private static final String OFFLINE_KEY_ALIAS = "smart_salary_offline_auth_v1";
+    private SecretKey offlineAuthKey() throws Exception {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        java.security.Key key = store.getKey(OFFLINE_KEY_ALIAS, null);
+        if (key instanceof SecretKey) return (SecretKey) key;
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(OFFLINE_KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .build());
+        return generator.generateKey();
+    }
+    private static byte[] offlinePasswordHash(String password, byte[] salt) throws Exception {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 210000, 256);
+        try { return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(); }
+        finally { spec.clearPassword(); }
+    }
+    private static String offlineCredentialKey(String username) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(username.trim().toLowerCase(java.util.Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return "credential_" + android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP | android.util.Base64.URL_SAFE);
+    }
+    @PluginMethod
+    public void saveOfflineCredential(PluginCall call) {
+        String username = call.getString("username", "").trim().toLowerCase(java.util.Locale.ROOT);
+        String password = call.getString("password", "");
+        if (username.isEmpty() || password.length() < 8 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            call.reject("Offline credential data is invalid"); return;
+        }
+        try {
+            byte[] salt = new byte[16]; new SecureRandom().nextBytes(salt);
+            byte[] hash = offlinePasswordHash(password, salt);
+            org.json.JSONObject record = new org.json.JSONObject();
+            record.put("username", username);
+            record.put("salt", android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP));
+            record.put("hash", android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP));
+            record.put("iterations", 210000);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, offlineAuthKey());
+            byte[] encrypted = cipher.doFinal(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String packed = android.util.Base64.encodeToString(cipher.getIV(), android.util.Base64.NO_WRAP) + "." + android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP);
+            getContext().getSharedPreferences("smart_salary_secure_auth", Context.MODE_PRIVATE).edit().putString(offlineCredentialKey(username), packed).apply();
+            JSObject result = new JSObject(); result.put("saved", true); result.put("secureStorage", "Android Keystore AES-GCM + PBKDF2-HMAC-SHA256"); call.resolve(result);
+        } catch (Exception error) { call.reject("Secure offline credential could not be saved: " + error.getMessage(), error); }
+    }
+    @PluginMethod
+    public void verifyOfflineCredential(PluginCall call) {
+        String username = call.getString("username", "").trim().toLowerCase(java.util.Locale.ROOT);
+        String password = call.getString("password", "");
+        try {
+            String packed = getContext().getSharedPreferences("smart_salary_secure_auth", Context.MODE_PRIVATE).getString(offlineCredentialKey(username), null);
+            if (packed == null) { JSObject missing = new JSObject(); missing.put("valid", false); missing.put("reason", "not_enrolled"); call.resolve(missing); return; }
+            String[] parts = packed.split("\\.", 2);
+            if (parts.length != 2) throw new IllegalStateException("Encrypted credential record is damaged");
+            byte[] iv = android.util.Base64.decode(parts[0], android.util.Base64.NO_WRAP);
+            byte[] encrypted = android.util.Base64.decode(parts[1], android.util.Base64.NO_WRAP);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, offlineAuthKey(), new GCMParameterSpec(128, iv));
+            org.json.JSONObject record = new org.json.JSONObject(new String(cipher.doFinal(encrypted), java.nio.charset.StandardCharsets.UTF_8));
+            byte[] salt = android.util.Base64.decode(record.getString("salt"), android.util.Base64.NO_WRAP);
+            byte[] expected = android.util.Base64.decode(record.getString("hash"), android.util.Base64.NO_WRAP);
+            byte[] actual = offlinePasswordHash(password, salt);
+            boolean valid = username.equals(record.getString("username")) && MessageDigest.isEqual(expected, actual);
+            JSObject result = new JSObject(); result.put("valid", valid); result.put("username", valid ? username : ""); call.resolve(result);
+        } catch (Exception error) { call.reject("Secure offline credential verification failed: " + error.getMessage(), error); }
+    }
+    @PluginMethod
+    public void clearOfflineCredential(PluginCall call) {
+        try {
+            String username = call.getString("username", "").trim().toLowerCase(java.util.Locale.ROOT);
+            getContext().getSharedPreferences("smart_salary_secure_auth", Context.MODE_PRIVATE).edit().remove(offlineCredentialKey(username)).apply();
+            call.resolve();
+        } catch (Exception error) { call.reject("Secure offline credential could not be cleared", error); }
+    }
+
     @PluginMethod
     public void hideKeyboard(PluginCall call) {
         Activity activity = getActivity();
