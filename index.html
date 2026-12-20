@@ -311,8 +311,7 @@ async function verifyOfflineLogin(username,password){
    if(bits.length!==expected.length)return false;let diff=0;for(let i=0;i<bits.length;i++)diff|=bits[i]^expected[i];return diff===0;
   }
  }catch(error){console.warn('WebCrypto offline login verification failed:',error?.message||error);return false}
- const legacy=creds(key).pw;
- if(legacy&&legacy===password)return await persistOfflineCredential(key,username,password);
+ // Offline login accepts only a previously enrolled PBKDF2 credential.
  return false;
 }
 async function doLogin(){
@@ -1668,7 +1667,11 @@ function sessGet(){
 function enterApp(k,freshLogin=false){
   // Blur authentication fields before hiding the form so Android WebView dismisses its soft keyboard.
   try{const focused=document.activeElement;if(focused&&typeof focused.blur==='function')focused.blur();const auth=document.getElementById('authBox');if(auth)auth.querySelectorAll('input,textarea,select').forEach(el=>el.blur?.());const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.hideKeyboard)native.hideKeyboard().catch(()=>{});}catch(e){}
-  if(cur!==k)clearDriveSession();cur=k;document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
+  if(cur!==k)clearDriveSession();cur=k;
+  // One-time migration for an already authenticated saved session: replace any legacy
+  // plaintext local password with a device-backed hash, then erase the plaintext field.
+  try{const legacy=creds(k)?.pw,username=creds(k)?.user||getU(k)?.user;if(legacy&&username)persistOfflineCredential(k,username,legacy).catch(error=>console.warn('Legacy credential migration deferred:',error?.message||error))}catch(error){}
+  document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
   $('#av').textContent=getU(k).ename[0];
