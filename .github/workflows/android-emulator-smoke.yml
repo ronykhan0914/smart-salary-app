@@ -91,7 +91,11 @@ jobs:
           grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' ../../emulator-results/apk-permissions.txt
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmBuildPrayerAlarmConfig'
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestExactAlarmAccess'
-          echo 'PASS: APK declares location, exact-alarm and reboot permissions; automatic prayer alarm controls are bundled.'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'waqtEnabled:typeof old.waqtEnabled'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'Android Clock-এ অ্যালার্ম যোগ করুন'
+          grep -q 'time=friday?"12:30":"12:45"' ../android-wrapper/setup-native-plugins.mjs
+          grep -q 'private static boolean isFriday' ../android-wrapper/setup-native-plugins.mjs
+          echo 'PASS: APK includes enabled-by-default prayer alarms, Android Clock handoff, and fixed Dhuhr/Jummah windows.'
 
       - name: Enable KVM or configure TCG fallback
         run: |
