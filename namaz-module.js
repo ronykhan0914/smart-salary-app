@@ -287,7 +287,7 @@ function nmOfflinePrayerTimings(date,latitude,longitude,method=1,school=1){
  const cfg=methods[Number(method)]||methods[1],sunrise=noon-hourAngle(-0.833),sunset=noon+hourAngle(-0.833),maghrib=cfg.maghrib?noon+hourAngle(-cfg.maghrib):sunset,asrAltitude=Math.atan(1/(Math.max(1,Number(school)===0?1:2)+Math.tan(Math.abs(lat-declination)*rad)))*deg,asr=noon+hourAngle(asrAltitude);
  let ishaMinutes=cfg.ishaMinutes||0;if(Number(method)===4){try{const parts=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{timeZone:'Asia/Dhaka',month:'long'}).format(new Date(date+'T12:00:00+06:00'));if(/ramadan/i.test(parts))ishaMinutes=120}catch(e){}}
  const isha=ishaMinutes?maghrib+ishaMinutes/60:noon+hourAngle(-cfg.isha),fajr=noon-hourAngle(-cfg.fajr),format=value=>{const mins=((Math.round(value*60)%1440)+1440)%1440;return String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')};
- return {Fajr:format(fajr),Sunrise:format(sunrise),Dhuhr:format(noon+1/60),Asr:format(asr),Maghrib:format(maghrib),Isha:format(isha)};
+ return {Fajr:format(fajr),Sunrise:format(sunrise),Dhuhr:format(noon+1/60),Asr:format(asr),Maghrib:format(maghrib),Sunset:format(sunset),Isha:format(isha)};
 }
 window.nmOfflinePrayerTimings=nmOfflinePrayerTimings;
 async function getTimings(date){
