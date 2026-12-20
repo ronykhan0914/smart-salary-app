@@ -352,6 +352,68 @@ app.put('/api/sync', bearer, asyncRoute(async (req, res) => {
   return res.json({ ok: true, updatedAt: new Date().toISOString() });
 }));
 
+const SYNC_ENTITY_KEYS=new Set(['rec','day','leave','fund','calendarHolidays','namaz','profile','idCard','photo']);
+function mergeSyncRows(existing,incoming,keyFn){
+ const map=new Map();
+ (Array.isArray(existing)?existing:[]).forEach(row=>map.set(String(keyFn(row)),row));
+ (Array.isArray(incoming)?incoming:[]).forEach(row=>map.set(String(keyFn(row)),row));
+ return [...map.values()];
+}
+function mergeOfflineSyncPayload(key,existing,incoming){
+ if(existing==null)return incoming;
+ if(key==='rec')return mergeSyncRows(existing,incoming,x=>String(x.y)+'-'+String(x.m));
+ if(key==='day')return mergeSyncRows(existing,incoming,x=>String(x.d));
+ if(key==='leave')return mergeSyncRows(existing,incoming,x=>String(x.id));
+ if(key==='namaz'){
+  const a=asObject(existing),b=asObject(incoming);
+  const goalsA=asObject(a.goals),goalsB=asObject(b.goals),ramadanA=asObject(a.ramadanPlan),ramadanB=asObject(b.ramadanPlan);
+  return {...a,...b,days:{...asObject(a.days),...asObject(b.days)},
+   qada:mergeSyncRows(a.qada,b.qada,x=>String(x.id)),
+   goals:{...goalsA,...goalsB,daily:{...asObject(goalsA.daily),...asObject(goalsB.daily)}},
+   ramadanPlan:{...ramadanA,...ramadanB,days:{...asObject(ramadanA.days),...asObject(ramadanB.days)}}};
+ }
+ if(['fund','calendarHolidays','profile'].includes(key))return {...asObject(existing),...asObject(incoming)};
+ return incoming;
+}
+async function readOfflineSyncState(userId){
+ const q=await pool.query('SELECT storage_key,payload,revision,updated_at FROM user_sync_state WHERE user_id=$1 ORDER BY storage_key',[userId]);
+ const revision=await pool.query('SELECT COALESCE(MAX(id),0) AS revision FROM user_sync_operations WHERE user_id=$1',[userId]);
+ return {state:q.rows,revision:Number(revision.rows[0]?.revision||0),updatedAt:q.rows.reduce((v,x)=>!v||new Date(x.updated_at)>new Date(v)?x.updated_at:v,null)};
+}
+app.get('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
+ if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+ const result=await readOfflineSyncState(req.claims.sub);
+ res.setHeader('Cache-Control','no-store, private');
+ return res.json({ok:true,...result});
+}));
+app.post('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
+ if(req.claims.role!=='user')return res.status(403).json({error:'ব্যবহারকারী অনুমোদন প্রয়োজন'});
+ const operations=req.body?.operations;
+ if(!Array.isArray(operations)||operations.length<1||operations.length>12)return res.status(400).json({error:'সিঙ্ক অপারেশনের সংখ্যা সঠিক নয়'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  for(const op of operations){
+   const operationId=String(op?.operationId||''),entity=String(op?.entity||'');
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)||!SYNC_ENTITY_KEYS.has(entity))throw Object.assign(new Error('সিঙ্ক অপারেশনের পরিচয় বা ধরন সঠিক নয়'),{status:400});
+   const payload=op.payload;
+   if(payload===undefined||payload===null||(typeof payload!=='object'&&typeof payload!=='string'))throw Object.assign(new Error('সিঙ্ক ডেটা সঠিক নয়'),{status:400});
+   const serialized=JSON.stringify(payload);
+   if(!serialized||Buffer.byteLength(serialized,'utf8')>1500000)throw Object.assign(new Error('সিঙ্ক ডেটা ১.৫ MB সীমা অতিক্রম করেছে'),{status:413});
+   const claimed=await client.query('INSERT INTO user_sync_operations(user_id,operation_id,storage_key) VALUES($1,$2,$3) ON CONFLICT(user_id,operation_id) DO NOTHING RETURNING id',[req.claims.sub,operationId,entity]);
+   if(!claimed.rowCount)continue;
+   const prior=await client.query('SELECT payload FROM user_sync_state WHERE user_id=$1 AND storage_key=$2 FOR UPDATE',[req.claims.sub,entity]);
+   const merged=mergeOfflineSyncPayload(entity,prior.rowCount?prior.rows[0].payload:null,payload);
+   await client.query('INSERT INTO user_sync_state(user_id,storage_key,payload,revision,updated_at) VALUES($1,$2,$3::jsonb,1,NOW()) ON CONFLICT(user_id,storage_key) DO UPDATE SET payload=EXCLUDED.payload,revision=user_sync_state.revision+1,updated_at=NOW()',[req.claims.sub,entity,JSON.stringify(merged)]);
+  }
+  await client.query('COMMIT');
+ }catch(error){await client.query('ROLLBACK');throw error}
+ finally{client.release()}
+ const result=await readOfflineSyncState(req.claims.sub);
+ res.setHeader('Cache-Control','no-store, private');
+ return res.json({ok:true,...result});
+}));
+
 app.get('/api/restore', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'অনুমতি নেই' });
   const q = await pool.query('SELECT payload, updated_at FROM user_data WHERE user_id = $1', [req.claims.sub]);
