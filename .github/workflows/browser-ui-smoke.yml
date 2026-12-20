@@ -123,11 +123,11 @@ jobs:
           await authPage.locator('#tL').click();
           await authPage.locator('#lu').fill('smoke');
           await authPage.locator('#lp').fill('test');
-          await authPage.locator('#lform button[type="submit"]').click();
+          await authPage.evaluate(()=>{document.getElementById('lp').focus();document.getElementById('lform').requestSubmit()});
           await authPage.waitForFunction(()=>document.querySelector('#app')&&!document.querySelector('#app').classList.contains('hidden')&&document.querySelector('#login')?.classList.contains('hidden')&&!!document.querySelector('#main .page'),{timeout:10000}).catch(()=>{failed=true});
-          const loginEntry=await authPage.evaluate(()=>({appVisible:!document.querySelector('#app')?.classList.contains('hidden'),loginHidden:document.querySelector('#login')?.classList.contains('hidden'),page:document.querySelector('#main .page')?.innerText?.slice(0,120)||'',scrollY:window.scrollY,mainScroll:document.querySelector('#main')?.scrollTop||0}));
+          const loginEntry=await authPage.evaluate(()=>({appVisible:!document.querySelector('#app')?.classList.contains('hidden'),loginHidden:document.querySelector('#login')?.classList.contains('hidden'),page:document.querySelector('#main .page')?.innerText?.slice(0,120)||'',scrollY:window.scrollY,mainScroll:document.querySelector('#main')?.scrollTop||0,activeElementTag:document.activeElement?.tagName||''}));
           console.log(JSON.stringify({loginEntry}));
-          if(!loginEntry.appVisible||!loginEntry.loginHidden||!loginEntry.page||loginEntry.scrollY>1||loginEntry.mainScroll>1)failed=true;
+          if(!loginEntry.appVisible||!loginEntry.loginHidden||!loginEntry.page||loginEntry.scrollY>1||loginEntry.mainScroll>1||loginEntry.activeElementTag==='INPUT')failed=true;
           await authPage.close();
 
           // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
