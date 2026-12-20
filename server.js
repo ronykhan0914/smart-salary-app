@@ -397,7 +397,7 @@ app.post('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
    const operationId=String(op?.operationId||''),entity=String(op?.entity||'');
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)||!SYNC_ENTITY_KEYS.has(entity))throw Object.assign(new Error('সিঙ্ক অপারেশনের পরিচয় বা ধরন সঠিক নয়'),{status:400});
    const payload=op.payload;
-   if(payload===undefined||payload===null||(typeof payload!=='object'&&typeof payload!=='string'))throw Object.assign(new Error('সিঙ্ক ডেটা সঠিক নয়'),{status:400});
+   if(payload===undefined||(payload===null&&!['idCard','photo'].includes(entity))||(payload!==null&&typeof payload!=='object'&&typeof payload!=='string'))throw Object.assign(new Error('সিঙ্ক ডেটা সঠিক নয়'),{status:400});
    const serialized=JSON.stringify(payload);
    if(!serialized||Buffer.byteLength(serialized,'utf8')>1500000)throw Object.assign(new Error('সিঙ্ক ডেটা ১.৫ MB সীমা অতিক্রম করেছে'),{status:413});
    const claimed=await client.query('INSERT INTO user_sync_operations(user_id,operation_id,storage_key) VALUES($1,$2,$3) ON CONFLICT(user_id,operation_id) DO NOTHING RETURNING id',[req.claims.sub,operationId,entity]);
