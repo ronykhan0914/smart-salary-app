@@ -401,6 +401,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ImageView;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -428,6 +429,8 @@ public class PrayerAlarmActivity extends Activity {
         super.onCreate(state);
         if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN);
         String id=getIntent().getStringExtra("alarm_id");
         String title=getIntent().getStringExtra("title");
         String body=getIntent().getStringExtra("body");
@@ -440,10 +443,14 @@ public class PrayerAlarmActivity extends Activity {
         int index=Math.floorMod(id==null?title.hashCode():id.hashCode(),verses.length);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER);root.setPadding(28,32,28,32);
         root.setBackground(new PrayerSceneryDrawable(id));
+        ImageView logo=new ImageView(this);try{logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));}catch(Exception ignored){}LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(42,42);logoParams.gravity=Gravity.CENTER;root.addView(logo,logoParams);
         TextView app=label(\"🕌 SMART SALARY · PRAYER\",13,Color.rgb(238,207,116));root.addView(app);
         String profileName=getIntent().getStringExtra(\"profile_name\");if(profileName==null||profileName.trim().isEmpty())profileName=\"Smart Salary ব্যবহারকারী\";
         TextView profile=label(profileName,18,Color.rgb(255,211,116));root.addView(profile);
-        String englishDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",java.util.Locale.US).format(new Date());String banglaDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).format(new Date());String hijriDate=\"\";if(Build.VERSION.SDK_INT>=26){try{java.time.chrono.HijrahDate hd=java.time.chrono.HijrahDate.now();java.time.format.DateTimeFormatter hf=java.time.format.DateTimeFormatter.ofPattern(\"d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).withChronology(java.time.chrono.HijrahChronology.INSTANCE);hijriDate=hf.format(hd)+\" হিজরি\";}catch(Exception ignored){}}TextView date=label(englishDate+\"\\\\n\"+banglaDate+(hijriDate.isEmpty()?\"\":\"\\\\n\"+hijriDate),12,Color.WHITE);root.addView(date);
+        String englishDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",java.util.Locale.US).format(new Date());
+        String banglaDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).format(new Date());
+        String hijriDate=\"\";if(Build.VERSION.SDK_INT>=26){try{java.time.chrono.HijrahDate hd=java.time.chrono.HijrahDate.now();java.time.format.DateTimeFormatter hf=java.time.format.DateTimeFormatter.ofPattern(\"d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).withChronology(java.time.chrono.HijrahChronology.INSTANCE);hijriDate=hf.format(hd)+\" হিজরি\";}catch(Exception ignored){}}
+        TextView date=label(englishDate+\"\\n\"+banglaDate+(hijriDate.isEmpty()?\"\":\"\\n\"+hijriDate),12,Color.WHITE);root.addView(date);
         android.widget.TextClock clock=new android.widget.TextClock(this);clock.setFormat12Hour("hh:mm:ss a");clock.setTextColor(Color.WHITE);clock.setTextSize(38);clock.setGravity(Gravity.CENTER);root.addView(clock);
         TextView bell=label("🔔",54,Color.rgb(255,220,120));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=24;root.addView(bell,bp);
         TextView prayer=label(title,30,Color.WHITE);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=14;root.addView(prayer,pp);
@@ -451,8 +458,8 @@ public class PrayerAlarmActivity extends Activity {
         TextView place=label("📍 "+address,15,Color.WHITE);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=26;root.addView(place,lp);
         TextView times=label("ওয়াক্ত শুরু: "+(start==null?"—":start)+"   ·   শেষ: "+(end==null?"—":end),14,Color.rgb(255,220,120));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=8;root.addView(times,tp);
         TextView verse=label(verses[index],18,Color.WHITE);LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.topMargin=34;root.addView(verse,vp);
-        TextView swipe=label("⟵  বামে বা ডানে সোয়াইপ করে অ্যালার্ম বন্ধ করুন  ⟶",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=40;root.addView(swipe,sp);
-        root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(Math.abs(dx)>90){dismissAlarm();return true;}return true;}return true;});
+        TextView swipe=label("➜  ডানদিকে সোয়াইপ করে অ্যালার্ম বন্ধ করুন",15,Color.rgb(255,220,120));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=40;root.addView(swipe,sp);
+        root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>Math.max(100,v.getWidth()*.28f)){dismissAlarm();return true;}return true;}return true;});
         setContentView(root);
         try{Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);ringtone=RingtoneManager.getRingtone(this,sound);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
     }
@@ -462,11 +469,11 @@ public class PrayerAlarmActivity extends Activity {
         @Override public void draw(Canvas c){float w=getBounds().width(),h=getBounds().height(),hz=h*.63f;int top,bottom;
             if(prayer.equals(\"fajr\")){top=0xff092c45;bottom=0xffefa77c;}else if(prayer.equals(\"dhuhr\")){top=0xff42a6d5;bottom=0xffe6e8ce;}else if(prayer.equals(\"asr\")){top=0xff344f6b;bottom=0xffedaa57;}else if(prayer.equals(\"maghrib\")){top=0xff27234e;bottom=0xfff06b43;}else{top=0xff06192f;bottom=0xff0d625e;}
             p.setShader(new LinearGradient(0,0,0,hz,top,bottom,Shader.TileMode.CLAMP));c.drawRect(0,0,w,hz,p);p.setShader(null);
-            if(prayer.equals(\"isha\")){p.setColor(0xffffedc4);c.drawCircle(w*.78f,h*.16f,h*.045f,p);p.setColor(top);c.drawCircle(w*.80f,h*.14f,h*.042f,p);p.setColor(0x99ffffff);for(int i=0;i<38;i++)c.drawCircle((i*71%997)/997f*w,(i*43%433)/433f*hz,(i%3+1)*.7f,p);}else{p.setColor(prayer.equals(\"dhuhr\")?0xfffff3c5:prayer.equals(\"asr\")?0xffffd28a:0xffffbd91);c.drawCircle(w*.5f,hz*.78f,h*.06f,p);}
+            if(prayer.equals(\"isha\")&&design==2){p.setColor(0xffffedc4);c.drawCircle(w*.78f,h*.16f,h*.045f,p);p.setColor(top);c.drawCircle(w*.80f,h*.14f,h*.042f,p);p.setColor(0x99ffffff);for(int i=0;i<38;i++)c.drawCircle((i*71%997)/997f*w,(i*43%433)/433f*hz,(i%3+1)*.7f,p);}else{p.setColor(prayer.equals(\"dhuhr\")?0xfffff3c5:prayer.equals(\"asr\")?0xffffd28a:0xffffbd91);c.drawCircle(w*.5f,hz*.78f,h*.06f,p);}
             cloud(c,w*.18f,h*.25f,w*.18f,prayer.equals(\"isha\")?0x335c8790:0x66ffffff);cloud(c,w*.69f,h*.31f,w*.22f,prayer.equals(\"isha\")?0x225c8790:0x55ffffff);
             p.setColor(prayer.equals(\"dhuhr\")?0xff789e8e:prayer.equals(\"asr\")?0xff665943:0xff153c48);Path land=new Path();land.moveTo(0,hz);land.quadTo(w*.22f,hz-h*.09f,w*.43f,hz);land.quadTo(w*.74f,hz-h*.07f,w,hz-h*.02f);land.lineTo(w,h);land.lineTo(0,h);land.close();c.drawPath(land,p);
             if(!prayer.equals(\"dhuhr\")&&!prayer.equals(\"asr\")){p.setShader(new LinearGradient(0,hz,0,h,0xff17394d,0xff061b2c,Shader.TileMode.CLAMP));c.drawRect(0,hz,w,h,p);p.setShader(null);for(int i=0;i<18;i++){float y=hz+(i+1)*h*.018f;p.setColor(0x66f5d49c);p.setStrokeWidth(1.2f);c.drawLine(w*.35f,y,w*.65f,y,p);}}
-            mosque(c,w,h,hz,prayer.equals(\"dhuhr\")?0xffe9e4d0:0xff0a2d39);if(prayer.equals(\"isha\"))palm(c,w*.88f,hz,h*.31f);
+            mosque(c,w,h,hz,prayer.equals(\"dhuhr\")?0xffe9e4d0:0xff0a2d39);if(prayer.equals(\"isha\")&&design==2)palm(c,w*.88f,hz,h*.31f);if(design==5){p.setColor(0xccfff0cf);for(int i=0;i<3;i++){float x=w*(.16f+i*.08f),y=h*(.30f+i*.02f);c.drawArc(x,y,x+34,y+12,190,150,false,p);}}
         }
         void cloud(Canvas c,float x,float y,float r,int color){p.setColor(color);c.drawCircle(x,y,r*.34f,p);c.drawCircle(x+r*.28f,y-r*.12f,r*.42f,p);c.drawCircle(x+r*.60f,y,r*.30f,p);}
         void mosque(Canvas c,float w,float h,float hz,int color){float base=hz-h*.02f;p.setColor(color);c.drawRect(w*.35f,base-h*.17f,w*.65f,base,p);Path d=new Path();d.moveTo(w*.40f,base-h*.17f);d.cubicTo(w*.40f,base-h*.36f,w*.60f,base-h*.36f,w*.60f,base-h*.17f);d.close();c.drawPath(d,p);c.drawRect(w*.30f,base-h*.29f,w*.33f,base,p);c.drawRect(w*.67f,base-h*.29f,w*.70f,base,p);p.setColor(0xffffd98d);c.drawRect(w*.485f,base-h*.10f,w*.515f,base,p);}
