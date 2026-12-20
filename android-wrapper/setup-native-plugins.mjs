@@ -99,7 +99,7 @@ public class NativeBackupPlugin extends Plugin {
         try {
             String packed = getContext().getSharedPreferences("smart_salary_secure_auth", Context.MODE_PRIVATE).getString(offlineCredentialKey(username), null);
             if (packed == null) { JSObject missing = new JSObject(); missing.put("valid", false); missing.put("reason", "not_enrolled"); call.resolve(missing); return; }
-            String[] parts = packed.split("\\.", 2);
+            String[] parts = packed.split("\\\\.", 2);
             if (parts.length != 2) throw new IllegalStateException("Encrypted credential record is damaged");
             byte[] iv = android.util.Base64.decode(parts[0], android.util.Base64.NO_WRAP);
             byte[] encrypted = android.util.Base64.decode(parts[1], android.util.Base64.NO_WRAP);
