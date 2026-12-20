@@ -28,7 +28,7 @@ jobs:
           import { writeFile } from 'node:fs/promises';
           const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
           const today=p.year+'-'+p.month+'-'+p.day;
-          const items=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-44+i);const date=d.toISOString().slice(0,10);return {kind:'quran',content_date:date,content_key:'20:'+(70+i),title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',reference:'সূরা ত্ব-হা (২০), আয়াত '+(70+i),source_name:'QuranEnc.com · browser fixture',source_url:'https://quranenc.com'}});
+          const items=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-44+i);const date=d.toISOString().slice(0,10);return {kind:'quran',content_date:date,content_key:'20:'+(70+i),title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',footnotes:'পরীক্ষার জন্য অনুবাদের টীকা',reference:'সূরা ত্ব-হা (২০), আয়াত '+(70+i),source_name:'QuranEnc.com · browser fixture',source_url:'https://quranenc.com'}});
           await writeFile('daily-quran-offline.json',JSON.stringify({ok:true,days:45,items},null,2),'utf8');
           NODE
       - name: Serve app locally
@@ -206,13 +206,13 @@ jobs:
           console.log(JSON.stringify({prayerHome}));
           if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
           await dashboardPage.waitForFunction(()=>document.getElementById('nmDailyAyahArabic')?.textContent.includes('وَقُل'),{timeout:10000}).catch(()=>{failed=true});
-          const dailyAyah=await dashboardPage.evaluate(()=>({arabic:document.getElementById('nmDailyAyahArabic')?.textContent||'',pronunciation:document.getElementById('nmDailyAyahTransliteration')?.textContent||'',meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||''}));
+          const dailyAyah=await dashboardPage.evaluate(()=>({arabic:document.getElementById('nmDailyAyahArabic')?.textContent||'',pronunciation:document.getElementById('nmDailyAyahTransliteration')?.textContent||'',meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',footnotes:document.getElementById('nmDailyAyahFootnotes')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||''}));
           console.log(JSON.stringify({dailyAyah}));
-          if(!dailyAyah.arabic||!dailyAyah.pronunciation.includes('Wa qul')||!dailyAyah.meaning||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc'))failed=true;
+          if(!dailyAyah.arabic||!dailyAyah.pronunciation.includes('Wa qul')||!dailyAyah.meaning||!dailyAyah.footnotes.includes('অনুবাদের টীকা')||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc'))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('quran'));
           await dashboardPage.locator('#nmQuranArchiveCard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           const quranArchive=await dashboardPage.locator('#nmQuranArchiveCard').innerText().catch(()=>'');
-          if(!quranArchive.includes('Wa qul')||!quranArchive.includes('ত্ব-হা'))failed=true;
+          if(!quranArchive.includes('Wa qul')||!quranArchive.includes('ত্ব-হা')||!quranArchive.includes('পরীক্ষার জন্য অনুবাদের টীকা'))failed=true;
           await dashboardPage.evaluate(()=>window.nmAndroidBack());
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.evaluate(()=>window.nmGo('goals'));
