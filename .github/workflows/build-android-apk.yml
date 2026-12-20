@@ -239,9 +239,9 @@ jobs:
           test -s web/daily-quran-offline.json
           node -e "const p=require('./web/daily-quran-offline.json');if(!Array.isArray(p.items)||p.items.length!==410||p.items.some(x=>!x.arabic||!x.transliteration||!x.translation||typeof x.footnotes!=='string'||!x.reference||!x.source_name))process.exit(1);console.log('PASS: 410 complete offline Quran readings bundled.')"
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r2' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261220-offline-r2'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-05-gold-20261220-offline-r2' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r3' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261220-offline-r3'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-05-gold-20261220-offline-r3' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
           grep -Fq 'id="nmRamadanPlannerClock"' web/namaz-module.js
@@ -580,8 +580,8 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('$APK_WEB/daily-quran-offline.json','utf8'));if(p.items?.length!==410||new Set(p.items.map(x=>x.content_key)).size!==410)process.exit(1)"
           cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
           cmp ../web/sw.js "$APK_WEB/sw.js"
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r2' "$APK_WEB/index.html"
-          grep -Fq "smart-salary-prayer-05-gold-20261220-offline-r2" "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r3' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-05-gold-20261220-offline-r3" "$APK_WEB/sw.js"
           grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-01' "$APK_WEB/namaz-module.js"
           grep -Fq 'id="nmFinalRamadanClock"' "$APK_WEB/namaz-module.js"
