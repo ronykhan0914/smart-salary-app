@@ -380,6 +380,10 @@ function armExitConfirmation(){
         return;
       }
       if(!cur)return;
+      if(currentPage==='namaz'&&typeof window.namazBack==='function'){
+        window.namazBack();
+        return;
+      }
       if(currentPage&&currentPage!=='dash'&&histIdx>1){
         history.back();
         return;
