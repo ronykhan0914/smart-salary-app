@@ -203,6 +203,8 @@ jobs:
           if(!salaryBackLabel.includes('পেছনে'))failed=true;
           await dashboardPage.locator('#smartSalaryDynamicBack').click().catch(()=>{failed=true});
           await dashboardPage.locator('.namaz-launch-card').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const taqwaLaunchLabel=await dashboardPage.locator('.namaz-launch-card').innerText().catch(()=>'');
+          if(!taqwaLaunchLabel.includes('তাকওয়া'))failed=true;
           await dashboardPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
 
           // Seed a deterministic daily ayah response so the offline cache and archive UI are tested without a live provider.
@@ -215,6 +217,7 @@ jobs:
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           const prayerHome=await dashboardPage.evaluate(()=>({
             moduleLoaded:typeof window.namazView==='function'&&typeof window.nmGo==='function',
+            moduleTitle:document.querySelector('.nm-dashboard-title h2')?.textContent||'',
             finalDashboard:!!document.querySelector('.nm-final-dashboard'),
             menuTiles:document.querySelectorAll('.nm-final-tile').length,
             dateCard:!!document.querySelector('.nm-date-card'),
@@ -225,14 +228,14 @@ jobs:
             themeBackground:getComputedStyle(document.querySelector('.nm-final-dashboard')).backgroundImage
           }));
           console.log(JSON.stringify({prayerHome}));
-          if(!prayerHome.moduleLoaded||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
+          if(!prayerHome.moduleLoaded||prayerHome.moduleTitle!=='তাকওয়া'||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
           const offlinePrayer=await dashboardPage.evaluate(()=>{const t=window.nmOfflinePrayerTimings('2026-12-20',23.8103,90.4125,1,1),keys=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Sunset','Isha'],ordered=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'],mins=ordered.map(k=>{const [h,m]=t[k].split(':').map(Number);return h*60+m});return {times:t,allValid:keys.every(k=>/^\d{2}:\d{2}$/.test(t[k])),chronological:mins.every((v,i)=>i===0||v>mins[i-1]),hanafiAsr:t.Asr,shafiiAsr:window.nmOfflinePrayerTimings('2026-12-20',23.8103,90.4125,1,0).Asr,method:1}});
           console.log(JSON.stringify({offlinePrayer}));
           if(!offlinePrayer.allValid||!offlinePrayer.chronological||offlinePrayer.hanafiAsr<=offlinePrayer.shafiiAsr)failed=true;
-          await dashboardPage.waitForFunction(()=>document.getElementById('nmDailyAyahArabic')?.textContent.includes('وَقُل'),{timeout:10000}).catch(()=>{failed=true});
-          const dailyAyah=await dashboardPage.evaluate(()=>({arabic:document.getElementById('nmDailyAyahArabic')?.textContent||'',pronunciation:document.getElementById('nmDailyAyahTransliteration')?.textContent||'',meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',footnotes:document.getElementById('nmDailyAyahFootnotes')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||''}));
+          await dashboardPage.waitForFunction(()=>document.getElementById('nmDailyAyahMeaning')?.textContent.trim().length>0,{timeout:10000}).catch(()=>{failed=true});
+          const dailyAyah=await dashboardPage.evaluate(()=>({meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||'',arabicRemoved:!document.getElementById('nmDailyAyahArabic'),pronunciationRemoved:!document.getElementById('nmDailyAyahTransliteration')}));
           console.log(JSON.stringify({dailyAyah}));
-          if(!dailyAyah.arabic||!dailyAyah.pronunciation.includes('Wa qul')||!dailyAyah.meaning||!dailyAyah.footnotes.includes('অনুবাদের টীকা')||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc'))failed=true;
+          if(!dailyAyah.meaning||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc')||!dailyAyah.arabicRemoved||!dailyAyah.pronunciationRemoved)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('quran'));
           await dashboardPage.locator('#nmQuranArchiveCard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.getElementById('nmQuranArchiveCard')?.innerText?.includes('Wa qul'),{timeout:10000}).catch(()=>{failed=true});
@@ -247,9 +250,14 @@ jobs:
           await dashboardPage.locator('.nm-page button').filter({hasText:'প্রতিদিনের তালিম'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-page button').filter({hasText:'প্রতিদিনের তালিম'}).click();
           await dashboardPage.locator('.nm-page h3').filter({hasText:'তারিখভিত্তিক পাঠের আর্কাইভ'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          const talim=await dashboardPage.evaluate(()=>{const audit=window.nmTalimLibraryAudit(),card=document.querySelector('.nm-page article'),buttons=[...document.querySelectorAll('.nm-page button[onclick^="nmChangeTalimDate"]')],p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])),today=p.year+'-'+p.month+'-'+p.day,dates=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-i);return d.toISOString().slice(0,10)}),groups=dates.map(date=>{const item=window.nmTalimItemForDate(date);return item.repeatGroup||item.id});return {audit,title:card?.querySelector('h3')?.textContent||'',body:card?.innerText||'',archiveCount:buttons.length,uniqueArchiveTitles:new Set(buttons.map(b=>b.querySelector('b')?.textContent||'')).size,uniqueRepeatGroups:new Set(groups).size,source:card?.querySelector('a[href]')?.href||'',backButton:!!document.querySelector('.nm-head .nm-back')}}); 
+          const talim=await dashboardPage.evaluate(()=>{const audit=window.nmTalimLibraryAudit(),card=document.querySelector('.nm-page article'),buttons=[...document.querySelectorAll('.nm-page button[onclick^="nmChangeTalimDate"]')],p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])),today=p.year+'-'+p.month+'-'+p.day,dates=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-i);return d.toISOString().slice(0,10)}),groups=dates.map(date=>{const item=window.nmTalimItemForDate(date);return item.repeatGroup||item.id});return {audit,title:card?.querySelector('h2')?.textContent||'',body:card?.innerText||'',archiveCount:buttons.length,uniqueArchiveTitles:new Set(buttons.map(b=>b.querySelector('strong')?.textContent||'')).size,uniqueRepeatGroups:new Set(groups).size,source:card?.querySelector('a[href]')?.href||'',backButton:!!document.querySelector('.nm-head .nm-back'),fontControls:!!document.querySelector('button[aria-label="লেখা বড় করুন"]'),archiveButton:buttons[1]?.getAttribute('onclick')||''}}); 
           console.log(JSON.stringify({talim, talimChecks:{archiveCount:talim.archiveCount,uniqueArchiveTitles:talim.uniqueArchiveTitles,uniqueRepeatGroups:talim.uniqueRepeatGroups,sourceOk:talim.source.startsWith('https://'),backButton:talim.backButton}}));
-          if(talim.audit?.entries!==65||talim.audit?.repeatGroups!==48||talim.audit?.scholarEntries!==3||!talim.audit?.categories?.includes('প্রসিদ্ধ আলেম')||!talim.audit?.complete||!talim.title||!talim.body.includes('প্রেক্ষাপট')||!talim.body.includes('আমাদের শিক্ষা')||!talim.body.includes('যাচাইযোগ্য সূত্র')||talim.archiveCount!==45||talim.uniqueArchiveTitles!==45||talim.uniqueRepeatGroups!==45||!talim.source.startsWith('https://')||!talim.backButton)failed=true;
+          if(talim.audit?.entries!==65||talim.audit?.repeatGroups!==48||talim.audit?.scholarEntries!==3||!talim.audit?.categories?.includes('প্রসিদ্ধ আলেম')||!talim.audit?.complete||!talim.title||!talim.body.includes('ঘটনার প্রেক্ষাপট')||!talim.body.includes('আমাদের শিক্ষা')||!talim.body.includes('যাচাইযোগ্য সূত্র')||talim.archiveCount!==45||talim.uniqueArchiveTitles!==45||talim.uniqueRepeatGroups!==45||!talim.source.startsWith('https://')||!talim.backButton||!talim.fontControls||!talim.archiveButton)failed=true;
+          await dashboardPage.locator('.nm-page button[onclick^="nmChangeTalimDate"]').nth(1).click();
+          await dashboardPage.waitForFunction(()=>document.querySelector('#nmTalimCurrent')&&document.querySelector('.nm-page input[type="date"]')?.value!==new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),{timeout:10000}).catch(()=>{failed=true});
+          const archivedReading=await dashboardPage.evaluate(()=>({date:document.querySelector('.nm-page input[type="date"]')?.value||'',body:document.getElementById('nmTalimCurrent')?.innerText||'',title:document.getElementById('nmTalimCurrent')?.querySelector('h2')?.textContent||''}));
+          if(!archivedReading.date||!archivedReading.body.includes('ঘটনার প্রেক্ষাপট')||!archivedReading.title)failed=true;
+          console.log(JSON.stringify({archivedReading}));
           await dashboardPage.evaluate(()=>window.nmAndroidBack());
           await dashboardPage.waitForTimeout(250);
           console.log(JSON.stringify({afterTalimBack:{route:await dashboardPage.evaluate(()=>window.namazRoute),text:(await dashboardPage.locator('.nm-page').innerText().catch(()=>'' )).slice(0,500)}}));
