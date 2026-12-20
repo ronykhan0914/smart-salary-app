@@ -187,6 +187,21 @@ jobs:
           print('Generated release notes from '+str(len(notes))+' source commits.')
           PY
 
+      - name: Prepare the 45-day offline Quran reading pack
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFile } from 'node:fs/promises';
+          const url='https://smart-salary-app.onrender.com/api/daily/quran/archive/45';
+          const response=await fetch(url,{signal:AbortSignal.timeout(90000)});
+          if(!response.ok)throw new Error('Daily Quran archive API returned HTTP '+response.status);
+          const data=await response.json();
+          if(!Array.isArray(data.items)||data.items.length!==45)throw new Error('Expected 45 dated Quran readings; received '+(data.items?.length||0));
+          for(const item of data.items){if(!item.arabic||!item.translation||!item.reference||!item.source_name)throw new Error('Offline Quran pack contains an incomplete reading')}
+          await writeFile('daily-quran-offline.json',JSON.stringify({...data,generated_at:new Date().toISOString()},null,2),'utf8');
+          console.log('Bundled '+data.items.length+' distinct dated Quran readings for first-install offline use.');
+          NODE
+
       - name: Bundle app frontend into local Android assets
         working-directory: android-wrapper
         run: node build-local-web.mjs
@@ -196,10 +211,12 @@ jobs:
         run: |
           set -euo pipefail
           cmp ../namaz-module.js web/namaz-module.js
+          test -s web/daily-quran-offline.json
+          node -e "const p=require('./web/daily-quran-offline.json');if(!Array.isArray(p.items)||p.items.length!==45||p.items.some(x=>!x.arabic||!x.transliteration||!x.translation||!x.reference||!x.source_name))process.exit(1);console.log('PASS: 45 complete offline Quran readings bundled.')"
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261218-r3' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261218-r3'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-05-gold-20261218-r3' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r1' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261220-offline-r1'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-05-gold-20261220-offline-r1' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
           grep -Fq 'id="nmRamadanPlannerClock"' web/namaz-module.js
@@ -222,6 +239,13 @@ jobs:
           grep -Fq 'PRAYER-05-GOLD-03' web/namaz-module.js
           grep -Fq 'configurePrayerAlarms' web/namaz-module.js
           grep -Fq 'configurePrayerAlarms' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'BigPictureStyle' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'pickAlarmRingtone' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'saveOfflineCredential' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'verifyOfflineCredential' ../android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'function talimView' web/namaz-module.js
+          grep -Fq 'repeatGroup' web/namaz-module.js
+          grep -Fq '/api/sync/operations' ../index.html
           grep -Fq 'function nmEnableCompass' web/namaz-module.js
           grep -Fq 'function nmSetMosqueSilent' web/namaz-module.js
           grep -Fq 'ইসলামী গুরুত্বপূর্ণ তারিখ' web/namaz-module.js
