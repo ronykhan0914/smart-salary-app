@@ -189,7 +189,7 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
     // Verify notification schema too; ensureSchema applies these additive tables safely.
     await pool.query('SELECT id, user_id, endpoint, subscription FROM push_subscriptions LIMIT 0');
-    await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name FROM daily_notifications LIMIT 0');
+    await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name, transliteration, footnotes FROM daily_notifications LIMIT 0');
     await pool.query('SELECT daily_id, endpoint, sent_at FROM push_delivery_log LIMIT 0');
     return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready', adminRecoveryConfigured: Boolean(process.env.ADMIN_RECOVERY_CODE && process.env.ADMIN_RECOVERY_CODE.length >= 32) });
   } catch (err) {
@@ -879,7 +879,7 @@ async function makeQuranItem(date){
         transliteration=String(phonetic.data?.text||'').trim();
       }catch(error){console.warn('Quran transliteration provider unavailable:',error.message||String(error));}
     }
-    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com/bn/browse/bengali_zakaria',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'')};
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,footnotes:String(v.footnotes||''),reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com/bn/browse/bengali_zakaria',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'')};
   }
   throw new Error('No unused Quran verse remains');
 }
@@ -996,8 +996,8 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
         console.warn('Hadith provider unavailable; using previously stored verified item:',providerError.message);
       }
     }
-    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
-      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'']);
+    const inserted=await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration,footnotes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING RETURNING *",
+      [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'',item.footnotes||'']);
     result=inserted.rowCount?inserted:await pool.query('SELECT * FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   }
   const item=result.rows[0], subs=await pool.query("SELECT ps.endpoint,ps.subscription FROM push_subscriptions ps LEFT JOIN notification_preferences np ON np.user_id=ps.user_id WHERE CASE WHEN $1='quran' THEN COALESCE(np.quran_enabled,TRUE) ELSE COALESCE(np.hadith_enabled,TRUE) END",[kind]);
@@ -1039,12 +1039,12 @@ app.get('/api/daily/quran/archive/:days',asyncRoute(async(req,res)=>{
   for(let offset=days-1;offset>=0;offset--){
     const d=new Date(today+'T12:00:00+06:00');d.setDate(d.getDate()-offset);
     const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-    let q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
+    let q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
     if(!q.rowCount){
       const item=await makeQuranItem(date);
-      await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,transliteration,translation,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,content_date) DO NOTHING",
-        [item.kind,item.date,item.contentKey,item.title,item.arabic,item.transliteration||'',item.translation,item.reference,item.sourceUrl,item.sourceName]);
-      q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
+      await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING",
+        [item.kind,item.date,item.contentKey,item.title,item.arabic,item.transliteration||'',item.translation,item.footnotes||'',item.reference,item.sourceUrl,item.sourceName]);
+      q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
     }
     if(q.rowCount)items.push(await hydrateQuranRecord(q.rows[0]));
   }
