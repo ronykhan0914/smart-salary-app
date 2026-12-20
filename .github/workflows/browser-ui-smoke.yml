@@ -28,7 +28,7 @@ jobs:
           import { writeFile } from 'node:fs/promises';
           const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
           const today=p.year+'-'+p.month+'-'+p.day;
-          const items=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-44+i);const date=d.toISOString().slice(0,10);return {kind:'quran',content_date:date,content_key:'20:'+(70+i),title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',footnotes:'পরীক্ষার জন্য অনুবাদের টীকা',reference:'সূরা ত্ব-হা (২০), আয়াত '+(70+i),source_name:'QuranEnc.com · browser fixture',source_url:'https://quranenc.com'}});
+          const items=Array.from({length:45},(_,i)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-44+i);const date=d.toISOString().slice(0,10);return {kind:'quran',content_date:date,content_key:'20:114',title:'আজকের কোরআনের আয়াত',arabic:'وَقُل رَّبِّ زِدْنِي عِلْمًا',transliteration:'Wa qul rabbi zidni ilma',translation:'হে আমার রব, আমার জ্ঞান বৃদ্ধি করুন।',footnotes:'পরীক্ষার জন্য অনুবাদের টীকা',reference:'সূরা ত্ব-হা (২০), আয়াত ১১৪',source_name:'QuranEnc.com · browser fixture',source_url:'https://quranenc.com'}});
           await writeFile('daily-quran-offline.json',JSON.stringify({ok:true,days:45,items},null,2),'utf8');
           NODE
       - name: Serve app locally
