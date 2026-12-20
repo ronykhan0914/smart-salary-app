@@ -80,11 +80,13 @@ CREATE TABLE IF NOT EXISTS daily_notifications (
  source_url TEXT NOT NULL,
  source_name TEXT NOT NULL,
  transliteration TEXT NOT NULL DEFAULT '',
+ footnotes TEXT NOT NULL DEFAULT '',
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  UNIQUE(kind,content_date),
  UNIQUE(kind,content_key)
 );
 ALTER TABLE daily_notifications ADD COLUMN IF NOT EXISTS transliteration TEXT NOT NULL DEFAULT '';
+ALTER TABLE daily_notifications ADD COLUMN IF NOT EXISTS footnotes TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS notification_preferences (
  user_id BIGINT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
  quran_enabled BOOLEAN NOT NULL DEFAULT TRUE,
