@@ -360,19 +360,25 @@ function mergeSyncRows(existing,incoming,keyFn){
  return [...map.values()];
 }
 function mergeOfflineSyncPayload(key,existing,incoming){
- if(existing==null)return incoming;
- if(key==='rec')return mergeSyncRows(existing,incoming,x=>String(x.y)+'-'+String(x.m));
- if(key==='day')return mergeSyncRows(existing,incoming,x=>String(x.d));
- if(key==='leave')return mergeSyncRows(existing,incoming,x=>String(x.id));
- if(key==='namaz'){
-  const a=asObject(existing),b=asObject(incoming);
-  const goalsA=asObject(a.goals),goalsB=asObject(b.goals),ramadanA=asObject(a.ramadanPlan),ramadanB=asObject(b.ramadanPlan);
-  return {...a,...b,days:{...asObject(a.days),...asObject(b.days)},
-   qada:mergeSyncRows(a.qada,b.qada,x=>String(x.id)),
-   goals:{...goalsA,...goalsB,daily:{...asObject(goalsA.daily),...asObject(goalsB.daily)}},
-   ramadanPlan:{...ramadanA,...ramadanB,days:{...asObject(ramadanA.days),...asObject(ramadanB.days)}}};
+ const prior=existing??(key==='namaz'?{}:Array.isArray(incoming)||['rec','day','leave'].includes(key)?[]:{});
+ if(['rec','day','leave'].includes(key)){
+  const rows=Array.isArray(incoming)?incoming:(Array.isArray(incoming?.items)?incoming.items:[]);
+  const keyFn=key==='rec'?x=>String(x.y)+'-'+String(x.m):key==='day'?x=>String(x.d):x=>String(x.id);
+  const merged=mergeSyncRows(prior,rows,keyFn),deleted=new Set((Array.isArray(incoming?.deletedKeys)?incoming.deletedKeys:[]).map(String));
+  return merged.filter(row=>!deleted.has(String(keyFn(row))));
  }
- if(['fund','calendarHolidays','profile'].includes(key))return {...asObject(existing),...asObject(incoming)};
+ if(key==='namaz'){
+  const a=asObject(prior),b=asObject(incoming),goalsA=asObject(a.goals),goalsB=asObject(b.goals),ramadanA=asObject(a.ramadanPlan),ramadanB=asObject(b.ramadanPlan);
+  const days={...asObject(a.days),...asObject(b.days)},deletedDays=new Set((b.__deletedDays||[]).map(String));deletedDays.forEach(d=>delete days[d]);
+  const qada=mergeSyncRows(a.qada,b.qada,x=>String(x.id)),deletedQada=new Set((b.__deletedQada||[]).map(String));
+  const mergedQada=qada.filter(x=>!deletedQada.has(String(x.id)));
+  const daily={...asObject(goalsA.daily),...asObject(goalsB.daily)},deletedDaily=new Set((b.__deletedGoalDays||[]).map(String));deletedDaily.forEach(d=>delete daily[d]);
+  const planDays={...asObject(ramadanA.days),...asObject(ramadanB.days)},deletedPlan=new Set((b.__deletedRamadanDays||[]).map(String));deletedPlan.forEach(d=>delete planDays[d]);
+  return {...a,...b,days,qada:mergedQada,goals:{...goalsA,...goalsB,daily},ramadanPlan:{...ramadanA,...ramadanB,days:planDays}};
+ }
+ if(['fund','calendarHolidays','profile'].includes(key)){
+  const merged={...asObject(prior),...asObject(incoming)},deleted=new Set((incoming?.__deletedKeys||[]).map(String));deleted.forEach(k=>delete merged[k]);delete merged.__deletedKeys;return merged;
+ }
  return incoming;
 }
 async function readOfflineSyncState(userId){
