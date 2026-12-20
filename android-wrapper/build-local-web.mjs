@@ -10,6 +10,7 @@ const assets = [
   'admin.html',
   'daily.html',
   'namaz-module.js',
+  'daily-quran-offline.json',
   'bangladesh-geo.json',
   'api-config.js',
   'manifest.webmanifest',
@@ -38,8 +39,14 @@ for (const [sourceName, outputName] of fontAssets) {
 await cp(resolve('node_modules/html2canvas/dist/html2canvas.min.js'), resolve(web, 'html2canvas.min.js'));
 console.log('Bundled: html2canvas.min.js (offline payslip PNG renderer)');
 for (const asset of assets) {
-  await cp(resolve(root, asset), resolve(web, asset));
-  console.log(`Bundled: ${asset}`);
+  try {
+    await cp(resolve(root, asset), resolve(web, asset));
+    console.log(`Bundled: ${asset}`);
+  } catch (error) {
+    if (asset !== 'daily-quran-offline.json') throw error;
+    await writeFile(resolve(web, asset), JSON.stringify({ok:true,days:0,items:[]}), 'utf8');
+    console.warn('Offline Quran pack unavailable during this build; app retains its last cached reading and live archive fetch.');
+  }
 }
 
 const appVersion = (process.env.APP_VERSION || (await readFile(resolve(root, 'VERSION'), 'utf8'))).trim();
