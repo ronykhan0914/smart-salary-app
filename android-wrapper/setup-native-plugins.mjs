@@ -610,7 +610,6 @@ public class PrayerAlarmActivity extends Activity {
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setPadding(6,5,6,5);return t;}
     private void dismissAlarm(){if(dismissed)return;dismissed=true;finish();}
     @Override public void onBackPressed(){dismissAlarm();}
-    @Override protected void onDestroy(){super.onDestroy();}
 }`;
 await writeFile(resolve(javaDir, 'PrayerAlarmActivity.java'), prayerAlarmActivity, 'utf8');
 
