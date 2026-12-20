@@ -376,6 +376,8 @@ jobs:
           grep -Fq 'nmTalimCurrent' web/namaz-module.js
           grep -Fq 'nmAdjustTalimFont' web/namaz-module.js
           grep -Fq 'nmChangeTalimDate' web/namaz-module.js
+          grep -Fq 'window.nmChangeTalimDate=nmChangeTalimDate' web/namaz-module.js
+          grep -Fq 'window.nmAdjustTalimFont=nmAdjustTalimFont' web/namaz-module.js
           grep -Fq 'id="nmDailyAyahMeaning"' web/namaz-module.js
           ! grep -Fq 'id="nmDailyAyahArabic"' web/namaz-module.js
           ! grep -Fq 'id="nmDailyAyahTransliteration"' web/namaz-module.js
