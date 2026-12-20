@@ -875,12 +875,11 @@ async function makeQuranItem(date){
     let transliteration=String(v.transliteration||v.transliteration_text||v.transliteration_bn||'').trim();
     if(!transliteration){
       try{
-        const phonetic=await fetchDailyJson('https://api.quran.com/api/v4/verses/by_key/'+sura+':'+aya+'?translations=57');
-        const verse=phonetic.verse||phonetic;
-        transliteration=String(verse.translations?.[0]?.text||verse.transliteration||'').trim();
+        const phonetic=await fetchDailyJson('https://api.alquran.cloud/v1/ayah/'+sura+':'+aya+'/en.transliteration');
+        transliteration=String(phonetic.data?.text||'').trim();
       }catch(error){console.warn('Quran transliteration provider unavailable:',error.message||String(error));}
     }
-    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: Quran.com API, resource 57':'')};
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'')};
   }
   throw new Error('No unused Quran verse remains');
 }
@@ -892,13 +891,12 @@ async function hydrateQuranRecord(row){
  let transliteration=String(row.transliteration||'').trim();
  if(!transliteration){
   try{
-   const phonetic=await fetchDailyJson('https://api.quran.com/api/v4/verses/by_key/'+sura+':'+aya+'?translations=57');
-   const verse=phonetic.verse||phonetic;
-   transliteration=String(verse.translations?.[0]?.text||verse.transliteration||'').trim();
+   const phonetic=await fetchDailyJson('https://api.alquran.cloud/v1/ayah/'+sura+':'+aya+'/en.transliteration');
+   transliteration=String(phonetic.data?.text||'').trim();
   }catch(error){console.warn('Quran transliteration backfill skipped:',error.message||String(error))}
  }
  const reference='সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya;
- const sourceName=String(row.source_name||'QuranEnc.com')+(transliteration&&!String(row.source_name||'').includes('Quran.com API')?' · উচ্চারণ: Quran.com API, resource 57':'');
+ const sourceName=String(row.source_name||'QuranEnc.com')+(transliteration&&!String(row.source_name||'').includes('Quran.com API')?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'');
  if(transliteration!==String(row.transliteration||'')||reference!==row.reference||sourceName!==row.source_name){
   await pool.query('UPDATE daily_notifications SET transliteration=$1,reference=$2,source_name=$3 WHERE kind=$4 AND content_date=$5',[transliteration,reference,sourceName,row.kind,row.content_date]);
  }
