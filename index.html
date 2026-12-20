@@ -1581,7 +1581,7 @@ function setPhoto(ev){
     const sc=160/Math.max(img.width,img.height),c=document.createElement('canvas');
     c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    try{localStorage.setItem('photo_'+cur,c.toDataURL('image/jpeg',.8))}catch(e){note('ছবি সংরক্ষণ করা যায়নি')}
+    try{localStorage.setItem('photo_'+cur,c.toDataURL('image/jpeg',.8));queueCloudSync(cur);queueLocalBackupForKey('photo_'+cur)}catch(e){note('ছবি সংরক্ষণ করা যায়নি')}
     show('dash');
   };img.src=r.result};
   r.readAsDataURL(f);
@@ -1919,7 +1919,7 @@ function totalsCard(u){
  ${rw('মোট মূল মজুরি',tk(+wage.toFixed(2)))}${rw('ওভারটাইম হার',tk(+rate.toFixed(2))+' / ঘণ্টা')}${rw('মোট ওভারটাইম টাকা',tk(+ot.toFixed(2)))}${rw('টিফিন বিল',tk(ti))}${rw('নাইট বিল',tk(ni))}<div class="row"><b>মোট প্রাপ্য (দৈনিক হিসাব)</b><b class="mint">${tk(+(wage+ot+ti+ni).toFixed(2))}</b></div></div>`;
 }
 function imageFileData(file,maxDim=1400,quality=.88){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('ছবির ফাইল সঠিক নয়'));const rd=new FileReader();rd.onerror=()=>reject(new Error('ছবি পড়া যায়নি'));rd.onload=()=>{const im=new Image();im.onerror=()=>reject(new Error('ছবি খোলা যায়নি'));im.onload=()=>{const sc=Math.min(1,maxDim/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};im.src=rd.result};rd.readAsDataURL(file)})}
-function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');cloudSync(cur).catch(()=>{});show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
+function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');queueCloudSync(cur);queueLocalBackupForKey('idcard_'+cur);show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
 
 function pushBase64ToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function ensurePushAuthToken(k){
