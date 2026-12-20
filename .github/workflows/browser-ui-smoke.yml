@@ -237,9 +237,9 @@ jobs:
           await dashboardPage.locator('.nm-p05-bell').first().click();
           await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>/^0?5:00 AM$/.test(document.getElementById('nmAlarmWaqtTime')?.value||''),{timeout:10000}).catch(()=>{failed=true});
-          const alarmPage=await dashboardPage.evaluate(()=>({title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat:!!document.getElementById('nmAlarmJamaatTime'),defaultClock:typeof window.nmOpenDefaultAlarm==='function'}));
+          const alarmPage=await dashboardPage.evaluate(()=>{const all=window.nmReadPrayer05Alarms(),ids=['fajr','dhuhr','asr','maghrib','isha'];return {title:document.querySelector('.nm-head h2')?.textContent||'',waqt:document.getElementById('nmAlarmWaqtTime')?.value||'',jamaat:!!document.getElementById('nmAlarmJamaatTime'),defaultClock:typeof window.nmOpenDefaultAlarm==='function',waqtChecked:document.getElementById('nmAlarmWaqtEnabled')?.checked,delayValue:document.getElementById('nmAlarmDelayAfter')?.value,allDefaultEnabled:ids.every(id=>all[id]?.waqtEnabled===true),allFiveAfter:ids.every(id=>all[id]?.delayAfter===5),clockButton:!!document.querySelector('button[onclick="nmOpenDefaultAlarm()"]')}}); 
           console.log(JSON.stringify({alarmPage}));
-          if(!alarmPage.title.includes('ফজর')||!/^0?5:00 AM$/.test(alarmPage.waqt)||!alarmPage.jamaat||!alarmPage.defaultClock)failed=true;
+          if(!alarmPage.title.includes('ফজর')||!/^0?5:00 AM$/.test(alarmPage.waqt)||!alarmPage.jamaat||!alarmPage.defaultClock||!alarmPage.waqtChecked||alarmPage.delayValue!=='5'||!alarmPage.allDefaultEnabled||!alarmPage.allFiveAfter||!alarmPage.clockButton)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
           await dashboardPage.locator('.nm-prayer05').filter({hasText:'নিষিদ্ধ সময়ের সতর্কতা'}).waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
