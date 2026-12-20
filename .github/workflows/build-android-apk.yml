@@ -364,8 +364,21 @@ jobs:
           grep -Fq 'TextClock' "$SETUP"
           grep -Fq 'profile_name' "$SETUP"
           grep -Fq 'FLAG_FULLSCREEN' "$SETUP"
-          grep -Fq 'dx>Math.max(100' "$SETUP"
-          echo 'PASS: selected Fajr-3, Dhuhr-4, Asr-5, Maghrib-3 and Isha-2 scenery, live clock, profile name and right-swipe dismissal are included.'
+          grep -Fq 'dx>Math.max(75' "$SETUP"
+          grep -Fq 'String invitation=' "$SETUP"
+          grep -Fq 'আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ' "$SETUP"
+          grep -Fq 'ObjectAnimator.ofFloat(swipeIcon' "$SETUP"
+          grep -Fq 'setMinimumHeight(82)' "$SETUP"
+          grep -Fq 'ScrollView scroll=' "$SETUP"
+          grep -Fq 'TAQWA · DAILY WORSHIP' web/namaz-module.js
+          grep -Fq 'তাকওয়া' ../index.html
+          grep -Fq 'nmTalimCurrent' web/namaz-module.js
+          grep -Fq 'nmAdjustTalimFont' web/namaz-module.js
+          grep -Fq 'nmChangeTalimDate' web/namaz-module.js
+          grep -Fq 'id="nmDailyAyahMeaning"' web/namaz-module.js
+          ! grep -Fq 'id="nmDailyAyahArabic"' web/namaz-module.js
+          ! grep -Fq 'id="nmDailyAyahTransliteration"' web/namaz-module.js
+          echo 'PASS: five prayer-specific scenes, personalized bold invitation, animated full-width swipe control, scroll-safe alarm layout, Taqwa branding, readable Talim archive and compact Quran meaning card are included.'
           WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
           grep -Fq 'class PrayerAlarmWorker' "$WORKER"
