@@ -1029,7 +1029,7 @@ app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
     const item=await makeQuranItem(date);
     await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration,footnotes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING",
       [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'',item.footnotes||'']);
-    q=await pool.query('SELECT kind,content_date,title,arabic,transliteration,translation,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
+    q=await pool.query('SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
   }
   if(!q.rowCount) return res.status(404).json({error:'এই দিনের পাঠ এখনো তৈরি হয়নি'});
   if(kind==='quran')q.rows[0]=await hydrateQuranRecord(q.rows[0]);
