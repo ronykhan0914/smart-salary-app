@@ -40,6 +40,25 @@ ALTER TABLE user_data ADD COLUMN IF NOT EXISTS payload JSONB NOT NULL DEFAULT '{
 ALTER TABLE user_data ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 -- Additive tables for Web Push and daily Islamic content. Existing salary/account rows remain untouched.
+-- Versioned per-domain offline sync state. Operations are idempotent and additive.
+CREATE TABLE IF NOT EXISTS user_sync_state (
+ user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+ storage_key TEXT NOT NULL,
+ payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+ revision BIGINT NOT NULL DEFAULT 1,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ PRIMARY KEY(user_id,storage_key)
+);
+CREATE TABLE IF NOT EXISTS user_sync_operations (
+ id BIGSERIAL PRIMARY KEY,
+ user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+ operation_id UUID NOT NULL,
+ storage_key TEXT NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(user_id,operation_id)
+);
+CREATE INDEX IF NOT EXISTS user_sync_operations_user_id_idx ON user_sync_operations(user_id,id DESC);
+
 CREATE TABLE IF NOT EXISTS push_subscriptions (
  id BIGSERIAL PRIMARY KEY,
  user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
