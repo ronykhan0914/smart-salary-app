@@ -109,9 +109,14 @@ jobs:
           }
           // Authentication regression: both Login and New Account show the real app logo, and a valid local login enters the dashboard at scroll position zero without waiting for cloud sync.
           const authPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
-          await authPage.addInitScript(() => {
+          await authPage.addInitScript(async () => {
             localStorage.setItem('accts', JSON.stringify({smokeLogin:{name:'Smoke Login',ename:'S',user:'smoke',id:'QA',dept:'QA',grade:'QA',days:26,present:0,salaryTotal:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]}}));
-            localStorage.setItem('cred_smokeLogin', JSON.stringify({user:'smoke',pw:'test'}));
+            const salt=crypto.getRandomValues(new Uint8Array(16));
+            const material=await crypto.subtle.importKey('raw',new TextEncoder().encode('test'),'PBKDF2',false,['deriveBits']);
+            const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,256));
+            const encode=v=>btoa(String.fromCharCode(...v));
+            localStorage.setItem('offline_credential_smokeLogin',JSON.stringify({user:'smoke',salt:encode(salt),hash:encode(bits),iterations:210000,algorithm:'PBKDF2-HMAC-SHA256'}));
+            localStorage.setItem('cred_smokeLogin', JSON.stringify({user:'smoke'}));
           });
           await authPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
           await authPage.locator('#enterSplash.ss-revealed').waitFor({state:'visible',timeout:30000});
@@ -175,6 +180,7 @@ jobs:
             mainText:document.querySelector('#main')?.innerText?.slice(0,240)||''
           }));
           console.log(JSON.stringify({restoredDashboard}));
+          await dashboardPage.waitForFunction(()=>{const a=JSON.parse(localStorage.getItem('accts')||'{}'),c=JSON.parse(localStorage.getItem('offline_credential_smokeUser')||'null');return !a.smokeUser?.pw&&!!c?.hash},{timeout:10000}).catch(()=>{failed=true});
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
           await dashboardPage.locator('nav button[data-p="input"]').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('#smartSalaryDynamicBack').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
