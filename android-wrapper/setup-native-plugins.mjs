@@ -161,11 +161,13 @@ public class NativeBackupPlugin extends Plugin {
             return;
         }
         Uri picked = result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
-        if (picked == null) { call.reject("কোনো রিংটোন নির্বাচন করা হয়নি"); return; }
-        getContext().getSharedPreferences("smart_salary_prayer_alarm_auto", Context.MODE_PRIVATE).edit().putString("alarm_ringtone_uri", picked.toString()).apply();
+        // Android returns null when the user explicitly chooses the system-default alarm sound.
+        String selectedUri = picked == null ? "" : picked.toString();
+        getContext().getSharedPreferences("smart_salary_prayer_alarm_auto", Context.MODE_PRIVATE).edit().putString("alarm_ringtone_uri", selectedUri).apply();
         JSObject response = new JSObject();
         response.put("selected", true);
         response.put("saved", true);
+        response.put("systemDefault", selectedUri.isEmpty());
         call.resolve(response);
     }
 
