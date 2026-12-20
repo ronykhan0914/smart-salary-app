@@ -863,7 +863,15 @@ async function makeQuranItem(date){
     const data=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/'+encodeURIComponent(tr.key)+'/'+sura+'/'+aya);
     const v=data.result||data;
     if(!v.arabic_text||!v.translation) continue;
-    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration:String(v.transliteration||v.transliteration_text||v.transliteration_bn||'').trim(),translation:v.translation,reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version};
+    let transliteration=String(v.transliteration||v.transliteration_text||v.transliteration_bn||'').trim();
+    if(!transliteration){
+      try{
+        const phonetic=await fetchDailyJson('https://api.quran.com/api/v4/verses/by_key/'+sura+':'+aya+'?translations=57');
+        const verse=phonetic.verse||phonetic;
+        transliteration=String(verse.translations?.[0]?.text||verse.transliteration||'').trim();
+      }catch(error){console.warn('Quran transliteration provider unavailable:',error.message||String(error));}
+    }
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: Quran.com API, resource 57':'')};
   }
   throw new Error('No unused Quran verse remains');
 }
