@@ -1,4 +1,4 @@
-const CACHE = 'smart-salary-prayer-05-gold-20261220-offline-r1';
+const CACHE = 'smart-salary-prayer-05-gold-20261220-offline-r2';
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./api-config.js','./Ronykhan_Salaryapp_launcher_2.png','./Ronykhan_Salaryapp_launcher_1.png?v=9.14','./allahu-akbar.mp3','./bangladesh-geo.json','./daily.html','./terms.html','./privacy.html','./namaz-module.js?v=prayer-05-gold-20261220-offline-r1'];
 const OPTIONAL_ASSETS = ['./daily-quran-offline.json','./assets/fonts/NotoSansBengali-VF.ttf','./html2canvas.min.js'];
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
