@@ -182,7 +182,7 @@ jobs:
           console.log(JSON.stringify({restoredDashboard}));
           await dashboardPage.waitForFunction(()=>{const a=JSON.parse(localStorage.getItem('accts')||'{}'),c=JSON.parse(localStorage.getItem('offline_credential_smokeUser')||'null');return !a.smokeUser?.pw&&!!c?.hash},{timeout:10000}).catch(()=>{failed=true});
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
-          await dashboardPage.locator('nav button[data-p="input"]').click({timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.locator('.home-menu-tile').filter({hasText:'দৈনিক ইনপুট'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.querySelector('#smartSalaryDynamicBack')?.textContent?.includes('পেছনে'),{timeout:10000}).catch(()=>{failed=true});
           const salaryBackState=await dashboardPage.evaluate(()=>({currentPage:window.currentPage||null,button:document.getElementById('smartSalaryDynamicBack')?.outerHTML||'',mainText:document.querySelector('#main')?.innerText?.slice(0,260)||''}));
           const salaryBackLabel=salaryBackState.button;
