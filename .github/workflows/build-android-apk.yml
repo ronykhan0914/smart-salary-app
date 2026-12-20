@@ -58,6 +58,7 @@ jobs:
           grep -Fq 'new NotificationCompat.BigPictureStyle()' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'ACTION_RINGTONE_PICKER' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'alarm_ringtone_uri' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'response.put("systemDefault", selectedUri.isEmpty())' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'JSONArray cachedSchedule' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'd<days.length' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'cachedSchedule' namaz-module.js
