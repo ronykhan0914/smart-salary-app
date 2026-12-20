@@ -1612,7 +1612,7 @@ function sessGet(){
 }
 function enterApp(k,freshLogin=false){
   // Dismiss the authentication keyboard before changing screens; a focused WebView input can retain its scroll offset.
-  try{const active=document.activeElement;if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))active.blur();const auth=document.getElementById('lform');if(auth)auth.querySelectorAll('input,textarea,select,button').forEach(el=>{if(el!==document.activeElement)el.blur?.()});}catch(e){}
+  try{const active=document.activeElement;if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))active.blur();const auth=document.getElementById('authBox');if(auth)auth.querySelectorAll('input,textarea,select').forEach(el=>el.blur?.());const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.hideKeyboard)native.hideKeyboard().catch(()=>{});}catch(e){}
   if(cur!==k)clearDriveSession();cur=k;document.body.classList.add('smart-app-active');ssApplyBackgroundPattern(k);loadSlipTheme();
   $('#login').classList.add('hidden');$('#login').classList.remove('vanish');
   $('#app').classList.remove('hidden');$('#nav').classList.remove('hidden');
