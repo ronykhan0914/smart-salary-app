@@ -59,7 +59,7 @@ jobs:
           npx cap add android
           node setup-native-plugins.mjs
           npx cap sync android
-           node download-prayer-scenes.mjs
+          node download-prayer-scenes.mjs
           cd android
           if grep -q 'services.gradle.org/distributions/' gradle/wrapper/gradle-wrapper.properties; then
             sed -i 's#services.gradle.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
