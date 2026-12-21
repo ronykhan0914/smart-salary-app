@@ -365,6 +365,7 @@ jobs:
           grep -Fq 'profile_name' "$SETUP"
           grep -Fq 'FLAG_FULLSCREEN' "$SETUP"
           grep -Fq 'startAlarmFeedback' "$SETUP"
+          grep -Fq 'import android.media.RingtoneManager;' "$SETUP"
           grep -Fq 'VibrationEffect.createWaveform' "$SETUP"
           grep -Fq 'setLooping(true)' "$SETUP"
           grep -Fq 'swipeBox.setElevation(16f)' "$SETUP"
