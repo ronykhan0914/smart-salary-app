@@ -371,7 +371,7 @@ jobs:
           grep -Fq 'swipeIcon.setText("✓")' "$SETUP"
           ! grep -Fq 'swipeBg.setStroke' "$SETUP"
           grep -Fq 'android.permission.VIBRATE' "$SETUP"
-          grep -Fq 'dx>Math.max(75' "$SETUP"
+          grep -Fq 'dx>=Math.max(75f,v.getWidth()*.42f)' "$SETUP"
           grep -Fq 'String invitation=' "$SETUP"
           grep -Fq 'title.contains("জুম্মা")' "$SETUP"
           grep -Fq 'আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ' "$SETUP"
