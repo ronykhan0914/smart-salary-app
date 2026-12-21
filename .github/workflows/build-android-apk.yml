@@ -449,7 +449,7 @@ jobs:
           grep -Fq 'setExactAndAllowWhileIdle' "$SCHEDULER"
           grep -Fq 'scheduleCachedFromPrefs' "$SCHEDULER"
           grep -Fq 'PrayerAlarmScheduler.scheduleCachedFromPrefs(c)' "$SETUP"
-          grep -Fq 'No cached or online prayer timings' namaz-module.js
+          grep -Fq 'No cached or online prayer timings' ../namaz-module.js
           grep -Fq 'images.unsplash.com' download-prayer-scenes.mjs
           grep -Fq "key: 'fajr'" download-prayer-scenes.mjs
           grep -Fq "key: 'dhuhr'" download-prayer-scenes.mjs
