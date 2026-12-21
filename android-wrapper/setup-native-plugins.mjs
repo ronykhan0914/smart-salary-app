@@ -532,6 +532,12 @@ import android.graphics.Shader;
 import android.graphics.LinearGradient;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
+import android.media.Ringtone;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Vibrator;
+import android.os.VibrationEffect;
+import android.os.VibratorManager;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
@@ -539,6 +545,8 @@ public class PrayerAlarmActivity extends Activity {
     private float downX;
     private boolean dismissed=false;
     private ObjectAnimator swipeAnimator;
+    private Ringtone alarmRingtone;
+    private Vibrator alarmVibrator;
     private final String[] verses = {
         "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ\\nনিশ্চয়ই নামাজ অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। (সূরা আল-আনকাবুত ২৯:৪৫)",
         "حَافِظُوا عَلَى الصَّلَوَاتِ\\nতোমরা নামাজসমূহের হেফাজত করো। (সূরা আল-বাকারা ২:২৩৮)",
@@ -547,6 +555,7 @@ public class PrayerAlarmActivity extends Activity {
     };
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        startAlarmFeedback();
         if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -587,7 +596,7 @@ public class PrayerAlarmActivity extends Activity {
         swipeBox.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getX();return true;}if(event.getAction()==MotionEvent.ACTION_UP){float dx=event.getX()-downX;if(dx>Math.max(75,v.getWidth()*.22f)){dismissAlarm();return true;}return true;}return true;});
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);scroll.setBackground(new PrayerSceneryDrawable(id));scroll.addView(root,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);
     }
-    @Override protected void onDestroy(){if(swipeAnimator!=null){swipeAnimator.cancel();swipeAnimator=null;}super.onDestroy();}
+    @Override protected void onDestroy(){stopAlarmFeedback();if(swipeAnimator!=null){swipeAnimator.cancel();swipeAnimator=null;}super.onDestroy();}
     private static final class PrayerSceneryDrawable extends Drawable {
         final Paint p=new Paint(3);final String prayer;final int design;
         PrayerSceneryDrawable(String id){prayer=id==null?"isha":id.contains(\"_fajr_\")?\"fajr\":id.contains(\"_dhuhr_\")?\"dhuhr\":id.contains(\"_asr_\")?\"asr\":id.contains(\"_maghrib_\")?\"maghrib\":\"isha\";design=prayer.equals(\"fajr\")?3:prayer.equals(\"dhuhr\")?4:prayer.equals(\"asr\")?5:prayer.equals(\"maghrib\")?3:2;}
@@ -608,7 +617,22 @@ public class PrayerAlarmActivity extends Activity {
     private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(22);d.setStroke(1,0x88f1d18a);return d;}
 
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setPadding(6,5,6,5);return t;}
-    private void dismissAlarm(){if(dismissed)return;dismissed=true;finish();}
+    private void startAlarmFeedback(){
+        try{
+            String saved=getSharedPreferences(PrayerAlarmScheduler.PREFS,MODE_PRIVATE).getString("alarm_ringtone_uri","");
+            Uri uri=saved.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM):Uri.parse(saved);
+            if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            alarmRingtone=RingtoneManager.getRingtone(this,uri);
+            if(alarmRingtone!=null){if(Build.VERSION.SDK_INT>=21)alarmRingtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());alarmRingtone.setLooping(true);alarmRingtone.play();}
+        }catch(Exception error){android.util.Log.e("PrayerAlarmActivity","Could not play selected alarm ringtone",error);}
+        try{
+            if(Build.VERSION.SDK_INT>=31){VibratorManager manager=(VibratorManager)getSystemService(VIBRATOR_MANAGER_SERVICE);alarmVibrator=manager==null?null:manager.getDefaultVibrator();}
+            else alarmVibrator=(Vibrator)getSystemService(VIBRATOR_SERVICE);
+            if(alarmVibrator!=null&&alarmVibrator.hasVibrator()){long[] pattern={0,650,350,650,900};if(Build.VERSION.SDK_INT>=26)alarmVibrator.vibrate(VibrationEffect.createWaveform(pattern,0));else alarmVibrator.vibrate(pattern,0);}
+        }catch(Exception error){android.util.Log.e("PrayerAlarmActivity","Could not start alarm vibration",error);}
+    }
+    private void stopAlarmFeedback(){try{if(alarmRingtone!=null&&alarmRingtone.isPlaying())alarmRingtone.stop();}catch(Exception ignored){}try{if(alarmVibrator!=null)alarmVibrator.cancel();}catch(Exception ignored){}}
+    private void dismissAlarm(){if(dismissed)return;dismissed=true;stopAlarmFeedback();finish();}
     @Override public void onBackPressed(){dismissAlarm();}
 }`;
 await writeFile(resolve(javaDir, 'PrayerAlarmActivity.java'), prayerAlarmActivity, 'utf8');
@@ -1107,7 +1131,7 @@ if (!main.includes('NativeDndPlugin.class')) {
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, 'utf8');
-const requiredPermissions = ['android.permission.USE_FULL_SCREEN_INTENT', 'android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED'];
+const requiredPermissions = ['android.permission.VIBRATE', 'android.permission.USE_FULL_SCREEN_INTENT', 'android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_BACKGROUND_LOCATION', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_LOCATION', 'android.permission.ACCESS_NOTIFICATION_POLICY', 'com.android.alarm.permission.SET_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED'];
 for (const permission of requiredPermissions) {
   if (permission === 'android.permission.REQUEST_INSTALL_PACKAGES') continue;
   if (!manifest.includes(permission)) {
