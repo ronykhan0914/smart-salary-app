@@ -145,6 +145,17 @@ jobs:
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             grep -m1 'mResumedActivity' emulator-results/activity-after.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml > emulator-results/uiautomator-after.txt 2>&1; then adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1 || true; if grep -q '<hierarchy' emulator-results/after-entry-window.xml 2>/dev/null; then echo 'PASS: Android UI hierarchy was captured after splash entry.'; else echo 'WARN: UIAutomator returned no hierarchy root; foreground activity and screenshots were verified.'; fi; else echo 'WARN: UIAutomator post-entry dump timed out; foreground activity and screenshots were verified.'; fi
+            echo 'Launching the native prayer alarm screen with a deterministic Asr test payload.'
+            adb shell am start -n com.ronykhan.smart.salary/.PrayerAlarmActivity --es alarm_id '2026-12-21_asr_waqt' --es title 'আসর নামাজের ওয়াক্ত' --es body 'আসর নামাজের সময় হয়েছে' --es profile_name 'এমুলেটর পরীক্ষার্থী' --es address 'ঢাকা' --es waqt_start '15:30' --es waqt_end '18:00'
+            sleep 3
+            adb shell dumpsys activity activities > emulator-results/prayer-alarm-activity.txt
+            grep -q 'PrayerAlarmActivity' emulator-results/prayer-alarm-activity.txt || { echo 'FAIL: native prayer alarm full-screen Activity did not open.'; exit 1; }
+            adb exec-out screencap -p > emulator-results/prayer-alarm-screen.png
+            test -s emulator-results/prayer-alarm-screen.png || { echo 'FAIL: prayer alarm screen capture is empty.'; exit 1; }
+            adb shell input keyevent 4
+            sleep 2
+            adb shell dumpsys activity activities > emulator-results/activity-after-alarm-dismiss.txt
+            grep -m1 'mResumedActivity' emulator-results/activity-after-alarm-dismiss.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not return to its main activity after alarm dismissal.'; exit 1; }
             adb logcat -d > emulator-results/logcat.txt
             ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
 
