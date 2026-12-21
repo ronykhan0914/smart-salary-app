@@ -230,7 +230,7 @@ jobs:
           console.log(JSON.stringify({prayerHome}));
           if(!prayerHome.moduleLoaded||prayerHome.moduleTitle!=='তাকওয়া'||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
           await dashboardPage.evaluate(async()=>{window.Capacitor=window.Capacitor||{};window.Capacitor.Plugins=window.Capacitor.Plugins||{};window.Capacitor.Plugins.NativeBackup={consumePrayerTimetableLaunch:async()=>({open:true})};await window.ssConsumePrayerAlarmLaunch()});
-          await dashboardPage.waitForFunction(()=>window.namazRoute==='timetable'&&!!document.querySelector('.nm-timetable-card'),{timeout:10000}).catch(()=>{failed=true});
+          await dashboardPage.waitForFunction(()=>window.namazRoute==='timetable'&&!!document.querySelector('.nm-timetable-card'),null,{timeout:10000}).catch(()=>{failed=true});
           const alarmTapRoute=await dashboardPage.evaluate(()=>({route:window.namazRoute,splash:!!document.querySelector('#splash'),heading:document.querySelector('.nm-head h2')?.textContent||''}));
           console.log(JSON.stringify({alarmTapRoute}));
           if(alarmTapRoute.route!=='timetable'||alarmTapRoute.splash||!alarmTapRoute.heading.includes('সময়'))failed=true;
@@ -351,7 +351,7 @@ jobs:
           for(const id of ['fajr','dhuhr','asr','maghrib','isha']){
             await dashboardPage.evaluate(id=>window.nmGo('alarm:'+id),id);
             await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000});
-            await dashboardPage.waitForFunction(()=>!!document.getElementById('nmAlarmWaqtEnabled')&&!!document.getElementById('nmAlarmDelayAfter'),{timeout:10000});
+            await dashboardPage.waitForFunction(()=>!!document.getElementById('nmAlarmWaqtEnabled')&&!!document.getElementById('nmAlarmDelayAfter'),null,{timeout:10000});
             alarmDefaults.push(await dashboardPage.evaluate(id=>({enabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,delay:document.getElementById('nmAlarmDelayAfter')?.value??null,manual:!!document.getElementById('nmAlarmWaqtManual'),waqt:document.getElementById('nmAlarmWaqtTime')?.value||''}),id));
           }
           console.log(JSON.stringify({alarmPage,alarmDefaults}));
