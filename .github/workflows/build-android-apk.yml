@@ -516,7 +516,8 @@ jobs:
 
       - name: Sync Android platform
         working-directory: android-wrapper
-        run: npx cap sync android
+        run: |
+          npx cap sync android
           node download-prayer-scenes.mjs
 
       - name: Configure release signing and app Gradle file
