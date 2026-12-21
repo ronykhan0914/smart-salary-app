@@ -362,7 +362,8 @@ jobs:
           await dashboardPage.evaluate(()=>window.nmGo('alarm:fajr'));
           await dashboardPage.waitForFunction(()=>document.querySelector('.nm-head h2')?.textContent.includes('ফজর')&&!!document.getElementById('nmAlarmWaqtManual'),{timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('#nmAlarmWaqtManual').check();
-          await dashboardPage.locator('#nmAlarmWaqtTime').fill('05:20');
+          dashboardPage.once('dialog', dialog => dialog.accept('05:20'));
+          await dashboardPage.locator('#nmAlarmWaqtTimeButton').click();
           const manualClock=await dashboardPage.evaluate(()=>({enabled:!document.getElementById('nmAlarmWaqtTime')?.disabled,value:document.getElementById('nmAlarmWaqtTime')?.value}));
           if(!manualClock.enabled||manualClock.value!=='05:20')failed=true;
           await dashboardPage.evaluate(()=>{const el=document.getElementById('nmAlarmWaqtManual');if(el){el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));}});
