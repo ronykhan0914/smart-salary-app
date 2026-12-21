@@ -398,11 +398,7 @@ jobs:
           SETUP=setup-native-plugins.mjs
           grep -Fq 'NotificationCompat.BigPictureStyle' "$SETUP"
           grep -Fq 'setBigContentTitle' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_fajr_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_dhuhr_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_asr_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_maghrib_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_isha_\")' "$SETUP"
+          grep -Fq 'String prayer=id==null?"isha":id.contains("_fajr_")?"fajr":id.contains("_dhuhr_")?"dhuhr":id.contains("_asr_")?"asr":id.contains("_maghrib_")?"maghrib":"isha";' "$SETUP"
           grep -Fq 'prayerPhotoBackground' "$SETUP"
           grep -Fq 'public/prayer-scenes/' "$SETUP"
           ! grep -Fq 'PrayerSceneryDrawable' "$SETUP"
