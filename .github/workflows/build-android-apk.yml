@@ -93,6 +93,9 @@ jobs:
           grep -Fq "window.nmGo('timetable')" index.html
           grep -Fq 'ssConsumePrayerAlarmLaunch' index.html
           grep -Fq 'nmRequestFullScreenIntentAccess' namaz-module.js
+          grep -Fq 'waqtManual:!!x.waqtManual' namaz-module.js
+          grep -Fq 'String time=(' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'hhmm=nmParsePrayer12h(document.getElementById(\'nmAlarmWaqtTime\')?.value||\'\')' namaz-module.js
           grep -Fq 'ssSetBackgroundPattern' index.html
           if grep -Eiq 'weather|ss-seasonal-atmosphere|ss-dashboard-weather|ss-season-particle' index.html; then echo '::error::Weather animation code or assets remain in index.html.'; exit 1; fi
           grep -Fq 'Emerald Mosque' index.html
