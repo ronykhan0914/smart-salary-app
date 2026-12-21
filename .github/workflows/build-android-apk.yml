@@ -445,6 +445,15 @@ jobs:
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
           grep -Fq 'class PrayerAlarmWorker' "$WORKER"
           grep -Fq 'setExactAndAllowWhileIdle' "$SCHEDULER"
+          grep -Fq 'scheduleCachedFromPrefs' "$SCHEDULER"
+          grep -Fq 'PrayerAlarmScheduler.scheduleCachedFromPrefs(c)' "$SETUP"
+          grep -Fq 'No cached or online prayer timings' namaz-module.js
+          grep -Fq 'images.unsplash.com' download-prayer-scenes.mjs
+          grep -Fq "key: 'fajr'" download-prayer-scenes.mjs
+          grep -Fq "key: 'dhuhr'" download-prayer-scenes.mjs
+          grep -Fq "key: 'asr'" download-prayer-scenes.mjs
+          grep -Fq "key: 'maghrib'" download-prayer-scenes.mjs
+          grep -Fq "key: 'isha'" download-prayer-scenes.mjs
           grep -Fq 'android.permission.SCHEDULE_EXACT_ALARM' "$MANIFEST"
           PRINT=android/app/src/main/java/com/ronykhan/smart/salary/NativePrintPlugin.java
           grep -Fq 'mediaSize.asLandscape()' "$PRINT"
