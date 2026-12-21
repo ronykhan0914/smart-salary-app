@@ -400,8 +400,9 @@ jobs:
           grep -Fq 'id!=null&&id.contains(\"_asr_\")' "$SETUP"
           grep -Fq 'id!=null&&id.contains(\"_maghrib_\")' "$SETUP"
           grep -Fq 'id!=null&&id.contains(\"_isha_\")' "$SETUP"
-          grep -Fq 'PrayerSceneryDrawable' "$SETUP"
-          grep -Fq 'design=prayer.equals' "$SETUP"
+          grep -Fq 'prayerPhotoBackground' "$SETUP"
+          grep -Fq 'public/prayer-scenes/' "$SETUP"
+          ! grep -Fq 'PrayerSceneryDrawable' "$SETUP"
           grep -Fq 'TextClock' "$SETUP"
           grep -Fq 'profile_name' "$SETUP"
           grep -Fq 'FLAG_FULLSCREEN' "$SETUP"
@@ -439,7 +440,7 @@ jobs:
           ! grep -Fq 'nmDailyAyahSource' web/namaz-module.js
           ! grep -Fq 'id="source"' web/daily.html
           ! grep -Fq 'd.source_url' web/daily.html
-          echo 'PASS: five prayer-specific scenes, personalized bold invitation, animated full-width swipe control, scroll-safe alarm layout, Taqwa branding, readable Talim archive and compact Quran meaning card are included.'
+          echo 'PASS: five bundled natural prayer photos, personalized invitation, full-screen alarm, clock picker, readable Talim archive and compact Quran reference card are included.'
           WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
           grep -Fq 'class PrayerAlarmWorker' "$WORKER"
@@ -508,6 +509,7 @@ jobs:
       - name: Sync Android platform
         working-directory: android-wrapper
         run: npx cap sync android
+          node download-prayer-scenes.mjs
 
       - name: Configure release signing and app Gradle file
         working-directory: android-wrapper/android
@@ -651,6 +653,10 @@ jobs:
           test -s "$APK_WEB/sw.js"
           test -s "$APK_WEB/daily-quran-offline.json"
           test -s "$APK_WEB/NotoSansBengali-VF.ttf"
+           for scene in fajr dhuhr asr maghrib isha; do
+             unzip -p "$APK" "assets/public/prayer-scenes/$scene.jpg" > "$APK_WEB/$scene.jpg"
+             test -s "$APK_WEB/$scene.jpg"
+           done
           node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('$APK_WEB/daily-quran-offline.json','utf8'));if(p.items?.length!==410||new Set(p.items.map(x=>x.content_key)).size!==410)process.exit(1)"
           cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
           cmp ../web/sw.js "$APK_WEB/sw.js"
