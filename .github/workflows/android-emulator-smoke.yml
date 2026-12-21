@@ -88,10 +88,13 @@ jobs:
           grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.SCHEDULE_EXACT_ALARM' ../../emulator-results/apk-permissions.txt
+          grep -q 'android.permission.USE_FULL_SCREEN_INTENT' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.VIBRATE' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' ../../emulator-results/apk-permissions.txt
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmBuildPrayerAlarmConfig'
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestExactAlarmAccess'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestFullScreenIntentAccess'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'waqtManual:!!x.waqtManual'
           echo 'PASS: APK declares location, exact-alarm and reboot permissions; automatic prayer alarm controls are bundled.'
 
       - name: Enable KVM or configure TCG fallback
