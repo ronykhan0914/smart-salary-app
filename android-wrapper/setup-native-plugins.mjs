@@ -1031,6 +1031,24 @@ import com.getcapacitor.BridgeActivity;`);
   await writeFile(mainPath, main, 'utf8');
 }
 
+if (!main.includes('import android.content.Intent;')) {
+  main = main.replace('import com.getcapacitor.BridgeActivity;', 'import android.content.Intent;\nimport com.getcapacitor.BridgeActivity;');
+}
+if (!main.includes('ssConsumePrayerAlarmLaunch')) {
+  main = main.replace(/\n}\s*$/, `
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
+                "window.ssConsumePrayerAlarmLaunch && window.ssConsumePrayerAlarmLaunch()", null));
+        }
+    }
+}`);
+  if (!main.includes('ssConsumePrayerAlarmLaunch')) throw new Error('Could not add prayer alarm intent handoff to MainActivity');
+  await writeFile(mainPath, main, 'utf8');
+}
 
 if (!main.includes('NativeMosqueMonitorPlugin.class')) {
   if (!main.includes('registerPlugin(NativeBackupPlugin.class);')) throw new Error('NativeBackupPlugin registration missing for mosque monitor');
