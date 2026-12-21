@@ -55,6 +55,13 @@ jobs:
           grep -Fq 'nmMosqueUseCurrentGPS' namaz-module.js
           grep -Fq 'waqt_end' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'setFullScreenIntent(fullScreen,true)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'PrayerAlarmOpenReceiver.class' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'open_prayer_timetable' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'consumePrayerAlarmRoute(PluginCall call)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq "window.namazRoute='timetable'" index.html
+          grep -Fq 'appStateChange' index.html
+          grep -Fq 'smart_salary_prayer_alarm_channel_v2' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'setVibrationPattern(new long[]{0,650,350,650,900})' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'new NotificationCompat.BigPictureStyle()' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'ACTION_RINGTONE_PICKER' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'alarm_ringtone_uri' android-wrapper/setup-native-plugins.mjs
