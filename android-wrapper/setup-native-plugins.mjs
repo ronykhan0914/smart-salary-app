@@ -18,6 +18,8 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.provider.AlarmClock;
 import android.media.RingtoneManager;
+import android.media.AudioManager;
+import android.app.TimePickerDialog;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -193,6 +195,31 @@ public class NativeBackupPlugin extends Plugin {
         Uri existing = saved.isEmpty() ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : Uri.parse(saved);
         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing);
         startActivityForResult(call, intent, "handleAlarmRingtoneResult");
+    }
+
+    @PluginMethod
+    public void pickPrayerAlarmTime(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) { call.reject("Prayer alarm time picker is unavailable"); return; }
+        int hour = Math.max(0, Math.min(23, call.getInt("hour", 5)));
+        int minute = Math.max(0, Math.min(59, call.getInt("minute", 0)));
+        activity.runOnUiThread(() -> {
+            try {
+                TimePickerDialog dialog = new TimePickerDialog(activity, (picker, selectedHour, selectedMinute) -> {
+                    JSObject result = new JSObject();
+                    result.put("selected", true);
+                    result.put("hour", selectedHour);
+                    result.put("minute", selectedMinute);
+                    result.put("time", String.format(java.util.Locale.US, "%02d:%02d", selectedHour, selectedMinute));
+                    call.resolve(result);
+                }, hour, minute, false);
+                dialog.setTitle("আমল ট্র্যাকার · নামাজের অ্যালার্ম");
+                dialog.setOnCancelListener(ignored -> call.resolve(new JSObject()));
+                dialog.show();
+            } catch (Exception error) {
+                call.reject("Prayer alarm clock could not be opened: " + error.getMessage(), error);
+            }
+        });
     }
 
     @ActivityCallback
@@ -596,6 +623,10 @@ public class PrayerAlarmActivity extends Activity {
     private ObjectAnimator swipeAnimator;
     private Ringtone alarmRingtone;
     private Vibrator alarmVibrator;
+    private AudioManager alarmAudioManager;
+    private AudioFocusRequest alarmAudioFocusRequest;
+    private AudioManager.OnAudioFocusChangeListener alarmAudioFocusListener;
+    private boolean alarmVolumeMuted=false;
     private final String[] verses = {
         "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ\\nনিশ্চয়ই নামাজ অশ্লীল ও মন্দ কাজ থেকে বিরত রাখে। (সূরা আল-আনকাবুত ২৯:৪৫)",
         "حَافِظُوا عَلَى الصَّلَوَاتِ\\nতোমরা নামাজসমূহের হেফাজত করো। (সূরা আল-বাকারা ২:২৩৮)",
@@ -630,6 +661,7 @@ public class PrayerAlarmActivity extends Activity {
         android.widget.TextClock clock=new android.widget.TextClock(this);clock.setFormat12Hour("hh:mm:ss a");clock.setTextColor(Color.WHITE);clock.setTextSize(38);clock.setGravity(Gravity.CENTER);root.addView(clock);
         TextView bell=label("🔔",42,Color.rgb(255,220,120));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.topMargin=10;root.addView(bell,bp);
         TextView prayer=label(title,30,Color.WHITE);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=8;root.addView(prayer,pp);
+        if(alarmVolumeMuted){TextView volumeHint=label("অ্যালার্মের শব্দ শুনতে ফোনের Alarm volume বাড়ান।",14,Color.rgb(255,220,120));volumeHint.setBackground(panel(0x99513d20));root.addView(volumeHint,new LinearLayout.LayoutParams(-1,-2));}
         String prayerName=title.contains("জুম্মা")?"জুম্মা":id!=null&&id.contains("_fajr_")?"ফজর":id!=null&&id.contains("_dhuhr_")?"যোহর":id!=null&&id.contains("_asr_")?"আসর":id!=null&&id.contains("_maghrib_")?"মাগরিব":"এশা";
         String invitation="প্রিয় "+profileName+", "+prayerName+" নামাজের ওয়াক্ত হয়েছে।\\nজামায়াতের সঙ্গে নামাজ আদায় করে নিলে আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ।";
         TextView msg=label(invitation,18,Color.rgb(255,239,190));msg.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));msg.setGravity(Gravity.CENTER);msg.setPadding(18,17,18,17);msg.setBackground(panel(0x99513d20));LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,-2);mp.topMargin=12;mp.bottomMargin=5;root.addView(msg,mp);
@@ -668,12 +700,23 @@ public class PrayerAlarmActivity extends Activity {
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setPadding(6,5,6,5);return t;}
     private void startAlarmFeedback(){
         try{
+            alarmAudioManager=(AudioManager)getSystemService(AUDIO_SERVICE);
+            alarmVolumeMuted=alarmAudioManager!=null&&alarmAudioManager.getStreamVolume(AudioManager.STREAM_ALARM)==0;
+            AudioAttributes alarmAttributes=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+            if(alarmAudioManager!=null){
+                alarmAudioFocusListener=change->{};
+                if(Build.VERSION.SDK_INT>=26){
+                    alarmAudioFocusRequest=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(alarmAttributes).setAcceptsDelayedFocusGain(false).setWillPauseWhenDucked(false).build();
+                    alarmAudioManager.requestAudioFocus(alarmAudioFocusRequest);
+                }else alarmAudioManager.requestAudioFocus(alarmAudioFocusListener,AudioManager.STREAM_ALARM,AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            }
             String saved=getSharedPreferences(PrayerAlarmScheduler.PREFS,MODE_PRIVATE).getString("alarm_ringtone_uri","");
             Uri uri=saved.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM):Uri.parse(saved);
             if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
             alarmRingtone=RingtoneManager.getRingtone(this,uri);
             if(alarmRingtone==null){Uri fallback=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(fallback==null)fallback=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);if(fallback!=null)alarmRingtone=RingtoneManager.getRingtone(this,fallback);}
-            if(alarmRingtone!=null){if(Build.VERSION.SDK_INT>=21)alarmRingtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)alarmRingtone.setLooping(true);alarmRingtone.play();}
+            if(alarmRingtone!=null){if(Build.VERSION.SDK_INT>=21)alarmRingtone.setAudioAttributes(alarmAttributes);if(Build.VERSION.SDK_INT>=28){alarmRingtone.setLooping(true);alarmRingtone.setVolume(1f);}alarmRingtone.play();}
+            else android.util.Log.e("PrayerAlarmActivity","No usable alarm ringtone URI is available");
         }catch(Exception error){android.util.Log.e("PrayerAlarmActivity","Could not play selected alarm ringtone",error);}
         try{
             if(Build.VERSION.SDK_INT>=31){VibratorManager manager=(VibratorManager)getSystemService(VIBRATOR_MANAGER_SERVICE);alarmVibrator=manager==null?null:manager.getDefaultVibrator();}
@@ -681,7 +724,11 @@ public class PrayerAlarmActivity extends Activity {
             if(alarmVibrator!=null&&alarmVibrator.hasVibrator()){long[] pattern={0,650,350,650,900};if(Build.VERSION.SDK_INT>=26)alarmVibrator.vibrate(VibrationEffect.createWaveform(pattern,0));else alarmVibrator.vibrate(pattern,0);}
         }catch(Exception error){android.util.Log.e("PrayerAlarmActivity","Could not start alarm vibration",error);}
     }
-    private void stopAlarmFeedback(){try{if(alarmRingtone!=null&&alarmRingtone.isPlaying())alarmRingtone.stop();}catch(Exception ignored){}try{if(alarmVibrator!=null)alarmVibrator.cancel();}catch(Exception ignored){}}
+    private void stopAlarmFeedback(){
+        try{if(alarmRingtone!=null&&alarmRingtone.isPlaying())alarmRingtone.stop();}catch(Exception ignored){}
+        try{if(alarmVibrator!=null)alarmVibrator.cancel();}catch(Exception ignored){}
+        try{if(alarmAudioManager!=null){if(Build.VERSION.SDK_INT>=26&&alarmAudioFocusRequest!=null)alarmAudioManager.abandonAudioFocusRequest(alarmAudioFocusRequest);else if(alarmAudioFocusListener!=null)alarmAudioManager.abandonAudioFocus(alarmAudioFocusListener);}}catch(Exception ignored){}
+    }
     private void dismissAlarm(){if(dismissed)return;dismissed=true;stopAlarmFeedback();finish();}
     @Override public void onBackPressed(){dismissAlarm();}
 }`;
