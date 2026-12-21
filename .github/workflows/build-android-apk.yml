@@ -409,6 +409,12 @@ jobs:
           grep -Fq 'আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ' "$SETUP"
           grep -Fq 'ObjectAnimator.ofFloat(swipeIcon' "$SETUP"
           grep -Fq 'setMinimumHeight(82)' "$SETUP"
+          DEBUG_ACTIVITY=android/app/src/debug/java/com/ronykhan/smart/salary/PrayerAlarmSmokeTestActivity.java
+          DEBUG_MANIFEST=android/app/src/debug/AndroidManifest.xml
+          test -s "$DEBUG_ACTIVITY" && test -s "$DEBUG_MANIFEST"
+          grep -Fq 'PrayerAlarmActivity.class' "$DEBUG_ACTIVITY"
+          grep -Fq 'android:exported="true"' "$DEBUG_MANIFEST"
+          ! grep -Fq 'PrayerAlarmSmokeTestActivity' "$MANIFEST"
           grep -Fq 'ScrollView scroll=' "$SETUP"
           grep -Fq 'TAQWA · DAILY WORSHIP' web/namaz-module.js
           grep -Fq 'তাকওয়া' ../index.html
