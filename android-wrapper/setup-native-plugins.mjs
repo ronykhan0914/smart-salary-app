@@ -705,9 +705,12 @@ public class PrayerAlarmActivity extends Activity {
 
     private String formatPrayerTime(String value){
         if(value==null||value.trim().isEmpty())return "—";
-        java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("(\\\\d{1,2}):(\\\\d{2})").matcher(value);
+        java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("(\\\\d{1,2}):(\\\\d{2})\\\\s*(AM|PM)?",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(value);
         if(!matcher.find())return value;
         int hour=Integer.parseInt(matcher.group(1));
+        String suffix=matcher.group(3);
+        if(suffix!=null&&suffix.equalsIgnoreCase("PM")&&hour<12)hour+=12;
+        if(suffix!=null&&suffix.equalsIgnoreCase("AM")&&hour==12)hour=0;
         return String.format(Locale.US,"%02d:%s %s",hour%12==0?12:hour%12,matcher.group(2),hour<12?"AM":"PM");
     }
     private TextView label(String text,int size,int color){TextView t=new TextView(this);t.setText(text);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setPadding(6,5,6,5);return t;}
