@@ -1696,6 +1696,7 @@ function attachPrayerAlarmRouteListener(){
   if(!app||prayerAlarmRouteListenerAdded)return;
   prayerAlarmRouteListenerAdded=true;
   app.addListener('appStateChange',state=>{if(state?.isActive)consumePendingPrayerAlarmRoute()}).catch(error=>console.warn('Prayer alarm route listener unavailable:',error?.message||error));
+  app.addListener('resume',()=>consumePendingPrayerAlarmRoute()).catch(error=>console.warn('Prayer alarm resume listener unavailable:',error?.message||error));
 }
 function enterApp(k,freshLogin=false){
   // Blur authentication fields before hiding the form so Android WebView dismisses its soft keyboard.
