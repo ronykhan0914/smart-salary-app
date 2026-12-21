@@ -581,21 +581,29 @@ async function nmSavePrayer05Alarm(id){
  catch(e){nmSetText('nmAlarmPageStatus','অ্যালার্ম সংরক্ষণ হয়নি: '+(e.message||'Android সেটিংস পরীক্ষা করুন।'))}
 }
 async function nmLoadPrayerAlarmPage(id){
- const p=PRAYERS.find(x=>x.id===id),input=document.getElementById('nmAlarmWaqtTime');if(!p||!input)return;
+ const p=PRAYERS.find(x=>x.id===id),input=document.getElementById('nmAlarmWaqtTime');
+ if(!p||!input)return;
+ const all=nmReadPrayer05Alarms(),saved=all[id]||{},delay=document.getElementById('nmAlarmDelayAfter'),manual=document.getElementById('nmAlarmWaqtManual');
+ if(delay)delay.value=String(saved.delayAfter??5);
+ if(manual)manual.checked=!!saved.waqtManual;
+ if(saved.waqtManual&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
+ nmToggleWaqtClock(!!manual?.checked);
+ nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');nmUpdatePrayerAlarmTimeButton('nmAlarmJamaatTime');
+ nmSetText('nmAlarmPageStatus','নামাজের সময় যাচাই হচ্ছে; ঘড়ি থেকে সময় নির্বাচন এখনই করা যায়।');
  const keys={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
  try{
-  const t=await getTimings(localDate()),m=String(t[keys[id]]||'').match(/(\d{1,2}):(\d{2})/),all=nmReadPrayer05Alarms(),saved=all[id]||{};
-  if(m){
-   const base=String(m[1]).padStart(2,'0')+':'+m[2];input.dataset.baseTime=base;input.disabled=false;
-   const delay=document.getElementById('nmAlarmDelayAfter');if(delay)delay.value=String(saved.delayAfter??5);
-   const manual=document.getElementById('nmAlarmWaqtManual');if(manual)manual.checked=!!saved.waqtManual;
-   if(saved.waqtManual&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
-   else{const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
-   nmToggleWaqtClock(!!saved.waqtManual);
-  }
-  nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');nmUpdatePrayerAlarmTimeButton('nmAlarmJamaatTime');
+  const t=await getTimings(localDate()),m=String(t[keys[id]]||'').match(/(\\d{1,2}):(\\d{2})/);
+  if(!m){nmSetText('nmAlarmPageStatus','আজকের ওয়াক্তের সময় পাওয়া যায়নি; প্রয়োজনে ঘড়ি থেকে সময় নির্বাচন করুন।');return}
+  const base=String(m[1]).padStart(2,'0')+':'+m[2];input.dataset.baseTime=base;
+  const currentManual=!!manual?.checked;
+  if(!currentManual){const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
+  nmToggleWaqtClock(currentManual);
+  nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');
   nmSetText('nmAlarmPageStatus',id==='dhuhr'?'আজকের প্রকৃত যোহর ওয়াক্তের সময় ও নির্বাচিত বিলম্ব বসানো হয়েছে।':'ওয়াক্তের সময় অনুযায়ী অ্যালার্ম প্রস্তুত। সময় বাছাই করতে ঘড়ির ঘরে চাপ দিন।');
- }catch(e){nmSetText('nmAlarmPageStatus','সময় পাওয়া যায়নি: '+(e.message||'অবস্থান বা ইন্টারনেট পরীক্ষা করুন।'))}
+ }catch(e){
+  nmToggleWaqtClock(!!manual?.checked);
+  nmSetText('nmAlarmPageStatus','অনলাইন সময় পাওয়া যায়নি। সংরক্ষিত সময় ও স্থানীয় ঘড়ি ব্যবহার করা যাচ্ছে।');
+ }
 }
 async function nmPickAlarmRingtone(){const plugin=window.Capacitor?.Plugins?.NativeBackup;if(!plugin?.pickAlarmRingtone){nmSetText('nmAlarmPageStatus','এই APK-তে Android রিংটোন নির্বাচন সংযোগ পাওয়া যায়নি।');return}try{const result=await plugin.pickAlarmRingtone();if(result?.selected)nmSetText('nmAlarmPageStatus','নির্বাচিত রিংটোন সংরক্ষিত হয়েছে। পরবর্তী অ্যালার্মে এই শব্দ বাজবে।');else nmSetText('nmAlarmPageStatus','রিংটোন নির্বাচন বাতিল হয়েছে; আগের শব্দ অপরিবর্তিত আছে।')}catch(e){nmSetText('nmAlarmPageStatus','রিংটোন নির্বাচন করা যায়নি: '+(e.message||''))}}
 async function nmOpenDefaultAlarm(){const id=(window.namazRoute||'').split(':')[1],p=PRAYERS.find(x=>x.id===id),plugin=window.Capacitor?.Plugins?.NativeBackup;if(!p||!plugin?.setDefaultAlarm){nmSetText('nmAlarmPageStatus','এই APK-তে Android Clock সংযোগ পাওয়া যায়নি।');return}const friday=id==='dhuhr'&&new Date(localDate()+'T12:00:00+06:00').getDay()===5,hhmm=nmParsePrayer12h(document.getElementById('nmAlarmWaqtTime')?.value||'');if(!hhmm){nmSetText('nmAlarmPageStatus','আজকের ওয়াক্তের সময় লোড হওয়ার পর আবার চাপুন।');return}const at={hour:Number(hhmm.slice(0,2)),minute:Number(hhmm.slice(3,5))};try{await plugin.setDefaultAlarm({hour:at.hour,minute:at.minute,message:(friday?'জুম্মা':p.name)+' নামাজের অ্যালার্ম · Smart Salary',vibrate:true});nmSetText('nmAlarmPageStatus','Android Clock অ্যাপ খুলেছে। পছন্দের ডিফল্ট রিংটোন নির্বাচন করে Save নিশ্চিত করুন।')}catch(e){nmSetText('nmAlarmPageStatus','Android Clock অ্যাপ খোলা যায়নি: '+(e.message||''))}}
