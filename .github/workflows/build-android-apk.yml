@@ -65,6 +65,20 @@ jobs:
           grep -Fq 'cachedSchedule' namaz-module.js
           grep -Fq 'delayAfter:5' namaz-module.js
           grep -Fq 'const TALIM_LIBRARY=[' namaz-module.js
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('namaz-module.js', 'utf8');
+          const start = source.indexOf('const TALIM_LIBRARY=[');
+          const end = source.indexOf('\n];', start);
+          if (start < 0 || end < 0) throw new Error('Talim library could not be isolated');
+          const library = source.slice(start, end);
+          const records = [...library.matchAll(/\{[^{}]*id:'([^']+)'[^{}]*content:'([^']*)'[^{}]*reference:'([^']+)'[^{}]*url:'(https:\/\/[^']+)'[^{}]*\}/g)];
+          if (records.length < 65) throw new Error('Expected at least 65 source-backed Talim entries; found ' + records.length);
+          const short = records.filter(record => record[2].length < 500);
+          if (short.length) throw new Error('Talim entries have short main text: ' + short.map(record => record[1]).join(', '));
+          if (records.some(record => !record[3].trim() || !record[4].startsWith('https://'))) throw new Error('Talim source/reference missing');
+          console.log('PASS: ' + records.length + ' Talim narratives each contain at least 500 characters and a cited source.');
+          NODE
           grep -Fq 'repeatGroups:groups.size' namaz-module.js
           grep -Fq '/api/sync/operations' server.js
           grep -Fq 'Android Keystore AES-GCM' android-wrapper/setup-native-plugins.mjs
