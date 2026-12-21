@@ -59,6 +59,7 @@ jobs:
           npx cap add android
           node setup-native-plugins.mjs
           npx cap sync android
+           node download-prayer-scenes.mjs
           cd android
           if grep -q 'services.gradle.org/distributions/' gradle/wrapper/gradle-wrapper.properties; then
             sed -i 's#services.gradle.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
@@ -93,6 +94,7 @@ jobs:
           grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' ../../emulator-results/apk-permissions.txt
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmBuildPrayerAlarmConfig'
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestExactAlarmAccess'
+           for scene in fajr dhuhr asr maghrib isha; do unzip -p "$APK" "assets/public/prayer-scenes/$scene.jpg" > "/tmp/$scene.jpg"; test -s "/tmp/$scene.jpg"; done
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestFullScreenIntentAccess'
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'waqtManual:!!x.waqtManual'
           echo 'PASS: APK declares location, exact-alarm and reboot permissions; automatic prayer alarm controls are bundled.'
