@@ -233,9 +233,9 @@ jobs:
           console.log(JSON.stringify({offlinePrayer}));
           if(!offlinePrayer.allValid||!offlinePrayer.chronological||offlinePrayer.hanafiAsr<=offlinePrayer.shafiiAsr)failed=true;
           await dashboardPage.waitForFunction(()=>document.getElementById('nmDailyAyahMeaning')?.textContent.trim().length>0,{timeout:10000}).catch(()=>{failed=true});
-          const dailyAyah=await dashboardPage.evaluate(()=>({meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',source:document.getElementById('nmDailyAyahSource')?.textContent||'',arabicRemoved:!document.getElementById('nmDailyAyahArabic'),pronunciationRemoved:!document.getElementById('nmDailyAyahTransliteration')}));
+          const dailyAyah=await dashboardPage.evaluate(()=>({meaning:document.getElementById('nmDailyAyahMeaning')?.textContent||'',reference:document.getElementById('nmDailyAyahReference')?.textContent||'',sourceRemoved:!document.getElementById('nmDailyAyahSource'),arabicRemoved:!document.getElementById('nmDailyAyahArabic'),pronunciationRemoved:!document.getElementById('nmDailyAyahTransliteration')}));
           console.log(JSON.stringify({dailyAyah}));
-          if(!dailyAyah.meaning||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.source.includes('QuranEnc')||!dailyAyah.arabicRemoved||!dailyAyah.pronunciationRemoved)failed=true;
+          if(!dailyAyah.meaning||!dailyAyah.reference.includes('ত্ব-হা')||!dailyAyah.sourceRemoved||!dailyAyah.arabicRemoved||!dailyAyah.pronunciationRemoved)failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('quran'));
           await dashboardPage.locator('#nmQuranArchiveCard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.getElementById('nmQuranArchiveCard')?.innerText?.includes('Wa qul'),{timeout:10000}).catch(()=>{failed=true});
