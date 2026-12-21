@@ -526,7 +526,7 @@ function nmOpenAlarmDesignPreview(){
  const label=document.createElement('span');label.textContent='তাকওয়া · অ্যালার্ম ডিজাইন লাইভ প্রিভিউ';
  const close=document.createElement('button');close.type='button';close.textContent='বন্ধ করুন ✕';close.style.cssText='border:1px solid #51df9a;background:#12352c;color:#fff;border-radius:20px;padding:7px 13px;font:inherit';close.onclick=()=>overlay.remove();
  bar.append(label,close);
- const frame=document.createElement('iframe');frame.title='Prayer alarm interactive design preview';frame.style.cssText='border:0;flex:1;width:100%;background:#02090d';frame.src='prayer-alarm-preview.html?inapp=1';
+ const frame=document.createElement('iframe');frame.title='Prayer alarm interactive design preview';frame.style.cssText='border:0;flex:1;width:100%;background:#02090d';const profile=typeof getU==='function'?getU(cur):null;const displayName=String(profile?.ename||profile?.name||'আব্দুর রহিম খান (রনি)');const route=String(window.namazRoute||'');const prayerId=route.split(':').pop();frame.src='prayer-alarm-preview.html?inapp=1&name='+encodeURIComponent(displayName)+'&prayer='+encodeURIComponent(['fajr','dhuhr','asr','maghrib','isha'].includes(prayerId)?prayerId:'asr');
  overlay.append(bar,frame);document.body.append(overlay);
 }
 function prayerAlarmView(id){
