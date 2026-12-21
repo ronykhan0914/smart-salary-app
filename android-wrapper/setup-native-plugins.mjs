@@ -623,6 +623,7 @@ public class PrayerAlarmActivity extends Activity {
             Uri uri=saved.isEmpty()?RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM):Uri.parse(saved);
             if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
             alarmRingtone=RingtoneManager.getRingtone(this,uri);
+            if(alarmRingtone==null){Uri fallback=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(fallback==null)fallback=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);if(fallback!=null)alarmRingtone=RingtoneManager.getRingtone(this,fallback);}
             if(alarmRingtone!=null){if(Build.VERSION.SDK_INT>=21)alarmRingtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)alarmRingtone.setLooping(true);alarmRingtone.play();}
         }catch(Exception error){android.util.Log.e("PrayerAlarmActivity","Could not play selected alarm ringtone",error);}
         try{
