@@ -705,7 +705,7 @@ public class PrayerAlarmActivity extends Activity {
 
     private String formatPrayerTime(String value){
         if(value==null||value.trim().isEmpty())return "—";
-        java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("(\\d{1,2}):(\\d{2})").matcher(value);
+        java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("(\\\\d{1,2}):(\\\\d{2})").matcher(value);
         if(!matcher.find())return value;
         int hour=Integer.parseInt(matcher.group(1));
         return String.format(Locale.US,"%02d:%s %s",hour%12==0?12:hour%12,matcher.group(2),hour<12?"AM":"PM");
