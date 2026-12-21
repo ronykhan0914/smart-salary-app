@@ -354,10 +354,11 @@ jobs:
             await dashboardPage.evaluate(id=>window.nmGo('alarm:'+id),id);
             await dashboardPage.locator('.nm-p05-alarm-page').waitFor({state:'visible',timeout:10000});
             await dashboardPage.waitForFunction(()=>!!document.getElementById('nmAlarmWaqtEnabled')&&!!document.getElementById('nmAlarmDelayAfter'),null,{timeout:10000});
+            await dashboardPage.waitForFunction(()=>!!document.getElementById('nmAlarmWaqtTime')?.value,null,{timeout:10000});
             alarmDefaults.push(await dashboardPage.evaluate(id=>({enabled:!!document.getElementById('nmAlarmWaqtEnabled')?.checked,delay:document.getElementById('nmAlarmDelayAfter')?.value??null,manual:!!document.getElementById('nmAlarmWaqtManual'),waqt:document.getElementById('nmAlarmWaqtTime')?.value||''}),id));
           }
           console.log(JSON.stringify({alarmPage,alarmDefaults}));
-          if(!alarmPage.title.includes('ফজর')||alarmPage.waqt!=='05:05'||alarmPage.waqtType!=='time'||!alarmPage.waqtDisabled||!alarmPage.waqtManualToggle||alarmPage.jamaatType!=='time'||!alarmPage.defaultClock||!alarmPage.waqtChecked||alarmPage.delayValue!=='5'||!alarmPage.clockButton||alarmDefaults.some(x=>!x.enabled||x.delay!=='5'||!x.manual)||alarmDefaults[1]?.waqt!=='12:05')failed=true;
+          if(!alarmPage.title.includes('ফজর')||alarmPage.waqt!=='05:05'||alarmPage.waqtType!=='time'||!alarmPage.waqtDisabled||!alarmPage.waqtManualToggle||alarmPage.jamaatType!=='time'||!alarmPage.defaultClock||!alarmPage.waqtChecked||alarmPage.delayValue!=='5'||!alarmPage.clockButton||alarmDefaults.some(x=>!x.enabled||x.delay!=='5'||!x.manual||!x.waqt)||JSON.stringify(alarmDefaults.map(x=>x.waqt))!==JSON.stringify(['05:05','12:05','15:35','17:50','19:05']))failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('alarm:fajr'));
           await dashboardPage.waitForFunction(()=>document.querySelector('.nm-head h2')?.textContent.includes('ফজর')&&!!document.getElementById('nmAlarmWaqtManual'),{timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('#nmAlarmWaqtManual').check();
