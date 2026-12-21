@@ -431,6 +431,9 @@ jobs:
           grep -Fq 'id="nmDailyAyahMeaning"' web/namaz-module.js
           ! grep -Fq 'id="nmDailyAyahArabic"' web/namaz-module.js
           ! grep -Fq 'id="nmDailyAyahTransliteration"' web/namaz-module.js
+          ! grep -Fq 'nmDailyAyahSource' web/namaz-module.js
+          ! grep -Fq 'id="source"' web/daily.html
+          ! grep -Fq 'd.source_url' web/daily.html
           echo 'PASS: five prayer-specific scenes, personalized bold invitation, animated full-width swipe control, scroll-safe alarm layout, Taqwa branding, readable Talim archive and compact Quran meaning card are included.'
           WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
