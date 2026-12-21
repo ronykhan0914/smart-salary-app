@@ -542,7 +542,15 @@ function nmToggleWaqtClock(manual){
 }
 function nmUpdatePrayerAlarmTimeButton(inputId){const input=document.getElementById(inputId),display=document.getElementById(inputId+'Display');if(!input||!display)return;const match=String(input.value||'').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);if(!match){display.textContent='সময় নির্বাচন';return}const hour=Number(match[1]),minute=match[2];display.textContent=String(hour%12||12).padStart(2,'0')+':'+minute+' '+(hour<12?'AM':'PM')}
 async function nmPickPrayerAlarmTime(inputId){const input=document.getElementById(inputId);if(!input)return;const match=String(input.value||'').match(/^([01]?\d|2[0-3]):([0-5]\d)$/),hour=match?Number(match[1]):5,minute=match?Number(match[2]):0,plugin=window.Capacitor?.Plugins?.NativeBackup;if(plugin?.pickPrayerAlarmTime){try{const result=await plugin.pickPrayerAlarmTime({hour,minute});if(result?.selected&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(result.time||'')))input.value=result.time;else if(!result?.selected)return}catch(error){nmSetText('nmAlarmPageStatus','ঘড়ির সময় নির্বাচন খোলা যায়নি: '+(error.message||''));return}}else{const value=window.prompt('সময় লিখুন (HH:MM, ২৪ ঘণ্টা)',input.value||'05:00');if(value===null)return;if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)){nmSetText('nmAlarmPageStatus','সময় ২৪ ঘণ্টার HH:MM ফরম্যাটে দিন।');return}input.value=value}nmUpdatePrayerAlarmTimeButton(inputId)}
-function nmParsePrayer12h(value){const s=String(value||'').trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),m=s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(m){let h=Number(m[1]);if(h<1||h>12||Number(m[2])>59)return '';h=h%12+(m[3].toUpperCase()==='PM'?12:0);return String(h).padStart(2,'0')+':'+m[2]}return /^([01]\d|2[0-3]):[0-5]\d$/.test(s)?s:''}
+function nmParsePrayer12h(value){
+ const s=String(value||'').trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+ let m=s.match(/^([01]?\\d|2[0-3]):([0-5]\\d)$/);
+ if(m)return String(Number(m[1])).padStart(2,'0')+':'+m[2];
+ m=s.match(/^([01]?\\d|2[0-3]):([0-5]\\d)\\s*(AM|PM)$/i);
+ if(!m)return '';
+ let h=Number(m[1]);if(m[3].toUpperCase()==='PM'&&h<12)h+=12;if(m[3].toUpperCase()==='AM'&&h===12)h=0;
+ return String(h).padStart(2,'0')+':'+m[2];
+}
 function nmBuildPrayerAlarmConfig(all){
  const calc=readPrayer05CalcSettings(),prayers={};
  PRAYERS.forEach(p=>{const x=all[p.id]||{};prayers[p.id]={waqtEnabled:x.waqtEnabled!==false,jamaatEnabled:!!x.jamaatEnabled,jamaatTime:String(x.jamaatTime||''),delayAfter:Number(x.delayAfter??5),waqtManual:!!x.waqtManual,waqtAlarmTime:String(x.waqtAlarmTime||'')}});
