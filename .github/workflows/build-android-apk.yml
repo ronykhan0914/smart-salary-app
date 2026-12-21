@@ -377,6 +377,7 @@ jobs:
         working-directory: android-wrapper
         run: |
           set -euo pipefail
+          trap 'echo "FAIL: Android bridge assertion at line $LINENO: $BASH_COMMAND"' ERR
           JAVA=android/app/src/main/java/com/ronykhan/smart/salary/NativeBackupPlugin.java
           MANIFEST=android/app/src/main/AndroidManifest.xml
           ACTIVITY=android/app/src/main/java/com/ronykhan/smart/salary/MainActivity.java
