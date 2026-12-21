@@ -96,6 +96,8 @@ jobs:
           grep -Fq 'ssConsumePrayerAlarmLaunch' index.html
           grep -Fq 'nmRequestFullScreenIntentAccess' namaz-module.js
           grep -Fq 'waqtManual:!!x.waqtManual' namaz-module.js
+          ! grep -Fq 'fixedDhuhr' namaz-module.js
+          ! grep -Fq '12:45' namaz-module.js
           grep -Fq 'String time=(' android-wrapper/setup-native-plugins.mjs
           grep -Fq "hhmm=nmParsePrayer12h(document.getElementById('nmAlarmWaqtTime')?.value||'')" namaz-module.js
           grep -Fq 'ssSetBackgroundPattern' index.html
