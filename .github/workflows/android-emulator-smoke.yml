@@ -155,22 +155,18 @@ jobs:
             grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: Asr prayer alarm full-screen activity did not open'; exit 1; }
             adb exec-out screencap -p > emulator-results/prayer-alarm-asr-screen.png
             test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
-            if timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1; then
+            timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1 || { echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; }
+            adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
+            if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then
+              echo 'Dismissing Android first-use immersive-mode confirmation.'
+              adb shell input tap 860 525
+              sleep 1
+              timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || { echo 'FAIL: alarm UI hierarchy unavailable after immersive confirmation'; exit 1; }
               adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
-              if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then
-                echo 'Dismissing Android first-use immersive-mode confirmation.'
-                adb shell input tap 860 525
-                sleep 1
-                timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1
-                adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
-              fi
-              grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
-              grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
-              grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
-            else
-              echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'
-              exit 1
             fi
+            grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
+            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
+            grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
             adb shell input keyevent 4
             sleep 1
             adb logcat -d > emulator-results/logcat.txt
@@ -220,22 +216,18 @@ jobs:
             grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: Asr prayer alarm full-screen activity did not open'; exit 1; }
             adb exec-out screencap -p > emulator-results/prayer-alarm-asr-screen.png
             test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
-            if timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1; then
+            timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1 || { echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; }
+            adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
+            if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then
+              echo 'Dismissing Android first-use immersive-mode confirmation.'
+              adb shell input tap 860 525
+              sleep 1
+              timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || { echo 'FAIL: alarm UI hierarchy unavailable after immersive confirmation'; exit 1; }
               adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
-              if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then
-                echo 'Dismissing Android first-use immersive-mode confirmation.'
-                adb shell input tap 860 525
-                sleep 1
-                timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1
-                adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
-              fi
-              grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
-              grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
-              grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
-            else
-              echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'
-              exit 1
             fi
+            grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
+            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
+            grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
             adb shell input keyevent 4
             sleep 1
             adb logcat -d > emulator-results/logcat.txt
