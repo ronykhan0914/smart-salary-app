@@ -1676,6 +1676,27 @@ function sessGet(){
   try{const s=JSON.parse(localStorage.getItem('sess'));if(s&&s.exp>Date.now()&&getU(s.k))return s.k}catch(e){}
   return null;
 }
+let prayerAlarmRouteListenerAdded=false,prayerAlarmRouteBusy=false;
+async function consumePendingPrayerAlarmRoute(){
+  if(!cur||prayerAlarmRouteBusy)return;
+  const native=window.Capacitor?.Plugins?.NativeBackup;
+  if(!native?.consumePrayerAlarmRoute)return;
+  prayerAlarmRouteBusy=true;
+  try{
+    const result=await native.consumePrayerAlarmRoute();
+    if(result?.open&&cur){
+      window.namazRoute='timetable';
+      show('namaz');
+    }
+  }catch(error){console.warn('Prayer alarm timetable route could not be opened:',error?.message||error)}
+  finally{prayerAlarmRouteBusy=false}
+}
+function attachPrayerAlarmRouteListener(){
+  const app=window.Capacitor?.Plugins?.App;
+  if(!app||prayerAlarmRouteListenerAdded)return;
+  prayerAlarmRouteListenerAdded=true;
+  app.addListener('appStateChange',state=>{if(state?.isActive)consumePendingPrayerAlarmRoute()}).catch(error=>console.warn('Prayer alarm route listener unavailable:',error?.message||error));
+}
 function enterApp(k,freshLogin=false){
   // Blur authentication fields before hiding the form so Android WebView dismisses its soft keyboard.
   try{const focused=document.activeElement;if(focused&&typeof focused.blur==='function')focused.blur();const auth=document.getElementById('authBox');if(auth)auth.querySelectorAll('input,textarea,select').forEach(el=>el.blur?.());const native=window.Capacitor?.Plugins?.NativeBackup;if(native?.hideKeyboard)native.hideKeyboard().catch(()=>{});}catch(e){}
@@ -1697,6 +1718,8 @@ function enterApp(k,freshLogin=false){
   show(page,!!resume,!!freshLogin,0);
   if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container]').forEach(el=>{el.scrollTop=0;el.scrollLeft=0})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
   armExitConfirmation();
+  attachPrayerAlarmRouteListener();
+  consumePendingPrayerAlarmRoute();
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
 function startApp(){
