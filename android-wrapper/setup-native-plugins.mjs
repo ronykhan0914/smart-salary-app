@@ -662,7 +662,7 @@ public class PrayerAlarmActivity extends Activity {
         ImageView logo=new ImageView(this);try{logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));}catch(Exception ignored){}LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(42,42);logoParams.gravity=Gravity.CENTER;root.addView(logo,logoParams);
         TextView app=label(\"🕌 SMART SALARY · PRAYER\",13,Color.rgb(238,207,116));root.addView(app);
         String profileName=getIntent().getStringExtra(\"profile_name\");if(profileName==null||profileName.trim().isEmpty())profileName=\"Smart Salary ব্যবহারকারী\";
-        TextView profile=label(profileName,20,Color.rgb(255,211,116));root.addView(profile);
+        TextView profile=label(profileName,20,Color.rgb(255,211,116));profile.setContentDescription(profileName);root.addView(profile);
         String englishDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",java.util.Locale.US).format(new Date());
         String banglaDate=new SimpleDateFormat(\"EEEE, d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).format(new Date());
         String hijriDate=\"\";if(Build.VERSION.SDK_INT>=26){try{java.time.chrono.HijrahDate hd=java.time.chrono.HijrahDate.now();java.time.format.DateTimeFormatter hf=java.time.format.DateTimeFormatter.ofPattern(\"d MMMM yyyy\",new java.util.Locale(\"bn\",\"BD\")).withChronology(java.time.chrono.HijrahChronology.INSTANCE);hijriDate=hf.format(hd)+\" হিজরি\";}catch(Exception ignored){}}
