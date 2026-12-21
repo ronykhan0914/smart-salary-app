@@ -77,7 +77,7 @@ jobs:
           const short = records.filter(record => record[2].length < 500);
           if (short.length) throw new Error('Talim entries have short main text: ' + short.map(record => record[1]).join(', '));
           if (records.some(record => !record[3].trim() || !record[4].startsWith('https://'))) throw new Error('Talim source/reference missing');
-          const groupKeys = [...library.matchAll(/\\{[^{}]*\\}/g)].map(match => {
+          const groupKeys = [...library.matchAll(/\{[^{}]*\}/g)].map(match => {
             const object = match[0];
             return (object.match(/repeatGroup:'([^']+)'/) || object.match(/id:'([^']+)'/) || [])[1];
           }).filter(Boolean);
