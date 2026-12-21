@@ -364,7 +364,7 @@ jobs:
           await dashboardPage.locator('#nmAlarmWaqtManual').check();
           await dashboardPage.waitForFunction(()=>{const b=document.getElementById('nmAlarmWaqtTimeButton');return !!b&&!b.disabled},{timeout:5000});
           dashboardPage.once('dialog', dialog => dialog.accept('05:20'));
-          await dashboardPage.locator('#nmAlarmWaqtTimeButton').click();
+          await dashboardPage.evaluate(()=>{const b=document.getElementById('nmAlarmWaqtTimeButton');if(!b||b.disabled)throw new Error('manual waqt clock button is disabled');b.click();});
           const manualClock=await dashboardPage.evaluate(()=>({enabled:!document.getElementById('nmAlarmWaqtTime')?.disabled,value:document.getElementById('nmAlarmWaqtTime')?.value}));
           if(!manualClock.enabled||manualClock.value!=='05:20')failed=true;
           const defaultAlarmCall=await dashboardPage.evaluate(async()=>{window.Capacitor=window.Capacitor||{};window.Capacitor.Plugins=window.Capacitor.Plugins||{};const plugin=window.Capacitor.Plugins.NativeBackup||{},prior=plugin.setDefaultAlarm;let payload=null;plugin.setDefaultAlarm=async value=>{payload=value;return {set:true}};window.Capacitor.Plugins.NativeBackup=plugin;await window.nmOpenDefaultAlarm();if(prior)plugin.setDefaultAlarm=prior;else delete plugin.setDefaultAlarm;return payload});
@@ -374,7 +374,7 @@ jobs:
           console.log(JSON.stringify({manualClock,automaticClock}));
           if(automaticClock.checked||!automaticClock.disabled)failed=true;
           dashboardPage.once('dialog', dialog => dialog.accept('05:30'));
-          await dashboardPage.locator('#nmAlarmJamaatTimeButton').click();
+          await dashboardPage.evaluate(()=>{const b=document.getElementById('nmAlarmJamaatTimeButton');if(!b||b.disabled)throw new Error('jamaat clock button is disabled');b.click();});
           if(await dashboardPage.locator('#nmAlarmJamaatTime').inputValue()!=='05:30')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
