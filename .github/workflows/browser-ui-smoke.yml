@@ -231,9 +231,9 @@ jobs:
           if(!prayerHome.moduleLoaded||prayerHome.moduleTitle!=='তাকওয়া'||!prayerHome.finalDashboard||prayerHome.menuTiles<8||!prayerHome.dateCard||!prayerHome.qadaCard||!prayerHome.prayerFont.includes('Noto Sans Bengali')||prayerHome.headingColor!=='rgb(255, 215, 0)'||prayerHome.ramadanTimerFont<24||!prayerHome.themeBackground.includes('gradient'))failed=true;
           await dashboardPage.evaluate(async()=>{window.Capacitor=window.Capacitor||{};window.Capacitor.Plugins=window.Capacitor.Plugins||{};window.Capacitor.Plugins.NativeBackup={consumePrayerTimetableLaunch:async()=>({open:true})};await window.ssConsumePrayerAlarmLaunch()});
           await dashboardPage.waitForFunction(()=>window.namazRoute==='timetable'&&!!document.querySelector('.nm-timetable-card'),null,{timeout:10000}).catch(()=>{failed=true});
-          const alarmTapRoute=await dashboardPage.evaluate(()=>({route:window.namazRoute,splash:!!document.querySelector('#splash'),heading:document.querySelector('.nm-head h2')?.textContent||''}));
+          const alarmTapRoute=await dashboardPage.evaluate(()=>({route:window.namazRoute,splash:!!document.querySelector('#splash'),heading:document.querySelector('.nm-p05-schedule-head h3')?.textContent||''}));
           console.log(JSON.stringify({alarmTapRoute}));
-          if(alarmTapRoute.route!=='timetable'||alarmTapRoute.splash||!alarmTapRoute.heading.includes('সময়'))failed=true;
+          if(alarmTapRoute.route!=='timetable'||alarmTapRoute.splash||!alarmTapRoute.heading.includes('পাঁচ ওয়াক্তের নামাজ'))failed=true;
           const offlinePrayer=await dashboardPage.evaluate(()=>{const t=window.nmOfflinePrayerTimings('2026-12-20',23.8103,90.4125,1,1),keys=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Sunset','Isha'],ordered=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'],mins=ordered.map(k=>{const [h,m]=t[k].split(':').map(Number);return h*60+m});return {times:t,allValid:keys.every(k=>/^\d{2}:\d{2}$/.test(t[k])),chronological:mins.every((v,i)=>i===0||v>mins[i-1]),hanafiAsr:t.Asr,shafiiAsr:window.nmOfflinePrayerTimings('2026-12-20',23.8103,90.4125,1,0).Asr,method:1}});
           console.log(JSON.stringify({offlinePrayer}));
           if(!offlinePrayer.allValid||!offlinePrayer.chronological||offlinePrayer.hanafiAsr<=offlinePrayer.shafiiAsr)failed=true;
