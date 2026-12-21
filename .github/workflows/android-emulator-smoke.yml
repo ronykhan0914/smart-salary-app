@@ -88,6 +88,7 @@ jobs:
           grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.SCHEDULE_EXACT_ALARM' ../../emulator-results/apk-permissions.txt
+          grep -q 'android.permission.VIBRATE' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' ../../emulator-results/apk-permissions.txt
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmBuildPrayerAlarmConfig'
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestExactAlarmAccess'
