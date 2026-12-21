@@ -1251,4 +1251,42 @@ for (const gradlePath of [resolve('android/settings.gradle'), resolve('android/b
   }
 }
 
+// Debug-only exported trampoline lets the Android 12 emulator smoke test launch the private alarm screen.
+const debugJavaDir = resolve('android/app/src/debug/java/com/ronykhan/smart/salary');
+await mkdir(debugJavaDir, { recursive: true });
+await writeFile(resolve(debugJavaDir, 'PrayerAlarmSmokeTestActivity.java'), `package com.ronykhan.smart.salary;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+
+public final class PrayerAlarmSmokeTestActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Intent alarm = new Intent(this, PrayerAlarmActivity.class);
+        if (getIntent() != null && getIntent().getExtras() != null) {
+            alarm.putExtras(getIntent().getExtras());
+        }
+        alarm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(alarm);
+        finish();
+    }
+}
+`, 'utf8');
+const debugManifestDir = resolve('android/app/src/debug');
+await mkdir(debugManifestDir, { recursive: true });
+await writeFile(resolve(debugManifestDir, 'AndroidManifest.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".PrayerAlarmSmokeTestActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>
+`, 'utf8');
+
 console.log('Native Downloads bridge, notification settings launcher, and Android 13+ notification permission configured.');
