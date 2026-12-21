@@ -373,7 +373,8 @@ jobs:
           const automaticClock=await dashboardPage.evaluate(()=>({checked:!!document.getElementById('nmAlarmWaqtManual')?.checked,disabled:!!document.getElementById('nmAlarmWaqtTime')?.disabled}));
           console.log(JSON.stringify({manualClock,automaticClock}));
           if(automaticClock.checked||!automaticClock.disabled)failed=true;
-          await dashboardPage.locator('#nmAlarmJamaatTime').fill('05:30');
+          dashboardPage.once('dialog', dialog => dialog.accept('05:30'));
+          await dashboardPage.locator('#nmAlarmJamaatTimeButton').click();
           if(await dashboardPage.locator('#nmAlarmJamaatTime').inputValue()!=='05:30')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('timetable'));
           await dashboardPage.evaluate(()=>window.nmGo('warnings'));
