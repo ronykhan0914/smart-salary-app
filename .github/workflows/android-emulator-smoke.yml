@@ -163,6 +163,8 @@ jobs:
             grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
             grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
             grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
+            grep -q '03:45 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
+            grep -q '05:10 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm end time is not rendered in AM/PM format'; exit 1; }
             adb shell input keyevent 4
             sleep 1
             adb logcat -d > emulator-results/logcat.txt
@@ -218,6 +220,8 @@ jobs:
             grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
             grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
             grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
+            grep -q '03:45 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
+            grep -q '05:10 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm end time is not rendered in AM/PM format'; exit 1; }
             adb shell input keyevent 4
             sleep 1
             adb logcat -d > emulator-results/logcat.txt
