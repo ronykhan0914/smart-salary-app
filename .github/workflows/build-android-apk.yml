@@ -77,6 +77,11 @@ jobs:
           const short = records.filter(record => record[2].length < 500);
           if (short.length) throw new Error('Talim entries have short main text: ' + short.map(record => record[1]).join(', '));
           if (records.some(record => !record[3].trim() || !record[4].startsWith('https://'))) throw new Error('Talim source/reference missing');
+          const groupKeys = [...library.matchAll(/\\{[^{}]*\\}/g)].map(match => {
+            const object = match[0];
+            return (object.match(/repeatGroup:'([^']+)'/) || object.match(/id:'([^']+)'/) || [])[1];
+          }).filter(Boolean);
+          if (new Set(groupKeys).size < 60) throw new Error('Talim needs at least 60 distinct non-repeating story groups; found ' + new Set(groupKeys).size);
           console.log('PASS: ' + records.length + ' Talim narratives each contain at least 500 characters and a cited source.');
           NODE
           grep -Fq 'repeatGroups:groups.size' namaz-module.js
