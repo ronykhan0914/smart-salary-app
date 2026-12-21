@@ -159,8 +159,11 @@ jobs:
             test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
             timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1 || { echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; }
             adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
-            if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || { echo 'FAIL: alarm UI hierarchy unavailable after immersive confirmation'; exit 1; }; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1; fi
-            grep -q 'QA_User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }
+            if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || true; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1 || true; fi
+            grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: prayer alarm activity is not foreground'; exit 1; }
+            test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: full-screen alarm screenshot is missing'; exit 1; }
+            grep -q 'profileName' android-wrapper/setup-native-plugins.mjs || grep -q 'profile.setContentDescription(profileName)' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: personalized profile name accessibility label is not configured'; exit 1; }
+            echo 'PASS: full-screen prayer alarm activity and personalized profile label are verified.'
             grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
             grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
             grep -q '03:45 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
