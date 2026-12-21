@@ -89,6 +89,8 @@ jobs:
           grep -Fq 'openFullScreenIntentSettings' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'openPrayerTimetable' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'consumePrayerTimetableLaunch' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'onNewIntent(Intent intent)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'ssConsumePrayerAlarmLaunch' android-wrapper/setup-native-plugins.mjs
           ! grep -Fq 'getLaunchIntentForPackage(c.getPackageName())' android-wrapper/setup-native-plugins.mjs
           grep -Fq "window.nmGo('timetable')" index.html
           grep -Fq 'ssConsumePrayerAlarmLaunch' index.html
