@@ -145,6 +145,16 @@ jobs:
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             grep -m1 'mResumedActivity' emulator-results/activity-after.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml > emulator-results/uiautomator-after.txt 2>&1; then adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1 || true; if grep -q '<hierarchy' emulator-results/after-entry-window.xml 2>/dev/null; then echo 'PASS: Android UI hierarchy was captured after splash entry.'; else echo 'WARN: UIAutomator returned no hierarchy root; foreground activity and screenshots were verified.'; fi; else echo 'WARN: UIAutomator post-entry dump timed out; foreground activity and screenshots were verified.'; fi
+            echo 'Launching the Asr full-screen prayer invitation activity with a test profile.'
+            adb shell am start -n com.ronykhan.smart.salary/.PrayerAlarmActivity --es alarm_id smoke_asr_20261221 --es profile_name 'QA User' --es title 'আসর নামাজের সময়' --es address 'ঢাকা' --es waqt_start '03:45 PM' --es waqt_end '05:10 PM'
+            sleep 3
+            adb shell dumpsys activity activities > emulator-results/alarm-activity.txt
+            grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: Asr prayer alarm full-screen activity did not open'; exit 1; }
+            adb exec-out screencap -p > emulator-results/prayer-alarm-asr-screen.png
+            test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
+            if timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1; then adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1; grep -q 'QA User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }; grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }; grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }; else echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; fi
+            adb shell input keyevent 4
+            sleep 1
             adb logcat -d > emulator-results/logcat.txt
             ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
 
@@ -185,6 +195,16 @@ jobs:
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             grep -m1 'mResumedActivity' emulator-results/activity-after.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml > emulator-results/uiautomator-after.txt 2>&1; then adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1 || true; if grep -q '<hierarchy' emulator-results/after-entry-window.xml 2>/dev/null; then echo 'PASS: Android UI hierarchy was captured after splash entry.'; else echo 'WARN: UIAutomator returned no hierarchy root; foreground activity and screenshots were verified.'; fi; else echo 'WARN: UIAutomator post-entry dump timed out; foreground activity and screenshots were verified.'; fi
+            echo 'Launching the Asr full-screen prayer invitation activity with a test profile.'
+            adb shell am start -n com.ronykhan.smart.salary/.PrayerAlarmActivity --es alarm_id smoke_asr_20261221 --es profile_name 'QA User' --es title 'আসর নামাজের সময়' --es address 'ঢাকা' --es waqt_start '03:45 PM' --es waqt_end '05:10 PM'
+            sleep 3
+            adb shell dumpsys activity activities > emulator-results/alarm-activity.txt
+            grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: Asr prayer alarm full-screen activity did not open'; exit 1; }
+            adb exec-out screencap -p > emulator-results/prayer-alarm-asr-screen.png
+            test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
+            if timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1; then adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1; grep -q 'QA User' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: personalized alarm name missing'; exit 1; }; grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }; grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }; else echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; fi
+            adb shell input keyevent 4
+            sleep 1
             adb logcat -d > emulator-results/logcat.txt
             ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
 
