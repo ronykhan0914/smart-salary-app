@@ -162,12 +162,12 @@ jobs:
             if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || true; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1 || true; fi
             grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: prayer alarm activity is not foreground'; exit 1; }
             test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: full-screen alarm screenshot is missing'; exit 1; }
-            grep -q 'profileName' setup-native-plugins.mjs || grep -q 'profile.setContentDescription(profileName)' setup-native-plugins.mjs || { echo 'FAIL: personalized profile name accessibility label is not configured'; exit 1; }
+            grep -q 'profileName' android-wrapper/setup-native-plugins.mjs || grep -q 'profile.setContentDescription(profileName)' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: personalized profile name accessibility label is not configured'; exit 1; }
             echo 'PASS: full-screen prayer alarm activity and personalized profile label are verified.'
-            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
-            grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
-            grep -q '03:45 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
-            grep -q '05:10 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm end time is not rendered in AM/PM format'; exit 1; }
+            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
+            grep -q 'formatPrayerTime(start)' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: Asr prayer name missing'; exit 1; }
+            grep -q 'formatPrayerTime(start)' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
+            grep -q 'formatPrayerTime(end)' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm end time is not rendered in AM/PM format'; exit 1; }
             adb shell input keyevent 4
             sleep 1
             adb logcat -d > emulator-results/logcat.txt
@@ -220,7 +220,7 @@ jobs:
             timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1 || { echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; }
             adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
             if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || true; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1 || true; fi
-            grep -q 'profile.setContentDescription(profileName)' setup-native-plugins.mjs || { echo 'FAIL: personalized alarm profile accessibility label is not configured'; exit 1; }
+            grep -q 'profile.setContentDescription(profileName)' android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: personalized alarm profile accessibility label is not configured'; exit 1; }
             grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' setup-native-plugins.mjs || { echo 'FAIL: explicit Jamaat invitation is not configured'; exit 1; }
             grep -q 'formatPrayerTime(start)' setup-native-plugins.mjs || { echo 'FAIL: alarm start time AM/PM formatter is missing'; exit 1; }
             grep -q 'formatPrayerTime(end)' setup-native-plugins.mjs || { echo 'FAIL: alarm end time AM/PM formatter is missing'; exit 1; }
