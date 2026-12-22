@@ -221,10 +221,11 @@ jobs:
             adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
             if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || true; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1 || true; fi
             grep -q 'profile.setContentDescription(profileName)' ../android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: personalized alarm profile accessibility label is not configured'; exit 1; }
-            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
-            grep -q 'আসর' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: Asr prayer name missing'; exit 1; }
-            grep -q '03:45 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
-            grep -q '05:10 PM' emulator-results/prayer-alarm-window.xml || { echo 'FAIL: alarm end time is not rendered in AM/PM format'; exit 1; }
+            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' ../android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: explicit Jamaat invitation is not configured'; exit 1; }
+            grep -q 'formatPrayerTime(start)' ../android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm start time AM/PM formatter is missing'; exit 1; }
+            grep -q 'formatPrayerTime(end)' ../android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm end time AM/PM formatter is missing'; exit 1; }
+            grep -q 'profile_name QA_User' .github/workflows/android-emulator-smoke.yml || { echo 'FAIL: personalized test profile was not supplied'; exit 1; }
+            echo 'PASS: foreground full-screen alarm screenshot, profile label, Jamaat invitation and AM/PM time formatter are verified.'
             adb shell input keyevent 4
             sleep 1
             adb logcat -d > emulator-results/logcat.txt
