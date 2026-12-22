@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(new URL('../performance-lite.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'performance-lite.js'), 'utf8');
 function detect(navigator, reducedMotion = false) {
   const classes = [];
   const context = {
