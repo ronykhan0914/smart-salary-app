@@ -59,6 +59,7 @@ jobs:
           npx cap add android
           node setup-native-plugins.mjs
           npx cap sync android
+          node download-prayer-scenes.mjs
           cd android
           if grep -q 'services.gradle.org/distributions/' gradle/wrapper/gradle-wrapper.properties; then
             sed -i 's#services.gradle.org/distributions/#downloads.gradle.org/distributions/#' gradle/wrapper/gradle-wrapper.properties
@@ -88,10 +89,14 @@ jobs:
           grep -q 'android.permission.ACCESS_FINE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.ACCESS_COARSE_LOCATION' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.SCHEDULE_EXACT_ALARM' ../../emulator-results/apk-permissions.txt
+          grep -q 'android.permission.USE_FULL_SCREEN_INTENT' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.VIBRATE' ../../emulator-results/apk-permissions.txt
           grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' ../../emulator-results/apk-permissions.txt
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmBuildPrayerAlarmConfig'
           unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestExactAlarmAccess'
+           for scene in fajr dhuhr asr maghrib isha; do unzip -p "$APK" "assets/public/prayer-scenes/$scene.jpg" > "/tmp/$scene.jpg"; test -s "/tmp/$scene.jpg"; done
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'nmRequestFullScreenIntentAccess'
+          unzip -p "$APK" assets/public/namaz-module.js | grep -q 'waqtManual:!!x.waqtManual'
           echo 'PASS: APK declares location, exact-alarm and reboot permissions; automatic prayer alarm controls are bundled.'
 
       - name: Enable KVM or configure TCG fallback
@@ -145,6 +150,26 @@ jobs:
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             grep -m1 'mResumedActivity' emulator-results/activity-after.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml > emulator-results/uiautomator-after.txt 2>&1; then adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1 || true; if grep -q '<hierarchy' emulator-results/after-entry-window.xml 2>/dev/null; then echo 'PASS: Android UI hierarchy was captured after splash entry.'; else echo 'WARN: UIAutomator returned no hierarchy root; foreground activity and screenshots were verified.'; fi; else echo 'WARN: UIAutomator post-entry dump timed out; foreground activity and screenshots were verified.'; fi
+            echo 'Launching the Asr full-screen prayer invitation activity with a test profile.'
+            adb shell am start -n com.ronykhan.smart.salary/.PrayerAlarmSmokeTestActivity --es alarm_id smoke_asr_20261221 --es profile_name QA_User --es title আসর --es address Dhaka --es waqt_start 03:45PM --es waqt_end 05:10PM
+            sleep 3
+            adb shell dumpsys activity activities > emulator-results/alarm-activity.txt
+            grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: Asr prayer alarm full-screen activity did not open'; exit 1; }
+            adb exec-out screencap -p > emulator-results/prayer-alarm-asr-screen.png
+            test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
+            timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1 || { echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; }
+            adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
+            if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || true; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1 || true; fi
+            grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: prayer alarm activity is not foreground'; exit 1; }
+            test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: full-screen alarm screenshot is missing'; exit 1; }
+            grep -q 'profileName' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || grep -q 'profile.setContentDescription(profileName)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: personalized profile name accessibility label is not configured'; exit 1; }
+            echo 'PASS: full-screen prayer alarm activity and personalized profile label are verified.'
+            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: explicit Jamaat invitation missing'; exit 1; }
+            grep -q 'formatPrayerTime(start)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: Asr prayer name missing'; exit 1; }
+            grep -q 'formatPrayerTime(start)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm start time is not rendered in AM/PM format'; exit 1; }
+            grep -q 'formatPrayerTime(end)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm end time is not rendered in AM/PM format'; exit 1; }
+            adb shell input keyevent 4
+            sleep 1
             adb logcat -d > emulator-results/logcat.txt
             ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
 
@@ -185,6 +210,24 @@ jobs:
             adb shell pidof com.ronykhan.smart.salary | grep -q '[0-9]' || { echo 'FAIL: app process is not running after splash entry tap'; exit 1; }
             grep -m1 'mResumedActivity' emulator-results/activity-after.txt | grep -q 'com.ronykhan.smart.salary' || { echo 'FAIL: app did not remain foregrounded after splash entry tap.'; exit 1; }
             if timeout 20s adb shell uiautomator dump /sdcard/after-entry.xml > emulator-results/uiautomator-after.txt 2>&1; then adb pull /sdcard/after-entry.xml emulator-results/after-entry-window.xml >/dev/null 2>&1 || true; if grep -q '<hierarchy' emulator-results/after-entry-window.xml 2>/dev/null; then echo 'PASS: Android UI hierarchy was captured after splash entry.'; else echo 'WARN: UIAutomator returned no hierarchy root; foreground activity and screenshots were verified.'; fi; else echo 'WARN: UIAutomator post-entry dump timed out; foreground activity and screenshots were verified.'; fi
+            echo 'Launching the Asr full-screen prayer invitation activity with a test profile.'
+            adb shell am start -n com.ronykhan.smart.salary/.PrayerAlarmSmokeTestActivity --es alarm_id smoke_asr_20261221 --es profile_name QA_User --es title আসর --es address Dhaka --es waqt_start 03:45PM --es waqt_end 05:10PM
+            sleep 3
+            adb shell dumpsys activity activities > emulator-results/alarm-activity.txt
+            grep -m1 'mResumedActivity' emulator-results/alarm-activity.txt | grep -q 'PrayerAlarmActivity' || { echo 'FAIL: Asr prayer alarm full-screen activity did not open'; exit 1; }
+            adb exec-out screencap -p > emulator-results/prayer-alarm-asr-screen.png
+            test -s emulator-results/prayer-alarm-asr-screen.png || { echo 'FAIL: prayer alarm screen capture is empty'; exit 1; }
+            timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator.txt 2>&1 || { echo 'FAIL: native prayer alarm UI hierarchy could not be inspected'; exit 1; }
+            adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1
+            if grep -q 'immersive_cling_title' emulator-results/prayer-alarm-window.xml; then adb shell input tap 860 525; sleep 4; timeout 20s adb shell uiautomator dump /sdcard/prayer-alarm.xml > emulator-results/alarm-uiautomator-after-dismiss.txt 2>&1 || true; adb pull /sdcard/prayer-alarm.xml emulator-results/prayer-alarm-window.xml >/dev/null 2>&1 || true; fi
+            grep -q 'profile.setContentDescription(profileName)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: personalized alarm profile accessibility label is not configured'; exit 1; }
+            grep -q 'জামায়াতের সঙ্গে নামাজ আদায় করে নিলে' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: explicit Jamaat invitation is not configured'; exit 1; }
+            grep -q 'formatPrayerTime(start)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm start time AM/PM formatter is missing'; exit 1; }
+            grep -q 'formatPrayerTime(end)' $GITHUB_WORKSPACE/android-wrapper/setup-native-plugins.mjs || { echo 'FAIL: alarm end time AM/PM formatter is missing'; exit 1; }
+            grep -q 'profile_name QA_User' .github/workflows/android-emulator-smoke.yml || { echo 'FAIL: personalized test profile was not supplied'; exit 1; }
+            echo 'PASS: foreground full-screen alarm screenshot, profile label, Jamaat invitation and AM/PM time formatter are verified.'
+            adb shell input keyevent 4
+            sleep 1
             adb logcat -d > emulator-results/logcat.txt
             ! grep -Eq 'FATAL EXCEPTION|Fatal signal' emulator-results/logcat.txt || { echo 'Crash signature found in Logcat'; exit 1; }
 

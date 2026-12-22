@@ -65,10 +65,46 @@ jobs:
           grep -Fq 'cachedSchedule' namaz-module.js
           grep -Fq 'delayAfter:5' namaz-module.js
           grep -Fq 'const TALIM_LIBRARY=[' namaz-module.js
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('namaz-module.js', 'utf8');
+          const start = source.indexOf('const TALIM_LIBRARY=[');
+          const end = source.indexOf('\n];', start);
+          if (start < 0 || end < 0) throw new Error('Talim library could not be isolated');
+          const library = source.slice(start, end);
+          const records = [...library.matchAll(/\{[^{}]*id:'([^']+)'[^{}]*content:'([^']*)'[^{}]*reference:'([^']+)'[^{}]*url:'(https:\/\/[^']+)'[^{}]*\}/g)];
+          if (records.length < 65) throw new Error('Expected at least 65 source-backed Talim entries; found ' + records.length);
+          const short = records.filter(record => record[2].length < 500);
+          if (short.length) throw new Error('Talim entries have short main text: ' + short.map(record => record[1]).join(', '));
+          if (records.some(record => !record[3].trim() || !record[4].startsWith('https://'))) throw new Error('Talim source/reference missing');
+          const groupKeys = [...library.matchAll(/\{[^{}]*\}/g)].map(match => {
+            const object = match[0];
+            return (object.match(/repeatGroup:'([^']+)'/) || object.match(/id:'([^']+)'/) || [])[1];
+          }).filter(Boolean);
+          if (new Set(groupKeys).size < 60) throw new Error('Talim needs at least 60 distinct non-repeating story groups; found ' + new Set(groupKeys).size);
+          console.log('PASS: ' + records.length + ' Talim narratives each contain at least 500 characters and a cited source.');
+          NODE
           grep -Fq 'repeatGroups:groups.size' namaz-module.js
           grep -Fq '/api/sync/operations' server.js
           grep -Fq 'Android Keystore AES-GCM' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'android.permission.USE_FULL_SCREEN_INTENT' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'smart_salary_prayer_alarm_channel_v2' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'setVibrationPattern(new long[]{0,650,350,650,900})' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'fullScreenIntentAllowed' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'openFullScreenIntentSettings' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'openPrayerTimetable' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'consumePrayerTimetableLaunch' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'onNewIntent(Intent intent)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'ssConsumePrayerAlarmLaunch' android-wrapper/setup-native-plugins.mjs
+          ! grep -Fq 'getLaunchIntentForPackage(c.getPackageName())' android-wrapper/setup-native-plugins.mjs
+          grep -Fq "window.nmGo('timetable')" index.html
+          grep -Fq 'ssConsumePrayerAlarmLaunch' index.html
+          grep -Fq 'nmRequestFullScreenIntentAccess' namaz-module.js
+          grep -Fq 'waqtManual:!!x.waqtManual' namaz-module.js
+          ! grep -Fq 'fixedDhuhr' namaz-module.js
+          ! grep -Fq '12:45' namaz-module.js
+          grep -Fq 'String time=(' android-wrapper/setup-native-plugins.mjs
+          grep -Fq "hhmm=nmParsePrayer12h(document.getElementById('nmAlarmWaqtTime')?.value||'')" namaz-module.js
           grep -Fq 'ssSetBackgroundPattern' index.html
           if grep -Eiq 'weather|ss-seasonal-atmosphere|ss-dashboard-weather|ss-season-particle' index.html; then echo '::error::Weather animation code or assets remain in index.html.'; exit 1; fi
           grep -Fq 'Emerald Mosque' index.html
@@ -80,6 +116,8 @@ jobs:
           grep -Fq 'scrollTo({top:0,left:0,behavior:' index.html
           grep -Fq 'background-image:url("./Ronykhan_Salaryapp_launcher_1.png")' index.html
           grep -Fq 'enterApp(k,true);return;' index.html
+          grep -Fq 'dash.scrollIntoView' index.html
+          grep -Fq "document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container],#app *')" index.html
           grep -Fq "cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)})" index.html
           echo 'PASS: all requested feature wiring is present in the checked-out PR source.'
 
@@ -239,9 +277,9 @@ jobs:
           test -s web/daily-quran-offline.json
           node -e "const p=require('./web/daily-quran-offline.json');if(!Array.isArray(p.items)||p.items.length!==410||p.items.some(x=>!x.arabic||!x.transliteration||!x.translation||typeof x.footnotes!=='string'||!x.reference||!x.source_name))process.exit(1);console.log('PASS: 410 complete offline Quran readings bundled.')"
           test -s web/assets/fonts/NotoSansBengali-VF.ttf
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r3' web/index.html
-          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261220-offline-r3'" web/sw.js
-          grep -Fq './namaz-module.js?v=prayer-05-gold-20261220-offline-r3' web/sw.js
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261221-offline-r6' web/index.html
+          grep -Fq "const CACHE = 'smart-salary-prayer-05-gold-20261221-offline-r6'" web/sw.js
+          grep -Fq './namaz-module.js?v=prayer-05-gold-20261221-offline-r6' web/sw.js
           grep -Fq 'function prayerIconSvg' web/namaz-module.js
           grep -Fq 'PRAYER-05-GOLD-01' web/namaz-module.js
           grep -Fq 'id="nmRamadanPlannerClock"' web/namaz-module.js
@@ -339,6 +377,7 @@ jobs:
         working-directory: android-wrapper
         run: |
           set -euo pipefail
+          trap 'echo "FAIL: Android bridge assertion at line $LINENO: $BASH_COMMAND"' ERR
           JAVA=android/app/src/main/java/com/ronykhan/smart/salary/NativeBackupPlugin.java
           MANIFEST=android/app/src/main/AndroidManifest.xml
           ACTIVITY=android/app/src/main/java/com/ronykhan/smart/salary/MainActivity.java
@@ -351,16 +390,18 @@ jobs:
           grep -Fq 'RingtoneManager.ACTION_RINGTONE_PICKER' "$JAVA"
           grep -Fq 'RingtoneManager.EXTRA_RINGTONE_PICKED_URI' "$JAVA"
           grep -Fq 'alarm_ringtone_uri' "$JAVA"
+          grep -Fq 'TimePickerDialog' "$JAVA"
+          grep -Fq 'pickPrayerAlarmTime' "$JAVA"
+          grep -Fq 'AudioFocusRequest' setup-native-plugins.mjs
+          grep -Fq 'alarmRingtone.setVolume(1f)' setup-native-plugins.mjs
+          grep -Fq 'nmPickPrayerAlarmTime' ../namaz-module.js
           SETUP=setup-native-plugins.mjs
           grep -Fq 'NotificationCompat.BigPictureStyle' "$SETUP"
           grep -Fq 'setBigContentTitle' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_fajr_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_dhuhr_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_asr_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_maghrib_\")' "$SETUP"
-          grep -Fq 'id!=null&&id.contains(\"_isha_\")' "$SETUP"
-          grep -Fq 'PrayerSceneryDrawable' "$SETUP"
-          grep -Fq 'design=prayer.equals' "$SETUP"
+          grep -Fq 'String prayer=id==null?"isha":id.contains("_fajr_")?"fajr":id.contains("_dhuhr_")?"dhuhr":id.contains("_asr_")?"asr":id.contains("_maghrib_")?"maghrib":"isha";' "$SETUP"
+          grep -Fq 'prayerPhotoBackground' "$SETUP"
+          grep -Fq 'public/prayer-scenes/' "$SETUP"
+          ! grep -Fq 'PrayerSceneryDrawable' "$SETUP"
           grep -Fq 'TextClock' "$SETUP"
           grep -Fq 'profile_name' "$SETUP"
           grep -Fq 'FLAG_FULLSCREEN' "$SETUP"
@@ -378,6 +419,12 @@ jobs:
           grep -Fq 'আল্লাহ সন্তুষ্ট হবেন, ইনশাআল্লাহ' "$SETUP"
           grep -Fq 'ObjectAnimator.ofFloat(swipeIcon' "$SETUP"
           grep -Fq 'setMinimumHeight(82)' "$SETUP"
+          DEBUG_ACTIVITY=android/app/src/debug/java/com/ronykhan/smart/salary/PrayerAlarmSmokeTestActivity.java
+          DEBUG_MANIFEST=android/app/src/debug/AndroidManifest.xml
+          test -s "$DEBUG_ACTIVITY" && test -s "$DEBUG_MANIFEST"
+          grep -Fq 'PrayerAlarmActivity.class' "$DEBUG_ACTIVITY"
+          grep -Fq 'android:exported="true"' "$DEBUG_MANIFEST"
+          ! grep -Fq 'PrayerAlarmSmokeTestActivity' "$MANIFEST"
           grep -Fq 'ScrollView scroll=' "$SETUP"
           grep -Fq 'TAQWA · DAILY WORSHIP' web/namaz-module.js
           grep -Fq 'তাকওয়া' ../index.html
@@ -389,11 +436,23 @@ jobs:
           grep -Fq 'id="nmDailyAyahMeaning"' web/namaz-module.js
           ! grep -Fq 'id="nmDailyAyahArabic"' web/namaz-module.js
           ! grep -Fq 'id="nmDailyAyahTransliteration"' web/namaz-module.js
-          echo 'PASS: five prayer-specific scenes, personalized bold invitation, animated full-width swipe control, scroll-safe alarm layout, Taqwa branding, readable Talim archive and compact Quran meaning card are included.'
+          ! grep -Fq 'nmDailyAyahSource' web/namaz-module.js
+          ! grep -Fq 'id="source"' web/daily.html
+          ! grep -Fq 'd.source_url' web/daily.html
+          echo 'PASS: five bundled natural prayer photos, personalized invitation, full-screen alarm, clock picker, readable Talim archive and compact Quran reference card are included.'
           WORKER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmWorker.java
           SCHEDULER=android/app/src/main/java/com/ronykhan/smart/salary/PrayerAlarmScheduler.java
           grep -Fq 'class PrayerAlarmWorker' "$WORKER"
           grep -Fq 'setExactAndAllowWhileIdle' "$SCHEDULER"
+          grep -Fq 'scheduleCachedFromPrefs' "$SCHEDULER"
+          grep -Fq 'PrayerAlarmScheduler.scheduleCachedFromPrefs(c)' "$SETUP"
+          grep -Fq 'No cached or online prayer timings' ../namaz-module.js
+          grep -Fq 'images.unsplash.com' download-prayer-scenes.mjs
+          grep -Fq "key: 'fajr'" download-prayer-scenes.mjs
+          grep -Fq "key: 'dhuhr'" download-prayer-scenes.mjs
+          grep -Fq "key: 'asr'" download-prayer-scenes.mjs
+          grep -Fq "key: 'maghrib'" download-prayer-scenes.mjs
+          grep -Fq "key: 'isha'" download-prayer-scenes.mjs
           grep -Fq 'android.permission.SCHEDULE_EXACT_ALARM' "$MANIFEST"
           PRINT=android/app/src/main/java/com/ronykhan/smart/salary/NativePrintPlugin.java
           grep -Fq 'mediaSize.asLandscape()' "$PRINT"
@@ -457,7 +516,9 @@ jobs:
 
       - name: Sync Android platform
         working-directory: android-wrapper
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          node download-prayer-scenes.mjs
 
       - name: Configure release signing and app Gradle file
         working-directory: android-wrapper/android
@@ -601,11 +662,15 @@ jobs:
           test -s "$APK_WEB/sw.js"
           test -s "$APK_WEB/daily-quran-offline.json"
           test -s "$APK_WEB/NotoSansBengali-VF.ttf"
+           for scene in fajr dhuhr asr maghrib isha; do
+             unzip -p "$APK" "assets/public/prayer-scenes/$scene.jpg" > "$APK_WEB/$scene.jpg"
+             test -s "$APK_WEB/$scene.jpg"
+           done
           node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('$APK_WEB/daily-quran-offline.json','utf8'));if(p.items?.length!==410||new Set(p.items.map(x=>x.content_key)).size!==410)process.exit(1)"
           cmp ../web/namaz-module.js "$APK_WEB/namaz-module.js"
           cmp ../web/sw.js "$APK_WEB/sw.js"
-          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261220-offline-r3' "$APK_WEB/index.html"
-          grep -Fq "smart-salary-prayer-05-gold-20261220-offline-r3" "$APK_WEB/sw.js"
+          grep -Fq 'namaz-module.js?v=prayer-05-gold-20261221-offline-r6' "$APK_WEB/index.html"
+          grep -Fq "smart-salary-prayer-05-gold-20261221-offline-r6" "$APK_WEB/sw.js"
           grep -Fq 'function prayerIconSvg' "$APK_WEB/namaz-module.js"
           grep -Fq 'PRAYER-05-GOLD-01' "$APK_WEB/namaz-module.js"
           grep -Fq 'id="nmFinalRamadanClock"' "$APK_WEB/namaz-module.js"
