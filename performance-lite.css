@@ -1,0 +1,53 @@
+/* Smart Salary adaptive rendering profile. Only affects constrained devices; no business logic or data changes. */
+html.ss-performance-lite,
+html.ss-performance-lite body {
+  scroll-behavior: auto !important;
+  -webkit-tap-highlight-color: transparent;
+}
+html.ss-performance-lite .card,
+html.ss-performance-lite #main .card,
+html.ss-performance-lite #main .hero,
+html.ss-performance-lite nav,
+html.ss-performance-lite #app header,
+html.ss-performance-lite #login,
+html.ss-performance-lite .sheet,
+html.ss-performance-lite .exit-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 3px 10px rgba(0,0,0,.22) !important;
+}
+html.ss-performance-lite #main .page,
+html.ss-performance-lite .page {
+  animation: none !important;
+  transition: none !important;
+}
+html.ss-performance-lite .card:hover,
+html.ss-performance-lite #main .card:hover {
+  transform: none !important;
+}
+html.ss-performance-lite [class*="particle"],
+html.ss-performance-lite [class*="spark"],
+html.ss-performance-lite [class*="orbit"],
+html.ss-performance-lite [class*="shimmer"],
+html.ss-performance-lite [class*="ambience"],
+html.ss-performance-lite [class*="float"],
+html.ss-performance-lite [class*="glow"] {
+  animation: none !important;
+  filter: none !important;
+}
+html.ss-performance-lite #ss-splash-ambience,
+html.ss-performance-lite #ss-splash-ambience::before,
+html.ss-performance-lite #ss-splash-ambience::after,
+html.ss-performance-lite body::before,
+html.ss-performance-lite body::after {
+  animation: none !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html *, html *::before, html *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -319,17 +319,85 @@ async function getTimings(date){
  }
 }
 function prayerDateTime(date,hhmm){const match=String(hhmm).match(/(\d{1,2}):(\d{2})/);if(!match)return new Date(NaN);const [y,mo,day]=date.split('-').map(Number),h=Number(match[1]),m=Number(match[2]);return new Date(Date.UTC(y,mo-1,day,h-6,m,0))}
-function dateOffset(days){const [y,m,d]=localDate().split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}function livePrayerState(now,today,tomorrow,tomorrowDate){const list=[['ফজর','Fajr'],['জোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['এশা','Isha']];for(const [bnName,key] of list){const t=prayerDateTime(localDate(),today[key]);if(t>now)return {name:bnName,time:today[key],target:t}}const t=prayerDateTime(tomorrowDate,tomorrow.Fajr);return {name:'ফজর',time:tomorrow.Fajr,target:t}}
-function nmUpdatePrayer05Countdowns(now,today,tomorrow,tomorrowDate){
+function dateOffset(days){const [y,m,d]=localDate().split('-').map(Number),x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,'0'),String(x.getUTCDate()).padStart(2,'0')].join('-')}function livePrayerState(now,today,tomorrow,tomorrowDate,todayDate=localDate()){const list=[['ফজর','Fajr'],['জোহর','Dhuhr'],['আসর','Asr'],['মাগরিব','Maghrib'],['এশা','Isha']];for(const [bnName,key] of list){const t=prayerDateTime(todayDate,today[key]);if(t>now)return {name:bnName,time:today[key],target:t,key}}const t=prayerDateTime(tomorrowDate,tomorrow.Fajr);return {name:'ফজর',time:tomorrow.Fajr,target:t,key:'Fajr'}}
+function nmUpdatePrayer05Countdowns(now,today,tomorrow,tomorrowDate,todayDate=localDate()){
  const seq=[['ফজর','Fajr','Sunrise'],['যোহর','Dhuhr','Asr'],['আসর','Asr','Maghrib'],['মাগরিব','Maghrib','Isha'],['ইশা','Isha',null]];
- const dt=(date,key)=>prayerDateTime(date,key),fmt=ms=>{let n=Math.max(0,Math.floor(ms/1000)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
+ const dt=(date,key)=>prayerDateTime(date,key),fmt=ms=>{let n=Math.max(0,Math.floor(ms/1000)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;return [h,m,sec].map(x=>String(x).padStart(2,'0')).join(':')};
  let active=null,next=null;
- for(let i=0;i<seq.length;i++){const [name,start,end]=seq[i],st=dt(localDate(),today[start]),en=end?dt(localDate(),today[end]):dt(tomorrowDate,tomorrow.Fajr);if(now>=st&&now<en){active={name,end:en};next={name:seq[(i+1)%seq.length][0],start:en};break}if(now<st&&!next)next={name,start:st}}
- const name=document.getElementById('nmP05ActivePrayer'),phase=document.getElementById('nmP05PhaseLabel'),label=document.getElementById('nmP05CountdownLabel'),current=document.getElementById('nmP05CurrentRemaining'),nextLabel=document.getElementById('nmP05NextLabel'),nextRemaining=document.getElementById('nmP05NextRemaining');
- document.querySelectorAll('[data-nm-prayer-card]').forEach(el=>el.classList.remove('nm-p05-current'));
- if(active){if(name)name.textContent=active.name;if(phase)phase.textContent='বর্তমান ওয়াক্ত চলছে';if(label)label.textContent='ওয়াক্ত শেষ হতে বাকি';if(current)current.textContent=fmt(active.end-now.getTime());if(nextLabel)nextLabel.textContent='পরবর্তী '+next.name+' শুরু হবে';if(nextRemaining)nextRemaining.textContent=fmt(active.end-now.getTime());const idx=seq.findIndex(x=>x[0]===active.name),key=seq[idx][1],card=document.querySelector('[data-nm-prayer-card="'+({Fajr:'Fajr',Dhuhr:'Dhuhr',Asr:'Asr',Maghrib:'Maghrib',Isha:'Isha'}[key])+'"]');if(card)card.classList.add('nm-p05-current')}
- else if(next){if(name)name.textContent=next.name;if(phase)phase.textContent='পরবর্তী ওয়াক্ত';if(label)label.textContent='ওয়াক্ত শুরু হতে বাকি';if(current)current.textContent=fmt(next.start-now.getTime());if(nextLabel)nextLabel.textContent='পরবর্তী ওয়াক্ত শুরু';if(nextRemaining)nextRemaining.textContent=fmt(next.start-now.getTime())}
- const t=calendarLabels(localDate()),hijriDate=now>=prayerDateTime(localDate(),today.Maghrib)?calendarLabels(dateOffset(1)).hijri:t.hijri;nmSetText('nmP05EnglishDate',t.english);nmSetText('nmP05BanglaDate',t.bangla);nmSetText('nmP05HijriDate',hijriDate);nmSetText('nmP05SeasonDate',t.season);
+ for(let i=0;i<seq.length;i++){const [name,start,end]=seq[i],st=dt(todayDate,today[start]),en=end?dt(todayDate,today[end]):dt(tomorrowDate,tomorrow.Fajr);if(now>=st&&now<en){active={name,end:en,index:i};next={name:seq[(i+1)%seq.length][0],start:en};break}if(now<st&&!next)next={name,start:st}}
+ const set=(id,value)=>{const e=document.getElementById(id);if(e&&e.textContent!==value)e.textContent=value};
+ const current=active?active.end-now.getTime():next?next.start-now.getTime():0;
+ set('nmP05ActivePrayer',active?active.name:next?.name||'ফজর');
+ set('nmP05PhaseLabel',active?'বর্তমান ওয়াক্ত চলছে':'পরবর্তী ওয়াক্ত');
+ set('nmP05CountdownLabel',active?'ওয়াক্ত শেষ হতে বাকি':'ওয়াক্ত শুরু হতে বাকি');
+ set('nmP05CurrentRemaining',fmt(current));
+ set('nmP05NextLabel',active?'পরবর্তী '+next.name+' শুরু হবে':'পরবর্তী ওয়াক্ত শুরু');
+ set('nmP05NextRemaining',fmt(current));
+ const activeKey=active?seq[active.index][1]:'';
+ if(window.__nmActivePrayerCard!==activeKey){
+  document.querySelectorAll('[data-nm-prayer-card]').forEach(el=>el.classList.remove('nm-p05-current'));
+  if(activeKey){const card=document.querySelector('[data-nm-prayer-card="'+activeKey+'"]');if(card)card.classList.add('nm-p05-current')}
+  window.__nmActivePrayerCard=activeKey;
+ }
+}
+function updateRamadanClock(now,date=localDate()){
+ let state=window.__nmRamadanClockCache;
+ if(!state||state.date!==date){state={date,active:isRamadanDate(date),targetDate:ramadanCountdown(),nodes:new WeakMap()};window.__nmRamadanClockCache=state}
+ const remaining=state.targetDate?Math.max(0,prayerDateTime(state.targetDate,'00:00').getTime()-now.getTime()):null;
+ const seconds=remaining===null?null:Math.floor(remaining/1000);
+ const parts=seconds===null?null:[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];
+ const labels=['দিন','ঘণ্টা','মিনিট','সেকেন্ড'];
+ const clocks=['nmFinalRamadanClock','nmRamadanPlannerClock'].map(id=>document.getElementById(id)).filter(Boolean);
+ clocks.forEach(clock=>{
+  let nodes=state.nodes.get(clock);
+  if(!nodes){clock.innerHTML='<div><b data-nm-ramadan-part="0">--</b><small data-nm-ramadan-label="0">দিন</small></div><div><b data-nm-ramadan-part="1">--</b><small data-nm-ramadan-label="1">ঘণ্টা</small></div><div><b data-nm-ramadan-part="2">--</b><small data-nm-ramadan-label="2">মিনিট</small></div><div><b data-nm-ramadan-part="3">--</b><small data-nm-ramadan-label="3">সেকেন্ড</small></div>';nodes=[...clock.querySelectorAll('[data-nm-ramadan-part]')];state.nodes.set(clock,nodes);clock.style.display='grid'}
+  nodes.forEach((node,i)=>{const label=node.nextElementSibling;if(state.active){node.textContent=i===0?'রমজান':'';if(label)label.textContent=i===0?'চলছে':'';node.parentElement.hidden=i!==0}else{node.textContent=parts?bn(parts[i]):'--';if(label)label.textContent=labels[i];node.parentElement.hidden=false}});
+ });
+}
+function startPrayerClock(){
+ nmDisableLegacyPrayerNotifications();
+ nmSyncPrayerAlarmConfig();
+ if(prayerClockTimer)clearInterval(prayerClockTimer);
+ let busy=false,todayDate='',tomorrowDate='',today=null,tomorrow=null,missingLocationShown=false,lastPrayerKey='',offlineLabel='',nextLoadAt=0;
+ const set=(id,value)=>{const e=document.getElementById(id);if(e&&e.textContent!==value)e.textContent=value};
+ const loadTimings=async()=>{
+  if(busy||Date.now()<nextLoadAt)return;busy=true;
+  try{
+   const date=localDate(),nextDate=dateOffset(1),[t,nt]=await Promise.all([getTimings(date),getTimings(nextDate)]);
+   todayDate=date;tomorrowDate=nextDate;today=t;tomorrow=nt;nextLoadAt=0;
+   const labels=calendarLabels(date);
+   set('nmP05EnglishDate',labels.english);set('nmP05BanglaDate',labels.bangla);set('nmP05HijriDate',labels.hijri);set('nmP05SeasonDate',labels.season);
+   const state=livePrayerState(new Date(),today,tomorrow,tomorrowDate,todayDate),key=prayerTimingCacheKey(todayDate),nextKey=prayerTimingCacheKey(tomorrowDate),offlineCalculated=prayerTimeCacheMeta[key]==='offline-calculated'||prayerTimeCacheMeta[nextKey]==='offline-calculated',offline=['offline-cache','offline-calculated'].includes(prayerTimeCacheMeta[key])||['offline-cache','offline-calculated'].includes(prayerTimeCacheMeta[nextKey]);offlineLabel=offlineCalculated?' · অফলাইন সৌর-গণনা (আনুমানিক)':offline?' · অফলাইন ক্যাশ':'';
+   set('nmNextPrayerName',state.name+offlineLabel);set('nmNextPrayerTime',nmClockTime(todayDate,state.time));
+   set('nmFinalSunrise',nmClockTime(todayDate,today.Sunrise));set('nmFinalSunset',nmClockTime(todayDate,today.Sunset));
+   document.querySelectorAll('[data-nm-time]').forEach(el=>{const k=el.getAttribute('data-nm-time'),raw=today[k]||'';el.textContent=(raw?nmClockTime(todayDate,raw):'--')+offlineLabel});
+   nmUpdatePrayerInfo(todayDate,today,tomorrowDate,tomorrow);
+   updatePrayerInfoRows(today,todayDate,offlineLabel);
+   lastPrayerKey='';
+  }catch(e){
+   nextLoadAt=Date.now()+30000;
+   set('nmNextPrayerName','সময় পাওয়া যায়নি');set('nmNextPrayerCountdown','ইন্টারনেট ও অবস্থান যাচাই করুন');set('nmFinalSunrise','সময় পাওয়া যায়নি');set('nmFinalSunset','সময় পাওয়া যায়নি');
+   document.querySelectorAll('[data-nm-time],[data-nm-prohibited],[data-nm-nafl]').forEach(el=>el.textContent='সময় পাওয়া যায়নি');
+  }finally{busy=false}
+ };
+ const update=()=>{
+  if(!['home','timetable','ramadan'].includes(window.namazRoute||'home'))return;
+  const now=new Date(),date=localDate();
+  updateRamadanClock(now,date);
+  if(!prayerLocation.lat||!prayerLocation.lon){
+   if(!missingLocationShown){set('nmNextPrayerName','অবস্থান নির্বাচন করুন');set('nmNextPrayerTime','--:--');set('nmNextPrayerCountdown','GPS/এলাকা নির্বাচন প্রয়োজন');set('nmFinalSunrise','অবস্থান নির্বাচন করুন');set('nmFinalSunset','অবস্থান নির্বাচন করুন');document.querySelectorAll('[data-nm-time],[data-nm-prohibited],[data-nm-nafl]').forEach(el=>el.textContent='অবস্থান নির্বাচন করুন');missingLocationShown=true}
+   return;
+  }
+  missingLocationShown=false;
+  if(!today||todayDate!==date){loadTimings();return}
+  const state=livePrayerState(now,today,tomorrow,tomorrowDate,todayDate),key=state.key||state.name;
+  if(key!==lastPrayerKey){set('nmNextPrayerName',state.name);set('nmNextPrayerTime',nmClockTime(todayDate,state.time));lastPrayerKey=key}
+    const countdown=()=>{let sec=Math.max(0,Math.floor((state.target-now)/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':')};
+  set('nmNextPrayerName',state.name+offlineLabel);set('nmNextPrayerCountdown',countdown());
+  nmUpdatePrayer05Countdowns(now,today,tomorrow,tomorrowDate,todayDate);
+ };
+ update();
+ prayerClockTimer=setInterval(update,1000);
 }
 let nmPrayerAlarmScheduleDate='',nmPrayerAlarmScheduleBusy=false;
 let nmLegacyAlarmCleanupDone=false;
