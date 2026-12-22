@@ -358,13 +358,13 @@ function startPrayerClock(){
  nmDisableLegacyPrayerNotifications();
  nmSyncPrayerAlarmConfig();
  if(prayerClockTimer)clearInterval(prayerClockTimer);
- let busy=false,todayDate='',tomorrowDate='',today=null,tomorrow=null,missingLocationShown=false,lastPrayerKey='',offlineLabel='';
+ let busy=false,todayDate='',tomorrowDate='',today=null,tomorrow=null,missingLocationShown=false,lastPrayerKey='',offlineLabel='',nextLoadAt=0;
  const set=(id,value)=>{const e=document.getElementById(id);if(e&&e.textContent!==value)e.textContent=value};
  const loadTimings=async()=>{
-  if(busy)return;busy=true;
+  if(busy||Date.now()<nextLoadAt)return;busy=true;
   try{
    const date=localDate(),nextDate=dateOffset(1),[t,nt]=await Promise.all([getTimings(date),getTimings(nextDate)]);
-   todayDate=date;tomorrowDate=nextDate;today=t;tomorrow=nt;
+   todayDate=date;tomorrowDate=nextDate;today=t;tomorrow=nt;nextLoadAt=0;
    const labels=calendarLabels(date);
    set('nmP05EnglishDate',labels.english);set('nmP05BanglaDate',labels.bangla);set('nmP05HijriDate',labels.hijri);set('nmP05SeasonDate',labels.season);
    const state=livePrayerState(new Date(),today,tomorrow,tomorrowDate,todayDate),key=prayerTimingCacheKey(todayDate),nextKey=prayerTimingCacheKey(tomorrowDate),offlineCalculated=prayerTimeCacheMeta[key]==='offline-calculated'||prayerTimeCacheMeta[nextKey]==='offline-calculated',offline=['offline-cache','offline-calculated'].includes(prayerTimeCacheMeta[key])||['offline-cache','offline-calculated'].includes(prayerTimeCacheMeta[nextKey]);offlineLabel=offlineCalculated?' · অফলাইন সৌর-গণনা (আনুমানিক)':offline?' · অফলাইন ক্যাশ':'';
@@ -375,6 +375,7 @@ function startPrayerClock(){
    updatePrayerInfoRows(today,todayDate,offlineLabel);
    lastPrayerKey='';
   }catch(e){
+   nextLoadAt=Date.now()+30000;
    set('nmNextPrayerName','সময় পাওয়া যায়নি');set('nmNextPrayerCountdown','ইন্টারনেট ও অবস্থান যাচাই করুন');set('nmFinalSunrise','সময় পাওয়া যায়নি');set('nmFinalSunset','সময় পাওয়া যায়নি');
    document.querySelectorAll('[data-nm-time],[data-nm-prohibited],[data-nm-nafl]').forEach(el=>el.textContent='সময় পাওয়া যায়নি');
   }finally{busy=false}
