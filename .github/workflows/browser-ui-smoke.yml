@@ -128,6 +128,8 @@ jobs:
           console.log(JSON.stringify({authLogo}));
           if(!authLogo.image.includes('Ronykhan_Salaryapp_launcher_1.png')||!authLogo.logoHttpOk)failed=true;
           await authPage.evaluate(()=>{window.API_BASE=''});
+          // Dismiss the app's real update dialog in the test browser so auth controls remain interactable.
+          await authPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
           await authPage.locator('#tR').click();
           const signupLogo=await authPage.evaluate(()=>getComputedStyle(document.querySelector('#login .brand'),'::before').backgroundImage);
           if(!signupLogo.includes('Ronykhan_Salaryapp_launcher_1.png'))failed=true;
