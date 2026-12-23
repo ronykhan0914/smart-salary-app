@@ -130,6 +130,8 @@ jobs:
           await authPage.evaluate(()=>{window.API_BASE=''});
           // Dismiss the app's real update dialog in the test browser so auth controls remain interactable.
           await authPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
+          // The update notice may already be mounted above the login form; remove only this test fixture overlay.
+          await authPage.locator('#apkUpdateNotice').evaluate(el=>el.remove()).catch(()=>{});
           await authPage.locator('#tR').click();
           const signupLogo=await authPage.evaluate(()=>getComputedStyle(document.querySelector('#login .brand'),'::before').backgroundImage);
           if(!signupLogo.includes('Ronykhan_Salaryapp_launcher_1.png'))failed=true;
@@ -159,7 +161,7 @@ jobs:
           if(Object.values(syncDelta).some(v=>!v))failed=true;
           await authPage.close();
 
-          // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
+          // Returning-install regression: the intro is visible first; saved authentication enters the dashboard automatically after the intro audio ends.
           const dashboardPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await dashboardPage.addInitScript(() => {
             localStorage.setItem('accts', JSON.stringify({smokeUser:{
