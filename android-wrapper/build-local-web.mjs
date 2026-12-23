@@ -9,6 +9,7 @@ const assets = [
   'privacy.html',
   'admin.html',
   'daily.html',
+  'daily-amal.html',
   'namaz-module.js',
   'daily-quran-offline.json',
   'bangladesh-geo.json',

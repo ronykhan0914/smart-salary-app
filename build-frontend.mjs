@@ -6,6 +6,7 @@ const files = [
   'terms.html',
   'admin.html',
   'daily.html',
+  'daily-amal.html',
   'namaz-module.js',
   'api-config.js',
   'manifest.webmanifest',
