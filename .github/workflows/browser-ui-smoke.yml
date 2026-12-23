@@ -109,6 +109,13 @@ jobs:
           // Authentication regression: both Login and New Account show the real app logo, and a valid local login enters the dashboard at scroll position zero without waiting for cloud sync.
           const authPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await authPage.addInitScript(async () => {
+            // Keep the live release checker from injecting a real update modal into this deterministic UI fixture.
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+              const url = typeof input === 'string' ? input : (input?.url || '');
+              if (url.includes('/releases/latest')) return Promise.resolve(new Response(JSON.stringify({tag_name:'v0.0.0',assets:[]}), {status:200,headers:{'Content-Type':'application/json'}}));
+              return nativeFetch(input, init);
+            };
             localStorage.setItem('accts', JSON.stringify({smokeLogin:{name:'Smoke Login',ename:'S',user:'smoke',id:'QA',dept:'QA',grade:'QA',days:26,present:0,salaryTotal:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]}}));
             const salt=crypto.getRandomValues(new Uint8Array(16));
             const material=await crypto.subtle.importKey('raw',new TextEncoder().encode('test'),'PBKDF2',false,['deriveBits']);
@@ -164,6 +171,13 @@ jobs:
           // Returning-install regression: the intro is visible first; saved authentication enters the dashboard automatically after the intro audio ends.
           const dashboardPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await dashboardPage.addInitScript(() => {
+            // Keep the live release checker from injecting a real update modal into this deterministic UI fixture.
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+              const url = typeof input === 'string' ? input : (input?.url || '');
+              if (url.includes('/releases/latest')) return Promise.resolve(new Response(JSON.stringify({tag_name:'v0.0.0',assets:[]}), {status:200,headers:{'Content-Type':'application/json'}}));
+              return nativeFetch(input, init);
+            };
             localStorage.setItem('accts', JSON.stringify({smokeUser:{
               name:'Smoke Test',ename:'S',user:'smoke',pw:'test',id:'QA',dept:'QA',grade:'QA',
               days:26,present:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]
