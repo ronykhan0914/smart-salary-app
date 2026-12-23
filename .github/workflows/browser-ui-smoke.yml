@@ -285,23 +285,37 @@ jobs:
           await dashboardPage.waitForFunction(()=>!!document.querySelector('.namaz-launch-card')&&!document.querySelector('.nm-final-dashboard'),{timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.namaz-launch-card').click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          // The approved daily-amal page is embedded as a same-origin iframe. Seed only this smoke account so onboarding is skipped; production users still see the original onboarding flow.
+          await dashboardPage.evaluate(()=>{
+            localStorage.setItem('ss_daily_amal_smokeUser_namaz-amal-hisab-v1',JSON.stringify({g:'male',ob:true,theme:'dark',custom:[],d:{}}));
+          });
           await dashboardPage.locator('.nm-final-tile').filter({hasText:'দৈনিক নামাজের হিসাব'}).click({timeout:10000}).catch(()=>{failed=true});
-          await dashboardPage.locator('.nm-prayer-row').first().waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
-          const prayerRowCount=await dashboardPage.locator('.nm-prayer-row').count();
-          console.log(JSON.stringify({prayerRowCount}));
+          const amalFrame=dashboardPage.frameLocator('#nmDailyAmalFrame');
+          await dashboardPage.locator('#nmDailyAmalFrame').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          await amalFrame.locator('.pat.hero').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
+          const prayerRowCount=await amalFrame.locator('.pc .ph.pb').count();
+          console.log(JSON.stringify({dailyAmalFrame:true,prayerRowCount}));
           if(prayerRowCount!==5)failed=true;
-          await dashboardPage.locator('.nm-prayer-row').first().click({timeout:10000}).catch(()=>{failed=true});
-          const checks=dashboardPage.locator('.nm-check-card .nm-check input[type="checkbox"]');
-          const checkboxCount=await checks.count();
-          console.log(JSON.stringify({checkboxCount}));
-          if(checkboxCount!==3)failed=true;
-          await checks.nth(1).check({timeout:10000}).catch(()=>{failed=true});
-          const prayerSaved=await dashboardPage.evaluate(()=>{
-            const v=JSON.parse(localStorage.getItem('namaz_smokeUser')||'{}');
-            return !!v.days&&v.days[Object.keys(v.days)[0]]?.prayers?.fajr?.fard===true;
+          await amalFrame.locator('.pc .ph.pb').first().click({timeout:10000}).catch(()=>{failed=true});
+          const fardOptions=amalFrame.locator('.pc .mr button[data-a="mode"]');
+          const fardOptionCount=await fardOptions.count();
+          console.log(JSON.stringify({fardOptionCount}));
+          if(fardOptionCount!==4)failed=true;
+          await amalFrame.locator('.pc .mr button[data-a="mode"][data-v="masjid_jamat"]').click({timeout:10000}).catch(()=>{failed=true});
+          const prayerSaved=await dashboardPage.frameLocator('#nmDailyAmalFrame').locator('body').evaluate(()=>{
+            const v=JSON.parse(localStorage.getItem('namaz-amal-hisab-v1')||'{}'),dates=Object.keys(v.d||{}),today=dates.sort().at(-1);
+            return !!today&&v.d[today]?.['nama:fajr_f']==='masjid_jamat';
           });
           console.log(JSON.stringify({prayerSaved}));
           if(!prayerSaved)failed=true;
+          await dashboardPage.locator('#nmDailyAmalFrame').evaluate(el=>el.contentWindow.location.reload());
+          await amalFrame.locator('.pat.hero').waitFor({state:'visible',timeout:15000}).catch(()=>{failed=true});
+          const persistedPrayer=await amalFrame.locator('body').evaluate(()=>{
+            const v=JSON.parse(localStorage.getItem('namaz-amal-hisab-v1')||'{}');
+            return Object.values(v.d||{}).some(day=>day['nama:fajr_f']==='masjid_jamat');
+          });
+          console.log(JSON.stringify({persistedPrayer}));
+          if(!persistedPrayer)failed=true;
           console.log(JSON.stringify({checkpoint:'after-daily-prayer',failed}));
 
           // The live release checker can display an update modal in this source-only browser test; dismiss it before testing prayer controls.
@@ -439,12 +453,14 @@ jobs:
           const hijriDate=await dashboardPage.locator('.nm-date-card b.nm-date-value').nth(2).textContent();
           console.log(JSON.stringify({hijriDate}));
           if(!hijriDate?.includes('২ রজব')||!hijriDate.includes('১৪৪৮'))failed=true;
-          // Calendar day and month pickers must accept valid dates and route to the selected day.
+          // The Islamic calendar renders the selected month and routes a selected day to the daily tracker.
           await dashboardPage.evaluate(()=>window.nmGo('calendar'));
+          await dashboardPage.locator('.nm-calendar-month').waitFor({state:'visible',timeout:10000});
           await dashboardPage.locator('.nm-cal-day[onclick*="2026-12-16"]').click();
-          const pickedDay=await dashboardPage.locator('.nm-datebar input[type="date"]').inputValue();
-          console.log(JSON.stringify({pickedDay}));
-          if(pickedDay!=='2026-12-16')failed=true;
+          await dashboardPage.locator('#nmDailyAmalFrame').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
+          const pickedDayRoute=await dashboardPage.evaluate(()=>window.namazRoute);
+          console.log(JSON.stringify({pickedDayRoute}));
+          if(pickedDayRoute!=='daily')failed=true;
           await dashboardPage.evaluate(()=>window.nmGo('calendar'));
           await dashboardPage.locator('.nm-calendar-month').fill('2027-01');
           await dashboardPage.locator('.nm-calendar-month').press('Tab');
@@ -452,9 +468,10 @@ jobs:
           console.log(JSON.stringify({pickedMonth}));
           if(pickedMonth!=='2027-01')failed=true;
           await dashboardPage.locator('.nm-cal-day[onclick*="2027-01-16"]').click();
-          const pickedMonthDay=await dashboardPage.locator('.nm-datebar input[type="date"]').inputValue();
-          console.log(JSON.stringify({pickedMonthDay}));
-          if(pickedMonthDay!=='2027-01-16')failed=true;
+          const pickedMonthRoute=await dashboardPage.evaluate(()=>window.namazRoute);
+          console.log(JSON.stringify({pickedMonthRoute}));
+          if(pickedMonthRoute!=='daily')failed=true;
+          await dashboardPage.locator('#nmDailyAmalFrame').waitFor({state:'visible',timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.evaluate(()=>window.nmChangeDate('2026-12-12'));
           await dashboardPage.evaluate(()=>window.nmGo('home'));
           await dashboardPage.locator('.nm-final-dashboard').waitFor({state:'visible',timeout:10000});
