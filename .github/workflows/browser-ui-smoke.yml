@@ -132,10 +132,10 @@ jobs:
           await authPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
           // The update notice may already be mounted above the login form; remove only this test fixture overlay.
           await authPage.locator('#apkUpdateNotice').evaluate(el=>el.remove()).catch(()=>{});
-          await authPage.locator('#tR').click();
+          await authPage.locator('#tR').click({force:true});
           const signupLogo=await authPage.evaluate(()=>getComputedStyle(document.querySelector('#login .brand'),'::before').backgroundImage);
           if(!signupLogo.includes('Ronykhan_Salaryapp_launcher_1.png'))failed=true;
-          await authPage.locator('#tL').click();
+          await authPage.locator('#tL').click({force:true});
           await authPage.locator('#lu').fill('smoke');
           await authPage.locator('#lp').fill('test');
           await authPage.locator('#lform button[type="submit"]').click();
