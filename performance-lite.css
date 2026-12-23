@@ -51,3 +51,28 @@ html.ss-performance-lite body::after {
     transition-duration: .01ms !important;
   }
 }
+
+/* SS-LOW-END-ANIMATION-TRIM: keep layout and interactions; remove continuous GPU effects. */
+html.ss-performance-lite nav button.on,
+html.ss-performance-lite nav button.on::before,
+html.ss-performance-lite nav button.on::after,
+html.ss-performance-lite nav button .nav-icon,
+html.ss-performance-lite .section,
+html.ss-performance-lite .home-live-summary,
+html.ss-performance-lite .release-orbit,
+html.ss-performance-lite .spinner,
+html.ss-performance-lite .login-dynamic::before,
+html.ss-performance-lite .login-glow {
+  animation: none !important;
+  filter: none !important;
+}
+html.ss-performance-lite button,
+html.ss-performance-lite [role="button"],
+html.ss-performance-lite .card {
+  transition-duration: .12s !important;
+}
+html.ss-performance-lite #splash.ss-emerald-final::before,
+html.ss-performance-lite #splash.ss-emerald-final::after {
+  animation: none !important;
+  filter: none !important;
+}

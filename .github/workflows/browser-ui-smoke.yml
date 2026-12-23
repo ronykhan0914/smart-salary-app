@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix/prayer-demo-ui-followthrough-20261218, feat/prayer-05-gold-03-alarm-clock-20261218, feat/prayer-auto-refreshing-alarms-20261218]
+    branches: [main, fix/prayer-demo-ui-followthrough-20261218, feat/prayer-05-gold-03-alarm-clock-20261218, feat/prayer-auto-refreshing-alarms-20261218, fix/performance-lite-auto-start-20261223]
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
             const layout = await page.evaluate(() => {
               const splash = document.querySelector('#splash');
               const button = document.querySelector('#enterSplash');
-              const ids = ['splashPortrait','ln2','ln1','ln3','ownerCredit','enterSplash'];
+              const ids = ['splashPortrait','ln2','ln1','ln3','ownerCredit'];
               const rects = ids.map(id => {
                 const e = document.getElementById(id), r = e?.getBoundingClientRect();
                 return {id, top:r?.top ?? -1, bottom:r?.bottom ?? -1, visible:!!e && getComputedStyle(e).display!=='none'};
@@ -84,13 +84,12 @@ jobs:
             const horizontalOk = layout.scrollWidth <= size.width;
             const verticalOk = layout.scrollHeight <= layout.clientHeight + 1;
             const overlapOk = layout.rects.every((r,i,a)=>i===0 || r.top >= a[i-1].bottom-1);
-            const animationOk = layout.ambienceVisible && layout.orbitCount >= 3 && layout.orbitAnimation !== 'none' && layout.driftAnimation !== 'none' && layout.starCount >= 4;
+            const animationOk = !layout.ambienceVisible && layout.orbitCount === 0 && layout.orbitAnimation === 'none' && layout.driftAnimation === 'none' && layout.starCount === 0;
             const audioOk = layout.audioCount === 1;
             const startOk = layout.startFunction === 'function';
             console.log(JSON.stringify({viewport:size,layout,orderOk,horizontalOk,verticalOk,overlapOk,animationOk,audioOk,startOk,pageErrors:errors}));
-            if (!layout.splashVisible || !layout.buttonVisible || !orderOk || !horizontalOk || !verticalOk || !overlapOk || !animationOk || !audioOk || !startOk || errors.length) failed=true;
-            await page.locator('#enterSplash.ss-revealed').waitFor({state:'visible',timeout:30000});
-            await page.locator('#enterSplash').click({timeout:10000});
+            if (!layout.splashVisible || layout.buttonVisible || !orderOk || !horizontalOk || !verticalOk || !overlapOk || !animationOk || !audioOk || !startOk || errors.length) failed=true;
+            await page.waitForFunction(()=>!document.querySelector('#splash'),{timeout:20000}).catch(()=>{failed=true});
             await page.waitForFunction(() => {
               const splash=document.querySelector('#splash');
               const login=document.querySelector('#login');
@@ -110,6 +109,13 @@ jobs:
           // Authentication regression: both Login and New Account show the real app logo, and a valid local login enters the dashboard at scroll position zero without waiting for cloud sync.
           const authPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await authPage.addInitScript(async () => {
+            // Keep the live release checker from injecting a real update modal into this deterministic UI fixture.
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+              const url = typeof input === 'string' ? input : (input?.url || '');
+              if (url.includes('/releases/latest')) return Promise.resolve(new Response(JSON.stringify({tag_name:'v0.0.0',assets:[]}), {status:200,headers:{'Content-Type':'application/json'}}));
+              return nativeFetch(input, init);
+            };
             localStorage.setItem('accts', JSON.stringify({smokeLogin:{name:'Smoke Login',ename:'S',user:'smoke',id:'QA',dept:'QA',grade:'QA',days:26,present:0,salaryTotal:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]}}));
             const salt=crypto.getRandomValues(new Uint8Array(16));
             const material=await crypto.subtle.importKey('raw',new TextEncoder().encode('test'),'PBKDF2',false,['deriveBits']);
@@ -119,9 +125,7 @@ jobs:
             localStorage.setItem('cred_smokeLogin', JSON.stringify({user:'smoke'}));
           });
           await authPage.goto('http://127.0.0.1:4173/index.html', {waitUntil:'domcontentloaded'});
-          await authPage.locator('#enterSplash.ss-revealed').waitFor({state:'visible',timeout:30000});
-          await authPage.locator('#enterSplash').click({timeout:10000});
-          await authPage.locator('#login').waitFor({state:'visible',timeout:10000});
+          await authPage.locator('#login').waitFor({state:'visible',timeout:20000});
           const authLogo = await authPage.evaluate(async () => {
             const brand=document.querySelector('#login .brand');
             const image=getComputedStyle(brand,'::before').backgroundImage;
@@ -131,10 +135,14 @@ jobs:
           console.log(JSON.stringify({authLogo}));
           if(!authLogo.image.includes('Ronykhan_Salaryapp_launcher_1.png')||!authLogo.logoHttpOk)failed=true;
           await authPage.evaluate(()=>{window.API_BASE=''});
-          await authPage.locator('#tR').click();
+          // Dismiss the app's real update dialog in the test browser so auth controls remain interactable.
+          await authPage.addStyleTag({content:'#apkUpdateNotice{display:none!important;pointer-events:none!important}'});
+          // The update notice may already be mounted above the login form; remove only this test fixture overlay.
+          await authPage.locator('#apkUpdateNotice').evaluate(el=>el.remove()).catch(()=>{});
+          await authPage.locator('#tR').click({force:true});
           const signupLogo=await authPage.evaluate(()=>getComputedStyle(document.querySelector('#login .brand'),'::before').backgroundImage);
           if(!signupLogo.includes('Ronykhan_Salaryapp_launcher_1.png'))failed=true;
-          await authPage.locator('#tL').click();
+          await authPage.locator('#tL').click({force:true});
           await authPage.locator('#lu').fill('smoke');
           await authPage.locator('#lp').fill('test');
           await authPage.locator('#lform button[type="submit"]').click();
@@ -160,9 +168,16 @@ jobs:
           if(Object.values(syncDelta).some(v=>!v))failed=true;
           await authPage.close();
 
-          // Returning-install regression: the intro is always visible first; the saved account opens after the user taps its entry button.
+          // Returning-install regression: the intro is visible first; saved authentication enters the dashboard automatically after the intro audio ends.
           const dashboardPage = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
           await dashboardPage.addInitScript(() => {
+            // Keep the live release checker from injecting a real update modal into this deterministic UI fixture.
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+              const url = typeof input === 'string' ? input : (input?.url || '');
+              if (url.includes('/releases/latest')) return Promise.resolve(new Response(JSON.stringify({tag_name:'v0.0.0',assets:[]}), {status:200,headers:{'Content-Type':'application/json'}}));
+              return nativeFetch(input, init);
+            };
             localStorage.setItem('accts', JSON.stringify({smokeUser:{
               name:'Smoke Test',ename:'S',user:'smoke',pw:'test',id:'QA',dept:'QA',grade:'QA',
               days:26,present:0,e:{basic:0,house:0,medical:0,travel:0,food:0},hist:[]
@@ -177,11 +192,10 @@ jobs:
             portrait:!!document.querySelector('#splashPortrait')&&getComputedStyle(document.querySelector('#splashPortrait')).opacity!=='0',
             bismillah:document.querySelector('#ln2')?.innerText||'',
             salam:document.querySelector('#ln1')?.innerText||'',
-            button:!!document.querySelector('#enterSplash')&&document.querySelector('#enterSplash').getBoundingClientRect().width>0
+            buttonAbsent:!document.querySelector('#enterSplash')
           }));
           console.log(JSON.stringify({introVisible}));
-          if(!introVisible.splash||!introVisible.portrait||!introVisible.bismillah||!introVisible.salam||!introVisible.button)failed=true;
-          await dashboardPage.locator('#enterSplash').click({timeout:10000}).catch(()=>{failed=true});
+          if(!introVisible.splash||!introVisible.portrait||!introVisible.bismillah||!introVisible.salam||!introVisible.buttonAbsent)failed=true;
           await dashboardPage.waitForFunction(() => {
             const app=document.querySelector('#app');
             return app && !app.classList.contains('hidden') && !document.querySelector('#splash');
