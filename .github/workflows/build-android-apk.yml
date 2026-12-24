@@ -539,7 +539,9 @@ jobs:
           python - <<'PY'
           import os, re
           from pathlib import Path
-          version_code=int(os.environ['BUILD_NUMBER'])+1
+          # Keep the next APK installable over the latest published 1.0.2296 release (versionCode 2297).
+          # The +2 offset reserves one monotonic upgrade step beyond the workflow run number.
+          version_code=int(os.environ['BUILD_NUMBER'])+2
           version_name=os.environ['APP_VERSION'].strip()
           if not re.fullmatch(r'[0-9]+[.][0-9]+(?:[.][0-9]+)?', version_name): raise SystemExit('VERSION file is invalid')
           gradle=f"""apply plugin: 'com.android.application'
@@ -635,7 +637,7 @@ jobs:
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
-          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
+          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
           BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | head -n 3
           EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$APP_VERSION'"
