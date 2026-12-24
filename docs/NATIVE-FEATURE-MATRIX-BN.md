@@ -1,0 +1,41 @@
+# Smart Salary — Native Migration Feature Matrix
+
+Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Target: Kotlin + Jetpack Compose. Current migration branch contains a preview scaffold, Room migration-checkpoint foundation, dependency setup, and initial golden-case overtime logic only. No production feature is marked migrated until implementation and regression evidence exist.
+
+| Feature / contract | Native target | Current state |
+|---|---|---|
+| Startup / splash / version | Compose + Android splash / version provider | NOT PORTED |
+| Login / registration / logout | Compose + typed API + secure session store | NOT PORTED |
+| Password change / reset | Compose + existing API | NOT PORTED |
+| User profile / account isolation | Compose + repositories | NOT PORTED |
+| Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED |
+| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: documented OT golden cases only |
+| Month-end net salary SS-PAY-01 | Kotlin domain use case | NOT PORTED |
+| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | NOT PORTED |
+| Attendance bonus / shift bonus | Kotlin domain use cases | NOT PORTED |
+| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: known examples encoded; unspecified values return RuleNotSpecified |
+| Salary history / edits / recalculation | Room + existing API sync | NOT PORTED |
+| Payslip and 10 themes | Compose + PDF generation | NOT PORTED |
+| Admin panel / authorization | Compose + existing API roles | NOT PORTED |
+| Settings / theme preferences | Compose + DataStore | NOT PORTED |
+| Backup / restore | SAF + encrypted export/import | NOT PORTED |
+| Prayer timetable / calculation settings | Compose + verified calculation provider | NOT PORTED |
+| Ramadan / Sehri / Iftar / countdown | Compose + offline data repository | NOT PORTED |
+| Mosque GPS / location selection | Fused Location + Geocoder | NOT PORTED |
+| Qibla compass | Android sensors | NOT PORTED |
+| Five prayer alarms / lock screen | AlarmManager + notifications + native activity | NOT PORTED |
+| Quran / Hadith notifications | WorkManager/FCM + notification channels | NOT PORTED |
+| Backend / Neon PostgreSQL | Retrofit client, existing API contract | NOT PORTED |
+| Legacy WebView local data transfer | audited export + Room import + checksum | NOT PORTED |
+| In-place signed upgrade | same app ID and signer; greater versionCode | NOT TESTED |
+| Low-end device performance | Macrobenchmark / physical device | NOT TESTED |
+
+## Exact salary golden cases carried into Kotlin tests
+- General shift, 5h OT: Tiffin ৳22, Night ৳0.
+- General shift, 7h OT: Tiffin ৳0, Night ৳100.
+- A Shift, 5h and 7h OT: both allowances ৳0.
+- B Shift, 3h / 5h / 5.5h OT: Night ৳45, Tiffin ৳0.
+- Any hour/shift combination not explicitly documented above remains RuleNotSpecified; no interpolation or guessed rule is allowed.
+
+## Completion rule
+A row changes to PARTIAL or COMPLETE only with source implementation, automated tests, and where relevant screenshot/device evidence. Native preview build success alone does not establish feature parity.
