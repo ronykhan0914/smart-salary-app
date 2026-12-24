@@ -9,11 +9,11 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | Password change / reset | Compose + existing API | NOT PORTED |
 | User profile / account isolation | Compose + repositories | NOT PORTED |
 | Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED |
-| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: documented OT golden cases only |
+| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: exact daily OT allowance rules ported; daily/monthly wage and salary engine not ported |
 | Month-end net salary SS-PAY-01 | Kotlin domain use case | NOT PORTED |
 | Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | NOT PORTED |
 | Attendance bonus / shift bonus | Kotlin domain use cases | NOT PORTED |
-| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: known examples encoded; unspecified values return RuleNotSpecified |
+| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact production daily allowance rules ported (General 5h/7h, A, B >=1h); CI regression run pending |
 | Salary history / edits / recalculation | Room + existing API sync | NOT PORTED |
 | Payslip and 10 themes | Compose + PDF generation | NOT PORTED |
 | Admin panel / authorization | Compose + existing API roles | NOT PORTED |
@@ -34,8 +34,13 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 - General shift, 5h OT: Tiffin ৳22, Night ৳0.
 - General shift, 7h OT: Tiffin ৳0, Night ৳100.
 - A Shift, 5h and 7h OT: both allowances ৳0.
-- B Shift, 3h / 5h / 5.5h OT: Night ৳45, Tiffin ৳0.
-- Any hour/shift combination not explicitly documented above remains RuleNotSpecified; no interpolation or guessed rule is allowed.
+- B Shift, any OT from 1 hour: Night ৳45, Tiffin ৳0.
+- General shift, all other hours: no allowance.
+- A Shift, all OT hours: no allowance.
+- B Shift below 1 hour: no allowance.
+- Negative or non-finite OT hours are normalized to zero before applying the rules.
+
+Source of truth: production `index.html` `dailyAllowances()` on `main` at baseline commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Kotlin port is committed on the migration branch; latest CI run 51631720535 was queued at the time of this update.
 
 ## Completion rule
 A row changes to PARTIAL or COMPLETE only with source implementation, automated tests, and where relevant screenshot/device evidence. Native preview build success alone does not establish feature parity.
