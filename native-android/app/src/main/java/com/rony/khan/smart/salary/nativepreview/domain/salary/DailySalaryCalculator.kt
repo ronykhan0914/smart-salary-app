@@ -52,13 +52,19 @@ object DailySalaryCalculator {
         // Production rule: Friday receives per-day wage even when marked absent.
         val wage = if (isFriday || !isAbsent) rates.perDay else 0.0
         val overtime = (entry.overtimeHours.takeIf { it.isFinite() } ?: 0.0) * rates.overtimeHourlyRate
-        val allowance = OvertimeAllowanceCalculator.calculate(entry.shift, entry.overtimeHours)
+        val shift = when (entry.shift) {
+            "A" -> ShiftType.A
+            "B" -> ShiftType.B
+            else -> ShiftType.GENERAL
+        }
+        val allowance = OvertimeAllowanceCalculator.calculate(shift, entry.overtimeHours)
+        val amounts = (allowance as AllowanceCalculation.Known).allowance
 
         return DailySalary(
             wage = wage,
             overtime = overtime,
-            tiffinAllowance = allowance.tiffin,
-            nightAllowance = allowance.night
+            tiffinAllowance = amounts.tiffinAmount.toDouble(),
+            nightAllowance = amounts.nightAmount.toDouble()
         )
     }
 }
