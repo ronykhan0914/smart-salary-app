@@ -1,66 +1,49 @@
-# Smart Salary — ইন-প্লেস Android আপডেট ও UI সংরক্ষণ চুক্তি
+# Smart Salary — সম্পূর্ণ Native Android Migration Contract
 
-**মালিকের নির্দেশ:** বর্তমান ফোনে ইনস্টল করা Smart Salary অ্যাপের ওপর সরাসরি আপডেট ইনস্টল হবে; ওয়েবসাইট/অ্যাপের মূল গঠন, ব্যবসায়িক নিয়ম, ডেটা, নেভিগেশন ও সম্পূর্ণ দৃশ্যমান ডিজাইন অক্ষত থাকবে।
+**মালিকের নতুন নির্দেশ (2026-12-24):** Production Smart Salary-কে সম্পূর্ণ Native Android (Kotlin + Jetpack Compose) অ্যাপে রূপান্তর করতে হবে। HTML/CSS/JavaScript + Capacitor WebView আর চূড়ান্ত Production UI/runtime হবে না।
 
-## 1. চূড়ান্ত আর্কিটেকচারের সিদ্ধান্ত
+## লক্ষ্য আর্কিটেকচার
+- Android UI: Kotlin + Jetpack Compose; প্রতিটি production screen native Compose-এ।
+- Architecture: MVVM + ViewModel + Kotlin Coroutines/Flow; domain/use-case layer এবং repository boundary।
+- Local persistence: Room; encrypted DataStore/Android Keystore যেখানে প্রয়োজন।
+- Network: Retrofit/OkHttp বা Ktor-এর একটি consistent client; বিদ্যমান Node.js/Express API contract অপরিবর্তিত।
+- Background work: WorkManager; exact prayer alarms-এর জন্য Android AlarmManager এবং প্রয়োজনীয় permission/reboot rescheduling।
+- Location/sensors: Fused Location Provider/GNSS, Geocoder এবং Android sensor APIs; runtime permission ও battery policy handling।
+- PDF/share/files: Android Storage Access Framework, FileProvider ও native share sheet।
+- Notifications: Android notification channels, FCM integration, daily Quran/Hadith, alarm/full-screen intent policy।
+- Backend: Render Node.js/Express + PostgreSQL/Neon schema/API অপরিবর্তিত; production DB destructive migration নিষিদ্ধ।
 
-বর্তমান production app-এর canonical UI ও business logic থাকবে বিদ্যমান HTML/CSS/JavaScript frontend-এ। Android app থাকবে একই Capacitor 8 Android shell-এ, যেখানে প্রয়োজনীয় platform-specific কাজ Kotlin/Java Capacitor plugin/bridge দিয়ে করা হবে।
+## UI ও আচরণগত সমতা
+- বিদ্যমান Smart Salary-এর সব screen, navigation, typography, colors, card hierarchy, spacing, icons, animation, responsive behavior এবং user flow-এর visual/functional parity আবশ্যক।
+- Approved prayer baseline PRAYER-05-GOLD-03-সহ বিদ্যমান অনুমোদিত ডিজাইন screenshot reference হিসেবে freeze করতে হবে।
+- Compose-এ নতুন করে আঁকার সময় অনিচ্ছাকৃত redesign নয়; screen-by-screen screenshot comparison ও owner acceptance প্রয়োজন।
+- Weather animation অপসারণের পূর্ব নির্দেশনা বহাল।
+- Salary calculation, attendance, OT, leave, holiday, allowance, bonus, deduction, payslip, history, account/admin, backup, prayer, Ramadan, GPS, compass ও alarm-এর বর্তমান নিয়ম/ফিচার বাদ দেওয়া যাবে না।
 
-এ কাজের অর্থ Compose দিয়ে পুরো UI নতুন করে বানানো নয়। আলাদা Compose UI হলে বর্তমান CSS layout, responsive behavior, typography, animations, screen order, interactions এবং design fidelity বদলে যেতে পারে। তাই Compose preview branch-টি কেবল isolated technical preview; production update path বা final APK-এর উৎস নয়।
+## ইন-প্লেস আপডেট ও ডেটা নিরাপত্তা
+- Production applicationId অপরিবর্তিত: com.ronykhan.smart.salary।
+- App name: Smart Salary।
+- Release signer SHA-256 অপরিবর্তিত: 2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b।
+- versionCode সর্বশেষ ইনস্টল করা code 2297-এর চেয়ে বেশি; প্রতিটি build-এ actual APK metadata যাচাই।
+- পুরোনো WebView app থেকে Room-এ account/session/preferences/salary/history/local records নিরাপদে স্থানান্তরের one-time migration path আবশ্যক। Export/import বা signed migration bridge ছাড়া WebView data সরাসরি মুছে ফেলা যাবে না।
+- একই backend/API এবং user account বজায় থাকবে। DB reset, schema drop, app data clear, package ID change, signing-key replacement বা uninstall-নির্ভর update নিষিদ্ধ।
+- Native app parity ও migration tests PASS না হওয়া পর্যন্ত পুরোনো production APK install/update path অক্ষত থাকবে।
 
-- Frontend source of truth: বিদ্যমান root `index.html`, `namaz-module.js`, অন্যান্য HTML/JS/CSS/assets।
-- Android packaging: বিদ্যমান `android-wrapper/` + Capacitor 8।
-- Existing native integration: `android-wrapper/setup-native-plugins.mjs` এবং Capacitor plugins।
-- Backend/API/database: বিদ্যমান Node.js/Express + PostgreSQL contract; অনুমোদন ছাড়া কোনো পরিবর্তন নয়।
-- Native additions: কেবল Android platform capability (alarm, notification, exact alarm, background location, sensors/compass, secure local credential storage, file/share, lifecycle) এবং তার bridge/tests। বিদ্যমান screen UI-তে অপ্রয়োজনীয় পরিবর্তন নয়।
+## বাস্তবায়নের বাধ্যতামূলক পর্যায়
+1. Inventory/freeze: main source commit, all routes/screens, JS functions, API endpoints, localStorage keys, calculation fixtures, screenshots ও native plugin behavior catalog।
+2. Domain/API port: existing rules-কে Kotlin domain models/use-cases-এ port; golden test fixtures দিয়ে পুরোনো ফলাফলের সঙ্গে exact comparison।
+3. Persistence migration: Room schema, DAO/repository, encrypted preferences, legacy WebView storage extraction ও retry-safe migration।
+4. Feature-by-feature Compose port: authentication, dashboard, attendance, salary, OT, leave/holiday, history, payslip, profile/admin, settings/themes, backup/restore, prayer/Ramadan, GPS/compass, alarms/notifications।
+5. Platform integrations: FCM, exact alarms, full-screen alarm, reboot restore, background location, sensors, PDF/share, offline cache ও lifecycle।
+6. Parity/regression: automated unit/UI/API tests, screenshot diff, accessibility, Bengali font/rendering, low-memory performance, offline/online and permission-denial cases।
+7. Release candidate: same package ID and signer, greater versionCode; APK/AAB metadata, signature, SHA-256, payload and install-over tests।
+8. Physical device gate: existing app uninstall না করে install; account/session, local history, settings, payslip, backend sync, alarms/GPS/notifications verify। Data loss বা visual/feature regression থাকলে release blocked।
+9. Release: CI and physical tests PASS, report with evidence, then owner approval before merge/release।
 
-## 2. বাধ্যতামূলক in-place update identity
+## বর্তমান Native preview-এর অবস্থা
+native-android/ Compose scaffold কেবল প্রাথমিক placeholder; এটি পূর্ণ Smart Salary নয়। এর আলাদা preview applicationId production update হিসেবে ব্যবহার করা যাবে না। Migration implementation শেষ হলে production package identity ও existing signer-এ আলাদা release candidate তৈরি হবে। Preview scaffold compile হওয়া migration completion বা feature parity-এর প্রমাণ নয়।
 
-| বিষয় | অপরিবর্তনীয় মান / শর্ত |
-|---|---|
-| applicationId | `com.ronykhan.smart.salary` |
-| App name | `Smart Salary` |
-| Release signer SHA-256 | `2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b` |
-| Version code | ইনস্টল করা সংস্করণের চেয়ে বড়; সর্বশেষ জানা installed v1.0.2296 / code 2297-এর চেয়ে অবশ্যই বড় |
-| Version name | build workflow থেকে নির্ধারিত, APK metadata-তে যাচাই করা |
-| Data | update-এর সময় app data, account, salary history, settings বা localStorage মুছে ফেলা যাবে না |
-
-বর্তমান release workflow `versionCode = GITHUB_RUN_NUMBER + 2` ব্যবহার করে এবং pinned signer certificate যাচাই করে। প্রতিটি candidate build-এ actual `aapt dump badging`, `apksigner verify --print-certs`, APK SHA-256 এবং artifact size পরীক্ষা আবশ্যক। শুধু workflow source-এ এই মান লেখা থাকলেই release compatible প্রমাণ হয় না।
-
-## 3. UI ও মূল গঠন সংরক্ষণ
-
-- বিদ্যমান screen hierarchy, HTML structure, CSS selectors/layout, font, icon, color, background, spacing, animation, responsive breakpoints, menu order এবং navigation অপরিবর্তিত।
-- অনুমোদিত Prayer design baseline `PRAYER-05-GOLD-03` এবং অন্য সব বিদ্যমান অনুমোদিত screen design অক্ষত।
-- Salary calculation, attendance, leave, holiday, OT, allowance, bonus, deduction, history এবং payslip formula/format পরিবর্তন নয়।
-- Authentication, profile, role/admin access, API payload, PostgreSQL schema এবং existing account data অপরিবর্তিত।
-- Existing localStorage key/data format ও service-worker/cache strategy-তে breaking change নয়। Cache update হলে old/new asset transition পরীক্ষা করতে হবে।
-- নতুন native bridge-এ UI পরিবর্তন প্রয়োজন হলে সেটি আলাদা scope; visual parity screenshot এবং owner approval ছাড়া নয়।
-- Existing app data clear, reinstall, package ID change, signing key replacement বা production DB reset কোনো অবস্থায় নয়।
-
-## 4. বাস্তবায়ন ধাপ
-
-1. **Baseline freeze:** production `main`-এর exact commit, installed release identity, current web bundle, UI screenshots এবং salary calculation fixtures নথিভুক্ত।
-2. **Existing shell hardening:** বর্তমান Capacitor project ও release pipeline-কে canonical রেখে reproducible Gradle sync/build নিশ্চিত।
-3. **Native bridge completion:** প্রতিটি প্রয়োজনীয় Android capability-এর bridge contract, permission handling, lifecycle/reboot behavior, error handling ও tests সম্পূর্ণ; frontend API/visual layer অপরিবর্তিত।
-4. **Data safety:** localStorage, account/session, offline records, backend sync এবং backup/restore-এর before/after round-trip tests; কোনো destructive migration নয়।
-5. **Regression:** login/register, dashboard, daily entry, salary, attendance/leave/holiday, OT, history, payslip/PDF/share, settings, notifications, Prayer/Ramadan, GPS/compass, alarm, backup/restore এবং update flow।
-6. **Build validation:** existing production package ID-তে signed release APK; package ID, signer, versionCode, versionName, size, SHA-256 যাচাই।
-7. **Install-over test:** বিদ্যমান app uninstall না করে test phone-এ candidate APK install; app data, login/session, salary history, settings, payslip ও core flows যাচাই।
-8. **Release gate:** emulator/CI PASS এবং physical-device install-over PASS ছাড়া final update link নয়। Merge/release-এর জন্য মালিকের অনুমোদন প্রয়োজন।
-
-## 5. Native Compose preview-এর সীমা
-
-`native-android/`-এর আলাদা `com.ronykhan.smart.salary.nativepreview` applicationId কেবল isolated preview build-এর জন্য। এটি production app-এর update নয়, production release workflow-তে অন্তর্ভুক্ত হবে না, এবং ব্যবহারকারীকে বর্তমান app-এর ওপর install করতে বলা যাবে না। এই preview-এর scaffold completion-কে app migration বা feature parity বলা যাবে না।
-
-## 6. Release report-এ আবশ্যিক প্রমাণ
-
-- source commit ও branch
-- changed-file list এবং diff review
-- CI workflow run ও সব test result
-- APK package/applicationId, versionName, versionCode
-- signer SHA-256
-- APK SHA-256 ও byte size
-- install-over test-এর ফল ও data-preservation checklist
-- known limitations
-
-কোনো পরীক্ষা চালানো না হলে সেটি স্পষ্টভাবে BLOCKED/NOT TESTED হিসেবে থাকবে। Source inspection বা successful compile একা physical install/update compatibility প্রমাণ করে না।
+## কাজের নীতি
+- Existing main ও user data সুরক্ষিত; feature-by-feature incremental migration।
+- No speculative success claims; প্রতিটি gate PASS/BLOCKED/NOT TESTED হিসেবে রিপোর্ট।
+- Production release, main merge বা data-affecting action-এর আগে owner approval।
