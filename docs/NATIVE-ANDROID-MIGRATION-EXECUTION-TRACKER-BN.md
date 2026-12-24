@@ -1,0 +1,99 @@
+# Smart Salary — Native Migration Execution Tracker
+
+Baseline: main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5 (2026-12-24).
+Working branch: migration/native-android-kotlin-20261224.
+Production app remains the Capacitor/WebView release until all release gates pass.
+
+Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
+
+## Gate 0 — identity and repository safety
+- [x] Confirm current production package ID: com.ronykhan.smart.salary.
+- [x] Record pinned signer SHA-256: 2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b.
+- [x] Record latest known installed version: 1.0.2296 / versionCode 2297.
+- [x] Keep migration preview isolated from production package identity.
+- [ ] Verify signer against owner phone APK/install state.
+
+## Gate 1 — native foundation
+- [x] Create isolated Kotlin + Compose Gradle project.
+- [x] Add Android 35 / Java 17 / Kotlin 2.1.20 / Compose build configuration.
+- [x] Establish isolated preview build workflow.
+- [ ] Add production-grade navigation, app theme, dependency injection, logging and error boundary.
+- [ ] Add unit, instrumentation, Compose UI and screenshot test infrastructure.
+- [ ] Integrate native build into a separately validated production release pipeline.
+
+## Gate 2 — source and behavior inventory
+- [x] Identify canonical frontend entry point: index.html.
+- [x] Identify prayer module: namaz-module.js.
+- [x] Identify backend/API implementation: server.js; PostgreSQL schema: schema.sql.
+- [x] Identify existing Android bridge generator: android-wrapper/setup-native-plugins.mjs.
+- [x] Identify existing wrapper config: android-wrapper/capacitor.config.json.
+- [ ] Enumerate every screen, control, route, localStorage key and business rule from complete source.
+- [ ] Enumerate every API route/request/response and authentication/session contract.
+- [ ] Extract complete salary calculation logic into deterministic golden fixtures.
+- [ ] Capture reference screenshots for every production screen and all approved themes.
+
+## Gate 3 — Kotlin domain and service layer
+- [ ] Port exact salary calculation rules and boundary cases; compare every fixture against production JS output.
+- [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules.
+- [ ] Implement typed API client against existing endpoints without changing server contracts.
+- [ ] Implement repository/use-case layer and structured error handling.
+- [ ] Verify account isolation, authorization, pagination and sync semantics.
+
+## Gate 4 — Room and safe legacy data migration
+- [ ] Inventory legacy localStorage, IndexedDB, cache and native preferences.
+- [ ] Design Room schema only from verified source entities and offline requirements.
+- [ ] Implement encrypted sensitive preference storage where justified.
+- [ ] Implement idempotent, retry-safe extraction/import of existing WebView data.
+- [ ] Prove data round-trip for login/session, employee records, attendance, salary history, settings and payslip preferences.
+- [ ] Verify rollback/recovery; never clear existing app data as a migration shortcut.
+
+## Gate 5 — native screen parity
+- [ ] Startup and authentication (login/register/forgot password).
+- [ ] Main dashboard and navigation.
+- [ ] Daily attendance and shift entry.
+- [ ] Salary structure, allowances and deductions.
+- [ ] Monthly salary calculation and history.
+- [ ] Overtime and shift-specific allowances.
+- [ ] Leave, holidays and calendar.
+- [ ] Payslip, ten themes, PDF/print and sharing.
+- [ ] Profile, password/settings and admin workflows.
+- [ ] Backup/export/import and restore.
+- [ ] Prayer dashboard, timetable, forbidden times and Islamic calendar.
+- [ ] Ramadan, Sehri/Iftar and live countdown.
+- [ ] GPS village/mosque selection and compass.
+- [ ] Five prayer-specific alarm screens, ringtone and swipe-to-stop.
+- [ ] Daily Quran/Hadith content and notification deep links.
+- [ ] Remove weather animation from every native screen.
+
+## Gate 6 — Android platform behavior
+- [ ] Notification channels and Android 13+ runtime permission.
+- [ ] Exact alarm permission, scheduling, reboot/timezone/time-change rescheduling.
+- [ ] Lock-screen/full-screen alarm behavior and notification fallback.
+- [ ] Background location permission, battery restrictions and mosque-mode lifecycle.
+- [ ] GPS accuracy, compass sensor calibration and location fallback.
+- [ ] FCM token lifecycle and real push delivery.
+- [ ] File export, SAF, PDF, native share and backup/restore.
+
+## Gate 7 — quality and performance
+- [ ] Unit tests for all ported business rules.
+- [ ] API contract and repository tests.
+- [ ] Room migration and data-integrity tests.
+- [ ] Compose navigation and end-to-end UI tests.
+- [ ] Screenshot comparison for every screen and theme.
+- [ ] Low-end Android profiling: cold/warm startup, memory, CPU, jank and battery.
+- [ ] Offline/online, network failure, permission denial and process-death tests.
+- [ ] Physical-device GPS, compass, alarm, notification and backup tests.
+
+## Gate 8 — production update and release
+- [ ] Build production applicationId com.ronykhan.smart.salary.
+- [ ] Sign with the existing pinned release key; compare actual signer SHA-256.
+- [ ] Set versionCode greater than 2297 and inspect actual APK metadata.
+- [ ] Verify APK/AAB checksum, size, source commit and artifact provenance.
+- [ ] Install over the existing app without uninstalling; prove local and cloud data preserved.
+- [ ] Owner reviews parity and explicitly approves production merge/release.
+
+## Current verified status
+- The current Compose app is only a static placeholder preview. It is not feature-complete and must not be represented as a migration build.
+- No production code, backend schema, live database or production release has been changed by this migration branch.
+- No physical Android device test has been run by this migration work.
+- All unchecked items remain NOT STARTED or NOT TESTED; they are not implicitly passed.
