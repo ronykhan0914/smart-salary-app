@@ -22,3 +22,8 @@ Salary calculation, login, payslip, backend sync, Room persistence, GPS, compass
 5. Android permission/alarm/GPS physical-device tests।
 6. Low-end device profiling ও regression suite।
 7. Owner-approved signed production APK/AAB।
+
+
+## পূর্ণ Native Migration-এর বর্তমান অগ্রগতি
+
+কার্যকরী feature parity, data migration এবং release gate-এর অবস্থা `docs/NATIVE-ANDROID-MIGRATION-EXECUTION-TRACKER-BN.md`-এ রেকর্ড করা আছে। এই Preview APK কেবল Compose scaffold compile/launch যাচাই করে; এটি পূর্ণ Smart Salary Native app নয় এবং Production app-এর ওপর install করা যাবে না।
