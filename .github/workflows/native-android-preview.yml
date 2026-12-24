@@ -2,6 +2,12 @@ name: Native Android Preview Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native-android/**"
+      - ".github/workflows/native-android-preview.yml"
   push:
     branches:
       - migration/native-android-kotlin-20261224
