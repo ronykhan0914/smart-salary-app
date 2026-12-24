@@ -9,24 +9,23 @@ sealed interface AllowanceCalculation {
     data object RuleNotSpecified : AllowanceCalculation
 }
 
-/** Only owner-documented golden cases are encoded. Other values remain unspecified. */
+/**
+ * Direct Kotlin port of the production main-branch dailyAllowances() rules.
+ * General: exactly 5h = ৳22 tiffin; exactly 7h = ৳100 night.
+ * A: no allowance. B: 1h or more = fixed ৳45 night.
+ */
 object OvertimeAllowanceCalculator {
     fun calculate(shift: ShiftType, overtimeHours: Double): AllowanceCalculation {
+        val hours = overtimeHours.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         val amount = when (shift) {
-            ShiftType.GENERAL -> when (overtimeHours) {
+            ShiftType.A -> OvertimeAllowance(0, 0)
+            ShiftType.B -> if (hours >= 1.0) OvertimeAllowance(0, 45) else OvertimeAllowance(0, 0)
+            ShiftType.GENERAL -> when (hours) {
                 5.0 -> OvertimeAllowance(22, 0)
                 7.0 -> OvertimeAllowance(0, 100)
-                else -> null
-            }
-            ShiftType.A -> when (overtimeHours) {
-                5.0, 7.0 -> OvertimeAllowance(0, 0)
-                else -> null
-            }
-            ShiftType.B -> when (overtimeHours) {
-                3.0, 5.0, 5.5 -> OvertimeAllowance(0, 45)
-                else -> null
+                else -> OvertimeAllowance(0, 0)
             }
         }
-        return amount?.let { AllowanceCalculation.Known(it) } ?: AllowanceCalculation.RuleNotSpecified
+        return AllowanceCalculation.Known(amount)
     }
 }
