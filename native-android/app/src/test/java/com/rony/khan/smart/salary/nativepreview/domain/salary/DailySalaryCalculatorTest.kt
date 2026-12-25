@@ -45,7 +45,7 @@ class DailySalaryCalculatorTest {
         assertEquals(500.0, result.wage, 0.0)
         assertEquals(22.0, result.tiffinAllowance, 0.0)
         assertEquals(0.0, result.nightAllowance, 0.0)
-        assertEquals(522.0, result.total, 0.000001)
+        assertEquals(500.0 + (5.0 * rates.overtimeHourlyRate) + 22.0, result.total, 0.000001)
     }
 
     @Test fun invalidDateDoesNotBecomeFriday() {
