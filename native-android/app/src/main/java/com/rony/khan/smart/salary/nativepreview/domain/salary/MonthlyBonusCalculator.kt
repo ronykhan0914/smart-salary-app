@@ -116,7 +116,7 @@ object MonthlyBonusCalculator {
         val recordedCalendarDays = recordedDates.size
         val remainingWorkdays = (workingDates.size - recordedWorkdays).coerceAtLeast(0)
         val complete = remainingWorkdays == 0
-        val eligible = workingDates.mapNotNull { byDate[it] }
+        val eligible = entries.filter { it.date in workingDates }
         val leaveDays = eligible.count { it.status == LEAVE }
         val absentDays = eligible.count { it.status == ABSENT || it.status == ABSENT_ALT }
         val dutyDays = eligible.count { it.status == WORK }
