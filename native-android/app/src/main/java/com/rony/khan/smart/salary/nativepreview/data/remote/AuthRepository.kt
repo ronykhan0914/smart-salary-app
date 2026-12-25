@@ -56,7 +56,7 @@ class AuthRepository(
             val message = runCatching {
                 raw?.let { SmartSalaryApiClient.gson.fromJson(it, ApiErrorDto::class.java)?.error }
             }.getOrNull()?.takeIf { it.isNotBlank() }
-                ?: "Server request failed (HTTP $code())."
+                ?: "Server request failed (HTTP ${code()})."
             throw ApiCallException(code(), message)
         }
         return body() ?: throw ApiCallException(code(), "Server returned an empty response.")
