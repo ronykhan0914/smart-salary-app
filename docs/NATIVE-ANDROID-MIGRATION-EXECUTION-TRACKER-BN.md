@@ -211,3 +211,15 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Exact-head Native Build/JUnit and Android Emulator verification: run is queued/in progress; no PASS claim yet.
 - [ ] Forgot-password, account profile, authenticated navigation and real dashboard are not implemented.
 - [ ] This screen is a first functional Native authentication slice, not complete UI parity and not a production-updatable APK.
+
+## Step 6 — authenticated account management and exact-head verification (2026-12-25)
+- [x] Add Compose account dashboard using server-sourced GET /api/me identity and employee metadata.
+- [x] Add profile edit UI wired to PATCH /api/profile with required-field validation.
+- [x] Add password change UI wired to POST /api/auth/change-password with confirmation and length checks.
+- [x] Add AuthRepository regression tests for complete profile updates, incomplete profile rejection and invalid password length.
+- [x] Exact-head Native Preview Build #248 on `6952a15c1c5ff2ef96c1e219bcd987f57f56eccc`: workflow conclusion SUCCESS; unit-test and Compose preview APK build/upload steps all completed successfully.
+- [x] Exact-head Android Emulator Smoke Test #920: SUCCESS. Important scope: this workflow builds and launches the current main-branch Capacitor app; it does not prove the Native preview app's production behavior or install-over compatibility.
+- [x] Exact-head Browser UI Smoke Test #898: SUCCESS. This validates the existing browser app, not complete Native screen parity.
+- [ ] Exact-head production-wrapper Build Android APK #2430 remains IN_PROGRESS at this audit; it is the existing Capacitor/WebView build, not the new Native Compose replacement.
+- [ ] Native app still has no salary/attendance/payslip/prayer feature screens, no complete typed Room business model, no production applicationId/signing integration, and no physical-device migration/install-over test.
+- [ ] PR #85 remains Draft and unmerged; main branch unchanged. No production release is authorized by these preview checks.
