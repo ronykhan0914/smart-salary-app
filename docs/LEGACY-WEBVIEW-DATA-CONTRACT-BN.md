@@ -71,5 +71,10 @@ This is a route inventory, not yet a complete request/response schema. API DTOs,
 ## 6. Current implementation status
 
 - Source key families and API route names are inventoried from main.
-- No WebView extraction bridge, encrypted raw staging table, typed Room business tables, or production import has been implemented yet.
-- This document does not claim user data has been migrated.
+- A migration-branch Capacitor bridge exports the origin-scoped localStorage snapshot into app-private storage, encrypted with Android Keystore AES-256-GCM and committed through an atomic temporary-file rename. A debounced exporter refreshes the snapshot after storage changes and app backgrounding.
+- Native startup reads/decrypts/validates the versioned snapshot, imports it into encrypted Room raw staging, and uses SHA-256 checkpoints for idempotent retries.
+- Room schema v5 includes encrypted raw staging, an encrypted sync outbox, typed daily attendance projection (`day_<account>`) and typed salary-history projection (`rec_<account>`, `accts.hist`, `accts.detail`). Typed projections perform transactional replacement and read-back checksum verification while retaining the raw source snapshot.
+- Retrofit auth/profile/sync/restore DTOs, encrypted JWT storage, and a WorkManager-backed encrypted operation outbox are present on the migration branch.
+- Exact-head CI for the current bridge/projection/API code is still running or has failed on the latest AuthRepository compile error; that `Response.code()` invocation has been corrected in commit `56d41e063fb63ae30acf14d0bc9279232427fd9e`, and the new exact-head CI is in progress. No PASS is claimed yet.
+- Not yet implemented/verified: profile/settings, leave/fund/holiday/prayer/ID-card/photo typed projections; actual Compose login and business screens; same-package production app-private snapshot extraction (the isolated preview ID cannot access production app files); physical-device migration round-trip; server conflict/replay integration; and production install-over.
+- This document does not claim that any real user's data has been migrated.
