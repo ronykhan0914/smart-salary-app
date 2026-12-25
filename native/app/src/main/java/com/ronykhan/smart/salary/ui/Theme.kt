@@ -8,8 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontFamily
 
-/** থিম পছন্দ (emerald/dark/light) — সেটিংস থেকে বদলালে সব স্ক্রিনে সঙ্গে সঙ্গে কার্যকর।
+/** থিম পছন্দ — Theme Studio-র ১২টি (AccountScreens.APP_THEME_CHOICES) +
+ *  পুরোনো dark/light। সেটিংস থেকে বদলালে সব স্ক্রিনে সঙ্গে সঙ্গে কার্যকর।
  *  Bg/Card/Mint ইত্যাদি getter ThemeState.name (snapshot state) পড়ে, তাই
  *  composition-এ পড়া হলেই থিম বদলে recompose হয়। */
 object ThemeState {
@@ -27,6 +33,31 @@ fun paletteFor(name: String): Palette = when (name) {
     // লাইট: সাদা পটভূমি, গাঢ় সবুজ লেখা
     "light" -> Palette(Color(0xFFF4FAF6), Color(0xFFFFFFFF), Color(0xFFB9D8C4),
         Color(0xFF0B6B3A), Color(0xFF128A4C), Color(0xFF10231A), Color(0xFF4A6355))
+    // ===== Theme Studio-র ১২টি থিম (APP_THEME_CHOICES-এর রঙ হুবহু) =====
+    // ওখানে gold ক্ষেত্র = মূল --gold (এখানে mint), mint ক্ষেত্র = mint2,
+    // tx = textMain, mt = textMuted।
+    "ocean" -> Palette(Color(0xFF03090C), Color(0xFF0B2024), Color(0xFF24515A),
+        Color(0xFF4FD5BD), Color(0xFF32BBA4), Color(0xFFF4FFFD), Color(0xFFB8D8D2))
+    "amethyst" -> Palette(Color(0xFF08050D), Color(0xFF1A1025), Color(0xFF50376A),
+        Color(0xFFB38BE0), Color(0xFF9B77CB), Color(0xFFFCF8FF), Color(0xFFC9BDD5))
+    "ruby" -> Palette(Color(0xFF0D0507), Color(0xFF281016), Color(0xFF69313E),
+        Color(0xFFDB6A80), Color(0xFFC64D68), Color(0xFFFFF8F9), Color(0xFFD9C0C5))
+    "arctic" -> Palette(Color(0xFF030B0C), Color(0xFF0D2224), Color(0xFF286064),
+        Color(0xFF59C9C1), Color(0xFF39B7AA), Color(0xFFF4FFFF), Color(0xFFB9D4D2))
+    "sapphire" -> Palette(Color(0xFF04070E), Color(0xFF101A2C), Color(0xFF344E78),
+        Color(0xFF679DE0), Color(0xFF4F86CE), Color(0xFFF7FAFF), Color(0xFFBDC8D8))
+    "crimson" -> Palette(Color(0xFF0C0507), Color(0xFF251016), Color(0xFF62303A),
+        Color(0xFFD45E6E), Color(0xFFB94A5B), Color(0xFFFFF8F8), Color(0xFFD8C0C2))
+    "forest" -> Palette(Color(0xFF030906), Color(0xFF102016), Color(0xFF31583C),
+        Color(0xFF62B87A), Color(0xFF4B9C66), Color(0xFFF7FFF8), Color(0xFFBFD0C1))
+    "copper" -> Palette(Color(0xFF0A0705), Color(0xFF24170F), Color(0xFF68442B),
+        Color(0xFFC98250), Color(0xFFA9673C), Color(0xFFFFFAF5), Color(0xFFD7C7B7))
+    "glacier" -> Palette(Color(0xFF03080D), Color(0xFF101E2A), Color(0xFF31516B),
+        Color(0xFF71B5DC), Color(0xFF4C91B9), Color(0xFFF7FBFF), Color(0xFFC1CED8))
+    "plum" -> Palette(Color(0xFF09050C), Color(0xFF211327), Color(0xFF5C3B67),
+        Color(0xFFB28BC8), Color(0xFF936CA8), Color(0xFFFFF9FF), Color(0xFFD0C0D4))
+    "graphite" -> Palette(Color(0xFF050809), Color(0xFF111A1B), Color(0xFF344B49),
+        Color(0xFF8BD8BD), Color(0xFF56B99B), Color(0xFFF4FBF8), Color(0xFFB9D1C9))
     // এমারল্ড (ডিফল্ট): বিদ্যমান থিমের রঙ হুবহু
     // (index.html --bg/--card/--line/--gold/--mint)
     else -> Palette(Color(0xFF030806), Color(0xFF0B1B11), Color(0xFF245B39),
@@ -54,4 +85,41 @@ fun SmartSalaryTheme(content: @Composable () -> Unit) {
         outline = p.line
     )
     MaterialTheme(colorScheme = scheme, content = content)
+}
+
+/* ===== মূল অ্যাপের (index.html) নির্দিষ্ট রঙ — হোম/splash হুবহু রাখতে =====
+ * পরিচিতি কার্ড: আরবি #96eebb, বাংলা বিসমিল্লাহ #78e9a7, সালাম #9eefc0,
+ * নামের গ্রেডিয়েন্ট #cbf6dd→#5de596→#c6f6da, পদবি #8bc8a4, নির্দেশ #6eb58c।
+ * টাইল আইকন #73e8a4, শিরোনাম #75e8a5, গ্রাফ #5be494/#74e8a4/#8decb5,
+ * সোনালি #d6ad54 / #f1d58a (Admin Support সীমানা #a98135)। */
+val Gold = Color(0xFFD6AD54)
+val GoldLight = Color(0xFFF1D58A)
+val ArabicGreen = Color(0xFF96EEBB)
+val BismillahGreen = Color(0xFF78E9A7)
+val SalamGreen = Color(0xFF9EEFC0)
+val NameGreenMid = Color(0xFF5DE596)
+val TileIconGreen = Color(0xFF73E8A4)
+val HeadingGreen = Color(0xFF75E8A5)
+
+/** মূল অ্যাপে শিরোনাম/আরবি-বাংলা লাইনে 'Noto Serif Bengali', বাকিতে
+ *  'Noto Sans Bengali'। Native-এ এখনো ফন্ট ফাইল নেই (res/font খালি),
+ *  তাই সিস্টেম serif/sans fallback — ফন্ট যোগ হলে শুধু এখানে বদলালেই হবে। */
+val SerifBn = FontFamily.Serif
+val SansBn = FontFamily.SansSerif
+
+/** হোমের radial পটভূমি হুবহু:
+ *  radial-gradient(ellipse at 50% -15%, #17482c, #07180e 42%, #030806 82%) */
+fun Modifier.homeRadialBackground(): Modifier = drawBehind {
+    drawRect(
+        Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to Color(0xFF17482C),
+                0.42f to Color(0xFF07180E),
+                0.82f to Color(0xFF030806),
+                1.0f to Color(0xFF030806)
+            ),
+            center = Offset(size.width * 0.5f, size.height * -0.15f),
+            radius = size.width * 1.35f
+        )
+    )
 }
