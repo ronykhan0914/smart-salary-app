@@ -51,3 +51,6 @@ A row changes to PARTIAL or COMPLETE only with source implementation, automated 
 - Added regression tests for incomplete months, attendance qualification, absence penalty, Friday overtime, Bengali festival month parsing and integrated net payroll.
 - Added a guard so unknown shift labels do not accidentally receive General-shift allowances.
 - These source changes are implemented; Native Android Preview Build run #68 is queued. They are NOT marked PASS until the exact-head CI completes.
+
+- Added `MonthEndPayrollFinalizer.kt`, a pure Kotlin port of production month-end completion checks, protection of manual saved history, OT/daily-bill totals, deductions and net-pay finalization; focused tests cover month boundary, incomplete months, manual-record protection and computed totals. Repository upsert remains pending.
+- CI note: Native Preview Build run #68 was queued for the earlier implementation commit; later formula corrections and finalizer commits have no exact-head CI result yet. No test PASS is claimed.
