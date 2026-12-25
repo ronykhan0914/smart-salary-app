@@ -32,7 +32,7 @@ object SalaryHistoryMapper {
                 if (!validPeriod(year, month)) return@forEachIndexed
                 output += SalaryHistoryRecord(
                     accountKey, year, month, "saved", index,
-                    row.numberOrNull("pay"), row.toString()
+                    (row.numberOrNull("manualPay") ?: row.numberOrNull("pay")), row.toString()
                 )
             }
         }
