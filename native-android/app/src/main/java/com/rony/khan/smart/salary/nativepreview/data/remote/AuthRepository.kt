@@ -2,6 +2,7 @@ package com.rony.khan.smart.salary.nativepreview.data.remote
 
 import com.google.gson.JsonObject
 import retrofit2.Response
+import java.util.Locale
 
 class ApiCallException(
     val statusCode: Int,
@@ -13,13 +14,13 @@ class AuthRepository(
     private val tokenStore: EncryptedSessionTokenStore
 ) {
     suspend fun login(username: String, password: String): AuthResponse {
-        val response = api.login(LoginRequest(username.trim().lowercase(), password))
+        val response = api.login(LoginRequest(username.trim().lowercase(Locale.ROOT), password))
         return response.requireBody().also(::persistSession)
     }
 
     suspend fun register(request: RegisterRequest): AuthResponse {
         require(request.termsAccepted) { "Terms acceptance is required before registration." }
-        val response = api.register(request.copy(username = request.username.trim().lowercase()))
+        val response = api.register(request.copy(username = request.username.trim().lowercase(Locale.ROOT)))
         return response.requireBody().also(::persistSession)
     }
 
