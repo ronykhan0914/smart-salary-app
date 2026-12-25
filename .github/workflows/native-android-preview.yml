@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: native-android-preview-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-native-preview:
     name: Build Kotlin Compose Preview
