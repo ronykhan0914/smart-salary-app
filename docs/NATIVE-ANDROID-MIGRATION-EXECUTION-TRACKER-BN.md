@@ -33,7 +33,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Capture reference screenshots for every production screen and all approved themes.
 
 ## Gate 3 — Kotlin domain and service layer
-- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add 5 focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [ ] Port month-end aggregation, deductions, bonuses, attendance/leave/holiday adjustments and compare complete payroll fixtures.
+- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [ ] Port month-end net-pay aggregation, deductions, bonuses, attendance/leave/holiday adjustments and compare complete payroll fixtures.
 - [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules.
 - [ ] Implement typed API client against existing endpoints without changing server contracts.
 - [ ] Implement repository/use-case layer and structured error handling.
@@ -75,7 +75,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] File export, SAF, PDF, native share and backup/restore.
 
 ## Gate 7 — quality and performance
-- [x] Add focused JUnit tests for daily rates, absent weekday, Friday wage, allowance integration and invalid date.\n- [ ] Unit tests for all remaining business rules.
+- [x] Add focused JUnit tests for daily rates, absent weekday, Friday wage, allowance integration, invalid date, monthly/annual report filters, attendance status counts and saved salary totals.\n- [ ] Unit tests for all remaining business rules.
 - [ ] API contract and repository tests.
 - [ ] Room migration and data-integrity tests.
 - [ ] Compose navigation and end-to-end UI tests.
@@ -93,7 +93,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Owner reviews parity and explicitly approves production merge/release.
 
 ## Current verified status
-- The current Compose app is still a static placeholder preview. The salary domain now contains a limited Kotlin daily-calculation slice, but no production screens are connected. It is not feature-complete and must not be represented as a migration build.
+- The current Compose app is still a static placeholder preview. The salary domain now contains daily-calculation and report-aggregation slices, but no production screens are connected. It is not feature-complete and must not be represented as a migration build.
 - No production code, backend schema, live database or production release has been changed by this migration branch.
 - No physical Android device test has been run by this migration work.
 - The daily calculation slice is implemented but its latest CI run has not yet been verified. All other unchecked items remain NOT STARTED or NOT TESTED; they are not implicitly passed.
