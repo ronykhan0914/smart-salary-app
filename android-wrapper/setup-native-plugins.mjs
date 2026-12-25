@@ -124,6 +124,77 @@ public class NativeBackupPlugin extends Plugin {
         } catch (Exception error) { call.reject("Secure offline credential could not be cleared", error); }
     }
 
+    private SecretKey legacyStorageKey() throws Exception {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        java.security.Key existing = store.getKey("smart_salary_legacy_storage_v1", null);
+        if (existing instanceof SecretKey) return (SecretKey) existing;
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(
+            "smart_salary_legacy_storage_v1",
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setRandomizedEncryptionRequired(true)
+            .build());
+        return generator.generateKey();
+    }
+
+    @PluginMethod
+    public void saveLegacyStorageSnapshot(PluginCall call) {
+        try {
+            JSObject snapshot = call.getObject("snapshot");
+            if (snapshot == null || snapshot.getInt("schemaVersion", 0) != 1) {
+                call.reject("Legacy storage snapshot schema is invalid"); return;
+            }
+            org.json.JSONArray entries = snapshot.getJSONArray("entries");
+            if (entries == null || entries.length() == 0 || entries.length() > 100000) {
+                call.reject("Legacy storage snapshot entry count is invalid"); return;
+            }
+            String plaintext = snapshot.toString();
+            byte[] clear = plaintext.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (clear.length > 32 * 1024 * 1024) {
+                call.reject("Legacy storage snapshot exceeds the safe export limit"); return;
+            }
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, legacyStorageKey());
+            byte[] encrypted = cipher.doFinal(clear);
+            String packed = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP) + "." +
+                Base64.encodeToString(encrypted, Base64.NO_WRAP);
+
+            File directory = getContext().getFilesDir();
+            File target = new File(directory, "smart_salary_legacy_storage_v1.enc");
+            File temporary = new File(directory, "smart_salary_legacy_storage_v1.tmp");
+            File previous = new File(directory, "smart_salary_legacy_storage_v1.previous");
+            try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+                output.write(packed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+            if (previous.exists()) previous.delete();
+            boolean movedOld = !target.exists() || target.renameTo(previous);
+            if (!movedOld || !temporary.renameTo(target)) {
+                if (previous.exists() && !target.exists()) previous.renameTo(target);
+                temporary.delete();
+                call.reject("Legacy storage snapshot could not be committed atomically"); return;
+            }
+            if (previous.exists()) previous.delete();
+
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(clear);
+            StringBuilder checksum = new StringBuilder();
+            for (byte value : digest) checksum.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("entryCount", entries.length());
+            result.put("plaintextBytes", clear.length);
+            result.put("snapshotSha256", checksum.toString());
+            result.put("encryptedFile", "smart_salary_legacy_storage_v1.enc");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Legacy WebView storage snapshot could not be encrypted and saved: " + error.getMessage(), error);
+        }
+    }
+
     @PluginMethod
     public void hideKeyboard(PluginCall call) {
         Activity activity = getActivity();
