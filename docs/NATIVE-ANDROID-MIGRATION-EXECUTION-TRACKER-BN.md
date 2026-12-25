@@ -34,7 +34,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 
 ## Gate 3 — Kotlin domain and service layer
 - [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [x] Port production histAutoTotal() net-pay arithmetic (base + attendance/shift/festival bonuses + recorded tiffin/night + OT − fund/transport deductions) with JUnit fixtures.\n- [x] Port monthlyAutoBonuses()/monthWorkCalendar() working-day, Friday-OT, holiday and bonus-eligibility rules; focused regression tests added. Exact-head CI and complete JS-vs-Kotlin payroll fixtures remain pending.
-- [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules.
+- [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules. Monthly bonus eligibility and month-end finalization calculations are implemented; daily CRUD and repository persistence remain.
 - [ ] Implement typed API client against existing endpoints without changing server contracts.
 - [ ] Implement repository/use-case layer and structured error handling.
 - [ ] Verify account isolation, authorization, pagination and sync semantics.
@@ -104,3 +104,6 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Add focused regression tests for incomplete/complete month, attendance bonus, absence penalty, Friday overtime, Bengali festival months and integrated net-pay calculation.
 - [x] Guard unknown shift values so they do not receive General-shift allowances.
 - [ ] Exact-head Native Android Preview Build and JUnit result: queued as run #68; do not mark PASS until completed.
+
+- [x] Port pure month-end automatic payroll finalization calculations, including month-complete gate and manual-history overwrite protection; repository persistence/upsert remains pending.
+- [ ] Verify exact-head JUnit/Native preview CI. Run #68 was queued for an earlier commit; later changes are not covered by that run.
