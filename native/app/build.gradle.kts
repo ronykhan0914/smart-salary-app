@@ -11,10 +11,30 @@ android {
         applicationId = "com.ronykhan.smart.salary"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0-native-stage6"
+        // Release builds set NATIVE_VERSION_CODE/NATIVE_VERSION_NAME in CI so the
+        // signed APK upgrades the installed app (current versionCode 2279).
+        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 10000
+        versionName = System.getenv("NATIVE_VERSION_NAME") ?: "2.0.0"
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        create("stableRelease") {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (!System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("stableRelease")
+            }
+        }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
