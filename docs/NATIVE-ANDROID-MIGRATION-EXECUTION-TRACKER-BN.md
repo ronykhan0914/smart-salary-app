@@ -33,7 +33,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Capture reference screenshots for every production screen and all approved themes.
 
 ## Gate 3 — Kotlin domain and service layer
-- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [x] Port production histAutoTotal() net-pay arithmetic (base + attendance/shift/festival bonuses + recorded tiffin/night + OT − fund/transport deductions) with JUnit fixtures.\n- [ ] Port monthlyAutoBonuses()/monthWorkCalendar() eligibility rules and compare complete payroll fixtures.
+- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [x] Port production histAutoTotal() net-pay arithmetic (base + attendance/shift/festival bonuses + recorded tiffin/night + OT − fund/transport deductions) with JUnit fixtures.\n- [x] Port monthlyAutoBonuses()/monthWorkCalendar() working-day, Friday-OT, holiday and bonus-eligibility rules; focused regression tests added. Exact-head CI and complete JS-vs-Kotlin payroll fixtures remain pending.
 - [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules.
 - [ ] Implement typed API client against existing endpoints without changing server contracts.
 - [ ] Implement repository/use-case layer and structured error handling.
@@ -75,7 +75,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] File export, SAF, PDF, native share and backup/restore.
 
 ## Gate 7 — quality and performance
-- [x] Add focused JUnit tests for daily rates, absent weekday, Friday wage, allowance integration, invalid date, monthly/annual report filters, attendance status counts and saved salary totals.\n- [ ] Unit tests for all remaining business rules.
+- [x] Add focused JUnit tests for daily rates, absent weekday, Friday wage, allowance integration, invalid date, monthly/annual report filters, attendance status counts and saved salary totals.\n- [ ] Unit tests for all remaining business rules. Monthly bonus/calendar focused tests are implemented; exact-head CI is pending.
 - [ ] API contract and repository tests.
 - [ ] Room migration and data-integrity tests.
 - [ ] Compose navigation and end-to-end UI tests.
@@ -97,3 +97,10 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - No production code, backend schema, live database or production release has been changed by this migration branch.
 - No physical Android device test has been run by this migration work.
 - The daily calculation slice is implemented but its latest CI run has not yet been verified. All other unchecked items remain NOT STARTED or NOT TESTED; they are not implicitly passed.
+
+## Latest 80/20 slice — 2026-12-25
+- [x] Implement `MonthlyBonusCalculator` for source `monthWorkCalendar()` and `monthlyAutoBonuses()` rules.
+- [x] Connect monthly bonus calculation to `MonthlyPayrollCalculator.calculateForMonth()`.
+- [x] Add focused regression tests for incomplete/complete month, attendance bonus, absence penalty, Friday overtime, Bengali festival months and integrated net-pay calculation.
+- [x] Guard unknown shift values so they do not receive General-shift allowances.
+- [ ] Exact-head Native Android Preview Build and JUnit result: queued as run #68; do not mark PASS until completed.
