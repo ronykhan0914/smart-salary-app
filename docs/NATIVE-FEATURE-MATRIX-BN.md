@@ -10,7 +10,7 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | User profile / account isolation | Compose + repositories | NOT PORTED |
 | Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED |
 | Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: daily rates/wage/OT/allowance plus monthly/annual report aggregation, attendance counters, shift summaries and saved-salary report totals ported with focused unit tests; month-end net-pay aggregation, deductions/bonus and complete salary engine not ported |
-| Month-end net salary SS-PAY-01 | Kotlin domain use case | NOT PORTED |
+| Month-end net salary SS-PAY-01 | Kotlin domain use case | PARTIAL: production histAutoTotal() arithmetic ported with tests; calendar-based bonus eligibility and end-to-end saved payroll flow remain NOT PORTED |
 | Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | NOT PORTED |
 | Attendance bonus / shift bonus | Kotlin domain use cases | NOT PORTED |
 | Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact daily allowance rules and daily calculation integration ported; latest commit CI evidence pending |
