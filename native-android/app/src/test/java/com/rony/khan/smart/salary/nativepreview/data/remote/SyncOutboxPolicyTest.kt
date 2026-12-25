@@ -24,6 +24,25 @@ class SyncOutboxPolicyTest {
         SyncOutboxPolicy.validate(9L, "day", null)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun explicitJsonNullIsRejectedForBusinessEntities() {
+        SyncOutboxPolicy.validate(9L, "day", JsonNull.INSTANCE)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun numericPayloadIsRejectedLikeTheServer() {
+        SyncOutboxPolicy.validate(9L, "day", JsonParser.parseString("12"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun booleanPayloadIsRejectedLikeTheServer() {
+        SyncOutboxPolicy.validate(9L, "day", JsonParser.parseString("true"))
+    }
+
+    @Test fun stringPayloadIsAcceptedLikeTheServer() {
+        SyncOutboxPolicy.validate(9L, "photo", JsonParser.parseString("\"image-reference\""))
+    }
+
     @Test fun nullIsAllowedForPhotoAndIdCardDeletion() {
         SyncOutboxPolicy.validate(9L, "photo", JsonNull.INSTANCE)
         SyncOutboxPolicy.validate(9L, "idCard", JsonNull.INSTANCE)
