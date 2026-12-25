@@ -66,10 +66,11 @@ class AuthRepository(
         }
         require(employeeCode.length <= 80) { "Employee code must be at most 80 characters." }
         for (key in setOf("name", "ename", "desig", "employeeCode")) {
-            require(profile.get(key)?.isJsonPrimitive == true && profile.get(key).asJsonPrimitive.isString) {
+            val value = profile.get(key)
+            require(value != null && value.isJsonPrimitive && value.asJsonPrimitive.isString) {
                 "Profile field $key must be text."
             }
-            require(profile.get(key).asString.length <= 160) { "Profile field $key is too long." }
+            require(value.asString.length <= 160) { "Profile field $key is too long." }
         }
         return api.updateProfile(ProfilePatchRequest(profile)).requireBody()
     }
