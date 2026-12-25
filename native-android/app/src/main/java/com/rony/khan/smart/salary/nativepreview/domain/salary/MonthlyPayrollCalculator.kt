@@ -59,7 +59,7 @@ object MonthlyPayrollCalculator {
         val transport = transportDeduction.takeIf { it.isFinite() } ?: 0.0
         val attendance = bonuses.attendanceBonus.takeIf { it.isFinite() } ?: 0.0
         val shift = bonuses.shiftBonus.takeIf { it.isFinite() } ?: 0.0
-        val festival = bonuses.festivalBonus.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+        val festival = bonuses.festivalBonus.takeIf { it.isFinite() } ?: 0.0
         val gross = base + attendance + shift + festival + tn + overtime
         val net = floorToTwoDecimals(gross - fund - transport)
 
