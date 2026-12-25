@@ -52,7 +52,20 @@ class MonthlyBonusCalculatorTest {
         )
         assertEquals(4, result.calendar.fridays)
         assertEquals(1, result.calendar.fridayOvertimeDays)
+        assertEquals(28, result.workingDays)
         assertTrue("2026-12-25" in result.calendar.workingDates)
+    }
+
+    @Test fun fridayWithoutSavedWorkAndOvertimeRemainsWeeklyOff() {
+        val result = MonthlyBonusCalculator.calculate(
+            2026, 12,
+            emptyList(),
+            MonthlyBonusSettings()
+        )
+        assertEquals(4, result.calendar.fridays)
+        assertEquals(0, result.calendar.fridayOvertimeDays)
+        assertEquals(27, result.workingDays)
+        assertFalse("2026-12-25" in result.calendar.workingDates)
     }
 
     @Test fun bengaliFestivalMonthIsRecognized() {
