@@ -15,7 +15,7 @@ object SmartSalaryDatabaseProvider {
                 SmartSalaryDatabase::class.java,
                 "smart_salary_native.db"
             )
-                .addMigrations(SmartSalaryDatabase.MIGRATION_1_2)
+                .addMigrations(SmartSalaryDatabase.MIGRATION_1_2, SmartSalaryDatabase.MIGRATION_2_3)
                 .build()
                 .also { instance = it }
         }
