@@ -11,7 +11,7 @@ class ApiCallException(
 
 class AuthRepository(
     private val api: SmartSalaryApi,
-    private val tokenStore: EncryptedSessionTokenStore
+    private val tokenStore: SessionTokenStore
 ) {
     suspend fun login(username: String, password: String): AuthResponse {
         val response = api.login(LoginRequest(username.trim().lowercase(Locale.ROOT), password))
