@@ -6,17 +6,22 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Native local database. Version 2 adds encrypted legacy WebView storage staging.
- * Existing migration checkpoints are retained; no destructive fallback is allowed.
+ * Native local database. Version 3 adds a durable offline sync outbox.
+ * Every upgrade is explicit and non-destructive; no destructive fallback is allowed.
  */
 @Database(
-    entities = [MigrationCheckpointEntity::class, LegacyStorageEntryEntity::class],
-    version = 2,
+    entities = [
+        MigrationCheckpointEntity::class,
+        LegacyStorageEntryEntity::class,
+        SyncOutboxEntity::class
+    ],
+    version = 3,
     exportSchema = true
 )
 abstract class SmartSalaryDatabase : RoomDatabase() {
     abstract fun migrationCheckpointDao(): MigrationCheckpointDao
     abstract fun legacyStorageDao(): LegacyStorageDao
+    abstract fun syncOutboxDao(): SyncOutboxDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -32,6 +37,33 @@ abstract class SmartSalaryDatabase : RoomDatabase() {
                         importedAtEpochMillis INTEGER NOT NULL,
                         PRIMARY KEY(storageKey)
                     )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS sync_outbox (
+                        operationId TEXT NOT NULL,
+                        accountId INTEGER NOT NULL,
+                        entity TEXT NOT NULL,
+                        payloadJson TEXT NOT NULL,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        attemptCount INTEGER NOT NULL,
+                        nextAttemptAtEpochMillis INTEGER NOT NULL,
+                        lastError TEXT,
+                        PRIMARY KEY(operationId)
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS
+                    index_sync_outbox_accountId_nextAttemptAtEpochMillis_createdAtEpochMillis
+                    ON sync_outbox(accountId, nextAttemptAtEpochMillis, createdAtEpochMillis)
                     """.trimIndent()
                 )
             }
