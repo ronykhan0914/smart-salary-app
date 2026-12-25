@@ -1,8 +1,12 @@
 package com.ronykhan.smart.salary.nativepreview
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import com.rony.khan.smart.salary.nativepreview.data.migration.LegacyStorageMigrationRunner
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +32,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { SmartSalaryNativePreview() }
+        lifecycleScope.launch {
+            runCatching {
+                LegacyStorageMigrationRunner.from(applicationContext).runIfAvailable()
+            }.onSuccess { outcome ->
+                Log.i("SmartSalaryMigration", "Legacy storage migration state: $outcome")
+            }.onFailure { error ->
+                Log.e("SmartSalaryMigration", "Legacy storage migration is not verified; source snapshot is retained.", error)
+            }
+        }
     }
 }
 
