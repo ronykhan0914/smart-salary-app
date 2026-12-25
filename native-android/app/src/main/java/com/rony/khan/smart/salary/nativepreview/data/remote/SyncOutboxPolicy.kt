@@ -19,8 +19,10 @@ object SyncOutboxPolicy {
         require(!isNullPayload || entity == "idCard" || entity == "photo") {
             "Only ID-card and photo entities may be deleted with a null payload."
         }
-        require(isNullPayload || payload!!.isJsonObject || payload.isJsonArray ||
-            (payload.isJsonPrimitive && payload.asJsonPrimitive.isString)) {
+        val supportedPayload = payload?.let {
+            it.isJsonObject || it.isJsonArray || (it.isJsonPrimitive && it.asJsonPrimitive.isString)
+        } ?: false
+        require(isNullPayload || supportedPayload) {
             "Sync payload must be an object, array, string or allowed null."
         }
     }
