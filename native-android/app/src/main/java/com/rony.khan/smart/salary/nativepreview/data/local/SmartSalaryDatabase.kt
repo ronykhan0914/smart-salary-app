@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Native local database. Version 3 adds a durable offline sync outbox.
+ * Native local database. Version 4 adds typed encrypted daily attendance projection.
  * Every upgrade is explicit and non-destructive; no destructive fallback is allowed.
  */
 @Database(
