@@ -160,4 +160,14 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Add AuthRepository for login/register token persistence, server error parsing, password change, current profile and logout.
 - [x] Add DTO and AuthRepository unit tests for terms acceptance, login 401 handling, registration retry recovery, nullable deletion payloads and snake_case mappings.
 - [ ] Exact-head Native Build #123 / APK build #2369 / browser #837 / emulator #859 results pending.
-- [ ] Offline PBKDF2 credential enrollment/verification integration and durable operation outbox with conflict/retry tests remain.
+- [ ] Offline PBKDF2 credential enrollment/verification integration and full server conflict/replay integration tests remain. Durable encrypted operation outbox and WorkManager retry scheduling are now coded; exact-head CI remains pending.
+
+
+## Step 3 extension — durable offline operation sync (2026-12-25)
+- [x] Add Room v2→v3 migration for per-account sync outbox with operation UUID, entity, encrypted payload, retry count, next-attempt time and last error.
+- [x] Encrypt queued business payloads at rest with a separate Android Keystore AES-GCM alias.
+- [x] Match server's 9-entity allowlist, object/array/string payload types, null-only photo/ID-card deletion, and max 12 operations per batch.
+- [x] Add idempotent batch submit: delete local rows only after server confirms; reuse the same operation UUID on retry.
+- [x] Add exponential retry schedule (30 seconds up to 6 hours), WorkManager network constraints and 15-minute periodic retry.
+- [x] Schedule sync at app launch and after successful authentication.
+- [ ] Exact-head tests/build and server-side test-account replay/conflict verification remain pending.
