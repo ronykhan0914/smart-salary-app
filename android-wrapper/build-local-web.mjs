@@ -28,8 +28,24 @@ await mkdir(fontDir, { recursive: true });
 const fontSource = 'https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/notosansbengali/';
 const fontAssets = [['NotoSansBengali[wdth,wght].ttf','NotoSansBengali-VF.ttf'],['OFL.txt','OFL.txt']];
 for (const [sourceName, outputName] of fontAssets) {
- const response = await fetch(fontSource + encodeURIComponent(sourceName));
- if (!response.ok) throw new Error('Unable to fetch licensed Noto Sans Bengali asset: '+sourceName+' ('+response.status+')');
+ let response;
+ let lastError;
+ for (let attempt = 1; attempt <= 5; attempt++) {
+  try {
+   response = await fetch(fontSource + encodeURIComponent(sourceName), { signal: AbortSignal.timeout(30000) });
+   if (response.ok) break;
+   lastError = new Error('HTTP ' + response.status);
+   if (![408, 429, 500, 502, 503, 504].includes(response.status)) break;
+  } catch (error) {
+   lastError = error;
+  }
+  if (attempt < 5) {
+   const delayMs = Math.min(2000 * (2 ** (attempt - 1)), 16000);
+   console.warn(`Font download attempt ${attempt}/5 failed for ${sourceName}: ${lastError}; retrying in ${delayMs}ms.`);
+   await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+ }
+ if (!response?.ok) throw new Error('Unable to fetch licensed Noto Sans Bengali asset after retries: '+sourceName+' ('+(lastError?.message || response?.status || 'network error')+')');
  const data = Buffer.from(await response.arrayBuffer());
  if (outputName.endsWith('.ttf') && (data.length < 10000 || !data.subarray(0,4).equals(Buffer.from([0,1,0,0])))) throw new Error('Downloaded Noto Sans Bengali font failed TrueType validation.');
  if (outputName==='OFL.txt'&&!data.toString('utf8').includes('SIL OPEN FONT LICENSE Version 1.1')) throw new Error('Noto Sans Bengali SIL OFL 1.1 license text is missing or invalid.');
