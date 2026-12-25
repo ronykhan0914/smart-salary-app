@@ -171,3 +171,12 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Add exponential retry schedule (30 seconds up to 6 hours), WorkManager network constraints and 15-minute periodic retry.
 - [x] Schedule sync at app launch and after successful authentication.
 - [ ] Exact-head tests/build and server-side test-account replay/conflict verification remain pending.
+
+
+## Step 4 — typed daily attendance migration (2026-12-25)
+- [x] Add Room v3→v4 `daily_attendance` table with account/date/row ordinal composite key; duplicate same-date rows are retained instead of silently discarded.
+- [x] Port the exact legacy daily row fields (`d`, `st`, `sh`, `ot`, `oh`, `ti`, `ni`) and preserve unknown row properties in an encrypted raw JSON column.
+- [x] Add a typed projector with per-account transactional replacement, read-back decryption and SHA-256 verification; raw encrypted snapshot remains intact.
+- [x] Connect the projector to the startup migration runner with an independent checkpoint, so a verified raw snapshot cannot block retry of a failed typed projection.
+- [ ] Exact-head CI, Room schema validation and sanitized fixture round-trip remain pending.
+- [ ] Salary history, profile, leave, fund, calendar, prayer, ID-card/photo typed projections remain unimplemented.
