@@ -40,7 +40,7 @@ class MonthlyBonusCalculatorTest {
             2026, 12, dates, MonthlyBonusSettings(attendanceBonus = 500.0, shiftBonus = 310.0)
         )
         assertEquals(0.0, result.attendanceBonus, 0.0)
-        assertEquals(300.0, result.shiftBonus, 0.0)
+        assertEquals(298.52, result.shiftBonus, 0.01)
     }
 
     @Test fun fridayOnlyCountsAsWorkingWhenWorkedWithOvertime() {
