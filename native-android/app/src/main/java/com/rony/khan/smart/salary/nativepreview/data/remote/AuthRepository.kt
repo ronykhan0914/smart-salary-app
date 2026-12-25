@@ -3,6 +3,8 @@ package com.rony.khan.smart.salary.nativepreview.data.remote
 import com.google.gson.JsonObject
 import retrofit2.Response
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class ApiCallException(
     val statusCode: Int,
@@ -15,13 +17,17 @@ class AuthRepository(
 ) {
     suspend fun login(username: String, password: String): AuthResponse {
         val response = api.login(LoginRequest(username.trim().lowercase(Locale.ROOT), password))
-        return response.requireBody().also(::persistSession)
+        val auth = response.requireBody()
+        persistSession(auth)
+        return auth
     }
 
     suspend fun register(request: RegisterRequest): AuthResponse {
         require(request.termsAccepted) { "Terms acceptance is required before registration." }
         val response = api.register(request.copy(username = request.username.trim().lowercase(Locale.ROOT)))
-        return response.requireBody().also(::persistSession)
+        val auth = response.requireBody()
+        persistSession(auth)
+        return auth
     }
 
     suspend fun changePassword(currentPassword: String, newPassword: String): ApiOkResponse =
@@ -32,9 +38,11 @@ class AuthRepository(
     suspend fun updateProfile(profile: JsonObject): ApiOkResponse =
         api.updateProfile(ProfilePatchRequest(profile)).requireBody()
 
-    fun logout() = tokenStore.clearActiveSession()
+    suspend fun logout() = withContext(Dispatchers.IO) {
+        tokenStore.clearActiveSession()
+    }
 
-    private fun persistSession(response: AuthResponse) {
+    private suspend fun persistSession(response: AuthResponse) = withContext(Dispatchers.IO) {
         require(response.token.isNotBlank()) { "Authentication response did not include a token." }
         require(response.user.id > 0L) { "Authentication response did not include a valid server user ID." }
         tokenStore.save(response.user.id, response.token)
