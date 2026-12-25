@@ -72,6 +72,15 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+// Version comes from the existing release serial via CI env vars
+// (RN_VERSION_NAME / RN_VERSION_CODE). Guard against null, empty or
+// non-numeric values so the build never fails with "Value is null"
+// during defaultConfig evaluation; fall back to the serial defaults.
+def rnVersionCodeEnv = System.getenv("RN_VERSION_CODE")?.trim()
+def rnVersionCode = (rnVersionCodeEnv && rnVersionCodeEnv.isInteger()) ? rnVersionCodeEnv.toInteger() : 2456
+def rnVersionNameEnv = System.getenv("RN_VERSION_NAME")?.trim()
+def rnVersionName = (rnVersionNameEnv && rnVersionNameEnv != "null") ? rnVersionNameEnv : "1.0.2455"
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -82,8 +91,8 @@ android {
         applicationId "com.ronykhan.smart.salary"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("RN_VERSION_CODE") ?: "2456").toInteger()
-        versionName (System.getenv("RN_VERSION_NAME") ?: "1.0.2455")
+        versionCode rnVersionCode
+        versionName rnVersionName
     }
     signingConfigs {
         stableRelease {
