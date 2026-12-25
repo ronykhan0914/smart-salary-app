@@ -60,7 +60,7 @@ data class SyncOperationsRequest(val operations: List<SyncOperationDto>)
 
 data class SyncStateDto(
     @SerializedName("storage_key") val storageKey: String,
-    val payload: JsonElement,
+    val payload: JsonElement?,
     val revision: Long,
     @SerializedName("updated_at") val updatedAt: String
 )
