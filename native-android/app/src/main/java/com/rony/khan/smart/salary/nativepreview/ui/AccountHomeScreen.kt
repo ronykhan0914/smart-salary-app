@@ -89,7 +89,7 @@ fun NativeAccountHomeScreen(
                         Text("ইমেইল: ${user.email ?: "সংযুক্ত নেই"}", color = Color(0xFFD7E1D9))
                     }
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = HomePanel)) {
+                NativeDailySalaryCalculatorScreen()\n\n                Card(colors = CardDefaults.cardColors(containerColor = HomePanel)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp)) {
                         Text("অ্যাকাউন্ট ব্যবস্থাপনা", color = HomeGold, fontWeight = FontWeight.Bold)
                         Row {
