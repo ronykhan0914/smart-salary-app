@@ -5,12 +5,14 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonParser
 import com.rony.khan.smart.salary.nativepreview.data.local.SyncOutboxDao
 import com.rony.khan.smart.salary.nativepreview.data.local.SyncOutboxEntity
+import com.rony.khan.smart.salary.nativepreview.data.migration.LegacyStorageCipher
 import kotlinx.coroutines.CancellationException
 import java.util.UUID
 
 class SyncOutboxRepository(
     private val dao: SyncOutboxDao,
     private val api: SmartSalaryApi,
+    private val cipher: LegacyStorageCipher,
     private val nowEpochMillis: () -> Long = { System.currentTimeMillis() },
     private val newOperationId: () -> String = { UUID.randomUUID().toString() }
 ) {
@@ -19,12 +21,14 @@ class SyncOutboxRepository(
         val now = nowEpochMillis()
         val operationId = newOperationId()
         val json = SmartSalaryApiClient.gson.toJson(payload ?: JsonNull.INSTANCE)
+        val encrypted = cipher.encrypt(json)
         val inserted = dao.enqueue(
             SyncOutboxEntity(
                 operationId = operationId,
                 accountId = accountId,
                 entity = entity,
-                payloadJson = json,
+                encryptedPayloadBase64 = encrypted.ciphertextBase64,
+                payloadIvBase64 = encrypted.ivBase64,
                 createdAtEpochMillis = now,
                 nextAttemptAtEpochMillis = now
             )
@@ -40,7 +44,7 @@ class SyncOutboxRepository(
 
         try {
             val operations = batch.map { row ->
-                val parsed = JsonParser.parseString(row.payloadJson)
+                val parsed = JsonParser.parseString(cipher.decrypt(row.encryptedPayloadBase64, row.payloadIvBase64))
                 SyncOperationDto(
                     operationId = row.operationId,
                     entity = row.entity,
