@@ -13,15 +13,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         MigrationCheckpointEntity::class,
         LegacyStorageEntryEntity::class,
-        SyncOutboxEntity::class
+        SyncOutboxEntity::class,
+        DailyAttendanceEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class SmartSalaryDatabase : RoomDatabase() {
     abstract fun migrationCheckpointDao(): MigrationCheckpointDao
     abstract fun legacyStorageDao(): LegacyStorageDao
     abstract fun syncOutboxDao(): SyncOutboxDao
+    abstract fun dailyAttendanceDao(): DailyAttendanceDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -69,5 +71,33 @@ abstract class SmartSalaryDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS daily_attendance (
+                        accountKey TEXT NOT NULL,
+                        date TEXT NOT NULL,
+                        rowOrdinal INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        shift TEXT NOT NULL,
+                        overtimeLabel TEXT NOT NULL,
+                        overtimeHours REAL NOT NULL,
+                        tiffinAmount REAL NOT NULL,
+                        nightAmount REAL NOT NULL,
+                        encryptedRawJson TEXT NOT NULL,
+                        rawJsonIv TEXT NOT NULL,
+                        sourceSha256 TEXT NOT NULL,
+                        importedAtEpochMillis INTEGER NOT NULL,
+                        PRIMARY KEY(accountKey, date, rowOrdinal)
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_daily_attendance_accountKey_date ON daily_attendance(accountKey, date)"
+                )
+            }
+        }
+
     }
 }
