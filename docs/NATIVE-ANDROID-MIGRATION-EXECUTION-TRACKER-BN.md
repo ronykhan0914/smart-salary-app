@@ -223,3 +223,16 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Exact-head production-wrapper Build Android APK #2430 remains IN_PROGRESS at this audit; it is the existing Capacitor/WebView build, not the new Native Compose replacement.
 - [ ] Native app still has no salary/attendance/payslip/prayer feature screens, no complete typed Room business model, no production applicationId/signing integration, and no physical-device migration/install-over test.
 - [ ] PR #85 remains Draft and unmerged; main branch unchanged. No production release is authorized by these preview checks.
+
+
+## Authoritative CI and UI correction — 2026-12-25
+PR #85 head before this documentation-only correction: b5bff843c1eb503fab2fcf6a5e3e075414e7057b.
+- [x] Native Preview Build #51760622163: SUCCESS; Native unit-test task and preview APK build/upload completed.
+- [x] Browser UI Smoke Test #51760622136: SUCCESS; validates the existing browser app only.
+- [x] Android APK Build #51760622161: SUCCESS; this is the existing Capacitor/WebView wrapper build, not a Native Compose production APK.
+- [ ] Android Emulator Smoke Test #51760622134: IN_PROGRESS at audit time; emulator boot/launch had not completed.
+- [x] Compose login and registration UI, authenticated account identity, profile edit and password-change forms are present in the Native preview branch.
+- [ ] Production Smart Salary dashboard and all business feature screens remain unported.
+- [ ] Room schema v5 currently stages legacy raw values, daily attendance and salary-history projections. Typed write repositories/use cases for new native edits and complete business workflows remain.
+- [ ] Same-package/same-signer production migration, real-device local-data round-trip, physical install-over test and low-end device performance validation remain NOT TESTED.
+- PR #85 remains Draft and unmerged; main remains unchanged. No production-ready Native APK is available.
