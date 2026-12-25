@@ -95,4 +95,18 @@ class MonthlyPayrollCalculatorTest {
         assertEquals(15900.0, result.netPay, 0.0)
     }
 
+    @Test fun overtimeHoursUseProductionNumericFormulaWithoutSilentClamping() {
+        val result = MonthlyPayrollCalculator.calculate(
+            earnings = mapOf("basic" to 10000.0),
+            adjustment = 0.0,
+            basic = 10000.0,
+            overtimeHours = -1.0,
+            recordedTiffinAndNight = 0.0,
+            fundDeduction = 0.0,
+            transportDeduction = 0.0,
+            bonuses = MonthlyBonusBreakdown()
+        )
+        assertEquals(-10000.0 / 208.0 * 2.0, result.overtimePay, 0.000001)
+    }
+
 }
