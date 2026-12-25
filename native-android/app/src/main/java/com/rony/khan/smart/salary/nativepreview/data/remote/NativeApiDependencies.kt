@@ -11,7 +11,7 @@ class NativeApiDependencies(context: Context) {
         cipher = AndroidKeystoreLegacyStorageCipher(SESSION_TOKEN_KEY_ALIAS)
     )
     val api: SmartSalaryApi = SmartSalaryApiClient.create(tokenStore)
-    val authRepository = AuthRepository(api, tokenStore)
+    val authRepository = AuthRepository(api, tokenStore) { SyncOutboxWorkScheduler.scheduleNow(context.applicationContext) }
     val syncOutboxRepository = SyncOutboxRepository(
         dao = SmartSalaryDatabaseProvider.get(context).syncOutboxDao(),
         api = api,
