@@ -41,9 +41,9 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 
 ## Gate 4 — Room and safe legacy data migration
 - [x] Inventory legacy localStorage key families and account-scoped data categories; IndexedDB/cache/native preference audit remains.
-- [ ] Design Room schema only from verified source entities and offline requirements.
-- [ ] Implement encrypted sensitive preference storage where justified.
-- [ ] Implement idempotent, retry-safe extraction/import of existing WebView data.
+- [x] Add versioned Room staging schema (v1→v2) for encrypted legacy key/value snapshots; typed business tables remain pending.
+- [x] Add AES-256-GCM Android Keystore encryption for legacy raw staging values; encrypted token/preferences integration remains pending.
+- [ ] Implement extraction from the installed Capacitor WebView; encrypted idempotent Room staging importer is now coded, but awaits exact-head CI and source extraction bridge.
 - [ ] Prove data round-trip for login/session, employee records, attendance, salary history, settings and payslip preferences.
 - [ ] Verify rollback/recovery; never clear existing app data as a migration shortcut.
 
@@ -115,3 +115,18 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Add encrypted raw key/value staging in Room with idempotent import and per-key SHA-256 verification.
 - [ ] Add typed Room tables and non-destructive schema migrations after source DTO validation.
 - [ ] Prove restore and round-trip against a sanitized production-format fixture; no real user data is available in CI.
+
+
+## Step 1 — salary-domain regression gate (2026-12-25)
+- [x] Fixed two incorrect test fixtures to match main-branch `monthWorkCalendar()` behavior (four Fridays in December 2026; leave rows are excluded from working-day eligibility).
+- [x] Exact code commit `6fc3c3cb3e79034249af9dcd876c413448250b81`: `:app:testDebugUnitTest` PASS (32 tests) and `:app:assembleDebug` PASS; Native preview artifact `17836016442` uploaded (17,988,010 bytes). This artifact is isolated preview only, not production-updatable.
+- [ ] Later legacy-storage staging commits are not covered by that 32-test run; latest Native Preview Build #102 is queued to compile/test the current branch head.
+
+## Step 2 — encrypted legacy storage staging (2026-12-25)
+- [x] Add Room `legacy_storage_entries` table and explicit non-destructive migration 1→2.
+- [x] Add centralized Room provider that registers the migration.
+- [x] Add AES-256-GCM Android Keystore cipher for staging values.
+- [x] Add deterministic snapshot validation/checksum policy, duplicate/empty-key rejection and bounded import size.
+- [x] Add importer that writes STARTED first, replaces the staging snapshot in a Room transaction, decrypts/read-backs every value, verifies per-value and full-snapshot SHA-256, and only then commits VERIFIED.
+- [ ] Exact-head build/unit test for this slice: queued as Native Preview Build #102.
+- [ ] Capacitor/WebView extraction/export bridge and production staged rollout remain unimplemented. No real user data has been imported.
