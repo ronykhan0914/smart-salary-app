@@ -13,7 +13,8 @@ class ApiCallException(
 
 class AuthRepository(
     private val api: SmartSalaryApi,
-    private val tokenStore: SessionTokenStore
+    private val tokenStore: SessionTokenStore,
+    private val onSessionReady: () -> Unit = {}
 ) {
     suspend fun login(username: String, password: String): AuthResponse {
         val response = api.login(LoginRequest(username.trim().lowercase(Locale.ROOT), password))
@@ -46,6 +47,7 @@ class AuthRepository(
         require(response.token.isNotBlank()) { "Authentication response did not include a token." }
         require(response.user.id > 0L) { "Authentication response did not include a valid server user ID." }
         tokenStore.save(response.user.id, response.token)
+        onSessionReady()
     }
 
     private inline fun <reified T> Response<T>.requireBody(): T {
