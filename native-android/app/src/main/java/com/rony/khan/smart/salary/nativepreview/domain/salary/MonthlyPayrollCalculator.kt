@@ -51,8 +51,8 @@ object MonthlyPayrollCalculator {
     ): MonthlyPayrollResult {
         val base = earnings.values.sum() + adjustment
         val defaultRate = basic / 208.0 * 2.0
-        val rate = overtimeRateOverride?.takeIf { it.isFinite() && it > 0.0 } ?: defaultRate
-        val hours = overtimeHours.takeIf { it.isFinite() } ?: 0.0
+        val rate = overtimeRateOverride?.takeIf { it.isFinite() && it != 0.0 } ?: defaultRate
+        val hours = (overtimeHours.takeIf { it.isFinite() } ?: 0.0).coerceAtLeast(0.0)
         val overtime = hours * rate
         val tn = recordedTiffinAndNight.takeIf { it.isFinite() } ?: 0.0
         val fund = fundDeduction.takeIf { it.isFinite() } ?: 0.0
