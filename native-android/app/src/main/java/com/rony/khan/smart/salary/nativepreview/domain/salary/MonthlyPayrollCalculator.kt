@@ -84,6 +84,44 @@ object MonthlyPayrollCalculator {
         )
     }
 
+    fun calculateForMonth(
+        year: Int,
+        month: Int,
+        entries: List<DailyEntry>,
+        bonusSettings: MonthlyBonusSettings,
+        earnings: Map<String, Double>,
+        adjustment: Double,
+        basic: Double,
+        overtimeHours: Double,
+        recordedTiffinAndNight: Double,
+        fundDeduction: Double,
+        transportDeduction: Double,
+        overtimeRateOverride: Double? = null
+    ): MonthlyPayrollResult {
+        val bonus = MonthlyBonusCalculator.calculate(year, month, entries, bonusSettings)
+        return calculate(
+            earnings = earnings,
+            adjustment = adjustment,
+            basic = basic,
+            overtimeHours = overtimeHours,
+            recordedTiffinAndNight = recordedTiffinAndNight,
+            fundDeduction = fundDeduction,
+            transportDeduction = transportDeduction,
+            bonuses = MonthlyBonusBreakdown(
+                attendanceBonus = bonus.attendanceBonus,
+                shiftBonus = bonus.shiftBonus,
+                festivalBonus = bonus.festivalBonus,
+                leaveDays = bonus.leaveDays,
+                absentDays = bonus.absentDays,
+                dutyDays = bonus.dutyDays,
+                workingDays = bonus.workingDays,
+                recordedWorkdays = bonus.recordedWorkdays,
+                isComplete = bonus.isComplete
+            ),
+            overtimeRateOverride = overtimeRateOverride
+        )
+    }
+
     // Match JavaScript Math.round(value * 100) / 100 for ordinary payroll amounts.
     private fun floorToTwoDecimals(value: Double): Double = kotlin.math.floor(value * 100.0 + 0.5) / 100.0
 }
