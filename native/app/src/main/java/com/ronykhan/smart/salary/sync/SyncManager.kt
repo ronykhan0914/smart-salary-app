@@ -76,4 +76,75 @@ object SyncManager {
         }
         return emptyList()
     }
+
+    // ===== ব্যাকআপ ফাইল (মূল bkData/applyBk, v9) =====
+    data class BackupData(
+        val days: List<DailyRecord>, val profile: JSONObject?,
+        val salaryRecordCount: Int, val leaveRecordCount: Int,
+        val rawDayJson: String, val googleEmail: String
+    )
+
+    /** মূল bkData() আকার: {app:'salary',v:9,user,googleEmail,at,rec,day,leave,fund,calendarHolidays,namaz,profile,idCard,photo} */
+    fun buildBackupJson(username: String, email: String, profile: JSONObject,
+                        records: List<DailyRecord>,
+                        serverPayload: JSONObject? = null): String {
+        fun arr(key: String): JSONArray =
+            serverPayload?.optJSONArray(key) ?: JSONArray()
+        val day = if (records.isNotEmpty()) dayPayload(records) else arr("day")
+        val obj = JSONObject()
+            .put("app", "salary").put("v", 9).put("user", username)
+            .put("googleEmail", email.ifEmpty { JSONObject.NULL })
+            .put("at", java.time.Instant.now().toString())
+            .put("rec", arr("rec")).put("day", day).put("leave", arr("leave"))
+            .put("fund", serverPayload?.opt("fund") ?: JSONObject())
+            .put("calendarHolidays", serverPayload?.optJSONObject("calendarHolidays") ?: JSONObject())
+            .put("namaz", serverPayload?.optJSONObject("namaz")
+                ?: JSONObject().put("days", JSONObject()).put("qada", JSONArray()))
+            .put("profile", profile)
+            .put("idCard", serverPayload?.opt("idCard") ?: JSONObject.NULL)
+            .put("photo", serverPayload?.opt("photo") ?: JSONObject.NULL)
+        return obj.toString(2)
+    }
+
+    /** মূল applyBk() যাচাই হুবহু বার্তায়; ইমেইল মিল না হলে Restore বন্ধ */
+    fun parseBackupJson(text: String, expectedEmail: String): BackupData {
+        val b = try { JSONObject(text) } catch (e: Exception) {
+            throw IllegalArgumentException("ফাইলটি সঠিক Smart Salary ব্যাকআপ নয়")
+        }
+        if (b.optString("app") != "salary" || b.optJSONArray("rec") == null)
+            throw IllegalArgumentException("ফাইলটি সঠিক Smart Salary ব্যাকআপ নয়")
+        val rec = b.optJSONArray("rec")!!
+        if (rec.length() > 20000)
+            throw IllegalArgumentException("ব্যাকআপের বেতন-তথ্যের গঠন সঠিক নয়")
+        if (b.has("day") && !b.isNull("day") && b.optJSONArray("day") == null)
+            throw IllegalArgumentException("ব্যাকআপের দৈনিক তথ্য সঠিক নয়")
+        if (b.has("leave") && !b.isNull("leave") && b.optJSONArray("leave") == null)
+            throw IllegalArgumentException("ব্যাকআপের ছুটির তথ্য সঠিক নয়")
+        val profile = b.optJSONObject("profile")
+        val source = profile?.optString("email", "")?.lowercase() ?: ""
+        val expected = expectedEmail.lowercase()
+        if (expected.isNotEmpty() && source.isNotEmpty() && expected != source)
+            throw IllegalArgumentException(
+                "এই ব্যাকআপটি অন্য ইমেইল/ব্যবহারকারীর। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।")
+        val dayArr = b.optJSONArray("day") ?: JSONArray()
+        return BackupData(
+            days = parseDayPayload(dayArr), profile = profile,
+            salaryRecordCount = rec.length(),
+            leaveRecordCount = b.optJSONArray("leave")?.length() ?: 0,
+            rawDayJson = dayArr.toString(),
+            googleEmail = b.optString("googleEmail", ""))
+    }
+
+    /** প্রোফাইল entity সিঙ্ক (মূল cloudPayload-এর profile অংশ) */
+    fun uploadProfile(token: String, profile: JSONObject): JSONObject {
+        val op = JSONObject()
+            .put("operationId", UUID.randomUUID().toString())
+            .put("entity", "profile").put("payload", profile)
+        return ApiClient.syncOperations(token, JSONArray().put(op))
+    }
+
+    /** সার্ভার payload থেকে সংখ্যা (ব্যাকআপ সেন্টারের বেতন/ছুটি রেকর্ড) */
+    fun countsFromPayload(payload: JSONObject?): Pair<Int, Int> =
+        (payload?.optJSONArray("rec")?.length() ?: 0) to
+            (payload?.optJSONArray("leave")?.length() ?: 0)
 }

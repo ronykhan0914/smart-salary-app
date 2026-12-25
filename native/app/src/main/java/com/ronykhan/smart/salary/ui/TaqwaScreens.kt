@@ -1,529 +1,1444 @@
 package com.ronykhan.smart.salary.ui
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.location.LocationManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.PrayerOptions
 import com.ronykhan.smart.salary.data.PrayerRecord
 import com.ronykhan.smart.salary.data.QadaRecord
 import com.ronykhan.smart.salary.taqwa.Hijri
-import com.ronykhan.smart.salary.taqwa.PrayerAlarmScheduler
 import com.ronykhan.smart.salary.taqwa.PrayerTimings
 import com.ronykhan.smart.salary.taqwa.PrayerTimes
+import com.ronykhan.smart.salary.taqwa.TaqwaCalendar
 import com.ronykhan.smart.salary.taqwa.TaqwaStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
-import kotlin.math.cos
-import kotlin.math.sin
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 /**
- * তাকওয়া মডিউল (ধাপ ৫): নামাজের সময়, দৈনিক নামাজের হিসাব, কাজা, তালিম কাঠামো,
- * ইসলামিক ক্যালেন্ডার/রমজান, অ্যালার্ম, কিবলা কম্পাস, হিসাব সেটিংস ও GPS অবস্থান।
- * ডাটা মডেল ও নিয়ম বর্তমান namaz-module.js হুবহু; দৈনিক হিসাবের কাঠামো
- * অনুমোদিত Final handoff ডিজাইন অনুযায়ী (ওয়াক্তভিত্তিক কার্ড, সুন্নত/ফরজ/নফল,
- * স্থান ও জামাত/একা, কাজা যোগ)।
+ * তাকওয়া অংশ — মূল namaz-module.js হুবহু (লেখা, ক্রম, রঙ, নিয়ম)।
+ * রঙ: গাঢ় সবুজ প্যানেল #102c20/#173d2b, টাইল গ্রেডিয়েন্ট
+ * #155d40 → #0b3829 → #071f18, সোনালি #ffe47a/#ffd700, border #d9c477।
+ * সংখ্যা সর্বত্র বাংলা অঙ্কে। নামাজের সময়ের যাচাইকৃত হিসাব (PrayerTimes) অপরিবর্তিত।
+ */
+internal val TGold = Color(0xFFFFE47A)
+internal val TGoldDeep = Color(0xFFFFD700)
+internal val TGoldSoft = Color(0xFFE8D38C)
+internal val TBorder = Color(0xFFD9C477)
+internal val TPanel = Color(0xFF102C20)
+internal val TPanel2 = Color(0xFF173D2B)
+internal val TBg = Color(0xFF071F18)
+internal val TText = Color(0xFFF7FFF9)
+internal val TMuted = Color(0xFFB7D5C1)
+
+internal fun bn(v: Any): String = TaqwaCalendar.bn(v)
+
+internal fun toast(context: Context, msg: String) =
+    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+
+/** সাব-পেজের হেডার মূল header() হুবহু: ‹ পিছনে + TAQWA · DAILY WORSHIP + শিরোনাম। */
+@Composable
+internal fun TaqwaShell(title: String, onBack: () -> Unit,
+                        content: LazyListScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B3829), TBg)))
+            .padding(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onBack, shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = TPanel, contentColor = Color(0xFFFFE28A)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8B95D))) {
+                Text("‹ পিছনে", fontWeight = FontWeight.Bold)
+            }
+            Column {
+                Text("TAQWA · DAILY WORSHIP", color = TGoldSoft, fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold)
+                Text(title, color = TGold, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content)
+    }
+}
+
+@Composable
+internal fun GoldCard(modifier: Modifier = Modifier,
+                      content: @Composable ColumnScope.() -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = TPanel),
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.fillMaxWidth().border(1.dp, TBorder.copy(alpha = 0.55f),
+            RoundedCornerShape(18.dp))) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content)
+    }
+}
+
+@Composable
+internal fun GoldButton(text: String, modifier: Modifier = Modifier,
+                        onClick: () -> Unit) {
+    Button(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5DF98),
+            contentColor = Color(0xFF1B2D22))) {
+        Text(text, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+internal fun GoldOutlineButton(text: String, modifier: Modifier = Modifier,
+                               onClick: () -> Unit) {
+    OutlinedButton(onClick, modifier, shape = RoundedCornerShape(20.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Color(0xFFF2D77C), contentColor = Color(0xFF182B20)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD1AD52))) {
+        Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun ProgressRing(percent: Int, centerTop: String, centerBottom: String,
+                          sizeDp: Int = 92) {
+    Box(Modifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 10f
+            drawArc(color = Color(0xFF245B39), startAngle = -90f, sweepAngle = 360f,
+                useCenter = false, topLeft = Offset(stroke, stroke),
+                size = Size(size.width - stroke * 2, size.height - stroke * 2),
+                style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(color = TGoldDeep, startAngle = -90f,
+                sweepAngle = 360f * percent.coerceIn(0, 100) / 100f,
+                useCenter = false, topLeft = Offset(stroke, stroke),
+                size = Size(size.width - stroke * 2, size.height - stroke * 2),
+                style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(centerTop, color = TText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(centerBottom, color = TGoldSoft, fontSize = 10.sp)
+        }
+    }
+}
+
+/** প্রতি সেকেন্ডে হালনাগাদ হওয়া বর্তমান সময় (Asia/Dhaka) — লাইভ কাউন্টডাউনের জন্য। */
+@Composable
+internal fun rememberNow(): LocalDateTime {
+    var now by remember { mutableStateOf(TaqwaCalendar.now()) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(1000); now = TaqwaCalendar.now() }
+    }
+    return now
+}
+
+internal fun countdownText(seconds: Long): String {
+    val n = maxOf(0L, seconds)
+    return "${bn("%02d".format(n / 3600))}:${bn("%02d".format(n % 3600 / 60))}:" +
+        bn("%02d".format(n % 60))
+}
+
+/** মূল reportCounts() হুবহু গণনা। */
+internal data class ReportCounts(
+    val fard: Int = 0, val sunnah: Int = 0, val nafl: Int = 0, val jamaat: Int = 0,
+    val mosqueJ: Int = 0, val mosqueA: Int = 0, val homeJ: Int = 0, val homeA: Int = 0,
+    val otherJ: Int = 0, val otherA: Int = 0,
+    val details: List<Pair<LocalDate, PrayerRecord>> = emptyList()
+)
+
+internal fun reportCounts(records: List<PrayerRecord>, from: LocalDate, to: LocalDate,
+                          locationFilter: String = "all"): ReportCounts {
+    val byDate = records.groupBy { it.date }
+    var fard = 0; var sunnah = 0; var nafl = 0; var jamaat = 0
+    var mosqueJ = 0; var mosqueA = 0; var homeJ = 0; var homeA = 0
+    var otherJ = 0; var otherA = 0
+    val details = mutableListOf<Pair<LocalDate, PrayerRecord>>()
+    byDate.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+        .filter { !it.isBefore(from) && !it.isAfter(to) }.sorted()
+        .forEach { date ->
+            val dayRecs = byDate[date.toString()].orEmpty()
+            PrayerTimes.PRAYERS.forEach { (id, _) ->
+                val x = dayRecs.firstOrNull { it.prayerId == id }
+                    ?: PrayerRecord(date.toString(), id)
+                val filtered = locationFilter != "all" &&
+                    (if (locationFilter == "none") x.location.isNotBlank()
+                     else x.location != locationFilter)
+                if (!filtered) {
+                    if (x.fard) fard++
+                    if (x.sunnah) sunnah++
+                    if (x.nafl) nafl++
+                    if (x.fard && x.method == "jamaat") jamaat++
+                    if (x.fard && x.location == "mosque" && x.method == "jamaat") mosqueJ++
+                    if (x.fard && x.location == "mosque" && x.method == "alone") mosqueA++
+                    if (x.fard && x.location == "home" && x.method == "jamaat") homeJ++
+                    if (x.fard && x.location == "home" && x.method == "alone") homeA++
+                    if (x.fard && x.location == "other" && x.method == "jamaat") otherJ++
+                    if (x.fard && x.location == "other" && x.method == "alone") otherA++
+                    details.add(date to x)
+                }
+            }
+        }
+    return ReportCounts(fard, sunnah, nafl, jamaat, mosqueJ, mosqueA,
+        homeJ, homeA, otherJ, otherA, details)
+}
+
+@Composable
+internal fun SummaryTiles(c: ReportCounts) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("ফরজ আদায়" to c.fard, "সুন্নত" to c.sunnah,
+            "নফল" to c.nafl, "জামাতে" to c.jamaat).forEach { (label, v) ->
+            Card(colors = CardDefaults.cardColors(containerColor = TPanel2),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f)
+                    .border(1.dp, TBorder.copy(alpha = 0.5f), RoundedCornerShape(14.dp))) {
+                Column(Modifier.padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(bn(v), color = TGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(label, color = TMuted, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SixGrid(c: ReportCounts) {
+    val rows = listOf(
+        "মসজিদ · জামাতে" to c.mosqueJ, "মসজিদ · একা" to c.mosqueA,
+        "বাড়ি · জামাতে" to c.homeJ, "বাড়ি · একা" to c.homeA,
+        "অন্য স্থান · জামাতে" to c.otherJ, "অন্য স্থান · একা" to c.otherA
+    ).chunked(2)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (label, v) ->
+                    Card(colors = CardDefaults.cardColors(containerColor = TPanel2),
+                        shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+                        Row(Modifier.padding(12.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(label, color = TText, fontSize = 13.sp)
+                            Text(bn(v), color = TGold, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** তারিখ বাছাই (মূল date input-এর Native রূপ)। */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DatePickButton(label: String, date: LocalDate, maxToday: Boolean = false,
+                            onPick: (LocalDate) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        Text(label, color = TGoldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        OutlinedButton({ open = true }, Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0xFFF7F1DF), contentColor = Color(0xFF183326))) {
+            Text(TaqwaCalendar.fmtDate(date), fontWeight = FontWeight.Bold)
+        }
+    }
+    if (open) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC)
+                .toInstant().toEpochMilli())
+        DatePickerDialog(onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        val picked = Instant.ofEpochMilli(ms)
+                            .atZone(ZoneOffset.UTC).toLocalDate()
+                        if (!maxToday || !picked.isAfter(TaqwaCalendar.today())) onPick(picked)
+                    }
+                    open = false
+                }) { Text("ঠিক আছে") }
+            },
+            dismissButton = { TextButton({ open = false }) { Text("বাতিল") } }) {
+            DatePicker(state)
+        }
+    }
+}
+
+/** ড্রপডাউন (মূল select-এর Native রূপ): লেবেল + বর্তমান মানের বাটন + মেনু। */
+@Composable
+internal fun <T> DropDown(label: String, options: List<Pair<T, String>>, selected: T,
+                          onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        Text(label, color = TGoldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Box {
+            OutlinedButton({ open = true }, Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = TPanel2, contentColor = TText),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, TBorder.copy(alpha = 0.6f))) {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(options.firstOrNull { it.first == selected }?.second ?: "নির্বাচন করুন")
+                    Text("▾", color = TGold)
+                }
+            }
+            DropdownMenu(open, { open = false }) {
+                options.forEach { (value, text) ->
+                    DropdownMenuItem(text = { Text(text) },
+                        onClick = { open = false; onSelect(value) })
+                }
+            }
+        }
+    }
+}
+
+/** ছাপার জন্য সাধারণ টেক্সট PDF (মূল PDF / প্রিন্ট বাটনের Native রূপ)। */
+internal fun printText(context: Context, title: String, body: String) {
+    val pm = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+    pm.print(title, object : PrintDocumentAdapter() {
+        private var doc: PdfDocument? = null
+        override fun onLayout(old: PrintAttributes?, new: PrintAttributes,
+                              signal: CancellationSignal?,
+                              callback: LayoutResultCallback, extras: Bundle?) {
+            val lines = body.lines()
+            val perPage = 45
+            val pages = maxOf(1, (lines.size + perPage - 1) / perPage)
+            doc = PdfDocument()
+            val paint = Paint().apply { textSize = 11f }
+            val titlePaint = Paint().apply { textSize = 16f; isFakeBoldText = true }
+            for (p in 0 until pages) {
+                val page = doc!!.startPage(
+                    PdfDocument.PageInfo.Builder(595, 842, p + 1).create())
+                val canvas = page.canvas
+                var y = 48f
+                if (p == 0) { canvas.drawText(title, 40f, y, titlePaint); y += 28f }
+                lines.drop(p * perPage).take(perPage).forEach { line ->
+                    canvas.drawText(line.take(110), 40f, y, paint); y += 16f
+                }
+                doc!!.finishPage(page)
+            }
+            callback.onLayoutFinished(
+                PrintDocumentInfo.Builder("$title.pdf")
+                    .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                    .setPageCount(pages).build(), true)
+        }
+        override fun onWrite(pages: Array<out PageRange>,
+                             destination: ParcelFileDescriptor,
+                             signal: CancellationSignal?,
+                             callback: WriteResultCallback) {
+            try {
+                FileOutputStream(destination.fileDescriptor).use { doc?.writeTo(it) }
+                callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+            } catch (e: Exception) {
+                callback.onWriteFailed(e.message)
+            } finally { doc?.close() }
+        }
+    }, null)
+}
+
+internal fun shareText(context: Context, title: String, text: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, title)
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, title))
+}
+
+/** প্রতিদিনের কুরআন আর্কাইভ আনা (মূল nmLoadQuranArchive: /api/daily/quran/archive/45)। */
+internal suspend fun fetchQuranArchive(store: TaqwaStore): Boolean =
+    withContext(Dispatchers.IO) {
+        try {
+            val conn = URL("https://smart-salary-app.onrender.com/api/daily/quran/archive/45")
+                .openConnection() as HttpURLConnection
+            conn.connectTimeout = 12000; conn.readTimeout = 12000
+            if (conn.responseCode != 200) return@withContext false
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            val items = JSONObject(text).optJSONArray("items") ?: return@withContext false
+            val cache = store.quranCache().toMutableMap()
+            for (i in 0 until items.length()) {
+                val o = items.getJSONObject(i)
+                val key = o.optString("content_date").take(10)
+                if (key.isNotBlank()) {
+                    cache[key] = TaqwaStore.QuranItem(
+                        key, o.optString("arabic"), o.optString("transliteration"),
+                        o.optString("translation"), o.optString("footnotes"),
+                        o.optString("reference"), o.optString("source_name"),
+                        o.optString("source_url"))
+                }
+            }
+            store.saveQuranCache(cache)
+            true
+        } catch (e: Exception) { false }
+    }
+
+/**
+ * তাকওয়া রাউটার — মূল viewHtml() হুবহু route তালিকা:
+ * home, daily, prayer:<id>, qada, summary, reports, weekly/monthly/yearly,
+ * calendar, location, timetable, warnings, alarm:<id>, prayer-settings,
+ * prayer-calendar, prayer-qibla, prayer-nafl, mosques, goals, ramadan,
+ * talim, quran, messages, settings, history।
  */
 @Composable
 fun TaqwaScreen(db: AppDatabase, store: TaqwaStore, onBack: () -> Unit) {
-    var sub by remember { mutableStateOf("home") }
-    when (sub) {
-        "daily" -> DailyPrayerScreen(db) { sub = "home" }
-        "qada" -> QadaScreen(db) { sub = "home" }
-        "talim" -> TalimScreen { sub = "home" }
-        "calendar" -> CalendarRamadanScreen(store) { sub = "home" }
-        "qibla" -> QiblaScreen(store) { sub = "home" }
-        "alarm" -> AlarmSettingsScreen(store) { sub = "home" }
-        "settings" -> PrayerSettingsScreen(store) { sub = "home" }
-        else -> TaqwaHomeScreen(db, store, onOpen = { sub = it }, onBack = onBack)
+    val stack = remember { mutableStateListOf("home") }
+    var selectedDate by remember { mutableStateOf(TaqwaCalendar.today()) }
+    val route = stack.last()
+    fun go(r: String) { if (r != route) stack.add(r) }
+    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onBack() }
+    when {
+        route == "daily" -> DailyPrayerScreen(db, selectedDate,
+            { selectedDate = it }, ::go, ::back)
+        route.startsWith("prayer:") -> PrayerDetailScreen(db,
+            route.removePrefix("prayer:"), selectedDate, ::go, ::back)
+        route == "qada" -> QadaScreen(db, ::back)
+        route == "summary" -> SummaryScreen(db, selectedDate, ::go, ::back)
+        route == "reports" -> ReportsScreen(::go, ::back)
+        route in listOf("weekly", "monthly", "yearly") -> ReportScreen(db, route,
+            selectedDate, { selectedDate = it }, ::back)
+        route == "calendar" -> IslamicCalendarScreen(db, selectedDate,
+            { selectedDate = it; go("daily") }, ::back)
+        route == "location" -> LocationScreen(store, ::back)
+        route == "timetable" -> TimetableScreen(store, ::go, ::back)
+        route == "warnings" -> WarningsScreen(store, ::back)
+        route.startsWith("alarm:") -> AlarmScreen(store,
+            route.removePrefix("alarm:"), ::back)
+        route == "prayer-settings" -> PrayerSettingsScreen(store, ::go, ::back)
+        route == "prayer-calendar" -> PrayerCalendarScreen(store, ::back)
+        route == "prayer-qibla" -> QiblaScreen(store, ::go, ::back)
+        route == "prayer-nafl" -> NaflScreen(store, ::go, ::back)
+        route == "mosques" -> MosquesScreen(store, ::back)
+        route == "goals" -> GoalsScreen(db, store, selectedDate,
+            { selectedDate = it }, ::go, ::back)
+        route == "ramadan" -> RamadanScreen(store, selectedDate,
+            { selectedDate = it }, ::back)
+        route == "talim" -> TalimScreen(store, selectedDate,
+            { selectedDate = it }, ::back)
+        route == "quran" -> QuranScreen(store, selectedDate,
+            { selectedDate = it }, ::back)
+        route in listOf("messages", "settings", "history") ->
+            FeaturePanelScreen(route, ::back)
+        else -> TaqwaHomeScreen(db, store, selectedDate, ::go, onBack)
     }
 }
 
+/** তাকওয়া হোম — মূল mainView() হুবহু ক্রম ও লেখা। */
 @Composable
 private fun TaqwaHomeScreen(db: AppDatabase, store: TaqwaStore,
-                            onOpen: (String) -> Unit, onBack: () -> Unit) {
-    val today = LocalDate.now()
-    val timings = remember(store.lat, store.lon, store.method, store.school) {
-        PrayerTimes.calculate(today, store.lat, store.lon, store.method, store.school, store.offsets())
+                            selectedDate: LocalDate,
+                            go: (String) -> Unit, onBack: () -> Unit) {
+    val today = TaqwaCalendar.today()
+    val now = rememberNow()
+    val timings = remember(store.lat, store.lon, store.method, store.school, today) {
+        store.timings(today)
     }
-    val hijri = remember { Hijri.fromGregorian(today) }
-    val records by db.prayerDao().day(today.toString()).collectAsState(initial = emptyList())
+    val tomorrow = remember(today) { store.timings(today.plusDays(1)) }
+    val labels = TaqwaCalendar.labels(selectedDate)
+    val records by db.prayerDao().day(selectedDate.toString())
+        .collectAsState(initial = emptyList())
     val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
-    val pendingQada = qada.count { it.status != "done" }
-    val fardDone = records.count { it.fard }
-    val nowMin = LocalTime.now().hour * 60 + LocalTime.now().minute
-    val next = PrayerTimes.PRAYERS.firstOrNull {
-        PrayerTimings.minutes(timings.byId(it.first)) > nowMin
+    val pending = qada.count { it.status != "done" }
+    val fard = records.count { it.fard }
+    val jamaat = records.count { it.fard && it.method == "jamaat" }
+    val percent = Math.round(fard / 5f * 100)
+    var ayah by remember { mutableStateOf<TaqwaStore.QuranItem?>(null) }
+    var ayahOffline by remember { mutableStateOf(false) }
+    var ayahLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val online = fetchQuranArchive(store)
+        val cache = store.quranCache()
+        ayah = cache[today.toString()] ?: cache.keys.maxOrNull()?.let { cache[it] }
+        ayahOffline = !online
+        ayahLoaded = true
     }
-    ScreenShell("তাকওয়া", onBack) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val menu = listOf(
+        Triple("দৈনিক নামাজের হিসাব", "পাঁচ ওয়াক্তের পৃথক হিসাব", "🕌") to "daily",
+        Triple("কাজা নামাজ", "বকেয়া ফরজের হিসাব", "⏰") to "qada",
+        Triple("রিপোর্ট", "আদায় ও অগ্রগতির পরিসংখ্যান", "📊") to "summary",
+        Triple("ইসলামিক ক্যালেন্ডার", "বাংলা ও হিজরি তারিখ", "📅") to "calendar",
+        Triple("নামাজের স্থান বিশ্লেষণ", "অবস্থানভিত্তিক হিসাব", "📍") to "location",
+        Triple("লক্ষ্য নির্ধারণ", "ইবাদতের লক্ষ্য", "🎯") to "goals",
+        Triple("রমজান", "রমজানের পরিকল্পনা", "🌙") to "ramadan",
+        Triple("নামাজের সময়সূচী", "পাঁচ ওয়াক্তের লাইভ সময়", "🕰️") to "timetable",
+        Triple("মসজিদে অবস্থান", "প্রবেশ ও বাহিরের সময়", "🕌") to "mosques"
+    )
+    val nextPrayer = run {
+        val nowMins = now.hour * 60 + now.minute
+        val upcoming = PrayerTimes.PRAYERS.firstOrNull {
+            PrayerTimings.minutes(timings.byId(it.first)) > nowMins
+        }
+        if (upcoming != null) {
+            val target = today.atTime(
+                PrayerTimings.minutes(timings.byId(upcoming.first)) / 60,
+                PrayerTimings.minutes(timings.byId(upcoming.first)) % 60)
+            Triple(upcoming.second, TaqwaCalendar.clock(timings.byId(upcoming.first)),
+                java.time.Duration.between(now, target).seconds)
+        } else {
+            val target = today.plusDays(1).atTime(
+                PrayerTimings.minutes(tomorrow.fajr) / 60,
+                PrayerTimings.minutes(tomorrow.fajr) % 60)
+            Triple("ফজর", TaqwaCalendar.clock(tomorrow.fajr),
+                java.time.Duration.between(now, target).seconds)
+        }
+    }
+    val ramadanParts = TaqwaCalendar.countdownParts(
+        TaqwaCalendar.ramadanTarget(today), now)
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B3829), TBg)))
+            .padding(14.dp)
+    ) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Card),
-                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(hijri.toString(), color = TextMuted, fontSize = 13.sp)
-                        Text(store.placeName, color = TextMuted, fontSize = 13.sp)
-                        if (next != null) {
-                            Text("পরবর্তী ওয়াক্ত: ${next.second} — ${timings.byId(next.first)}",
-                                color = Mint, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        } else {
-                            Text("আজকের সব ওয়াক্ত শেষ, পরবর্তী ফজর আগামীকাল",
-                                color = Mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                OutlinedButton(onBack, shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = TPanel, contentColor = Color(0xFFFFE28A)),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, Color(0xFFD8B95D))) {
+                    Text("‹ বেতন হিসাব", fontWeight = FontWeight.Bold)
+                }
+            }
+            item {
+                // মসজিদ অলংকরণ (মিনার-গম্বুজ-মিনার, ☾)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.Bottom) {
+                    Text("▮", color = TGoldSoft, fontSize = 30.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("☾", color = TGold, fontSize = 22.sp)
+                        Text("◠", color = TGoldSoft, fontSize = 44.sp,
+                            fontWeight = FontWeight.Bold)
+                    }
+                    Text("▮", color = TGoldSoft, fontSize = 30.sp)
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("TAQWA · DAILY WORSHIP", color = TGoldSoft, fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold)
+                        Text("তাকওয়া", color = TGold, fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold)
+                        Text("আল্লাহর সন্তুষ্টিই আমাদের লক্ষ্য", color = TMuted, fontSize = 14.sp)
+                    }
+                    Text("☪", color = TGold, fontSize = 34.sp)
+                }
+            }
+            item {
+                GoldCard(Modifier.clickable { go("location") }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("📍 ${store.locationSummary()}", color = TText,
+                            fontWeight = FontWeight.Bold)
+                        Text("স্থান পরিবর্তন", color = TGoldSoft, fontSize = 12.sp)
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GoldCard(Modifier.weight(1.25f)) {
+                        Text("🗓️ আজকের তারিখ", color = TGold, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp)
+                        Text(labels.english, color = TText, fontSize = 12.sp)
+                        Text(labels.bangla, color = TText, fontSize = 12.sp)
+                        Text(labels.hijri, color = TText, fontSize = 12.sp)
+                        Text(labels.season, color = TGoldSoft, fontSize = 12.sp)
+                    }
+                    GoldCard(Modifier.weight(1f)) {
+                        Text("আজকের অগ্রগতি", color = TGoldSoft, fontSize = 11.sp)
+                        ProgressRing(percent, "${bn(percent)}%", "ফরজ আদায়", 76)
+                        Text("${bn(fard)}/৫", color = TText, fontWeight = FontWeight.Bold)
+                    }
+                    GoldCard(Modifier.weight(0.85f).clickable { go("qada") }) {
+                        Text("⏰", fontSize = 20.sp)
+                        Text("কাজা বাকি", color = TText, fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp)
+                        Text(bn(pending), color = TGold, fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold)
+                        Text("ফরজ ওয়াক্ত", color = TMuted, fontSize = 11.sp)
+                    }
+                }
+            }
+            item {
+                GoldCard {
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("📖 প্রতিদিনের কুরআনের আয়াত", color = TGold,
+                            fontWeight = FontWeight.Bold)
+                        GoldOutlineButton("আর্কাইভ ›") { go("quran") }
+                    }
+                    when {
+                        !ayahLoaded -> Text("আজকের আয়াত লোড হচ্ছে…",
+                            color = Color(0xFFE9DFC0))
+                        ayah == null -> Text(
+                            "এই দিনের আয়াত এখনো পাওয়া যায়নি। ইন্টারনেট সংযোগ পেলে আবার চেষ্টা করুন।",
+                            color = Color(0xFFE9DFC0))
+                        else -> {
+                            Text(if (ayahOffline) "অফলাইনে সংরক্ষিত বাংলা অর্থ"
+                                 else "আজকের আয়াতের বাংলা অর্থ",
+                                color = TGoldSoft, fontSize = 12.sp)
+                            Text(ayah!!.translation, color = TText, lineHeight = 24.sp)
+                            Text(ayah!!.reference, color = Color(0xFFFFE08A),
+                                fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
-                        Text("আজ ফরজ আদায় $fardDone / ৫" +
-                            if (pendingQada > 0) " · বাকি কাজা ${pendingQada}টি" else "",
-                            color = TextMain)
-                        if (hijri.isRamadan) {
-                            Text("রমজান: সেহরির শেষ ${timings.sehriEnd} · ইফতার ${timings.iftar}",
-                                color = Mint, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            items(menu.chunked(3)) { row ->
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (tile, route) ->
+                        Card(shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                            modifier = Modifier.weight(1f)
+                                .background(Brush.verticalGradient(listOf(
+                                    Color(0xFF155D40), Color(0xFF0B3829),
+                                    Color(0xFF071F18))), RoundedCornerShape(16.dp))
+                                .border(1.dp, TBorder.copy(alpha = 0.7f),
+                                    RoundedCornerShape(16.dp))
+                                .clickable { go(route) }) {
+                            Column(Modifier.padding(12.dp).fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(tile.third, fontSize = 26.sp)
+                                Text(tile.first, color = TText, fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp, textAlign = TextAlign.Center)
+                                Text(tile.second, color = TGoldSoft, fontSize = 10.sp,
+                                    textAlign = TextAlign.Center)
+                            }
                         }
                     }
                 }
             }
             item {
-                InfoCard(PrayerTimes.PRAYERS.map { (id, name) -> name to timings.byId(id) } +
-                    listOf("সূর্যোদয়" to timings.sunrise, "সূর্যাস্ত" to timings.sunset))
-            }
-            items(listOf(
-                "daily" to "দৈনিক নামাজের হিসাব", "qada" to "কাজা নামাজ",
-                "talim" to "প্রতিদিনের তালিম", "calendar" to "ইসলামিক ক্যালেন্ডার ও রমজান",
-                "qibla" to "কিবলা কম্পাস", "alarm" to "নামাজের অ্যালার্ম",
-                "settings" to "নামাজের সময় ও অবস্থান সেটিংস"
-            )) { (route, title) ->
-                Card(colors = CardDefaults.cardColors(containerColor = Card),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(route) }) {
-                    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(title, color = TextMain, fontWeight = FontWeight.Bold)
-                        Text("›", color = Mint)
+                GoldCard {
+                    Text("▤ আমার নামাজের বিস্তারিত রিপোর্ট", color = TGold,
+                        fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("আজ" to "summary", "এই সপ্তাহ" to "weekly",
+                            "এই মাস" to "monthly", "এই বছর" to "yearly")
+                            .forEachIndexed { i, (label, route) ->
+                                if (i == 0) Button({ go(route) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFFF2D77C),
+                                        contentColor = Color(0xFF182B20))) {
+                                    Text(label, fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold)
+                                } else OutlinedButton({ go(route) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = TText)) {
+                                    Text(label, fontSize = 12.sp)
+                                }
+                            }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ProgressRing(percent, "${bn(percent)}%", "ফরজ আদায়", 84)
+                        Column(Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("🕌 জামায়াতে ${bn(jamaat)} ওয়াক্ত", color = TText)
+                            Text("⌂ ঘরে/একাকী ${bn(maxOf(0, fard - jamaat))} ওয়াক্ত",
+                                color = TText)
+                            Text("♙ অন্যান্য ০ ওয়াক্ত", color = TText)
+                            HorizontalDivider(color = TBorder.copy(alpha = 0.4f))
+                            Text("মোট ফরজ ৫ ওয়াক্ত", color = TGold,
+                                fontWeight = FontWeight.Bold)
+                        }
+                        GoldCard(Modifier.width(104.dp).clickable { go("qada") }) {
+                            Text("সপ্তাহের বকেয়া", color = TText, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold)
+                            Text(bn(pending), color = TGold, fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold)
+                            Text("আদায় করুন ▶", color = TGoldSoft, fontSize = 11.sp)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("নামাজ আদায়ের পরিসংখ্যান", color = TMuted, fontSize = 12.sp)
+                        Text("${bn(percent)}%", color = TGold, fontWeight = FontWeight.Bold)
+                    }
+                    LinearProgressIndicator(progress = { percent / 100f },
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
+                        color = TGoldDeep, trackColor = Color(0xFF245B39))
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("আদায় ${bn(fard)}", color = TMuted, fontSize = 12.sp)
+                        Text("বাকি ${bn(5 - fard)}", color = TMuted, fontSize = 12.sp)
+                        Text("মোট ৫", color = TMuted, fontSize = 12.sp)
                     }
                 }
+            }
+            item {
+                GoldCard {
+                    Text("💡 আজকের জন্য গুরুত্বপূর্ণ বার্তা", color = TGold,
+                        fontWeight = FontWeight.Bold)
+                    Text("⚠️ নিয়মিত নামাজ আদায় করুন। প্রতিটি ওয়াক্তের হিসাব রাখুন।",
+                        color = TText)
+                    GoldOutlineButton("বিস্তারিত →") { go("messages") }
+                }
+            }
+            item {
+                GoldCard {
+                    Text("🌙 রমজান কাউন্টডাউন ১৪৪৮ হিজরি", color = TGold,
+                        fontWeight = FontWeight.Bold)
+                    if (TaqwaCalendar.isRamadanDate(today)) {
+                        Text("রমজান চলছে", color = TText, fontWeight = FontWeight.Bold)
+                    } else {
+                        Text("সম্ভাব্য রমজান শুরু: ৯ ফেব্রুয়ারি ২০২৭ · চাঁদ দেখা সাপেক্ষে",
+                            color = TMuted, fontSize = 13.sp)
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("দিন", "ঘণ্টা", "মিনিট", "সেকেন্ড")
+                                .forEachIndexed { i, label ->
+                                    Card(colors = CardDefaults.cardColors(
+                                        containerColor = TPanel2),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                            .border(1.dp, Color(0xFF9B8142),
+                                                RoundedCornerShape(12.dp))) {
+                                        Column(Modifier.padding(8.dp).fillMaxWidth(),
+                                            horizontalAlignment =
+                                                Alignment.CenterHorizontally) {
+                                            Text(bn(ramadanParts[i]), color = TText,
+                                                fontSize = 22.sp,
+                                                fontWeight = FontWeight.Bold)
+                                            Text(label, color = TGoldDeep, fontSize = 11.sp)
+                                        }
+                                    }
+                                }
+                        }
+                    }
+                }
+            }
+            item {
+                GoldCard {
+                    Text("🌅 সূর্যোদয় ও সূর্যাস্তের সময়", color = TGold,
+                        fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("🌄 সূর্যোদয়", color = TText)
+                        Text(TaqwaCalendar.clock(timings.sunrise), color = TGold,
+                            fontWeight = FontWeight.Bold)
+                        Text("🌇 সূর্যাস্ত", color = TText)
+                        Text(TaqwaCalendar.clock(timings.sunset), color = TGold,
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
+                GoldCard {
+                    Text("🕰️ পরবর্তী নামাজ", color = TGold, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(nextPrayer.first, color = TText, fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold)
+                        Text(nextPrayer.second, color = TGold, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold)
+                        Text(countdownText(nextPrayer.third), color = TMuted)
+                    }
+                    GoldOutlineButton("নামাজের সময়সূচী →") { go("timetable") }
+                }
+            }
+            item {
+                GoldButton("📍 অবস্থান নির্বাচন") { go("location") }
             }
         }
     }
 }
 
+/** দৈনিক নামাজের হিসাব — মূল dailyView() হুবহু। */
 @Composable
-private fun DailyPrayerScreen(db: AppDatabase, onBack: () -> Unit) {
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    val records by db.prayerDao().day(date.toString()).collectAsState(initial = emptyList())
+private fun DailyPrayerScreen(db: AppDatabase, selectedDate: LocalDate,
+                              onDate: (LocalDate) -> Unit,
+                              go: (String) -> Unit, back: () -> Unit) {
+    val context = LocalContext.current
+    val records by db.prayerDao().day(selectedDate.toString())
+        .collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val pending = qada.count { it.status != "done" }
+    val fard = records.count { it.fard }
     val scope = rememberCoroutineScope()
+    var confirmAll by remember { mutableStateOf(false) }
     fun rec(id: String) = records.firstOrNull { it.prayerId == id }
-        ?: PrayerRecord(date.toString(), id)
-    fun save(r: PrayerRecord) { scope.launch { db.prayerDao().upsert(r) } }
-    ScreenShell("দৈনিক নামাজের হিসাব", onBack) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ date = date.minusDays(1) }) { Text("‹ আগের দিন") }
-            Text(date.toString(), color = TextMain, fontWeight = FontWeight.Bold)
-            OutlinedButton({ date = date.plusDays(1) }) { Text("পরের দিন ›") }
-        }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = {
-            PrayerTimes.PRAYERS.forEach { (id, _) ->
-                save(rec(id).copy(fard = true, method = "jamaat"))
+        ?: PrayerRecord(selectedDate.toString(), id)
+    TaqwaShell("দৈনিক নামাজের হিসাব", back) {
+        if (pending > 0) item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF4A3410)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .border(1.dp, TGoldDeep, RoundedCornerShape(14.dp))
+                    .clickable { go("qada") }) {
+                Text("⚠ বাকি কাজা নামাজ ${bn(pending)}টি — আদায় সম্পন্ন না হওয়া পর্যন্ত স্মরণবার্তা",
+                    color = TGold, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(14.dp))
             }
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text("আলহামদুলিল্লাহ, আজ পাঁচ ওয়াক্তই জামাতে আদায় করেছি")
         }
-        Text("সুন্নত ও নফলের ঘর আলাদা থাকবে। কোনো ওয়াক্ত বাদ গেলে নিচে ওয়াক্তভিত্তিক তথ্য দিন।",
-            color = TextMuted, fontSize = 12.sp)
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(PrayerTimes.PRAYERS) { (id, name) ->
-                val r = rec(id)
-                Card(colors = CardDefaults.cardColors(containerColor = Card),
-                    shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(name, color = Mint, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(r.sunnah, { save(r.copy(sunnah = !r.sunnah)) },
-                                { Text("সুন্নত") })
-                            FilterChip(r.fard, { save(r.copy(fard = !r.fard)) },
-                                { Text("ফরজ") })
-                            FilterChip(r.nafl, { save(r.copy(nafl = !r.nafl)) },
-                                { Text("নফল") })
-                        }
-                        Text("নামাজের স্থান", color = TextMuted, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrayerOptions.LOCATIONS.forEach { (key, label) ->
-                                FilterChip(r.location == key,
-                                    { save(r.copy(location = key)) }, { Text(label) })
-                            }
-                        }
-                        Text("আদায়ের পদ্ধতি", color = TextMuted, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrayerOptions.METHODS.forEach { (key, label) ->
-                                FilterChip(r.method == key,
-                                    { save(r.copy(method = key)) }, { Text(label) })
-                            }
-                        }
-                        OutlinedButton(onClick = {
-                            scope.launch {
-                                db.prayerDao().addQada(QadaRecord(
-                                    prayerId = id, prayerName = name,
-                                    originalDate = date.toString()))
-                            }
-                        }) { Text("＋ এই ওয়াক্তের ফরজ কাজা হিসেবে যোগ করুন") }
+        item { DatePickButton("তারিখ নির্বাচন", selectedDate) { onDate(it) } }
+        item {
+            GoldButton("✓ আলহামদুলিল্লাহ, আজ পাঁচ ওয়াক্তই জামাতে আদায় করেছি") {
+                confirmAll = true
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("একবার নির্বাচন করলে পাঁচ ওয়াক্তের ফরজ ও জামাতে আদায়ের তথ্য পূরণ হবে। " +
+                "সুন্নত ও নফলের ঘর আলাদা থাকবে। কোনো ওয়াক্ত বাদ গেলে এই বোতাম ব্যবহার " +
+                "না করে নিচে ওয়াক্তভিত্তিক তথ্য দিন।",
+                color = TMuted, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+        item {
+            GoldCard {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("ফরজ আদায়", color = TText, fontWeight = FontWeight.Bold)
+                    Text("${bn(fard)} / ৫", color = TGold, fontWeight = FontWeight.Bold)
+                }
+                LinearProgressIndicator(progress = { fard / 5f },
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = TGoldDeep, trackColor = Color(0xFF245B39))
+            }
+        }
+        items(PrayerTimes.PRAYERS) { (id, name) ->
+            val x = rec(id)
+            val locLabel = PrayerOptions.LOCATIONS.firstOrNull { it.first == x.location }?.second
+            val methodLabel = PrayerOptions.METHODS.firstOrNull { it.first == x.method }?.second
+            GoldCard(Modifier.clickable { go("prayer:$id") }) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(46.dp)
+                        .background(Brush.verticalGradient(listOf(
+                            Color(0xFF155D40), Color(0xFF0B3829))), CircleShape)
+                        .border(1.dp, TBorder, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Text(name.take(1), color = TGold, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold)
                     }
+                    Column(Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(name, color = TText, fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold)
+                        Text("সুন্নত ${if (x.sunnah) "✓" else "—"} · " +
+                            "ফরজ ${if (x.fard) "✓" else "—"} · " +
+                            "নফল ${if (x.nafl) "✓" else "—"}",
+                            color = TMuted, fontSize = 12.sp)
+                        Text(if (locLabel != null) "$locLabel · ${methodLabel ?: ""}"
+                             else "স্থান/পদ্ধতি নির্বাচন হয়নি",
+                            color = TGoldSoft, fontSize = 12.sp)
+                    }
+                    Text("${if (x.fard) "আদায়" else "বিস্তারিত"} ›", color = TGold,
+                        fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    if (confirmAll) {
+        AlertDialog(onDismissRequest = { confirmAll = false },
+            title = { Text("নিশ্চিত করুন") },
+            text = { Text("আজকের পাঁচ ওয়াক্তের ফরজ জামাতে আদায় হয়েছে হিসেবে চিহ্নিত হবে। " +
+                "আগে থেকে দেওয়া সুন্নত, নফল ও নামাজের স্থান অপরিবর্তিত থাকবে। নিশ্চিত?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmAll = false
+                    scope.launch {
+                        PrayerTimes.PRAYERS.forEach { (id, _) ->
+                            db.prayerDao().upsert(
+                                rec(id).copy(fard = true, method = "jamaat"))
+                        }
+                    }
+                    toast(context, "পাঁচ ওয়াক্তের জামাতের তথ্য পূরণ হয়েছে")
+                }) { Text("নিশ্চিত") }
+            },
+            dismissButton = {
+                TextButton({ confirmAll = false }) { Text("বাতিল") }
+            })
+    }
+}
+
+/** ওয়াক্তের বিস্তারিত — মূল prayerView() হুবহু। */
+@Composable
+private fun PrayerDetailScreen(db: AppDatabase, prayerId: String,
+                               selectedDate: LocalDate,
+                               go: (String) -> Unit, back: () -> Unit) {
+    val context = LocalContext.current
+    val prayer = PrayerTimes.PRAYERS.firstOrNull { it.first == prayerId }
+    if (prayer == null) {
+        TaqwaShell("তাকওয়া", back) {
+            item { Text("নামাজের ওয়াক্ত পাওয়া যায়নি।", color = TText) }
+        }
+        return
+    }
+    val records by db.prayerDao().day(selectedDate.toString())
+        .collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    val x = records.firstOrNull { it.prayerId == prayerId }
+        ?: PrayerRecord(selectedDate.toString(), prayerId)
+    fun save(r: PrayerRecord) { scope.launch { db.prayerDao().upsert(r) } }
+    TaqwaShell("${prayer.second} নামাজ", back) {
+        item {
+            Text("${TaqwaCalendar.fmtDate(selectedDate)} · ${prayer.second}",
+                color = TGoldSoft, fontWeight = FontWeight.Bold)
+        }
+        item {
+            GoldCard {
+                Text("নামাজের অংশ", color = TGold, fontWeight = FontWeight.Bold)
+                listOf(
+                    Triple("সুন্নত", "সুন্নত নামাজ আদায়", x.sunnah),
+                    Triple("ফরজ", "ফরজ নামাজ আদায়", x.fard),
+                    Triple("নফল", "নফল নামাজ আদায়", x.nafl)
+                ).forEach { (label, sub, checked) ->
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            save(when (label) {
+                                "সুন্নত" -> x.copy(sunnah = !x.sunnah)
+                                "ফরজ" -> x.copy(fard = !x.fard)
+                                else -> x.copy(nafl = !x.nafl)
+                            })
+                        }) {
+                        Checkbox(checked, onCheckedChange = {
+                            save(when (label) {
+                                "সুন্নত" -> x.copy(sunnah = it)
+                                "ফরজ" -> x.copy(fard = it)
+                                else -> x.copy(nafl = it)
+                            })
+                        })
+                        Column {
+                            Text(label, color = TText, fontWeight = FontWeight.Bold)
+                            Text(sub, color = TMuted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            GoldCard {
+                Text("নামাজের স্থান", color = TGold, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrayerOptions.LOCATIONS.forEach { (key, label) ->
+                        FilterChip(x.location == key,
+                            { save(x.copy(location = key)) }, { Text(label) })
+                    }
+                }
+                Text("আদায়ের পদ্ধতি", color = TGold, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrayerOptions.METHODS.forEach { (key, label) ->
+                        FilterChip(x.method == key,
+                            { save(x.copy(method = key)) }, { Text(label) })
+                    }
+                }
+            }
+        }
+        item {
+            GoldButton("＋ এই ওয়াক্তের ফরজ কাজা হিসেবে যোগ করুন") {
+                when {
+                    x.fard -> toast(context,
+                        "এই ওয়াক্তের ফরজ আদায় হিসেবে চিহ্নিত আছে। কাজা যোগ করতে আগে ফরজের টিকটি সংশোধন করুন।")
+                    qada.any { it.status != "done" &&
+                        it.originalDate == selectedDate.toString() &&
+                        it.prayerId == prayerId } ->
+                        toast(context, "এই ওয়াক্তের কাজা আগে থেকেই তালিকায় আছে")
+                    else -> {
+                        scope.launch {
+                            db.prayerDao().addQada(QadaRecord(
+                                prayerId = prayerId, prayerName = prayer.second,
+                                originalDate = selectedDate.toString()))
+                        }
+                        toast(context, "${prayer.second}-এর কাজা তালিকায় যুক্ত হয়েছে")
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GoldOutlineButton("← দৈনিক হিসাবে ফিরুন", Modifier.weight(1f)) { back() }
+                val nextId = PrayerTimes.PRAYERS[
+                    (PrayerTimes.PRAYERS.indexOfFirst { it.first == prayerId } + 1) %
+                        PrayerTimes.PRAYERS.size].first
+                GoldOutlineButton("পরের ওয়াক্ত →", Modifier.weight(1f)) {
+                    go("prayer:$nextId")
                 }
             }
         }
     }
 }
 
+/** কাজা নামাজ — মূল qadaView() হুবহু। */
 @Composable
-private fun QadaScreen(db: AppDatabase, onBack: () -> Unit) {
+private fun QadaScreen(db: AppDatabase, back: () -> Unit) {
     val all by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val pending = all.filter { it.status != "done" }
     val done = all.filter { it.status == "done" }
-    ScreenShell("কাজা নামাজ", onBack) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Text("বাকি কাজা নামাজ · ${pending.size}", color = Mint,
-                fontWeight = FontWeight.Bold) }
-            if (pending.isEmpty()) item {
-                Text("কোনো বাকি কাজা সংরক্ষিত নেই। দৈনিক হিসাব থেকে কাজা যোগ করা যায়।",
-                    color = TextMuted)
-            }
-            items(pending) { q ->
-                Card(colors = CardDefaults.cardColors(containerColor = Card),
-                    shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween,
+        .sortedByDescending { it.completed ?: "" }
+    var confirm by remember { mutableStateOf<QadaRecord?>(null) }
+    TaqwaShell("কাজা নামাজ", back) {
+        item {
+            GoldCard {
+                Text("বাকি কাজা নামাজ · ${bn(pending.size)}", color = TGold,
+                    fontWeight = FontWeight.Bold)
+                if (pending.isEmpty()) {
+                    Text("কোনো বাকি কাজা সংরক্ষিত নেই। ওয়াক্তের বিস্তারিত পৃষ্ঠা থেকে কাজা যোগ করা যায়।",
+                        color = TMuted, fontSize = 13.sp)
+                }
+                pending.forEach { q ->
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text(q.prayerName, color = TextMain, fontWeight = FontWeight.Bold)
-                            Text("মূল তারিখ: ${q.originalDate}", color = TextMuted, fontSize = 12.sp)
+                            Text(q.prayerName, color = TText,
+                                fontWeight = FontWeight.Bold)
+                            Text("মূল তারিখ: ${TaqwaCalendar.fmtDate(q.originalDate)}",
+                                color = TMuted, fontSize = 12.sp)
                         }
-                        Button(onClick = {
-                            scope.launch {
-                                db.prayerDao().completeQada(q.id, LocalDate.now().toString())
-                            }
-                        }) { Text("কাজা আদায় করেছি") }
+                        GoldOutlineButton("কাজা আদায় করেছি") { confirm = q }
                     }
                 }
             }
-            item { Text("আদায়কৃত কাজার ইতিহাস · ${done.size}", color = Mint,
-                fontWeight = FontWeight.Bold) }
-            items(done.take(100)) { q ->
-                InfoCard(listOf(q.prayerName to "আদায় হয়েছে",
-                    "মূল তারিখ" to q.originalDate,
-                    "আদায়ের তারিখ" to (q.completed ?: "")))
-            }
         }
-    }
-}
-
-/**
- * তালিমের কাঠামো: বর্তমান অ্যাপের TALIM_LIBRARY-তে ৬৫টি পাঠ, নিচের বিভাগগুলোতে।
- * পাঠের মূল লেখা এখানে নতুন করে বানানো হয়নি — বর্তমান অ্যাপের পাঠ যাচাই
- * (কারী/আলেম/উৎস) শেষ হলে একই তালিকা এখানে বসবে।
- */
-@Composable
-private fun TalimScreen(onBack: () -> Unit) {
-    val categories = listOf(
-        "নবী-রাসূল" to 13, "সাহাবীদের জীবন" to 16, "ইসলামের যুদ্ধ ও ঘটনা" to 10,
-        "ইসলামের গুরুত্বপূর্ণ ঘটনা" to 8, "ইসলামের গুরুত্বপূর্ণ শিক্ষা" to 10,
-        "প্রসিদ্ধ আলেম" to 3, "নেককার নারী ও আল্লাহর অনুগত বান্দা" to 1,
-        "সুন্নাহ ও আমল" to 1, "সুন্নাহ ও চরিত্র" to 1, "সুন্নাহ ও নবীজির চরিত্র" to 1
-    )
-    ScreenShell("প্রতিদিনের তালিম", onBack) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                Text("প্রতিদিন নতুন বিষয়; একই বিষয় অন্তত ৬০ দিন পর্যন্ত পুনরাবৃত্তি হয় না " +
-                    "(বর্তমান অ্যাপের নিয়ম)। মোট পাঠ ৬৫টি।",
-                    color = TextMuted, fontSize = 13.sp)
-            }
-            items(categories) { (name, count) ->
-                InfoCard(listOf(name to "${count}টি পাঠ"))
-            }
-            item {
-                Text("দ্রষ্টব্য: পাঠের মূল লেখা (বিবরণ, প্রেক্ষাপট, শিক্ষা ও সূত্র) বর্তমান " +
-                    "অ্যাপ থেকে হুবহু আসবে; ধর্মীয় বিষয়বস্তুর যাচাই শেষ না হওয়া পর্যন্ত " +
-                    "এখানে শুধু কাঠামো ও বিভাগ তালিকা রাখা হয়েছে, নতুন পাঠ বানানো হয়নি।",
-                    color = TextMuted, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalendarRamadanScreen(store: TaqwaStore, onBack: () -> Unit) {
-    val today = LocalDate.now()
-    val hijri = Hijri.fromGregorian(today)
-    val timings = PrayerTimes.calculate(today, store.lat, store.lon,
-        store.method, store.school, store.offsets())
-    // বর্তমান অ্যাপের islamicEventsForYear তালিকা হুবহু (হিজরি মাস/দিন)
-    val events = listOf(
-        Triple(1, 1, "ইসলামী নববর্ষ"), Triple(1, 10, "আশুরা"),
-        Triple(3, 12, "ঈদে মিলাদুন্নবী · প্রচলিত তারিখ"), Triple(7, 27, "শবে মেরাজ"),
-        Triple(8, 15, "শবে বরাত"), Triple(9, 1, "রমজানের প্রথম দিন · চাঁদ দেখা সাপেক্ষে"),
-        Triple(9, 17, "বদর দিবস"), Triple(9, 21, "রমজানের শেষ দশক শুরু"),
-        Triple(9, 27, "লাইলাতুল কদর · সম্ভাব্য রাত"),
-        Triple(10, 1, "ঈদুল ফিতর · চাঁদ দেখা সাপেক্ষে"),
-        Triple(12, 9, "আরাফার দিন"), Triple(12, 10, "ঈদুল আজহা · চাঁদ দেখা সাপেক্ষে")
-    )
-    ScreenShell("ইসলামিক ক্যালেন্ডার ও রমজান", onBack) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                InfoCard(listOf(
-                    "আজকের হিজরি তারিখ" to hijri.toString(),
-                    "সেহরির সতর্কতামূলক শেষ সময়" to timings.sehriEnd,
-                    "ইফতার" to timings.iftar
-                ))
-            }
-            item {
-                Text("অবস্থানভিত্তিক গণনা: ফজরের ৩ মিনিট আগে সাহরির সতর্কতামূলক শেষ সময়, " +
-                    "মাগরিবের ৩ মিনিট পরে ইফতার। জেলার ইসলামিক ফাউন্ডেশনের প্রকাশিত " +
-                    "সময়সূচি অগ্রাধিকার পাবে। বাংলাদেশে চূড়ান্ত চাঁদ-নির্ভর দিবস জাতীয় " +
-                    "চাঁদ দেখা কমিটির ঘোষণার সঙ্গে মিলিয়ে নিন।",
-                    color = TextMuted, fontSize = 12.sp)
-            }
-            item { Text("আগামী ৩০ দিন", color = Mint, fontWeight = FontWeight.Bold) }
-            items((0..29).map { today.plusDays(it.toLong()) }) { d ->
-                val h = Hijri.fromGregorian(d)
-                InfoCard(listOf(d.toString() to "${h.day} ${h.monthName} ${h.year}"))
-            }
-            item { Text("ইসলামী গুরুত্বপূর্ণ তারিখ (হিজরি)", color = Mint,
-                fontWeight = FontWeight.Bold) }
-            items(events) { (m, d, title) ->
-                InfoCard(listOf(title to "$d ${Hijri.MONTHS[m - 1]}"))
-            }
-        }
-    }
-}
-
-@Composable
-private fun QiblaScreen(store: TaqwaStore, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val qibla = PrayerTimes.qiblaBearing(store.lat, store.lon)
-    var heading by remember { mutableStateOf<Double?>(null) }
-    DisposableEffect(Unit) {
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) {
-                val matrix = FloatArray(9)
-                SensorManager.getRotationMatrixFromVector(matrix, event.values)
-                val orientation = FloatArray(3)
-                SensorManager.getOrientation(matrix, orientation)
-                var deg = Math.toDegrees(orientation[0].toDouble())
-                if (deg < 0) deg += 360
-                heading = deg
-            }
-            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
-        }
-        if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        onDispose { sm.unregisterListener(listener) }
-    }
-    ScreenShell("কিবলা কম্পাস", onBack) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(store.placeName, color = TextMuted)
-            Text("কিবলার দিক: ${"%.0f".format(qibla)}°", color = Mint,
-                fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(if (heading == null) "কম্পাস সেন্সর পাওয়া যাচ্ছে না বা চালু হচ্ছে…"
-                 else "ফোনের দিক: ${"%.0f".format(heading)}°",
-                color = TextMain)
-            val arrowDeg = if (heading == null) qibla else qibla - heading!!
-            Canvas(Modifier.size(240.dp)) {
-                val center = Offset(size.width / 2, size.height / 2)
-                drawCircle(color = Color(0xFF245B39), radius = size.minDimension / 2,
-                    center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
-                val rad = Math.toRadians(arrowDeg - 90)
-                val end = Offset(center.x + (size.minDimension / 2.4f) * cos(rad).toFloat(),
-                    center.y + (size.minDimension / 2.4f) * sin(rad).toFloat())
-                drawLine(color = Color(0xFF39E98B), start = center, end = end, strokeWidth = 10f)
-                drawCircle(color = Color(0xFFF7FFF9), radius = 12f, center = center)
-            }
-            Text("তীরটি কিবলার দিকে নির্দেশ করে। ধাতব বস্তু থেকে দূরে ফোনটি সমতল রাখুন।",
-                color = TextMuted, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun AlarmSettingsScreen(store: TaqwaStore, onBack: () -> Unit) {
-    val context = LocalContext.current
-    var delay by remember { mutableStateOf(store.alarmDelayAfter) }
-    var status by remember { mutableStateOf("") }
-    ScreenShell("নামাজের অ্যালার্ম", onBack) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(PrayerTimes.PRAYERS) { (id, name) ->
-                var on by remember(id) { mutableStateOf(store.alarmEnabled(id)) }
-                Card(colors = CardDefaults.cardColors(containerColor = Card),
-                    shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween,
+        item {
+            GoldCard {
+                Text("আদায়কৃত কাজার ইতিহাস · ${bn(done.size)}", color = TGold,
+                    fontWeight = FontWeight.Bold)
+                if (done.isEmpty()) {
+                    Text("এখনো কোনো কাজা আদায়ের তথ্য নেই।",
+                        color = TMuted, fontSize = 13.sp)
+                }
+                done.take(100).forEach { q ->
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("$name ওয়াক্তের অ্যালার্ম", color = TextMain)
-                        Switch(on, { on = it; store.setAlarmEnabled(id, it) })
-                    }
-                }
-            }
-            item {
-                Text("স্বয়ংক্রিয় অ্যালার্মের ব্যবধান", color = TextMuted, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "ঠিক ওয়াক্তে", 5 to "৫ মিনিট পরে", 10 to "১০ মিনিট",
-                        15 to "১৫ মিনিট").forEach { (v, label) ->
-                        FilterChip(delay == v, { delay = v; store.alarmDelayAfter = v },
-                            { Text(label) })
-                    }
-                }
-            }
-            item {
-                Button(onClick = {
-                    PrayerAlarmScheduler.scheduleAll(context)
-                    status = "অ্যালার্ম সংরক্ষণ ও চালু হয়েছে"
-                }, modifier = Modifier.fillMaxWidth()) { Text("অ্যালার্ম সংরক্ষণ ও চালু") }
-            }
-            if (Build.VERSION.SDK_INT >= 31) item {
-                OutlinedButton(onClick = {
-                    try {
-                        context.startActivity(Intent(
-                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:" + context.packageName)))
-                    } catch (e: Exception) { status = "অনুমতি সেটিংস খোলা যায়নি" }
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text("নির্ভুল সময়ে অ্যালার্মের অনুমতি")
-                }
-            }
-            if (status.isNotEmpty()) item { Text(status, color = Mint) }
-            item {
-                Text("ফোনে নোটিফিকেশন ও Alarms & reminders অনুমতি সক্রিয় রাখুন। " +
-                    "ফোন restart হলেও অ্যালার্ম আবার নির্ধারিত হবে।",
-                    color = TextMuted, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PrayerSettingsScreen(store: TaqwaStore, onBack: () -> Unit) {
-    val context = LocalContext.current
-    var method by remember { mutableStateOf(store.method) }
-    var school by remember { mutableStateOf(store.school) }
-    var latText by remember { mutableStateOf(store.lat.toString()) }
-    var lonText by remember { mutableStateOf(store.lon.toString()) }
-    var place by remember { mutableStateOf(store.placeName) }
-    var status by remember { mutableStateOf("") }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) status = readGps(context, store) { la, lo ->
-            latText = la.toString(); lonText = lo.toString(); place = store.placeName
-        } else status = "অবস্থানের অনুমতি পাওয়া যায়নি"
-    }
-    ScreenShell("নামাজের সময় ও অবস্থান সেটিংস", onBack) {
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Text("হিসাবের পদ্ধতি", color = Mint, fontWeight = FontWeight.Bold) }
-            items(PrayerTimes.METHODS) { (id, label) ->
-                FilterChip(method == id, { method = id; store.method = id }, { Text(label) })
-            }
-            item {
-                Text("আসরের মাজহাব", color = Mint, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(school == 1, { school = 1; store.school = 1 }, { Text("হানাফি") })
-                    FilterChip(school == 0, { school = 0; store.school = 0 }, { Text("শাফেয়ি") })
-                }
-            }
-            item { Text("সময় সমন্বয় (মিনিট, −১৫ থেকে +১৫)", color = Mint,
-                fontWeight = FontWeight.Bold) }
-            items(listOf("Fajr" to "ফজর", "Dhuhr" to "যোহর", "Asr" to "আসর",
-                "Maghrib" to "মাগরিব", "Isha" to "এশা")) { (key, label) ->
-                var value by remember(key) { mutableStateOf(store.offset(key)) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, color = TextMain)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton({ value = (value - 1).coerceAtLeast(-15)
-                            store.setOffset(key, value) }) { Text("−") }
-                        Text(" $value ", color = TextMain)
-                        OutlinedButton({ value = (value + 1).coerceAtMost(15)
-                            store.setOffset(key, value) }) { Text("+") }
-                    }
-                }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("অবস্থান", color = Mint, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(place, { place = it }, label = { Text("স্থানের নাম") },
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(latText, { latText = it }, label = { Text("অক্ষাংশ (latitude)") },
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(lonText, { lonText = it }, label = { Text("দ্রাঘিমাংশ (longitude)") },
-                        modifier = Modifier.fillMaxWidth())
-                    Button(onClick = {
-                        val la = latText.toDoubleOrNull(); val lo = lonText.toDoubleOrNull()
-                        if (la == null || lo == null || kotlin.math.abs(la) > 90 ||
-                            kotlin.math.abs(lo) > 180) {
-                            status = "সঠিক অক্ষাংশ/দ্রাঘিমাংশ দিন"
-                        } else {
-                            store.lat = la; store.lon = lo; store.placeName = place
-                            PrayerAlarmScheduler.scheduleAll(context)
-                            status = "অবস্থান ও হিসাব সেটিংস সংরক্ষিত হয়েছে। অ্যালার্মও আপডেট হয়েছে।"
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("সংরক্ষণ করুন") }
-                    OutlinedButton(onClick = {
-                        if (ContextCompat.checkSelfPermission(context,
-                                Manifest.permission.ACCESS_FINE_LOCATION) ==
-                            PackageManager.PERMISSION_GRANTED) {
-                            status = readGps(context, store) { la, lo ->
-                                latText = la.toString(); lonText = lo.toString()
-                                place = store.placeName
+                        Column {
+                            Text(q.prayerName, color = TText,
+                                fontWeight = FontWeight.Bold)
+                            Text("মূল তারিখ: ${TaqwaCalendar.fmtDate(q.originalDate)}",
+                                color = TMuted, fontSize = 12.sp)
+                            q.completed?.let {
+                                Text("আদায়ের তারিখ: ${TaqwaCalendar.fmtDate(it)}",
+                                    color = TMuted, fontSize = 12.sp)
                             }
-                        } else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                    }, modifier = Modifier.fillMaxWidth()) { Text("GPS দিয়ে অবস্থান নিন") }
-                    if (status.isNotEmpty()) Text(status, color = Mint, fontSize = 13.sp)
+                        }
+                        Text("আদায় হয়েছে", color = Color(0xFF5DE596),
+                            fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+    confirm?.let { q ->
+        AlertDialog(onDismissRequest = { confirm = null },
+            title = { Text("নিশ্চিত করুন") },
+            text = { Text("${q.prayerName}-এর কাজা আদায় সম্পন্ন হিসেবে সংরক্ষণ করবেন?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        db.prayerDao().completeQada(q.id,
+                            TaqwaCalendar.today().toString())
+                    }
+                    confirm = null
+                }) { Text("নিশ্চিত") }
+            },
+            dismissButton = { TextButton({ confirm = null }) { Text("বাতিল") } })
+    }
+}
+
+/** সার্বিক সারাংশ — মূল summaryView() হুবহু। */
+@Composable
+private fun SummaryScreen(db: AppDatabase, selectedDate: LocalDate,
+                          go: (String) -> Unit, back: () -> Unit) {
+    val records by db.prayerDao().all().collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val dates = records.map { it.date }.distinct().sorted()
+    val from = dates.firstOrNull()?.let { LocalDate.parse(it) } ?: selectedDate
+    val to = dates.lastOrNull()?.let { LocalDate.parse(it) } ?: selectedDate
+    val c = reportCounts(records, from, to)
+    TaqwaShell("সার্বিক সারাংশ", back) {
+        item {
+            Text("সংরক্ষিত তথ্যের সময়সীমা: ${TaqwaCalendar.fmtDate(from)} — " +
+                TaqwaCalendar.fmtDate(to), color = TGoldSoft,
+                fontWeight = FontWeight.Bold)
+        }
+        item { SummaryTiles(c) }
+        item {
+            GoldCard {
+                Text("নামাজের স্থান ও পদ্ধতি অনুযায়ী", color = TGold,
+                    fontWeight = FontWeight.Bold)
+                SixGrid(c)
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GoldCard(Modifier.weight(1f)) {
+                    Text("বাকি কাজা", color = TMuted, fontSize = 12.sp)
+                    Text(bn(qada.count { it.status != "done" }), color = TGold,
+                        fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+                GoldCard(Modifier.weight(1f)) {
+                    Text("মোট হিসাবের দিন", color = TMuted, fontSize = 12.sp)
+                    Text(bn(dates.size), color = TGold, fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        item { GoldButton("বিস্তারিত রিপোর্ট দেখুন") { go("reports") } }
+    }
+}
+
+/** তথ্য ও রিপোর্ট — মূল reportsView() হুবহু। */
+@Composable
+private fun ReportsScreen(go: (String) -> Unit, back: () -> Unit) {
+    TaqwaShell("তথ্য ও রিপোর্ট", back) {
+        items(listOf(
+            Triple("সাপ্তাহিক রিপোর্ট", "প্রতিদিন ও ওয়াক্তভিত্তিক", "▦") to "weekly",
+            Triple("মাসিক রিপোর্ট", "মাস নির্বাচন করে হিসাব", "▤") to "monthly",
+            Triple("বার্ষিক রিপোর্ট", "বছরভিত্তিক পূর্ণ বিবরণ", "▥") to "yearly"
+        )) { (card, route) ->
+            GoldCard(Modifier.clickable { go(route) }) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(card.third, color = TGold, fontSize = 28.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(card.first, color = TText, fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp)
+                        Text(card.second, color = TMuted, fontSize = 12.sp)
+                    }
+                    Text("›", color = TGold, fontSize = 22.sp)
+                }
+            }
+        }
+        item {
+            Text("প্রতিটি রিপোর্টে ছয়টি স্থান/পদ্ধতি বিভাগ, ফরজ-সুন্নত-নফলের সংখ্যা " +
+                "এবং বাকি কাজার তথ্য থাকে।", color = TMuted, fontSize = 12.sp)
+        }
+    }
+}
+
+/** সাপ্তাহিক/মাসিক/বার্ষিক রিপোর্ট — মূল reportView() হুবহু। */
+@Composable
+private fun ReportScreen(db: AppDatabase, kind: String, selectedDate: LocalDate,
+                         onDate: (LocalDate) -> Unit, back: () -> Unit) {
+    val context = LocalContext.current
+    val records by db.prayerDao().all().collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    var reportMonth by remember { mutableStateOf(YearMonth.from(selectedDate)) }
+    var reportYear by remember { mutableStateOf(selectedDate.year) }
+    var locationFilter by remember { mutableStateOf("all") }
+    val (from, to, label) = when (kind) {
+        "weekly" -> {
+            val (f, t) = TaqwaCalendar.weekRangeMonSun(selectedDate)
+            Triple(f, t, "${TaqwaCalendar.fmtDate(f)} — ${TaqwaCalendar.fmtDate(t)}")
+        }
+        "monthly" -> Triple(reportMonth.atDay(1), reportMonth.atEndOfMonth(),
+            "${TaqwaCalendar.BN_MONTHS[reportMonth.monthValue - 1]} ${bn(reportMonth.year)}")
+        else -> Triple(LocalDate.of(reportYear, 1, 1), LocalDate.of(reportYear, 12, 31),
+            bn(reportYear))
+    }
+    val c = reportCounts(records, from, to, locationFilter)
+    val title = when (kind) {
+        "weekly" -> "সাপ্তাহিক রিপোর্ট"; "monthly" -> "মাসিক রিপোর্ট"
+        else -> "বার্ষিক রিপোর্ট"
+    }
+    fun csvText(): String {
+        val rows = mutableListOf(listOf("তারিখ", "ওয়াক্ত", "সুন্নত", "ফরজ", "নফল",
+            "স্থান", "পদ্ধতি"))
+        c.details.forEach { (date, x) ->
+            rows.add(listOf(date.toString(),
+                PrayerTimes.PRAYERS.first { it.first == x.prayerId }.second,
+                if (x.sunnah) "আদায়" else "বাকি", if (x.fard) "আদায়" else "বাকি",
+                if (x.nafl) "আদায়" else "বাকি",
+                PrayerOptions.LOCATIONS.firstOrNull { it.first == x.location }?.second ?: "",
+                PrayerOptions.METHODS.firstOrNull { it.first == x.method }?.second ?: ""))
+        }
+        return "﻿" + rows.joinToString("\r\n") { row ->
+            row.joinToString(",") { "\"${it.replace("\"", "\"\"")}\"" }
+        }
+    }
+    TaqwaShell(title, back) {
+        item {
+            GoldCard {
+                when (kind) {
+                    "weekly" -> DatePickButton("সপ্তাহের তারিখ", selectedDate) { onDate(it) }
+                    "monthly" -> {
+                        Text("মাস", color = TGoldSoft, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton({ reportMonth = reportMonth.minusMonths(1) }) {
+                                Text("‹")
+                            }
+                            Text("${TaqwaCalendar.BN_MONTHS[reportMonth.monthValue - 1]} " +
+                                bn(reportMonth.year), color = TText,
+                                fontWeight = FontWeight.Bold)
+                            OutlinedButton({ reportMonth = reportMonth.plusMonths(1) }) {
+                                Text("›")
+                            }
+                        }
+                    }
+                    else -> {
+                        Text("বছর", color = TGoldSoft, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton({
+                                reportYear = (reportYear - 1).coerceAtLeast(2000)
+                            }) { Text("‹") }
+                            Text(bn(reportYear), color = TText,
+                                fontWeight = FontWeight.Bold)
+                            OutlinedButton({
+                                reportYear = (reportYear + 1).coerceAtMost(2100)
+                            }) { Text("›") }
+                        }
+                    }
+                }
+                DropDown("নামাজের স্থান", listOf(
+                    "all" to "সব স্থান", "mosque" to "মসজিদ", "home" to "বাড়ি",
+                    "other" to "অন্য স্থান", "none" to "স্থান দেওয়া হয়নি"),
+                    locationFilter) { locationFilter = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GoldOutlineButton("CSV ডাউনলোড", Modifier.weight(1f)) {
+                        shareText(context, "namaz-report-$kind-$from.csv", csvText())
+                    }
+                    GoldOutlineButton("PDF / প্রিন্ট", Modifier.weight(1f)) {
+                        val body = buildString {
+                            appendLine(label)
+                            appendLine("ফরজ আদায় ${bn(c.fard)} · সুন্নত ${bn(c.sunnah)} · " +
+                                "নফল ${bn(c.nafl)} · জামাতে ${bn(c.jamaat)}")
+                            c.details.forEach { (date, x) ->
+                                appendLine("${TaqwaCalendar.fmtDate(date)} | " +
+                                    PrayerTimes.PRAYERS.first { it.first == x.prayerId }.second +
+                                    " | ফরজ ${if (x.fard) "✓" else "—"}" +
+                                    " | সুন্নত ${if (x.sunnah) "✓" else "—"}" +
+                                    " | নফল ${if (x.nafl) "✓" else "—"}")
+                            }
+                        }
+                        printText(context, title, body)
+                    }
+                }
+            }
+        }
+        item { Text(label, color = TGoldSoft, fontWeight = FontWeight.Bold) }
+        item { SummaryTiles(c) }
+        item { SixGrid(c) }
+        item {
+            GoldCard {
+                Text("প্রতিদিন ও ওয়াক্তের বিস্তারিত", color = TGold,
+                    fontWeight = FontWeight.Bold)
+                if (c.details.isEmpty()) {
+                    Text("এই সময়সীমায় কোনো হিসাব নেই", color = TMuted)
+                } else {
+                    Column(Modifier.horizontalScroll(rememberScrollState())) {
+                        Row(Modifier.width(560.dp)) {
+                            listOf("তারিখ", "ওয়াক্ত", "ফরজ", "সুন্নত", "নফল",
+                                "স্থান", "পদ্ধতি").forEach {
+                                Text(it, color = TGold, fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            }
+                        }
+                        c.details.forEach { (date, x) ->
+                            Row(Modifier.width(560.dp).padding(vertical = 3.dp)) {
+                                Text(TaqwaCalendar.fmtDate(date), color = TText,
+                                    fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text(PrayerTimes.PRAYERS
+                                    .first { it.first == x.prayerId }.second,
+                                    color = TText, fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f))
+                                Text(if (x.fard) "✓" else "—", color = TText,
+                                    fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text(if (x.sunnah) "✓" else "—", color = TText,
+                                    fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text(if (x.nafl) "✓" else "—", color = TText,
+                                    fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text(PrayerOptions.LOCATIONS
+                                    .firstOrNull { it.first == x.location }?.second ?: "—",
+                                    color = TText, fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f))
+                                Text(PrayerOptions.METHODS
+                                    .firstOrNull { it.first == x.method }?.second ?: "—",
+                                    color = TText, fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            GoldCard {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("বাকি কাজা", color = TMuted)
+                    Text(bn(qada.count { it.status != "done" }), color = TGold,
+                        fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
 }
 
-private fun readGps(context: Context, store: TaqwaStore,
-                    onFix: (Double, Double) -> Unit): String {
-    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    return try {
-        val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-        if (loc == null) {
-            "GPS অবস্থান এখনো পাওয়া যায়নি; খোলা জায়গায় আবার চেষ্টা করুন বা হাতে বসান"
-        } else {
-            store.lat = loc.latitude; store.lon = loc.longitude
-            store.placeName = "GPS অবস্থান"
-            onFix(loc.latitude, loc.longitude)
-            PrayerAlarmScheduler.scheduleAll(context)
-            "GPS অবস্থান সংরক্ষিত হয়েছে"
+/** ইসলামিক ক্যালেন্ডার — মূল calendarView() হুবহু (১৭ ইভেন্ট)। */
+@Composable
+private fun IslamicCalendarScreen(db: AppDatabase, selectedDate: LocalDate,
+                                  onPick: (LocalDate) -> Unit, back: () -> Unit) {
+    var ym by remember { mutableStateOf(YearMonth.from(selectedDate)) }
+    val records by db.prayerDao().all().collectAsState(initial = emptyList())
+    val fardByDate = records.filter { it.fard }.groupBy { it.date }
+        .mapValues { it.value.size }
+    val labels = TaqwaCalendar.labels(selectedDate)
+    val events = remember(ym.year) { TaqwaCalendar.islamicEventsForYear(ym.year) }
+    TaqwaShell("তাকওয়া", back) {
+        item {
+            GoldCard {
+                Text("ISLAMIC CALENDAR · ${bn(ym.year)}", color = TGoldSoft,
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(labels.hijri, color = TGold, fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold)
+                Text("${labels.bangla} · ${labels.english}", color = TText)
+                Text("বাংলাদেশে চূড়ান্ত চাঁদ-নির্ভর দিবস জাতীয় চাঁদ দেখা কমিটির " +
+                    "ঘোষণার সঙ্গে মিলিয়ে নিন।", color = TMuted, fontSize = 12.sp)
+            }
         }
-    } catch (e: SecurityException) {
-        "অবস্থানের অনুমতি পাওয়া যায়নি"
+        item {
+            GoldCard {
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("মাসভিত্তিক ক্যালেন্ডার", color = TGold,
+                        fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton({ ym = ym.minusMonths(1) }) { Text("‹") }
+                        Text(" ${TaqwaCalendar.BN_MONTHS[ym.monthValue - 1]} ${bn(ym.year)} ",
+                            color = TText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        OutlinedButton({ ym = ym.plusMonths(1) }) { Text("›") }
+                    }
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    listOf("রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি")
+                        .forEach {
+                            Text(it, color = TGoldSoft, fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f))
+                        }
+                }
+                val first = ym.atDay(1)
+                val offset = first.dayOfWeek.value % 7 // রবি=০
+                val cells = List(offset) { null } +
+                    (1..ym.lengthOfMonth()).map { ym.atDay(it) }
+                cells.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        week.forEach { date ->
+                            if (date == null) {
+                                Spacer(Modifier.weight(1f))
+                            } else {
+                                val h = Hijri.fromGregorian(date)
+                                val fard = fardByDate[date.toString()] ?: 0
+                                Card(shape = RoundedCornerShape(10.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (date == selectedDate)
+                                            Color(0xFF245B39) else TPanel2),
+                                    modifier = Modifier.weight(1f)
+                                        .border(1.dp,
+                                            if (date == selectedDate) TGoldDeep
+                                            else TBorder.copy(alpha = 0.3f),
+                                            RoundedCornerShape(10.dp))
+                                        .clickable { onPick(date) }) {
+                                    Column(Modifier.padding(vertical = 6.dp)
+                                        .fillMaxWidth(),
+                                        horizontalAlignment =
+                                            Alignment.CenterHorizontally) {
+                                        Text(bn(date.dayOfMonth), color = TText,
+                                            fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("${bn(h.day)}/${bn(h.month)}",
+                                            color = TGoldSoft, fontSize = 9.sp)
+                                        Text(if (fard > 0) "${bn(fard)}/৫" else " ",
+                                            color = Color(0xFF5DE596), fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                        }
+                        repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+        item {
+            GoldCard {
+                Text("ইসলামী গুরুত্বপূর্ণ তারিখ · ${bn(ym.year)}", color = TGold,
+                    fontWeight = FontWeight.Bold)
+                Text("হিজরি উম্মুল কুরা গণনাভিত্তিক সম্ভাব্য গ্রেগরিয়ান তারিখ। " +
+                    "স্থানীয় চাঁদ দেখা অনুযায়ী এক দিন পার্থক্য হতে পারে।",
+                    color = TMuted, fontSize = 12.sp)
+                if (events.isEmpty()) {
+                    Text("এই বছরে প্রদর্শনের মতো তারিখ পাওয়া যায়নি।", color = TMuted)
+                }
+                events.forEach { e ->
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(e.icon, fontSize = 20.sp)
+                        Column {
+                            Text(e.title, color = TText, fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp)
+                            Text("${e.hijri} · ${TaqwaCalendar.fmtDate(e.date)}",
+                                color = TMuted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,43 +18,44 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * অ্যাডমিন প্যানেল (ধাপ ৬): আলাদা admin লগইন (POST /api/admin/login,
- * টোকেনের মেয়াদ ৩০ মিনিট, শুধু মেমরিতে থাকে — সংরক্ষণ হয় না)।
- * admin অধিকার ছাড়া পরিসংখ্যান/ব্যবহারকারী তালিকা খুলবে না; সার্ভারও
- * adminOnly দিয়ে যাচাই করে (সাধারণ ব্যবহারকারীর টোকেনে 403)।
- *
- * Native-এ যা আছে: পরিসংখ্যান (/api/admin/stats) ও ব্যবহারকারী তালিকা
- * খোঁজাসহ (/api/admin/users) — শুধু দেখা।
- * ওয়েব admin.html-এই থাকবে (সিদ্ধান্ত ও কারণ): ব্যবহারকারী বন্ধ/পাসওয়ার্ড
- * রিসেট/ডাটা রিসেট/অ্যাকাউন্ট মুছে ফেলা, নতুন Admin তৈরি, Google Drive
- * ব্যাকআপ সংযোগ, push পাঠানো, বেতন ক্যালকুলেটর সেটিংস — এগুলো ধ্বংসাত্মক
- * বা বিরল কাজ; ভুল চাপে ক্ষতি এড়াতে ও নিরীক্ষার সুবিধায় ওয়েবেই নিরাপদ।
+ * অ্যাডমিন প্যানেল: মূল admin.html-এর লগইন, Recovery, Dashboard Overview ও
+ * সকল ব্যবহারকারী (খোঁজ/অবস্থা/পেজিনেশন/বন্ধ-সক্রিয়/পাসওয়ার্ড রিসেট)।
+ * টোকেন শুধু মেমরিতে (মূল sessionStorage-এর মতো), মেয়াদ সার্ভারে ৩০ মিনিট।
+ * বাকি পেজ (Admin তালিকা, বেতন সূত্র, Activity, Push, Drive) শর্টকাটে
+ * দেখানো হয় কিন্তু Native-এ এখনো নেই — চাপলে সেটাই স্পষ্ট বলা হয়।
  */
 @Composable
 fun AdminScreen(onBack: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var showRecovery by remember { mutableStateOf(false) }
     var adminToken by remember { mutableStateOf<String?>(null) }
     var adminName by remember { mutableStateOf("") }
+    var isSuper by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf("overview") }
     var stats by remember { mutableStateOf<JSONObject?>(null) }
+    var recent by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var users by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var totalUsers by remember { mutableStateOf(0) }
+    var userPage by remember { mutableStateOf(1) }
+    var totalPages by remember { mutableStateOf(1) }
     var query by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("all") }
     var msg by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var resetTarget by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
 
-    fun loadAll(token: String, q: String) {
+    fun loadOverview(token: String) {
         busy = true
         scope.launch {
             try {
-                val (s, u) = withContext(Dispatchers.IO) {
-                    ApiClient.adminStats(token) to ApiClient.adminUsers(token, q = q)
-                }
+                val s = withContext(Dispatchers.IO) { ApiClient.adminStats(token) }
                 stats = s.optJSONObject("counts")
-                val arr = u.optJSONArray("users")
-                users = if (arr == null) emptyList()
-                    else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
-                msg = "মোট ব্যবহারকারী: ${u.optInt("total")}"
+                val arr = s.optJSONArray("recentUsers")
+                recent = if (arr == null) emptyList() else
+                    (0 until minOf(arr.length(), 10)).mapNotNull { arr.optJSONObject(it) }
+                msg = ""
             } catch (e: Exception) {
                 msg = "তথ্য আনা যায়নি: ${e.message}"
                 if (e.message?.contains("403") == true) adminToken = null
@@ -61,114 +63,447 @@ fun AdminScreen(onBack: () -> Unit) {
             busy = false
         }
     }
-
-    ScreenShell("অ্যাডমিন প্যানেল", onBack) {
-        if (adminToken == null) {
-            Text("শুধু অনুমোদিত অ্যাডমিনের জন্য। সাধারণ লগইন দিয়ে খুলবে না।",
-                color = TextMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            Field("Admin ইউজারনেম", username, { username = it })
-            Spacer(Modifier.height(8.dp))
-            Field("Admin পাসওয়ার্ড", password, { password = it }, password = true)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = {
-                busy = true; msg = ""
-                scope.launch {
-                    try {
-                        val res = withContext(Dispatchers.IO) {
-                            ApiClient.adminLogin(username.trim().lowercase(), password)
-                        }
-                        password = ""
-                        adminToken = res.optString("token").ifEmpty { null }
-                        adminName = res.optJSONObject("admin")?.optString("username") ?: ""
-                        adminToken?.let { loadAll(it, "") }
-                            ?: run { msg = "লগইন হয়নি"; busy = false }
-                    } catch (e: Exception) {
-                        msg = "লগইন হয়নি: ${e.message}"; busy = false
-                    }
-                }
-            }, enabled = !busy && username.isNotBlank() && password.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth()) { Text("Admin লগইন") }
-        } else {
-            Text("Admin: $adminName", color = Mint, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            stats?.let { c ->
-                InfoCard(listOf(
-                    "মোট ব্যবহারকারী" to "${c.optInt("total")}",
-                    "সক্রিয়" to "${c.optInt("active")}",
-                    "বন্ধ" to "${c.optInt("disabled")}",
-                    "এই মাসে নতুন" to "${c.optInt("this_month")}"
-                ))
-                Spacer(Modifier.height(10.dp))
+    fun loadUsers(token: String, p: Int = userPage) {
+        busy = true
+        scope.launch {
+            try {
+                val u = withContext(Dispatchers.IO) {
+                    ApiClient.adminUsers(token, page = p, q = query.trim(),
+                        status = statusFilter) }
+                val arr = u.optJSONArray("users")
+                users = if (arr == null) emptyList() else
+                    (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+                totalUsers = u.optInt("total")
+                userPage = u.optInt("page", p)
+                totalPages = u.optInt("totalPages", 1)
+                msg = ""
+            } catch (e: Exception) {
+                msg = "তথ্য আনা যায়নি: ${e.message}"
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) {
-                    Field("খুঁজুন (নাম/কোড/ইমেইল)", query, { query = it })
-                }
-                Button(onClick = { adminToken?.let { loadAll(it, query.trim()) } },
-                    enabled = !busy) { Text("খুঁজুন") }
-            }
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(users) { u ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Card),
-                        modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(u.optString("username"), color = TextMain,
-                                fontWeight = FontWeight.Bold)
-                            Text("কোড: ${u.optString("employee_code")}  •  " +
-                                if (u.optBoolean("is_active")) "সক্রিয়" else "বন্ধ",
-                                color = TextMuted, fontSize = 12.sp)
-                            val email = u.optString("email")
-                            if (email.isNotEmpty() && email != "null")
-                                Text(email, color = TextMuted, fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("ব্যবহারকারী বন্ধ/পাসওয়ার্ড রিসেট/মুছে ফেলা ও Google Drive " +
-                "ব্যাকআপের মতো কাজ ওয়েব Admin Panel থেকেই করতে হবে।",
-                color = TextMuted, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = {
-                adminToken = null; stats = null; users = emptyList(); msg = ""
-            }, Modifier.fillMaxWidth()) { Text("Admin লগআউট") }
+            busy = false
         }
-        if (msg.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp)); Text(msg, color = Mint, fontSize = 13.sp)
-        }
-        Spacer(Modifier.weight(1f))
     }
-}
 
-/** অ্যাপ গাইড: বর্তমান গাইডের ২১টি পাঠ হুবহু (GuideData.kt), পাঠ বেছে পড়া যায়। */
-@Composable
-fun GuideScreen(onBack: () -> Unit) {
-    var open by remember { mutableStateOf(-1) }
-    ScreenShell("অ্যাপ গাইড", onBack) {
-        LazyColumn(Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(GUIDE_LESSONS.indices.toList()) { i ->
-                val (title, lines) = GUIDE_LESSONS[i]
-                Card(colors = CardDefaults.cardColors(containerColor = Card),
-                    modifier = Modifier.fillMaxWidth()
-                        .clickable { open = if (open == i) -1 else i }) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text("${i + 1}. $title", color = TextMain,
-                            fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        if (open == i) {
-                            Spacer(Modifier.height(8.dp))
-                            lines.forEach { line ->
-                                Text(line, color = TextMuted, fontSize = 13.sp)
-                                Spacer(Modifier.height(4.dp))
+    AcctShell("অ্যাডমিন প্যানেল", onBack) {
+        if (adminToken == null) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    AcctCard {
+                        Text("SMART SALARY", color = Mint, fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold)
+                        AcctMuted("SECURE ADMINISTRATION PORTAL")
+                        Text("● SECURE", color = Mint, fontSize = 12.sp)
+                        Text("নিরাপদ প্রশাসনিক প্রবেশ", color = TextMuted, fontSize = 12.sp)
+                        AcctTitle("Admin Login")
+                        AcctMuted("অনুমোদিত প্রশাসক পরিচয় দিয়ে প্রবেশ করুন")
+                        Field("Admin Username", username, { username = it },
+                            placeholder = "Admin username")
+                        Field("Password", password, { password = it },
+                            password = true, placeholder = "Password")
+                        Button(onClick = {
+                            busy = true; msg = ""
+                            scope.launch {
+                                try {
+                                    val res = withContext(Dispatchers.IO) {
+                                        ApiClient.adminLogin(
+                                            username.trim().lowercase(), password) }
+                                    password = ""
+                                    adminToken = res.optString("token").ifEmpty { null }
+                                    val admin = res.optJSONObject("admin")
+                                    adminName = admin?.optString("username") ?: ""
+                                    isSuper = admin?.optBoolean("isSuperadmin") == true
+                                    page = "overview"
+                                    adminToken?.let { loadOverview(it) }
+                                        ?: run { msg = "লগইন হয়নি"; busy = false }
+                                } catch (e: Exception) {
+                                    msg = e.message ?: "লগইন হয়নি"; busy = false
+                                }
+                            }
+                        }, enabled = !busy && username.isNotBlank() && password.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(if (busy) "যাচাই হচ্ছে…" else "নিরাপদে প্রবেশ করুন")
+                        }
+                        OutlinedButton(onClick = { showRecovery = !showRecovery },
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text("Admin Account Recovery")
+                        }
+                        if (msg.isNotEmpty()) Text(msg, color = Mint, fontSize = 13.sp)
+                        AcctMuted("API SERVER  https://smart-salary-app.onrender.com")
+                        AcctMuted("সেশন নিরাপত্তার জন্য লগইন ৩০ মিনিট পর শেষ হবে।")
+                    }
+                }
+                if (showRecovery) item {
+                    AdminRecoveryCard(onBackToLogin = { showRecovery = false })
+                }
+            }
+        } else {
+            val token = adminToken!!
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text(if (page == "users") "ব্যবহারকারী ব্যবস্থাপনা"
+                        else "Dashboard Overview",
+                        color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("নিরাপদ Admin সেশন · $adminName", color = TextMuted,
+                        fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = {
+                    if (page == "users") loadUsers(token) else loadOverview(token)
+                }, enabled = !busy) { Text("↻ Refresh") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = page == "overview", onClick = {
+                    page = "overview"; loadOverview(token)
+                }, label = { Text("◈ ড্যাশবোর্ড") })
+                FilterChip(selected = page == "users", onClick = {
+                    page = "users"; loadUsers(token, 1)
+                }, label = { Text("সকল ব্যবহারকারী") })
+            }
+            Spacer(Modifier.height(8.dp))
+            if (msg.isNotEmpty()) {
+                Text(msg, color = Mint, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+            }
+            if (page == "overview") {
+                LazyColumn(Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item {
+                        val c = stats
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("মোট ব্যবহারকারী" to (c?.optInt("total") ?: 0),
+                                "সক্রিয় অ্যাকাউন্ট" to (c?.optInt("active") ?: 0))
+                                .forEach { (label, value) ->
+                                    Card(colors = CardDefaults.cardColors(
+                                        containerColor = Card),
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.weight(1f)) {
+                                        Column(Modifier.padding(14.dp)) {
+                                            Text(label, color = TextMuted, fontSize = 12.sp)
+                                            Text(if (c == null) "—" else acctBn(value),
+                                                color = TextMain, fontSize = 24.sp,
+                                                fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("নিষ্ক্রিয় অ্যাকাউন্ট" to (c?.optInt("disabled") ?: 0),
+                                "এই মাসে নতুন" to (c?.optInt("this_month") ?: 0))
+                                .forEach { (label, value) ->
+                                    Card(colors = CardDefaults.cardColors(
+                                        containerColor = Card),
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.weight(1f)) {
+                                        Column(Modifier.padding(14.dp)) {
+                                            Text(label, color = TextMuted, fontSize = 12.sp)
+                                            Text(if (c == null) "—" else acctBn(value),
+                                                color = TextMain, fontSize = 24.sp,
+                                                fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                        }
+                    }
+                    item {
+                        AcctCard {
+                            AcctTitle("প্রশাসনিক শর্টকাট")
+                            AcctMuted("SMART CONTROL CENTER")
+                            val shortcuts = listOf(
+                                Triple("♙ ব্যবহারকারী", "অ্যাকাউন্ট ও তালিকা", "users"),
+                                Triple("♛ Admin ব্যবস্থাপনা", "নতুন Admin ও নিয়ন্ত্রণ", "admins"),
+                                Triple("৳ বেতন সূত্র", "গ্রেড ও হিসাবের নিয়ম", "salaryformula"),
+                                Triple("৳ বেতন কাঠামো পরিচালনা", "মূল মজুরি ও নির্ধারিত ভাতা", "signupallowances"),
+                                Triple("◇ নিরাপত্তা", "Password ও সেশন", "security"),
+                                Triple("◷ Admin Activity", "কার্যক্রমের ইতিহাস", "activity"),
+                                Triple("♧ নোটিফিকেশন", "Push পরীক্ষা", "notifications"))
+                            shortcuts.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    pair.forEach { (title, sub, key) ->
+                                        Card(colors = CardDefaults.cardColors(
+                                            containerColor = Bg),
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f).clickable {
+                                                if (key == "users") {
+                                                    page = "users"; loadUsers(token, 1)
+                                                } else msg = "“$title” অংশটি এখনো Native অ্যাপে " +
+                                                    "আনা হয়নি; ওয়েব Admin Panel থেকে করতে হবে।"
+                                            }) {
+                                            Column(Modifier.padding(12.dp)) {
+                                                Text(title, color = TextMain,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.sp)
+                                                Text(sub, color = TextMuted, fontSize = 11.sp)
+                                            }
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            if (isSuper) AcctMuted("Super Admin হিসেবে লগইন করা আছে।")
+                        }
+                    }
+                    item {
+                        AcctCard {
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween) {
+                                AcctTitle("সাম্প্রতিক ব্যবহারকারী")
+                                TextButton(onClick = {
+                                    page = "users"; loadUsers(token, 1)
+                                }) { Text("সব ব্যবহারকারী দেখুন") }
+                            }
+                            if (recent.isEmpty()) AcctMuted("তথ্য লোড হচ্ছে…")
+                            recent.forEach { u -> AdminUserRow(u) }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        AcctCard {
+                            AcctTitle("ব্যবহারকারী ব্যবস্থাপনা")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.weight(1f)) {
+                                    Field("খুঁজুন (নাম/কোড/ইমেইল)", query, { query = it })
+                                }
+                                Button(onClick = { loadUsers(token, 1) },
+                                    enabled = !busy) { Text("খুঁজুন") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("all" to "সব অবস্থা", "active" to "সক্রিয়",
+                                    "disabled" to "নিষ্ক্রিয়").forEach { (key, label) ->
+                                    FilterChip(selected = statusFilter == key,
+                                        onClick = {
+                                            statusFilter = key; loadUsers(token, 1)
+                                        }, label = { Text(label) })
+                                }
+                            }
+                            AcctMuted("মোট ব্যবহারকারী: ${acctBn(totalUsers)} · " +
+                                "পৃষ্ঠা ${acctBn(userPage)} / ${acctBn(totalPages)}")
+                        }
+                    }
+                    items(users) { u ->
+                        Card(colors = CardDefaults.cardColors(containerColor = Card),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                AdminUserRow(u)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val active = u.optBoolean("is_active")
+                                    OutlinedButton(onClick = {
+                                        scope.launch {
+                                            msg = try {
+                                                withContext(Dispatchers.IO) {
+                                                    ApiClient.adminUserStatus(token,
+                                                        u.optString("id"), !active) }
+                                                loadUsers(token)
+                                                if (active) "অ্যাকাউন্ট বন্ধ করা হয়েছে"
+                                                else "অ্যাকাউন্ট সক্রিয় করা হয়েছে"
+                                            } catch (e: Exception) {
+                                                "হয়নি: ${e.message}"
+                                            }
+                                        }
+                                    }, enabled = !busy) {
+                                        Text(if (active) "বন্ধ" else "সক্রিয়")
+                                    }
+                                    OutlinedButton(onClick = { resetTarget = u },
+                                        enabled = !busy) { Text("পাসওয়ার্ড রিসেট") }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            OutlinedButton(onClick = { loadUsers(token, userPage - 1) },
+                                enabled = !busy && userPage > 1) { Text("← আগের") }
+                            OutlinedButton(onClick = { loadUsers(token, userPage + 1) },
+                                enabled = !busy && userPage < totalPages) {
+                                Text("পরের →")
                             }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            AcctMuted("আপনার প্রশাসনিক নিয়ন্ত্রণ এক জায়গায়")
+            OutlinedButton(onClick = {
+                adminToken = null; stats = null; users = emptyList()
+                recent = emptyList(); msg = ""
+            }, Modifier.fillMaxWidth()) { Text("Logout ↗") }
         }
-        Spacer(Modifier.weight(1f))
+    }
+    resetTarget?.let { u ->
+        var newPw by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { resetTarget = null },
+            title = { Text("পাসওয়ার্ড রিসেট") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${u.optString("username")} — নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর।",
+                        color = TextMuted, fontSize = 13.sp)
+                    Field("নতুন পাসওয়ার্ড", newPw, { newPw = it }, password = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val token = adminToken ?: return@TextButton
+                    scope.launch {
+                        msg = try {
+                            withContext(Dispatchers.IO) {
+                                ApiClient.adminUserPasswordReset(
+                                    token, u.optString("id"), newPw) }
+                            "ব্যবহারকারীর পাসওয়ার্ড রিসেট হয়েছে"
+                        } catch (e: Exception) { "হয়নি: ${e.message}" }
+                        resetTarget = null
+                    }
+                }, enabled = newPw.length >= 8) { Text("রিসেট করুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { resetTarget = null }) { Text("বাতিল") }
+            })
+    }
+}
+
+@Composable
+private fun AdminUserRow(u: JSONObject) {
+    Column {
+        Text(u.optString("username"), color = TextMain, fontWeight = FontWeight.Bold)
+        Text("কোড: ${acctBn(u.optString("employee_code"))}  •  " +
+            if (u.optBoolean("is_active")) "সক্রিয়" else "নিষ্ক্রিয়",
+            color = TextMuted, fontSize = 12.sp)
+        val email = u.optString("email")
+        if (email.isNotEmpty() && email != "null")
+            Text(email, color = TextMuted, fontSize = 12.sp)
+        val created = u.optString("created_at")
+        if (created.isNotEmpty() && created != "null")
+            Text(acctBn(created.take(10)), color = TextMuted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun AdminRecoveryCard(onBackToLogin: () -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var newPw by remember { mutableStateOf("") }
+    var confirmPw by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AcctCard {
+        AcctTitle("Admin Account Recovery")
+        AcctMuted("Super Admin পাসওয়ার্ড পুনরুদ্ধার করতে সার্ভার Recovery Code প্রয়োজন।")
+        Field("Admin Username", username, { username = it },
+            placeholder = "Super Admin username")
+        Field("Recovery Code", code, { code = it }, password = true,
+            placeholder = "Render-এ সংরক্ষিত Recovery Code")
+        Field("নতুন পাসওয়ার্ড", newPw, { newPw = it }, password = true)
+        Field("নতুন পাসওয়ার্ড নিশ্চিত করুন", confirmPw, { confirmPw = it },
+            password = true)
+        Button(onClick = {
+            msg = when {
+                newPw.length < 10 -> "নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।"
+                newPw != confirmPw -> "নতুন পাসওয়ার্ড দুটি মিলছে না।"
+                else -> ""
+            }
+            if (msg.isNotEmpty()) return@Button
+            busy = true
+            scope.launch {
+                msg = try {
+                    withContext(Dispatchers.IO) {
+                        ApiClient.adminRecover(username.trim().lowercase(), code, newPw) }
+                    "পাসওয়ার্ড পুনরুদ্ধার হয়েছে। এখন Login করুন।"
+                } catch (e: Exception) { e.message ?: "পুনরুদ্ধার হয়নি" }
+                busy = false
+            }
+        }, enabled = !busy && username.isNotBlank() && code.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()) { Text("পাসওয়ার্ড পুনরুদ্ধার") }
+        OutlinedButton(onBackToLogin, Modifier.fillMaxWidth()) {
+            Text("Login-এ ফিরে যান")
+        }
+        if (msg.isNotEmpty()) Text(msg, color = Mint, fontSize = 13.sp)
+    }
+}
+
+/** অ্যাপ ব্যবহার নির্দেশিকা: মূল guideView — খোঁজ, ২১ অধ্যায়, আগের/পরের অধ্যায় */
+@Composable
+fun GuideScreen(onBack: () -> Unit) {
+    var open by remember { mutableStateOf(-1) }
+    var search by remember { mutableStateOf("") }
+    AcctShell("অ্যাপ ব্যবহার নির্দেশিকা", onBack) {
+        if (open >= 0) {
+            val (title, lines) = GUIDE_LESSONS[open]
+            LazyColumn(Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    OutlinedButton(onClick = { open = -1 }) { Text("← সব অধ্যায়") }
+                }
+                item {
+                    AcctCard {
+                        Text("${acctBn(open + 1)}. $title", color = TextMain,
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        lines.forEachIndexed { i, line ->
+                            if (i == 0) {
+                                Text(line, color = Mint, fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold)
+                            } else if (line.endsWith("→")) {
+                                Text(line, color = Mint, fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold)
+                            } else {
+                                Text(line, color = TextMuted, fontSize = 14.sp,
+                                    lineHeight = 21.sp)
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        OutlinedButton(onClick = { open-- }, enabled = open > 0) {
+                            Text("← আগের অধ্যায়")
+                        }
+                        OutlinedButton(onClick = { open++ },
+                            enabled = open < GUIDE_LESSONS.lastIndex) {
+                            Text("পরের অধ্যায় →")
+                        }
+                    }
+                }
+            }
+        } else {
+            AcctTitle("স্মার্ট স্যালারি — ব্যবহার নির্দেশিকা")
+            Spacer(Modifier.height(8.dp))
+            Field("অধ্যায় খুঁজুন", search, { search = it },
+                placeholder = "খুঁজুন…")
+            Spacer(Modifier.height(10.dp))
+            Text("নির্দেশিকার অধ্যায়সমূহ", color = Mint, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            val filtered = GUIDE_LESSONS.indices.filter { i ->
+                search.isBlank() || GUIDE_LESSONS[i].first.contains(search.trim()) ||
+                    GUIDE_LESSONS[i].second.any { it.contains(search.trim()) }
+            }
+            LazyColumn(Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (filtered.isEmpty()) item {
+                    AcctCard { AcctMuted("কোনো অধ্যায় পাওয়া যায়নি।") }
+                }
+                items(filtered) { i ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Card),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { open = i }) {
+                        Column(Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("${acctBn(i + 1)}. ${GUIDE_LESSONS[i].first}",
+                                color = TextMain, fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp)
+                            Text("বিস্তারিত নির্দেশিকা খুলুন →", color = Mint,
+                                fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -12,9 +12,9 @@ android {
         minSdk = 24
         targetSdk = 35
         // Release builds set NATIVE_VERSION_CODE/NATIVE_VERSION_NAME in CI so the
-        // signed APK upgrades the installed app (current versionCode 2279).
-        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 10000
-        versionName = System.getenv("NATIVE_VERSION_NAME") ?: "2.0.0"
+        // signed APK upgrades the installed app, keeping the existing version serial.
+        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2466
+        versionName = System.getenv("NATIVE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.2465"
     }
     signingConfigs {
         create("stableRelease") {

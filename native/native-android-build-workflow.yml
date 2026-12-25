@@ -1,0 +1,85 @@
+name: Native Android Build
+on:
+  push:
+    branches: ["main"]
+    paths: ["native/**", ".github/workflows/native-android-build.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute version from existing serial
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LATEST_SERIAL="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=20" --jq '[.[] | select(.draft == false) | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$").n | tonumber] | max')"
+          SERIAL=$((LATEST_SERIAL + 1))
+          echo "NATIVE_VERSION_NAME=1.0.$SERIAL" >> "$GITHUB_ENV"
+          echo "NATIVE_VERSION_CODE=$((SERIAL + 1))" >> "$GITHUB_ENV"
+          echo "Existing latest serial $LATEST_SERIAL; using versionName 1.0.$SERIAL versionCode $((SERIAL + 1))"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Decode release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets are missing."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
+          test -s app/smart-salary-release.keystore
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: smart-salary-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "versionCode=$NATIVE_VERSION_CODE versionName=$NATIVE_VERSION_NAME"
+          gradle :app:assembleRelease --stacktrace
+      - name: Verify signing and package metadata
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          SIGNER_OUTPUT="$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK")"
+          printf '%s\n' "$SIGNER_OUTPUT"
+          SIGNER_SHA256="$(printf '%s\n' "$SIGNER_OUTPUT" | awk -F': ' '/certificate SHA-256 digest:/ {gsub(":", "", $NF); print tolower($NF); exit}')"
+          EXPECTED_SIGNER_SHA256="2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b"
+          if [ "$SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::Signer does not match installed Smart Salary release signing identity. Expected $EXPECTED_SIGNER_SHA256; got ${SIGNER_SHA256:-missing}."
+            exit 1
+          fi
+          echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
+          EXPECTED_VERSION_CODE="$NATIVE_VERSION_CODE"
+          BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | head -n 3
+          EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$NATIVE_VERSION_NAME'"
+          if ! grep -Fq "$EXPECTED_PACKAGE_LINE" <<< "$BADGING"; then
+            echo "::error::APK package metadata mismatch. Expected $EXPECTED_PACKAGE_LINE"
+            exit 1
+          fi
+          APK_BYTES="$(wc -c < "$APK")"
+          echo "Verified APK: com.ronykhan.smart.salary / $NATIVE_VERSION_NAME / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-salary-native-release-apk
+          path: native/app/build/outputs/apk/release/*.apk

@@ -109,4 +109,38 @@ object ApiClient {
     fun setNotifPrefs(token: String, quran: Boolean, hadith: Boolean): JSONObject =
         request("PUT", "/api/notifications/preferences", token,
             JSONObject().put("quran_enabled", quran).put("hadith_enabled", hadith))
+
+    // ===== নোটিফিকেশন কেন্দ্র / দৈনিক পাঠ (মূল notifications/quran/hadith) =====
+    /** GET /api/notifications/inbox (Bearer) → {ok, release, items:[{kind,content_date,title,arabic,translation,reference,source_name}]} */
+    fun notificationsInbox(token: String): JSONObject =
+        request("GET", "/api/notifications/inbox", token)
+
+    /** GET /api/daily/:kind/:date → {kind,content_date,title,arabic,transliteration,translation,footnotes,reference,source_name} */
+    fun dailyReading(kind: String, date: String): JSONObject =
+        request("GET", "/api/daily/$kind/$date")
+
+    /** GET /api/daily/quran/archive/:days → {ok,days,items:[...]} */
+    fun quranArchive(days: Int = 45): JSONObject =
+        request("GET", "/api/daily/quran/archive/$days")
+
+    // ===== অ্যাডমিন বাড়তি (মূল admin.html users/recovery) =====
+    /** POST /api/admin/recover {username,recoveryCode,newPassword} */
+    fun adminRecover(username: String, recoveryCode: String, newPassword: String): JSONObject =
+        request("POST", "/api/admin/recover", body = JSONObject()
+            .put("username", username).put("recoveryCode", recoveryCode)
+            .put("newPassword", newPassword))
+
+    /** PATCH /api/admin/users/:id/status {active} */
+    fun adminUserStatus(token: String, id: String, active: Boolean): JSONObject =
+        request("PATCH", "/api/admin/users/$id/status", token,
+            JSONObject().put("active", active))
+
+    /** POST /api/admin/users/:id/password {newPassword} */
+    fun adminUserPasswordReset(token: String, id: String, newPassword: String): JSONObject =
+        request("POST", "/api/admin/users/$id/password", token,
+            JSONObject().put("newPassword", newPassword))
+
+    /** GET /api/public/signup-salary-allowances → {config:{medical,transport,food}} */
+    fun signupAllowances(): JSONObject =
+        request("GET", "/api/public/signup-salary-allowances")
 }

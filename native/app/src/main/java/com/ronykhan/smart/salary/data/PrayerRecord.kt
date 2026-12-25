@@ -47,6 +47,13 @@ interface PrayerDao {
     @Query("SELECT * FROM prayer_records WHERE date LIKE :monthPrefix || '%' ORDER BY date")
     fun month(monthPrefix: String): Flow<List<PrayerRecord>>
 
+    /** সার্বিক সারাংশ/রিপোর্ট/লক্ষ্য: মূল store.days-এর সব তারিখ। */
+    @Query("SELECT * FROM prayer_records ORDER BY date, prayerId")
+    fun all(): Flow<List<PrayerRecord>>
+
+    @Query("SELECT * FROM prayer_records WHERE date >= :from AND date <= :to ORDER BY date, prayerId")
+    fun range(from: String, to: String): Flow<List<PrayerRecord>>
+
     @Insert
     suspend fun addQada(record: QadaRecord)
 

@@ -72,13 +72,15 @@ abstract class AppDatabase : RoomDatabase() {
 }
 
 object DayOptions {
+    // মূল অ্যাপের DAY_ST / DAY_SH / DAY_HR / LEAVE_TYPES হুবহু ক্রমে
     val STATUSES = listOf("কাজ", "ছুটি", "সরকারি ছুটি", "অনুপস্থিত", "সাপ্তাহিক ছুটি")
-    val SHIFTS = listOf("General", "A", "B", "Off")
+    val SHIFTS = listOf("A", "B", "Off", "General")
     val OT_HOURS = (0..24).map { it * 0.5 }
     val LEAVE_TYPES = listOf(
-        "leave" to "নৈমিত্তিক ছুটি", "illness" to "অসুস্থতা ছুটি",
+        "illness" to "অসুস্থতা ছুটি", "leave" to "নৈমিত্তিক ছুটি",
         "compensatory" to "কম্পেনসেটরি ছুটি", "earned" to "অর্জিত ছুটি",
         "unpaid" to "বিনা বেতন ছুটি", "umrah" to "উমরাহ হজ্জ্ব ছুটি",
         "special" to "স্পেশাল ছুটি"
     )
+    val WEEKDAYS = listOf("রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি")
 }

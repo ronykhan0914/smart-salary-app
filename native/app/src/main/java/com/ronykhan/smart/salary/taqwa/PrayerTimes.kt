@@ -141,8 +141,8 @@ data class Hijri(val year: Int, val month: Int, val day: Int) {
     val isRamadan: Boolean get() = month == 9
     override fun toString() = "$day $monthName $year হিজরি (গণনাভিত্তিক সম্ভাব্য তারিখ)"
     companion object {
-        val MONTHS = listOf("মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জমাদিউল আউয়াল",
-            "জমাদিউস সানি","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ")
+        val MONTHS = listOf("মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জমাদিউল আউয়াল",
+            "জমাদিউস সানি","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ")
         fun fromGregorian(date: LocalDate): Hijri {
             val a = (14 - date.monthValue) / 12
             val yy = date.year + 4800 - a; val mm = date.monthValue + 12 * a - 3

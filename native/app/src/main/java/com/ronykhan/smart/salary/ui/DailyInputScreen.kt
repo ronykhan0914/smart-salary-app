@@ -1,86 +1,259 @@
 package com.ronykhan.smart.salary.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.DayOptions
 import com.ronykhan.smart.salary.salary.SalaryCalculator
+import com.ronykhan.smart.salary.salary.SalaryLogic
+import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.salary.SalaryStructureData
 import java.time.LocalDate
+import java.time.YearMonth
 
-/** দৈনিক ইনপুট — বর্তমান অ্যাপের ফিল্ড/নিয়ম হুবহু: তারিখ, ডিউটির অবস্থা, শিফট, OT ঘণ্টা, ছুটির ধরন */
-@OptIn(ExperimentalLayoutApi::class)
+private val WDAYS_EN = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
+/** totalsCard() হুবহু: ডিউটি ও ওভারটাইম সারাংশ */
 @Composable
-fun DailyInputScreen(monthlyTotal: Double, onSave: (DailyRecord) -> Unit, onBack: () -> Unit) {
-    var date by remember { mutableStateOf(LocalDate.now().toString()) }
-    var status by remember { mutableStateOf("কাজ") }
-    var shift by remember { mutableStateOf("General") }
-    var otHours by remember { mutableStateOf(0.0) }
-    var leaveType by remember { mutableStateOf("leave") }
-    val allowances = SalaryCalculator.dailyAllowances(shift, otHours)
-    val structure = SalaryCalculator.structureFromTotal(monthlyTotal)
-    val perDay = SalaryCalculator.perDay(SalaryCalculator.monthlySalary(structure))
-    val isFriday = runCatching { LocalDate.parse(date).dayOfWeek.value == 5 }.getOrDefault(false)
-    val preview = SalaryCalculator.dayCalc(status, isFriday, otHours, shift, perDay, structure.otRate)
-
-    Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Bg, Card)))
-            .padding(16.dp).verticalScroll(rememberScrollState())
-    ) {
-        Text("দৈনিক ইনপুট", color = Mint, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(date, { date = it }, label = { Text("তারিখ (yyyy-MM-dd)") },
-            modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(14.dp)); Text("ডিউটির অবস্থা", color = TextMuted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DayOptions.STATUSES.forEach { s ->
-                FilterChip(status == s, { status = s }, label = { Text(s) })
+fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: SalaryStructureData) {
+    val s = SalaryLogic.dutySummary(records, structure)
+    SectionCard("ডিউটি ও ওভারটাইম সারাংশ — ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}") {
+        val cells = listOf(
+            "মোট কাজের দিন" to bn(s.workDays), "A শিফট" to bn(s.shiftA),
+            "B শিফট" to bn(s.shiftB), "General ডিউটি" to bn(s.shiftGeneral),
+            "Off / ছুটি" to bn(s.offLeave), "অনুপস্থিত" to bn(s.absent),
+            "সাপ্তাহিক ছুটি" to bn(s.weeklyOff),
+            "শুক্রবারে ডিউটি/এন্ট্রি" to bn(s.fridayEntries),
+            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours),
+            "৩ ঘণ্টা ওটি-দিন" to bn(s.ot3), "৫.৫ ঘণ্টা ওটি-দিন" to bn(s.ot55),
+            "৫ ঘণ্টা ওটি-দিন" to bn(s.ot5), "অন্যান্য ওটি-দিন" to bn(s.otOther)
+        )
+        cells.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (label, v) ->
+                    Column(Modifier.weight(1f)
+                        .background(Bg, RoundedCornerShape(12.dp))
+                        .border(1.dp, Line, RoundedCornerShape(12.dp))
+                        .padding(10.dp)) {
+                        Text(label, color = TextMuted, fontSize = 12.sp)
+                        Text(v, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (status == "ছুটি") {
-            Spacer(Modifier.height(10.dp)); Text("ছুটির ধরন", color = TextMuted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DayOptions.LEAVE_TYPES.forEach { (v, label) ->
-                    FilterChip(leaveType == v, { leaveType = v }, label = { Text(label) })
+        RowKV("মোট মূল মজুরি", BnFormat.tk(SalaryCalculator.round2(s.wage)))
+        RowKV("ওভারটাইম হার", "${BnFormat.tk(SalaryCalculator.round2(s.otRate))} / ঘণ্টা")
+        RowKV("মোট ওভারটাইম টাকা", BnFormat.tk(SalaryCalculator.round2(s.otMoney)))
+        RowKV("টিফিন বিল", BnFormat.tk(s.tiffin))
+        RowKV("নাইট বিল", BnFormat.tk(s.night))
+        RowKV("মোট প্রাপ্য (দৈনিক হিসাব)",
+            BnFormat.tk(SalaryCalculator.round2(s.totalPay)), bold = true, mint = true)
+    }
+}
+
+/**
+ * দৈনিক ইনপুট — মূল inputView (calendar-only final) + totalsCard হুবহু।
+ * records: সব দৈনিক রেকর্ড (parent থেকে); না দিলে শুধু এই স্ক্রিনে সংরক্ষিতগুলো দেখাবে।
+ */
+@Composable
+fun DailyInputScreen(
+    monthlyTotal: Double,
+    onSave: (DailyRecord) -> Unit,
+    onBack: () -> Unit,
+    records: List<DailyRecord> = emptyList(),
+    onDelete: (String) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val structure = remember(monthlyTotal) {
+        SalaryStore(context).structureOrDefault(monthlyTotal)
+    }
+    val today = LocalDate.now()
+    var ym by remember { mutableStateOf(YearMonth.now()) }
+    var selectedDay by remember { mutableStateOf(today.dayOfMonth) }
+    var calendarOpen by remember { mutableStateOf(false) }
+    var localSaved by remember { mutableStateOf<List<DailyRecord>>(emptyList()) }
+    var localDeleted by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var notice by remember { mutableStateOf("") }
+
+    val all = (records.filter { it.date !in localDeleted } +
+        localSaved.filter { s -> records.none { it.date == s.date } })
+        .distinctBy { it.date }.sortedBy { it.date }
+    val entries = SalaryLogic.monthRecords(all, ym)
+    val selectedDate = ym.atDay(selectedDay.coerceIn(1, ym.lengthOfMonth()))
+    val selectedEntry = entries.firstOrNull { it.date == selectedDate.toString() }
+
+    var status by remember { mutableStateOf("কাজ") }
+    var shift by remember { mutableStateOf("A") }
+    var otHours by remember { mutableStateOf(0.0) }
+    var leaveType by remember { mutableStateOf("leave") }
+    LaunchedEffect(selectedDate.toString()) {
+        val e = all.firstOrNull { it.date == selectedDate.toString() }
+        status = e?.status ?: "কাজ"
+        shift = e?.shift?.takeIf { it in listOf("A", "B", "General") } ?: "A"
+        otHours = e?.overtimeHours ?: 0.0
+        leaveType = e?.leaveType ?: "leave"
+    }
+
+    val allowances = SalaryCalculator.dailyAllowances(shift, otHours)
+    val preview = SalaryCalculator.dayCalc(status, selectedDate.dayOfWeek.value == 5,
+        otHours, shift, structure.perDay, structure.otRate)
+
+    SalaryShell(onBack) {
+        HeroCard(kicker = "SMART DAILY TRACKER", title = "দৈনিক ইনপুট",
+            desc = "ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটির তথ্য দিন।",
+            footerLabel = "এই মাসে সংরক্ষিত দিন",
+            footerValue = "${bn(entries.size)} / ${bn(ym.lengthOfMonth())}")
+
+        SectionCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    FieldLabel("নির্বাচিত তারিখ")
+                    Text("${bn(selectedDate.dayOfMonth)} ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}",
+                        color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton({ calendarOpen = !calendarOpen }) { Text("▦ ক্যালেন্ডার") }
+            }
+            if (calendarOpen) {
+                CalendarHead(ym, "তারিখ নির্বাচন করুন") { delta ->
+                    ym = ym.plusMonths(delta)
+                    selectedDay = selectedDay.coerceAtMost(ym.lengthOfMonth())
+                }
+                CalendarGrid(ym, setOf(selectedDay),
+                    entries.map { it.date.substring(8).toInt() }.toSet()) { d ->
+                    selectedDay = d
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    Text("● নির্বাচিত তারিখ   ● তথ্য সংরক্ষিত", color = TextMuted, fontSize = 12.sp)
                 }
             }
         }
-        Spacer(Modifier.height(14.dp)); Text("শিফট", color = TextMuted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DayOptions.SHIFTS.forEach { s ->
-                FilterChip(shift == s, { shift = s },
-                    label = { Text(if (s == "General") "General Duty" else "$s Shift") })
+
+        SectionCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text("SELECTED DATE", color = Mint, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("${bn(selectedDate.dayOfMonth)} ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}",
+                        color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(if (selectedEntry != null) "সংরক্ষিত তথ্য সম্পাদনা" else "নতুন ইনপুট",
+                    color = Mint, fontSize = 12.sp,
+                    modifier = Modifier.background(Mint.copy(alpha = 0.10f),
+                        RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
+            }
+            FieldLabel("ডিউটির অবস্থা")
+            ChoiceGrid(DayOptions.STATUSES, status, columns = 2) { status = it }
+            if (status == "ছুটি") {
+                FieldLabel("ছুটির ধরন")
+                ChoiceGrid(DayOptions.LEAVE_TYPES.map { it.second },
+                    DayOptions.LEAVE_TYPES.firstOrNull { it.first == leaveType }?.second
+                        ?: "নৈমিত্তিক ছুটি", columns = 2) { label ->
+                    leaveType = DayOptions.LEAVE_TYPES.first { it.second == label }.first
+                }
+            }
+            FieldLabel("শিফট নির্বাচন")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Triple("A", "A Shift", "এ শিফট"), Triple("B", "B Shift", "বি শিফট"),
+                    Triple("General", "General", "জেনারেল")).forEach { (v, name, sub) ->
+                    ChoiceButton(name, sub, selected = shift == v,
+                        modifier = Modifier.weight(1f)) { shift = v }
+                }
+            }
+            FieldLabel("ওভারটাইম (ঘণ্টা)")
+            Row(Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DayOptions.OT_HOURS.forEach { h ->
+                    ChoiceButton(if (h == 0.0) "০" else bn(h), selected = otHours == h,
+                        modifier = Modifier.width(52.dp)) { otHours = h }
+                }
+            }
+            Column(Modifier.fillMaxWidth()
+                .background(Mint.copy(alpha = 0.07f), RoundedCornerShape(13.dp))
+                .border(1.dp, Mint.copy(alpha = 0.30f), RoundedCornerShape(13.dp))
+                .padding(12.dp)) {
+                Text("চূড়ান্ত হিসাব", color = TextMain, fontWeight = FontWeight.Bold)
+                Text("তারিখ: ${bn(selectedDate.dayOfMonth)} ${BN_MONTHS[ym.monthValue - 1]} · " +
+                    WDAYS_EN[selectedDate.dayOfWeek.value % 7], color = TextMain)
+                Text("মূল মজুরি ${BnFormat.tk(SalaryCalculator.round2(preview.wage))} + " +
+                    "ওভারটাইম ${BnFormat.tk(SalaryCalculator.round2(preview.ot))} + " +
+                    "টিফিন ${BnFormat.tk(preview.tiffin)} + নাইট বিল ${BnFormat.tk(preview.night)}",
+                    color = TextMain)
+                Text("মোট: ${BnFormat.tk(SalaryCalculator.round2(preview.total))}",
+                    color = Mint, fontWeight = FontWeight.Bold)
+            }
+            Button(onClick = {
+                val rec = DailyRecord(selectedDate.toString(), status, shift, otHours,
+                    allowances.tiffin, allowances.night,
+                    if (status == "ছুটি") leaveType else null)
+                localSaved = localSaved.filter { it.date != rec.date } + rec
+                localDeleted = localDeleted - rec.date
+                onSave(rec)
+                notice = "দিনের হিসাব সংরক্ষণ হয়েছে"
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (selectedEntry != null) "পরিবর্তন সংরক্ষণ করুন"
+                     else "দিনের হিসাব সংরক্ষণ করুন")
+            }
+            if (notice.isNotEmpty()) Text(notice, color = Mint, fontSize = 13.sp)
+        }
+
+        SectionCard("${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)} — সংরক্ষিত হিসাব",
+            trailing = "${bn(entries.size)} দিন") {
+            if (entries.isEmpty())
+                Text("এই মাসে এখনো কোনো দিনের তথ্য নেই।", color = TextMuted)
+            entries.forEach { e ->
+                val d = LocalDate.parse(e.date)
+                val c = SalaryLogic.dayResult(e, structure)
+                val shiftLabel = when (e.shift) {
+                    "General" -> "General"; "B" -> "B Shift"; "A" -> "A Shift"
+                    else -> e.shift.ifBlank { "—" }
+                }
+                Row(Modifier.fillMaxWidth()
+                    .background(Mint.copy(alpha = 0.04f), RoundedCornerShape(13.dp))
+                    .border(1.dp, Mint.copy(alpha = 0.20f), RoundedCornerShape(13.dp))
+                    .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${bn(d.dayOfMonth)} ${BN_MONTHS[ym.monthValue - 1]}",
+                            color = TextMain, fontWeight = FontWeight.Bold)
+                        Text("${DayOptions.WEEKDAYS[d.dayOfWeek.value % 7]} · ${e.status}",
+                            color = TextMuted, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(shiftLabel, color = TextMuted, fontSize = 12.sp)
+                            Text("OT ${bn(e.overtimeHours)} ঘণ্টা", color = TextMuted, fontSize = 12.sp)
+                            Text(BnFormat.tk(SalaryCalculator.round2(c.total)),
+                                color = TextMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                    }
+                    OutlinedButton(onClick = {
+                        ym = YearMonth.from(d); selectedDay = d.dayOfMonth; calendarOpen = true
+                    }) { Text("✎") }
+                    Spacer(Modifier.width(4.dp))
+                    OutlinedButton(onClick = {
+                        localSaved = localSaved.filter { it.date != e.date }
+                        localDeleted = localDeleted + e.date
+                        onDelete(e.date)
+                        notice = "রেকর্ড মুছে ফেলা হয়েছে"
+                    }) { Text("⌫", color = Color(0xFFFF9B9B)) }
+                }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Text("ওভারটাইম: $otHours ঘণ্টা", color = TextMuted)
-        Slider(otHours.toFloat(), { otHours = (it * 2).toInt() / 2.0 },
-            valueRange = 0f..12f, steps = 23)
-        Card(colors = CardDefaults.cardColors(containerColor = Card),
-            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text("দিনের হিসাব (প্রিভিউ)", color = Mint, fontWeight = FontWeight.Bold)
-                Text("মজুরি ৳${"%.2f".format(preview.wage)} · OT ৳${"%.2f".format(preview.ot)}",
-                    color = TextMain)
-                Text("টিফিন ৳${allowances.tiffin} · নাইট ৳${allowances.night} · মোট ৳${"%.2f".format(preview.total)}",
-                    color = TextMain)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = {
-            onSave(DailyRecord(date, status, shift, otHours, allowances.tiffin, allowances.night,
-                if (status == "ছুটি") leaveType else null))
-        }, modifier = Modifier.fillMaxWidth()) { Text("দিনের হিসাব সংরক্ষণ করুন") }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("হোমে ফিরুন") }
+
+        DutySummaryCard(ym, entries, structure)
     }
 }
