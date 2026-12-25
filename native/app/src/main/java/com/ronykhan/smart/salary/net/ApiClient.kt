@@ -1,0 +1,112 @@
+package com.ronykhan.smart.salary.net
+
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * বিদ্যমান Render backend-এর হালকা client — HttpURLConnection + org.json
+ * (Android-এ built-in), OkHttp/Retrofit dependency লাগে না।
+ * সব endpoint ও request/response আকার server.js থেকে যাচাই করা (ধাপ ৪)।
+ * অফলাইনে ব্যর্থ হলে ApiException; অ্যাপের স্থানীয় কাজ বন্ধ হয় না।
+ */
+class ApiException(val code: Int, message: String) : Exception(message)
+
+object ApiClient {
+    // api-config.js-এর API_BASE হুবহু
+    const val BASE = "https://smart-salary-app.onrender.com"
+
+    private fun request(method: String, path: String, token: String? = null,
+                        body: JSONObject? = null): JSONObject {
+        val conn = URL(BASE + path).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 20000; conn.readTimeout = 30000
+            conn.setRequestProperty("Content-Type", "application/json")
+            if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
+            if (body != null) {
+                conn.doOutput = true
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.let { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText() } ?: "{}"
+            val json = try { JSONObject(text) } catch (e: Exception) { JSONObject() }
+            if (code !in 200..299)
+                throw ApiException(code, json.optString("error", "সার্ভার ত্রুটি ($code)"))
+            return json
+        } finally { conn.disconnect() }
+    }
+
+    /** GET /api/health → {ok, service, database, notifications} */
+    fun health(): JSONObject = request("GET", "/api/health")
+
+    /** POST /api/auth/login {username,password} → {token, user:{id,username,employeeCode,profile}} */
+    fun login(username: String, password: String): JSONObject = request("POST", "/api/auth/login",
+        body = JSONObject().put("username", username).put("password", password))
+
+    /** POST /api/auth/register {username,employeeCode,password,email,profile,termsAccepted:true} → 201 {token,user} */
+    fun register(username: String, employeeCode: String, password: String,
+                 email: String, profile: JSONObject): JSONObject =
+        request("POST", "/api/auth/register", body = JSONObject()
+            .put("username", username).put("employeeCode", employeeCode)
+            .put("password", password).put("email", email)
+            .put("profile", profile).put("termsAccepted", true))
+
+    /** GET /api/me (Bearer) → {id, username, employee_code, profile, email, created_at} */
+    fun me(token: String): JSONObject = request("GET", "/api/me", token)
+
+    /** PATCH /api/profile (Bearer) {profile:{email,name,ename,desig,employeeCode}} → {ok:true}
+     *  সার্ভার শুধু এই ৫টি key অনুমোদন করে, email বাধ্যতামূলক ও সঠিক হতে হবে। */
+    fun updateProfile(token: String, profile: JSONObject): JSONObject =
+        request("PATCH", "/api/profile", token, JSONObject().put("profile", profile))
+
+    /** POST /api/auth/change-password (Bearer) {currentPassword,newPassword} → {ok,message} */
+    fun changePassword(token: String, current: String, new: String): JSONObject =
+        request("POST", "/api/auth/change-password", token,
+            JSONObject().put("currentPassword", current).put("newPassword", new))
+
+    /** PUT /api/sync (Bearer) {payload:{...}} → {ok, updatedAt} — পূর্ণ ব্যাকআপ (সর্বোচ্চ ১.৫MB) */
+    fun syncPut(token: String, payload: JSONObject): JSONObject =
+        request("PUT", "/api/sync", token, JSONObject().put("payload", payload))
+
+    /** GET /api/restore (Bearer) → {payload, updated_at} */
+    fun restore(token: String): JSONObject = request("GET", "/api/restore", token)
+
+    /** POST /api/sync/operations (Bearer) {operations:[{operationId(UUID),entity,payload}]}
+     *  entity: rec/day/leave/fund/calendarHolidays/namaz/profile/idCard/photo (সর্বোচ্চ ১২টি)
+     *  → {ok, state:[{storage_key,payload,revision,updated_at}], revision, updatedAt} */
+    fun syncOperations(token: String, operations: org.json.JSONArray): JSONObject =
+        request("POST", "/api/sync/operations", token, JSONObject().put("operations", operations))
+
+    /** GET /api/sync/operations (Bearer) → {ok, state, revision, updatedAt} */
+    fun syncState(token: String): JSONObject = request("GET", "/api/sync/operations", token)
+
+    // ===== অ্যাডমিন (আলাদা admin token, মেয়াদ ৩০ মিনিট; server.js হুবহু) =====
+    /** POST /api/admin/login {username,password} → {token, expiresIn, admin:{id,username,isSuperadmin}} */
+    fun adminLogin(username: String, password: String): JSONObject =
+        request("POST", "/api/admin/login",
+            body = JSONObject().put("username", username).put("password", password))
+
+    /** GET /api/admin/me (admin Bearer) → {admin:{id,username,isSuperadmin,isActive}} */
+    fun adminMe(token: String): JSONObject = request("GET", "/api/admin/me", token)
+
+    /** GET /api/admin/stats → {counts:{total,active,disabled,this_month}, recentUsers:[...]} */
+    fun adminStats(token: String): JSONObject = request("GET", "/api/admin/stats", token)
+
+    /** GET /api/admin/users?page&limit&q&status → {users,total,page,limit,totalPages} */
+    fun adminUsers(token: String, page: Int = 1, limit: Int = 20,
+                   q: String = "", status: String = "all"): JSONObject {
+        val enc = java.net.URLEncoder.encode(q, "UTF-8")
+        return request("GET",
+            "/api/admin/users?page=$page&limit=$limit&q=$enc&status=$status", token)
+    }
+
+    /** GET|PUT /api/notifications/preferences (Bearer) {quran_enabled, hadith_enabled} */
+    fun notifPrefs(token: String): JSONObject = request("GET", "/api/notifications/preferences", token)
+    fun setNotifPrefs(token: String, quran: Boolean, hadith: Boolean): JSONObject =
+        request("PUT", "/api/notifications/preferences", token,
+            JSONObject().put("quran_enabled", quran).put("hadith_enabled", hadith))
+}
