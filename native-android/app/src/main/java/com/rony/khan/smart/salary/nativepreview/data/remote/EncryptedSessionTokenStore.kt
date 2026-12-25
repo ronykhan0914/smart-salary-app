@@ -7,17 +7,22 @@ interface AccessTokenProvider {
     fun currentToken(): String?
 }
 
+interface SessionTokenStore : AccessTokenProvider {
+    fun save(userId: Long, token: String)
+    fun clearActiveSession()
+}
+
 class EncryptedSessionTokenStore(
     context: Context,
     private val cipher: LegacyStorageCipher
-) : AccessTokenProvider {
+) : SessionTokenStore {
     private val preferences = context.applicationContext.getSharedPreferences(
         PREFERENCES_NAME,
         Context.MODE_PRIVATE
     )
 
     @Synchronized
-    fun save(userId: Long, token: String) {
+    override fun save(userId: Long, token: String) {
         require(userId > 0L) { "Server user ID is invalid." }
         require(token.isNotBlank() && token.length <= MAX_TOKEN_LENGTH) { "Access token is invalid." }
         val encrypted = cipher.encrypt(token)
@@ -42,7 +47,7 @@ class EncryptedSessionTokenStore(
         preferences.getString(ACTIVE_USER_ID, null)?.toLongOrNull()
 
     @Synchronized
-    fun clearActiveSession() {
+    override fun clearActiveSession() {
         val userId = activeUserId()
         val editor = preferences.edit().remove(ACTIVE_USER_ID)
         if (userId != null) {
