@@ -1,6 +1,6 @@
 # Smart Salary — Native Migration Feature Matrix
 
-Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Target: Kotlin + Jetpack Compose. Current migration branch contains a preview scaffold, Room migration-checkpoint foundation, dependency setup, and initial golden-case overtime logic only. No production feature is marked migrated until implementation and regression evidence exist.
+Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Target: Kotlin + Jetpack Compose. Migration branch now contains partial salary-domain ports, encrypted WebView snapshot staging, typed attendance/salary-history Room projections, Retrofit auth/sync client and a durable offline outbox. The complete application UI and most production modules remain unported. No feature is marked COMPLETE without exact-head CI and required device evidence.
 
 | Feature / contract | Native target | Current state |
 |---|---|---|
@@ -40,7 +40,7 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 - B Shift below 1 hour: no allowance.
 - Negative or non-finite OT hours are normalized to zero before applying the rules.
 
-Source of truth: production `index.html` `dailyAllowances()` on `main` at baseline commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Kotlin port is committed on the migration branch; latest CI run 51631720535 was queued at the time of this update.
+Source of truth: production `index.html` `dailyAllowances()` on `main` at baseline commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Kotlin port is committed on the migration branch; exact-head CI is tracked below.
 
 ## Completion rule
 A row changes to PARTIAL or COMPLETE only with source implementation, automated tests, and where relevant screenshot/device evidence. Native preview build success alone does not establish feature parity.
@@ -50,10 +50,10 @@ A row changes to PARTIAL or COMPLETE only with source implementation, automated 
 - Connected the monthly bonus result to `MonthlyPayrollCalculator.calculateForMonth()` so bonus eligibility feeds the existing net-pay calculation.
 - Added regression tests for incomplete months, attendance qualification, absence penalty, Friday overtime, Bengali festival month parsing and integrated net payroll.
 - Added a guard so unknown shift labels do not accidentally receive General-shift allowances.
-- These source changes are implemented; Native Android Preview Build run #68 is queued. They are NOT marked PASS until the exact-head CI completes.
+- These source changes are implemented; the earlier salary-domain regression gate passed 32 unit tests, but this historical result does not validate later migration/API commits.
 
 - Added `MonthEndPayrollFinalizer.kt`, a pure Kotlin port of production month-end completion checks, protection of manual saved history, OT/daily-bill totals, deductions and net-pay finalization; focused tests cover month boundary, incomplete months, manual-record protection and computed totals. Repository upsert remains pending.
-- CI note: Native Preview Build run #68 was queued for the earlier implementation commit; later formula corrections and finalizer commits have no exact-head CI result yet. No test PASS is claimed.
+- CI note: later formula corrections, Room projections and API/outbox additions require the current exact-head CI run; no PASS is claimed for those later changes.
 
 
 ## 2026-12-25 implementation status correction
