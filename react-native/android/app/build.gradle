@@ -82,8 +82,8 @@ android {
         applicationId "com.ronykhan.smart.salary"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("RN_VERSION_CODE") ?: "20001").toInteger()
-        versionName (System.getenv("RN_VERSION_NAME") ?: "3.0.0")
+        versionCode (System.getenv("RN_VERSION_CODE") ?: "2456").toInteger()
+        versionName (System.getenv("RN_VERSION_NAME") ?: "1.0.2455")
     }
     signingConfigs {
         stableRelease {
