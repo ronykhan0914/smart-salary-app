@@ -100,7 +100,7 @@ private fun TaqwaHomeScreen(db: AppDatabase, store: TaqwaStore,
                                 color = Mint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                         Text("আজ ফরজ আদায় $fardDone / ৫" +
-                            if (pendingQada > 0) " · বাকি কাজা $pendingQadaটি" else "",
+                            if (pendingQada > 0) " · বাকি কাজা ${pendingQada}টি" else "",
                             color = TextMain)
                         if (hijri.isRamadan) {
                             Text("রমজান: সেহরির শেষ ${timings.sehriEnd} · ইফতার ${timings.iftar}",
@@ -264,7 +264,7 @@ private fun TalimScreen(onBack: () -> Unit) {
                     color = TextMuted, fontSize = 13.sp)
             }
             items(categories) { (name, count) ->
-                InfoCard(listOf(name to "$countটি পাঠ"))
+                InfoCard(listOf(name to "${count}টি পাঠ"))
             }
             item {
                 Text("দ্রষ্টব্য: পাঠের মূল লেখা (বিবরণ, প্রেক্ষাপট, শিক্ষা ও সূত্র) বর্তমান " +

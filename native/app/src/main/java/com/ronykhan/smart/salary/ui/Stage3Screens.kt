@@ -125,7 +125,7 @@ fun ReportScreen(records: List<DailyRecord>, monthlyTotal: Double, ym: YearMonth
             "অনুপস্থিত" to "${s.absentDays} দিন",
             "ছুটি (সব ধরন)" to "${leave.totalLeave} দিন",
             "সরকারি ছুটি" to "${leave.govtHoliday} দিন",
-            "সাপ্তাহিক ছুটি" to "${s.weeklyOff} দিন",
+            "সাপ্তাহিক ছুটি" to "${s.weeklyOffDays} দিন",
             "মোট ওভারটাইম" to "${s.overtimeHours} ঘণ্টা",
             "মজুরি" to tk(s.wageTotal),
             "ওভারটাইম বিল" to tk(s.otTotal),
