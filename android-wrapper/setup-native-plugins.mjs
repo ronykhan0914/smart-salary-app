@@ -181,7 +181,10 @@ public class NativeBackupPlugin extends Plugin {
                 output.write(packed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 output.getFD().sync();
             }
-            if (previous.exists()) previous.delete();
+            if (previous.exists()) {
+                if (!target.exists()) previous.renameTo(target);
+                else previous.delete();
+            }
             boolean movedOld = !target.exists() || target.renameTo(previous);
             if (!movedOld || !temporary.renameTo(target)) {
                 if (previous.exists() && !target.exists()) previous.renameTo(target);
