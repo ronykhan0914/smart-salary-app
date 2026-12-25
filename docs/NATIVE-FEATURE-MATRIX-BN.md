@@ -9,11 +9,11 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | Password change / reset | Compose + existing API | NOT PORTED |
 | User profile / account isolation | Compose + repositories | NOT PORTED |
 | Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED |
-| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: exact daily OT allowance rules ported; daily/monthly wage and salary engine not ported |
+| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: ratesOf() + dayCalc() daily rates/wage/OT/allowance ported with 5 unit tests; month-end aggregation, attendance records, deductions/bonus and complete salary engine not ported |
 | Month-end net salary SS-PAY-01 | Kotlin domain use case | NOT PORTED |
 | Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | NOT PORTED |
 | Attendance bonus / shift bonus | Kotlin domain use cases | NOT PORTED |
-| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact production daily allowance rules ported (General 5h/7h, A, B >=1h); CI regression run pending |
+| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact daily allowance rules and daily calculation integration ported; latest commit CI evidence pending |
 | Salary history / edits / recalculation | Room + existing API sync | NOT PORTED |
 | Payslip and 10 themes | Compose + PDF generation | NOT PORTED |
 | Admin panel / authorization | Compose + existing API roles | NOT PORTED |
