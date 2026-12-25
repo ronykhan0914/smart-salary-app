@@ -27,22 +27,32 @@ object LegacyStorageMigrationDecision {
 class LegacyStorageMigrationRunner(
     private val database: SmartSalaryDatabase,
     private val reader: LegacyStorageSnapshotFileReader,
-    private val importer: LegacyStorageImporter
+    private val importer: LegacyStorageImporter,
+    private val attendanceProjector: DailyAttendanceProjectionRepository
 ) {
     suspend fun runIfAvailable(): LegacyStorageMigrationOutcome = withContext(Dispatchers.IO) {
         if (!reader.exists()) return@withContext LegacyStorageMigrationOutcome.SnapshotMissing
         val entries = reader.readSnapshot()
         val source = LegacyStorageSnapshotPolicy.prepare(entries)
         val checkpoint = database.migrationCheckpointDao().find(MIGRATION_KEY)
-        if (LegacyStorageMigrationDecision.alreadyVerified(checkpoint, source.checksumSha256)) {
-            return@withContext LegacyStorageMigrationOutcome.AlreadyVerified
+        val alreadyImported = LegacyStorageMigrationDecision.alreadyVerified(checkpoint, source.checksumSha256)
+        val rawImport = if (alreadyImported) null else importer.importSnapshot(entries)
+
+        // Typed projections are checked independently so a verified raw snapshot
+        // never prevents a later incomplete typed projection from being retried.
+        val attendance = attendanceProjector.project(entries)
+        if (rawImport != null) {
+            LegacyStorageMigrationOutcome.Imported(rawImport.entryCount, rawImport.checksumSha256)
+        } else if (attendance is DailyAttendanceProjectionOutcome.Imported) {
+            LegacyStorageMigrationOutcome.Imported(attendance.rowCount, attendance.checksumSha256)
+        } else {
+            LegacyStorageMigrationOutcome.AlreadyVerified
         }
-        val result = importer.importSnapshot(entries)
-        LegacyStorageMigrationOutcome.Imported(result.entryCount, result.checksumSha256)
     }
 
     companion object {
         const val MIGRATION_KEY = "legacy-webview-localstorage-v1"
+        const val ATTENDANCE_KEY_ALIAS = "smart_salary_attendance_v1"
 
         fun from(context: Context): LegacyStorageMigrationRunner {
             val database = SmartSalaryDatabaseProvider.get(context)
@@ -54,7 +64,13 @@ class LegacyStorageMigrationRunner(
                 checkpointDao = database.migrationCheckpointDao(),
                 cipher = cipher
             )
-            return LegacyStorageMigrationRunner(database, reader, importer)
+            val attendanceProjector = DailyAttendanceProjectionRepository(
+                database = database,
+                attendanceDao = database.dailyAttendanceDao(),
+                checkpointDao = database.migrationCheckpointDao(),
+                cipher = AndroidKeystoreLegacyStorageCipher(ATTENDANCE_KEY_ALIAS)
+            )
+            return LegacyStorageMigrationRunner(database, reader, importer, attendanceProjector)
         }
     }
 }
