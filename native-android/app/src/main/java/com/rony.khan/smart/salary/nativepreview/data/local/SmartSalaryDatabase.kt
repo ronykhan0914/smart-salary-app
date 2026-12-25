@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Native local database. Version 4 adds typed encrypted daily attendance projection.
+ * Native local database. Version 5 adds typed encrypted attendance and salary-history projections.
  * Every upgrade is explicit and non-destructive; no destructive fallback is allowed.
  */
 @Database(
@@ -14,9 +14,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MigrationCheckpointEntity::class,
         LegacyStorageEntryEntity::class,
         SyncOutboxEntity::class,
-        DailyAttendanceEntity::class
+        DailyAttendanceEntity::class,
+        SalaryHistoryEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class SmartSalaryDatabase : RoomDatabase() {
@@ -98,6 +99,31 @@ abstract class SmartSalaryDatabase : RoomDatabase() {
                 )
             }
         }
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS salary_history (
+                        accountKey TEXT NOT NULL,
+                        year INTEGER NOT NULL,
+                        month INTEGER NOT NULL,
+                        recordType TEXT NOT NULL,
+                        rowOrdinal INTEGER NOT NULL,
+                        payAmount REAL,
+                        encryptedRawJson TEXT NOT NULL,
+                        rawJsonIv TEXT NOT NULL,
+                        sourceSha256 TEXT NOT NULL,
+                        importedAtEpochMillis INTEGER NOT NULL,
+                        PRIMARY KEY(accountKey, year, month, recordType, rowOrdinal)
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_salary_history_accountKey_year_month ON salary_history(accountKey, year, month)"
+                )
+            }
+        }
+
 
     }
 }
