@@ -190,3 +190,11 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Connect salary-history projection to startup migration runner.
 - [ ] Exact-head CI, Room schema validation and sanitized fixture round-trip remain pending.
 - [ ] Salary profile/settings, leave/fund/calendar/prayer/ID-card/photo typed projections and full payroll formula parity remain.
+
+
+## Current exact-head gate — 2026-12-25
+- PR #85 current head at audit: `9ae6a29e27e869a6e524bb0229ee7ca32f2d8fde`; base remains production main `a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5`.
+- Exact-head workflows: Native Preview Build #213, Browser UI #879, Emulator Smoke #901 and Android APK Build #2411 are queued. No result is inferred from queued status.
+- An earlier Native Preview Build #81 failed 2 of 32 JUnit tests on monthly bonus/Friday calendar fixtures. The current branch test fixtures have been corrected against the production `monthWorkCalendar()` source; current exact-head run #213 is the verification gate.
+- Current Native Compose `MainActivity` remains a static migration preview, not a functional production screen. Room staging, auth and sync foundations are partial; typed data coverage and all Compose feature screens remain incomplete.
+- Step 1 remains IN PROGRESS until exact-head JUnit/build passes. Main is unchanged; no production merge or release.
