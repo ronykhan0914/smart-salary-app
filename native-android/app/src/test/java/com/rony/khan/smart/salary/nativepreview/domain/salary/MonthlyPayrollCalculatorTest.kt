@@ -67,4 +67,32 @@ class MonthlyPayrollCalculatorTest {
         assertFalse(result.isComplete)
         assertEquals(10000.0, result.netPay, 0.0)
     }
+    @Test fun monthBonusRulesFeedDirectlyIntoNetPayroll() {
+        val records = (1..31).map { day ->
+            DailyEntry("2026-12-%02d".format(day), "কাজ", 0.0, "General")
+        }
+        val result = MonthlyPayrollCalculator.calculateForMonth(
+            year = 2026,
+            month = 12,
+            entries = records,
+            bonusSettings = MonthlyBonusSettings(
+                attendanceBonus = 500.0,
+                shiftBonus = 0.0,
+                festivalMonths = "১২",
+                festivalBonus = 1000.0
+            ),
+            earnings = mapOf("basic" to 10000.0, "house" to 5000.0),
+            adjustment = 0.0,
+            basic = 10000.0,
+            overtimeHours = 0.0,
+            recordedTiffinAndNight = 0.0,
+            fundDeduction = 500.0,
+            transportDeduction = 100.0
+        )
+        assertTrue(result.isComplete)
+        assertEquals(500.0, result.attendanceBonus, 0.0)
+        assertEquals(1000.0, result.festivalBonus, 0.0)
+        assertEquals(15900.0, result.netPay, 0.0)
+    }
+
 }
