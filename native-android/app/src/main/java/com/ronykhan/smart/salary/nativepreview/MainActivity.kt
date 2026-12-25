@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import com.rony.khan.smart.salary.nativepreview.data.migration.LegacyStorageMigrationRunner
+import com.rony.khan.smart.salary.nativepreview.data.remote.SyncOutboxWorkScheduler
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { SmartSalaryNativePreview() }
+        SyncOutboxWorkScheduler.schedulePeriodic(applicationContext)
+        SyncOutboxWorkScheduler.scheduleNow(applicationContext)
         lifecycleScope.launch {
             runCatching {
                 LegacyStorageMigrationRunner.from(applicationContext).runIfAvailable()
