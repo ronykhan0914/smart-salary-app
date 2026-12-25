@@ -31,8 +31,13 @@ class AuthRepository(
         return auth
     }
 
-    suspend fun changePassword(currentPassword: String, newPassword: String): ApiOkResponse =
-        api.changePassword(ChangePasswordRequest(currentPassword, newPassword)).requireBody()
+    suspend fun changePassword(currentPassword: String, newPassword: String): ApiOkResponse {
+        require(currentPassword.isNotBlank()) { "Current password is required." }
+        require(newPassword.toByteArray(Charsets.UTF_8).size in 8..72) {
+            "New password must be 8–72 UTF-8 bytes."
+        }
+        return api.changePassword(ChangePasswordRequest(currentPassword, newPassword)).requireBody()
+    }
 
     suspend fun currentUser(): MeResponse = api.me().requireBody()
 
@@ -50,8 +55,24 @@ class AuthRepository(
         }
     }
 
-    suspend fun updateProfile(profile: JsonObject): ApiOkResponse =
-        api.updateProfile(ProfilePatchRequest(profile)).requireBody()
+    suspend fun updateProfile(profile: JsonObject): ApiOkResponse {
+        val allowed = setOf("email", "name", "ename", "desig", "employeeCode")
+        require(profile.keySet().all { it in allowed }) { "Profile contains unsupported fields." }
+        require(profile.keySet().containsAll(allowed)) { "Complete profile fields are required by the server." }
+        val email = profile.get("email")?.asString?.trim().orEmpty()
+        val employeeCode = profile.get("employeeCode")?.asString?.trim().orEmpty()
+        require(email.length <= 254 && email.contains('@') && email.substringAfter('@').contains('.')) {
+            "A valid email address is required."
+        }
+        require(employeeCode.length <= 80) { "Employee code must be at most 80 characters." }
+        for (key in setOf("name", "ename", "desig", "employeeCode")) {
+            require(profile.get(key)?.isJsonPrimitive == true && profile.get(key).asJsonPrimitive.isString) {
+                "Profile field $key must be text."
+            }
+            require(profile.get(key).asString.length <= 160) { "Profile field $key is too long." }
+        }
+        return api.updateProfile(ProfilePatchRequest(profile)).requireBody()
+    }
 
     suspend fun logout() = withContext(Dispatchers.IO) {
         tokenStore.clearActiveSession()
