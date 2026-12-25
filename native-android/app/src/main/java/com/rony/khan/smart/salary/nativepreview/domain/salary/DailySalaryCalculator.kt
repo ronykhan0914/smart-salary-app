@@ -1,7 +1,6 @@
 package com.rony.khan.smart.salary.nativepreview.domain.salary
 
 import java.time.LocalDate
-import java.time.format.DateTimeParseException
 
 /**
  * Kotlin port of the production ratesOf() and dayCalc() rules in main/index.html.
