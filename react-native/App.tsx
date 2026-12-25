@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Alert, Share, PermissionsAndroid, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Alert, Share, PermissionsAndroid, Platform, NativeModules, NativeEventEmitter } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, { TriggerType, AndroidImportance } from '@notifee/react-native';
 import Geolocation from '@react-native-community/geolocation';
-import CompassHeading from 'react-native-compass-heading';
+// Built-in native compass module (android/.../CompassModule.kt).
+const CompassHeading = NativeModules.CompassHeading;
+const compassEmitter = CompassHeading ? new NativeEventEmitter(CompassHeading) : null;
 import { structureFromTotal, monthSummary, payslip, leaveSummary, prayerTimes, qiblaBearing, hijri, dayCalc, LEAVE_TYPES, GRADE_SALARIES, PRAYERS, METHODS, IMPORTANT_DATES, DayRecord, PayslipInputs } from './src/logic';
 import GUIDE from './src/guide.json';
 
@@ -286,9 +288,10 @@ export default function App() {
     const [heading, setHeading] = useState(0);
     const bearing = qiblaBearing(taqwa.lat, taqwa.lon);
     useEffect(() => {
-      if (sub !== 'qibla') return;
-      CompassHeading.start(3, ({ heading: h }: any) => setHeading(h));
-      return () => CompassHeading.stop();
+      if (sub !== 'qibla' || !CompassHeading || !compassEmitter) return;
+      const subListener = compassEmitter.addListener('CompassHeading', ({ heading: h }: any) => setHeading(h));
+      CompassHeading.start(3);
+      return () => { subListener.remove(); CompassHeading.stop(); };
     }, [sub]);
     const scheduleAlarms = async () => {
       try {
