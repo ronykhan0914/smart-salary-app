@@ -3,7 +3,7 @@
 রনির নির্দেশে (2026-12-25) Native Kotlin APK ফোনে ইনস্টলযোগ্য না হওয়ায় React Native 0.76 দিয়ে নতুন করে তৈরি।
 
 - applicationId: `com.ronykhan.smart.salary` (বর্তমান অ্যাপের একই — আপডেট ইনস্টলের জন্য)
-- versionName: 3.0.0, versionCode: 20000 + workflow run number (আগের 10005-এর বেশি)
+- versionName: 1.0.<পরের serial>, versionCode: serial + 1 (বিদ্যমান 1.0.x serial ধারাবাহিক; সর্বশেষ যাচাইকৃত release 1.0.2454, default 1.0.2455 / 2456)
 - minSdk 24, Hermes, শুধু ARM architecture (armeabi-v7a + arm64-v8a), minify + shrinkResources — APK ছোট রাখতে
 - Signing: বর্তমান অ্যাপের একই keystore secret; workflow-তে signer certificate SHA-256 যাচাই হয়
 - Backend: একই Render API (`https://smart-salary-app.onrender.com`)
