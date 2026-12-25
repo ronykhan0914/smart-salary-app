@@ -51,7 +51,8 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Verify rollback/recovery; never clear existing app data as a migration shortcut.
 
 ## Gate 5 — native screen parity
-- [ ] Startup and authentication (login/register/forgot password).
+- [x] Native Compose login and registration screen wired to the existing AuthRepository; encrypted session restoration and expired-token cleanup added with focused repository tests. Exact-head CI pending.
+- [ ] Forgot-password UI/flow, authenticated navigation and post-login dashboard.
 - [ ] Main dashboard and navigation.
 - [ ] Daily attendance and shift entry.
 - [ ] Salary structure, allowances and deductions.
@@ -198,3 +199,15 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - An earlier Native Preview Build #81 failed 2 of 32 JUnit tests on monthly bonus/Friday calendar fixtures. The current branch test fixtures have been corrected against the production `monthWorkCalendar()` source; current exact-head run #213 is the verification gate.
 - Current Native Compose `MainActivity` remains a static migration preview, not a functional production screen. Room staging, auth and sync foundations are partial; typed data coverage and all Compose feature screens remain incomplete.
 - Step 1 remains IN PROGRESS until exact-head JUnit/build passes. Main is unchanged; no production merge or release.
+
+
+## Step 6 — Native authentication entry UI (2026-12-25)
+- [x] Add Compose login and registration UI and wire it as the Native app entry screen.
+- [x] Connect login/register actions to the existing Retrofit AuthRepository; server remains the authentication authority.
+- [x] Require terms acceptance before registration and enforce the server's 8–72 UTF-8 byte password limit in the UI.
+- [x] Restore an existing encrypted session by validating it against GET /api/me; clear only an explicitly expired/unauthorized (401/403) session.
+- [x] Preserve the encrypted token on temporary server errors; do not silently log the user out on network failure.
+- [x] Add repository tests for successful session restoration, expired token cleanup and temporary server failure retention.
+- [ ] Exact-head Native Build/JUnit and Android Emulator verification: run is queued/in progress; no PASS claim yet.
+- [ ] Forgot-password, account profile, authenticated navigation and real dashboard are not implemented.
+- [ ] This screen is a first functional Native authentication slice, not complete UI parity and not a production-updatable APK.
