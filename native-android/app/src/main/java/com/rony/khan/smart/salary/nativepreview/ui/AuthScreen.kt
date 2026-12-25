@@ -192,11 +192,11 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
                                                         )
                                                     )
                                                     accountUser = repository.currentUser()
-                                                    accountUser = repository.currentUser()
-                                                authenticatedUser = "${result.user.username} • ID ${result.user.id}"
+                                                    authenticatedUser = "${result.user.username} • ID ${result.user.id}"
                                                 }
                                             } else {
                                                 val result = repository.login(username, password)
+                                                accountUser = repository.currentUser()
                                                 authenticatedUser = "${result.user.username} • ID ${result.user.id}"
                                             }
                                         } catch (failure: Throwable) {
