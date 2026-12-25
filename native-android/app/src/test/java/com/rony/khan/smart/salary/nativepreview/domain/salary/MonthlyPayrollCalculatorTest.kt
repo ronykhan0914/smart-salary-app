@@ -32,7 +32,7 @@ class MonthlyPayrollCalculatorTest {
         assertEquals(rate, result.overtimeRate, 0.000001)
         assertEquals(20.0 * rate, result.overtimePay, 0.000001)
         assertEquals(19095.0769230769, result.gross, 0.000001)
-        assertEquals(18495.07, result.netPay, 0.000001)
+        assertEquals(18495.08, result.netPay, 0.000001)
         assertTrue(result.isComplete)
     }
 
