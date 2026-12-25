@@ -1,0 +1,53 @@
+package com.rony.khan.smart.salary.nativepreview.data.remote
+
+import com.google.gson.JsonObject
+import retrofit2.Response
+
+class ApiCallException(
+    val statusCode: Int,
+    override val message: String
+) : Exception(message)
+
+class AuthRepository(
+    private val api: SmartSalaryApi,
+    private val tokenStore: EncryptedSessionTokenStore
+) {
+    suspend fun login(username: String, password: String): AuthResponse {
+        val response = api.login(LoginRequest(username.trim().lowercase(), password))
+        return response.requireBody().also(::persistSession)
+    }
+
+    suspend fun register(request: RegisterRequest): AuthResponse {
+        require(request.termsAccepted) { "Terms acceptance is required before registration." }
+        val response = api.register(request.copy(username = request.username.trim().lowercase()))
+        return response.requireBody().also(::persistSession)
+    }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String): ApiOkResponse =
+        api.changePassword(ChangePasswordRequest(currentPassword, newPassword)).requireBody()
+
+    suspend fun currentUser(): MeResponse = api.me().requireBody()
+
+    suspend fun updateProfile(profile: JsonObject): ApiOkResponse =
+        api.updateProfile(ProfilePatchRequest(profile)).requireBody()
+
+    fun logout() = tokenStore.clearActiveSession()
+
+    private fun persistSession(response: AuthResponse) {
+        require(response.token.isNotBlank()) { "Authentication response did not include a token." }
+        require(response.user.id > 0L) { "Authentication response did not include a valid server user ID." }
+        tokenStore.save(response.user.id, response.token)
+    }
+
+    private inline fun <reified T> Response<T>.requireBody(): T {
+        if (!isSuccessful) {
+            val raw = runCatching { errorBody()?.string() }.getOrNull()
+            val message = runCatching {
+                raw?.let { SmartSalaryApiClient.gson.fromJson(it, ApiErrorDto::class.java)?.error }
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: "Server request failed (HTTP $code)."
+            throw ApiCallException(code, message)
+        }
+        return body() ?: throw ApiCallException(code, "Server returned an empty response.")
+    }
+}
