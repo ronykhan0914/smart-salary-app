@@ -27,7 +27,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Identify backend/API implementation: server.js; PostgreSQL schema: schema.sql.
 - [x] Identify existing Android bridge generator: android-wrapper/setup-native-plugins.mjs.
 - [x] Identify existing wrapper config: android-wrapper/capacitor.config.json.
-- [ ] Enumerate every screen, control, route, localStorage key and business rule from complete source.
+- [x] Inventory legacy localStorage key families, account-scoped data categories and server route names in docs/LEGACY-WEBVIEW-DATA-CONTRACT-BN.md; full screen/control and request/response audit remains.
 - [ ] Enumerate every API route/request/response and authentication/session contract.
 - [ ] Extract complete salary calculation logic into deterministic golden fixtures.
 - [ ] Capture reference screenshots for every production screen and all approved themes.
@@ -40,7 +40,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Verify account isolation, authorization, pagination and sync semantics.
 
 ## Gate 4 — Room and safe legacy data migration
-- [ ] Inventory legacy localStorage, IndexedDB, cache and native preferences.
+- [x] Inventory legacy localStorage key families and account-scoped data categories; IndexedDB/cache/native preference audit remains.
 - [ ] Design Room schema only from verified source entities and offline requirements.
 - [ ] Implement encrypted sensitive preference storage where justified.
 - [ ] Implement idempotent, retry-safe extraction/import of existing WebView data.
@@ -107,3 +107,11 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 
 - [x] Port pure month-end automatic payroll finalization calculations, including month-complete gate and manual-history overwrite protection; repository persistence/upsert remains pending.
 - [ ] Verify exact-head JUnit/Native preview CI. Run #68 was queued for an earlier commit; later changes are not covered by that run.
+
+
+## Gate 4 — first safe-migration implementation slice (2026-12-25)
+- [x] Add `docs/LEGACY-WEBVIEW-DATA-CONTRACT-BN.md` from main `index.html` and `server.js` source. Includes account-scoped key families, profile fields, backup payload entities, API route names and no-data-loss constraints.
+- [ ] Implement same-origin WebView extraction bridge or a verified staged export from the currently installed Capacitor app.
+- [ ] Add encrypted raw key/value staging in Room with idempotent import and per-key SHA-256 verification.
+- [ ] Add typed Room tables and non-destructive schema migrations after source DTO validation.
+- [ ] Prove restore and round-trip against a sanitized production-format fixture; no real user data is available in CI.
