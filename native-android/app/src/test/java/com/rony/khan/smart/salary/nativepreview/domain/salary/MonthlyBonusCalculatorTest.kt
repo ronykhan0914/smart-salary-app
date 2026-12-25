@@ -27,7 +27,8 @@ class MonthlyBonusCalculatorTest {
             2026, 12, dates, MonthlyBonusSettings(attendanceBonus = 500.0)
         )
         assertTrue(result.isComplete)
-        assertEquals(1, result.leaveDays)
+        assertEquals(0, result.leaveDays)
+        assertEquals(1, result.calendar.otherHolidayDays)
         assertEquals(500.0, result.attendanceBonus, 0.0)
     }
 
@@ -49,7 +50,7 @@ class MonthlyBonusCalculatorTest {
             listOf(DailyEntry("2026-12-25", "কাজ", 2.0, "B")),
             MonthlyBonusSettings()
         )
-        assertEquals(1, result.calendar.fridays)
+        assertEquals(4, result.calendar.fridays)
         assertEquals(1, result.calendar.fridayOvertimeDays)
         assertTrue("2026-12-25" in result.calendar.workingDates)
     }
