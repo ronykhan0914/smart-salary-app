@@ -5,16 +5,16 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | Feature / contract | Native target | Current state |
 |---|---|---|
 | Startup / splash / version | Compose + Android splash / version provider | NOT PORTED |
-| Login / registration / logout | Compose + typed API + secure session store | NOT PORTED |
-| Password change / reset | Compose + existing API | NOT PORTED |
+| Login / registration / logout | Compose + typed API + secure session store | PARTIAL: Retrofit login/register/logout repository and AES-GCM encrypted JWT store implemented; Compose screens and offline PBKDF2 credential integration NOT PORTED |
+| Password change / reset | Compose + existing API | PARTIAL: existing password-change API client/repository implemented; UI and reset flow NOT PORTED |
 | User profile / account isolation | Compose + repositories | NOT PORTED |
 | Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED |
 | Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: production daily rates/wage/OT/allowance, monthly bonus eligibility/calendar rules, monthly/annual report aggregation and saved-salary report totals ported with focused tests; full entry workflow and JS-vs-Kotlin fixture parity still pending |
 | Month-end net salary SS-PAY-01 | Kotlin domain use case | PARTIAL: production histAutoTotal() arithmetic and monthlyAutoBonuses()/monthWorkCalendar() rules now ported and connected in calculateForMonth(); persisted month finalization/history editing and full JS-vs-Kotlin fixture parity remain NOT PORTED |
-| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | PARTIAL: monthWorkCalendar() working-day, Friday-OT and holiday eligibility rules ported; daily attendance CRUD, leave workflow and holiday management UI NOT PORTED |
+| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases + Room | PARTIAL: calendar/Friday/holiday rules and encrypted typed daily-attendance projection from legacy day_ records implemented; CRUD, leave/fund/holiday workflows and UI NOT PORTED |
 | Attendance bonus / shift bonus | Kotlin domain use cases | PARTIAL: monthlyAutoBonuses() attendance/shift/festival eligibility and penalties ported with tests; end-to-end salary-history persistence not ported |
 | Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact production daily allowance rules, daily integration and monthly payroll OT arithmetic ported; latest CI evidence pending |
-| Salary history / edits / recalculation | Room + existing API sync | NOT PORTED |
+| Salary history / edits / recalculation | Room + existing API sync | PARTIAL: encrypted typed projection of rec_ saved records plus accts.hist/detail variants implemented; edit/recalculation UI and full calcR() parity NOT PORTED |
 | Payslip and 10 themes | Compose + PDF generation | NOT PORTED |
 | Admin panel / authorization | Compose + existing API roles | NOT PORTED |
 | Settings / theme preferences | Compose + DataStore | NOT PORTED |
@@ -25,8 +25,8 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | Qibla compass | Android sensors | NOT PORTED |
 | Five prayer alarms / lock screen | AlarmManager + notifications + native activity | NOT PORTED |
 | Quran / Hadith notifications | WorkManager/FCM + notification channels | NOT PORTED |
-| Backend / Neon PostgreSQL | Retrofit client, existing API contract | NOT PORTED |
-| Legacy WebView local data transfer | audited export + Room import + checksum | NOT PORTED |
+| Backend / Neon PostgreSQL | Retrofit client, existing API contract | PARTIAL: Retrofit auth/profile/sync/restore DTOs, encrypted JWT store and encrypted Room operation outbox with WorkManager retries implemented; exact-head CI and server integration tests pending |
+| Legacy WebView local data transfer | audited export + encrypted Room staging + checksum | PARTIAL: localStorage inventory, encrypted Capacitor export, Native file reader, Room v1→v5 migrations, startup runner and typed attendance/salary-history projections implemented; CI and same-package physical round-trip NOT TESTED |
 | In-place signed upgrade | same app ID and signer; greater versionCode | NOT TESTED |
 | Low-end device performance | Macrobenchmark / physical device | NOT TESTED |
 
@@ -54,3 +54,12 @@ A row changes to PARTIAL or COMPLETE only with source implementation, automated 
 
 - Added `MonthEndPayrollFinalizer.kt`, a pure Kotlin port of production month-end completion checks, protection of manual saved history, OT/daily-bill totals, deductions and net-pay finalization; focused tests cover month boundary, incomplete months, manual-record protection and computed totals. Repository upsert remains pending.
 - CI note: Native Preview Build run #68 was queued for the earlier implementation commit; later formula corrections and finalizer commits have no exact-head CI result yet. No test PASS is claimed.
+
+
+## 2026-12-25 implementation status correction
+- Room schema is now version 5: encrypted raw legacy snapshot staging, encrypted sync outbox, typed daily attendance and typed salary history.
+- Existing API user routes are documented; Retrofit client and secure token/session layer are implemented on the migration branch.
+- Native offline sync outbox is encrypted at rest and scheduled through WorkManager; server replay/conflict integration remains untested.
+- Legacy WebView export is a staged bridge on this PR branch only. The preview package ID remains isolated and cannot read the production app's private files; same-package signed physical migration remains untested.
+- Latest PR head: 71f3c70a872ce2f2350be14a3b40015ed3b8c141. Native Preview Build #211, Browser UI #877, Emulator #899 and APK #2409 are queued/pending. Do not mark current head PASS until those runs finish.
+- Remaining major areas: profile/salary settings typed projection; leave/fund/calendar/prayer/ID-card/photo projection; complete payroll/calcR parity; all Compose screens; prayer GPS/compass/alarms; payslip/PDF/themes; admin; backup/restore; physical install-over/data-retention/performance tests.
