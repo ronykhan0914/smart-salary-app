@@ -41,14 +41,14 @@ object MonthEndPayrollFinalizer {
         fundDeduction: Double,
         transportDeduction: Double,
         bonusSettings: MonthlyBonusSettings,
-        existingRecordIsAutoFinalized: Boolean = false
+        existingRecordIsAutoFinalized: Boolean? = null
     ): AutoFinalizedPayroll? {
         require(month in 1..12) { "month must be 1..12" }
         val nextMonthStart = YearMonth.of(year, month).plusMonths(1).atDay(1)
         if (now.isBefore(nextMonthStart)) return null
         val bonus = MonthlyBonusCalculator.calculate(year, month, entries, bonusSettings)
         if (!bonus.isComplete) return null
-        if (!existingRecordIsAutoFinalized) return null
+        if (existingRecordIsAutoFinalized == false) return null
 
         val rate = basic / 208.0 * 2.0
         val monthEntries = entries.filter {
