@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +58,19 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var authenticatedUser by remember { mutableStateOf<String?>(null) }
+    var sessionRestoring by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(repository) {
+        try {
+            val user = repository.restoreSession()
+            authenticatedUser = user?.let { "${it.username} • ID ${it.id}" }
+        } catch (failure: Throwable) {
+            error = "আগের সেশন যাচাই হয়নি। নেটওয়ার্ক সংযোগ পরীক্ষা করে লগইন করুন।"
+        } finally {
+            sessionRestoring = false
+        }
+    }
 
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme.copy(
@@ -86,7 +99,17 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
                     color = Color(0xFFC7D3C9), modifier = Modifier.padding(top = 5.dp, bottom = 22.dp)
                 )
 
-                if (authenticatedUser != null) {
+                if (sessionRestoring) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.width(22.dp).height(22.dp), strokeWidth = 2.dp)
+                            Text("নিরাপদ সেশন যাচাই হচ্ছে…", color = Color.White, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                } else if (authenticatedUser != null) {
                     Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
                             Text("লগইন সফল", color = Gold, fontWeight = FontWeight.Bold)
@@ -123,13 +146,13 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
                                 }
                             }
                             if (registrationMode) {
-                                AuthField(fullName, { fullName = it }, "পূর্ণ নাম")
-                                AuthField(employeeCode, { employeeCode = it }, "কর্মী আইডি")
-                                AuthField(designation, { designation = it }, "পদবি")
-                                AuthField(email, { email = it }, "ইমেইল (ঐচ্ছিক)")
+                                AuthField(fullName, { fullName = it }, "পূর্ণ নাম", enabled = !loading)
+                                AuthField(employeeCode, { employeeCode = it }, "কর্মী আইডি", enabled = !loading)
+                                AuthField(designation, { designation = it }, "পদবি", enabled = !loading)
+                                AuthField(email, { email = it }, "ইমেইল (ঐচ্ছিক)", enabled = !loading)
                             }
-                            AuthField(username, { username = it }, "ইউজারনেম")
-                            AuthField(password, { password = it }, "পাসওয়ার্ড", secret = true)
+                            AuthField(username, { username = it }, "ইউজারনেম", enabled = !loading)
+                            AuthField(password, { password = it }, "পাসওয়ার্ড", secret = true, enabled = !loading)
                             if (registrationMode) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(checked = termsAccepted, onCheckedChange = { termsAccepted = it }, enabled = !loading)
@@ -211,7 +234,8 @@ private fun AuthField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    secret: Boolean = false
+    secret: Boolean = false,
+    enabled: Boolean = true
 ) {
     OutlinedTextField(
         value = value,
@@ -219,7 +243,7 @@ private fun AuthField(
         label = { Text(label) },
         singleLine = true,
         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        enabled = true,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
     )
 }
