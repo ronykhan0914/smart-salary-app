@@ -33,6 +33,8 @@ class AuthRepositoryTest {
             AuthResponse("test-jwt", ApiUserDto(42L, "employee01", "E-42", JsonObject()))
         )
         var registerResponse: Response<AuthResponse> = loginResponse
+        var receivedProfile: ProfilePatchRequest? = null
+        var receivedPasswordChange: ChangePasswordRequest? = null
         var meResponse: Response<MeResponse> =
             Response.success(MeResponse(42L, "employee01", "E-42", JsonObject(), null, null))
         override suspend fun login(request: LoginRequest): Response<AuthResponse> {
@@ -40,11 +42,15 @@ class AuthRepositoryTest {
             return loginResponse
         }
         override suspend fun register(request: RegisterRequest): Response<AuthResponse> = registerResponse
-        override suspend fun changePassword(request: ChangePasswordRequest): Response<ApiOkResponse> =
-            Response.success(ApiOkResponse(true))
+        override suspend fun changePassword(request: ChangePasswordRequest): Response<ApiOkResponse> {
+            receivedPasswordChange = request
+            return Response.success(ApiOkResponse(true))
+        }
         override suspend fun me(): Response<MeResponse> = meResponse
-        override suspend fun updateProfile(request: ProfilePatchRequest): Response<ApiOkResponse> =
-            Response.success(ApiOkResponse(true))
+        override suspend fun updateProfile(request: ProfilePatchRequest): Response<ApiOkResponse> {
+            receivedProfile = request
+            return Response.success(ApiOkResponse(true))
+        }
         override suspend fun replaceFullSyncPayload(request: FullSyncRequest): Response<FullSyncResponse> =
             Response.success(FullSyncResponse(true, null))
         override suspend fun restoreFullPayload(): Response<RestoreResponse> =
@@ -113,6 +119,36 @@ class AuthRepositoryTest {
         assertTrue(error is ApiCallException)
         assertEquals("valid-token", tokens.savedToken)
         assertFalse(tokens.cleared)
+    }
+
+    @Test fun profileUpdateSendsOnlyTheServerAllowlistedCompleteProfile() = runBlocking {
+        val api = FakeApi()
+        val profile = JsonObject().apply {
+            addProperty("email", "employee@example.com")
+            addProperty("name", "Employee Name")
+            addProperty("ename", "Employee")
+            addProperty("desig", "Operator")
+            addProperty("employeeCode", "E-42")
+        }
+        AuthRepository(api, FakeTokenStore()).updateProfile(profile)
+        assertEquals("E-42", api.receivedProfile?.profile?.get("employeeCode")?.asString)
+    }
+
+    @Test fun profileUpdateRejectsPartialProfileBecauseServerRequiresEmail() = runBlocking {
+        val api = FakeApi()
+        val profile = JsonObject().apply { addProperty("name", "Employee Name") }
+        val error = runCatching { AuthRepository(api, FakeTokenStore()).updateProfile(profile) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(null, api.receivedProfile)
+    }
+
+    @Test fun passwordChangeRejectsInvalidUtf8LengthBeforeNetworkCall() = runBlocking {
+        val api = FakeApi()
+        val error = runCatching {
+            AuthRepository(api, FakeTokenStore()).changePassword("old-password", "short")
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(null, api.receivedPasswordChange)
     }
 
     @Test fun registrationRequiresTermsBeforeCallingServer() = runBlocking {
