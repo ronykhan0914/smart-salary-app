@@ -28,7 +28,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Identify existing Android bridge generator: android-wrapper/setup-native-plugins.mjs.
 - [x] Identify existing wrapper config: android-wrapper/capacitor.config.json.
 - [x] Inventory legacy localStorage key families, account-scoped data categories and server route names in docs/LEGACY-WEBVIEW-DATA-CONTRACT-BN.md; full screen/control and request/response audit remains.
-- [ ] Enumerate every API route/request/response and authentication/session contract.
+- [x] Audit core user auth/profile/full-sync/restore/operation-sync request and response contracts in docs/NATIVE-BACKEND-API-CONTRACT-BN.md; Admin, push and notification DTO audit remains.
 - [ ] Extract complete salary calculation logic into deterministic golden fixtures.
 - [ ] Capture reference screenshots for every production screen and all approved themes.
 
@@ -142,3 +142,11 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Add Native reader that decrypts the same-package snapshot, checks schema version/origin and validates all key/value entries before Room import.
 - [ ] CI validation for current bridge: Native Preview Build #108 is in progress; Browser UI #830, Emulator #852 and signed APK build #2361 are queued/pending.
 - [ ] Physical upgrade test on the existing production package/signing identity; not performed.
+
+
+## Step 3 — backend contract audit (2026-12-25)
+- [x] Record exact existing user auth, registration, password-change, profile, full backup/restore and incremental operation-sync contracts.
+- [x] Record 1.5 MB payload limit, max 12 operations/request, idempotent operation UUID requirements and entity allowlist.
+- [ ] Implement Retrofit API interface/DTOs and encrypted access-token storage.
+- [ ] Add API contract tests for 401/403, registration retry recovery, full-sync replacement warning and operation replay/idempotency.
+- [ ] Audit remaining Admin, push/FCM, notification preference/inbox and Drive backup contracts.
