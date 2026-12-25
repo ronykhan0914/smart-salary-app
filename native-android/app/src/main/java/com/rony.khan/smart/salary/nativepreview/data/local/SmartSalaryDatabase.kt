@@ -25,6 +25,7 @@ abstract class SmartSalaryDatabase : RoomDatabase() {
     abstract fun legacyStorageDao(): LegacyStorageDao
     abstract fun syncOutboxDao(): SyncOutboxDao
     abstract fun dailyAttendanceDao(): DailyAttendanceDao
+    abstract fun salaryHistoryDao(): SalaryHistoryDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
