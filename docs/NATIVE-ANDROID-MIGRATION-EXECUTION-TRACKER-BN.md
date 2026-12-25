@@ -33,7 +33,10 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Capture reference screenshots for every production screen and all approved themes.
 
 ## Gate 3 — Kotlin domain and service layer
-- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [x] Port production histAutoTotal() net-pay arithmetic (base + attendance/shift/festival bonuses + recorded tiffin/night + OT − fund/transport deductions) with JUnit fixtures.\n- [x] Port monthlyAutoBonuses()/monthWorkCalendar() working-day, Friday-OT, holiday and bonus-eligibility rules; focused regression tests added. Exact-head CI and complete JS-vs-Kotlin payroll fixtures remain pending.
+- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.
+- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.
+- [x] Port production histAutoTotal() net-pay arithmetic (base + attendance/shift/festival bonuses + recorded tiffin/night + OT − fund/transport deductions) with JUnit fixtures.
+- [x] Port monthlyAutoBonuses()/monthWorkCalendar() working-day, Friday-OT, holiday and bonus-eligibility rules; focused regression tests added. Exact-head CI and complete JS-vs-Kotlin payroll fixtures remain pending.
 - [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules. Monthly bonus eligibility and month-end finalization calculations are implemented; daily CRUD and repository persistence remain.
 - [ ] Implement typed API client against existing endpoints without changing server contracts.
 - [ ] Implement repository/use-case layer and structured error handling.
@@ -43,7 +46,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Inventory legacy localStorage key families and account-scoped data categories; IndexedDB/cache/native preference audit remains.
 - [x] Add versioned Room staging schema (v1→v2) for encrypted legacy key/value snapshots; typed business tables remain pending.
 - [x] Add AES-256-GCM Android Keystore encryption for legacy raw staging values; encrypted token/preferences integration remains pending.
-- [ ] Implement extraction from the installed Capacitor WebView; encrypted idempotent Room staging importer is now coded, but awaits exact-head CI and source extraction bridge.
+- [ ] Verify the installed Capacitor WebView exporter and Native reader on a signed same-package staged upgrade; source exporter, encrypted file writer and Native reader are now coded, but await CI and physical-device round-trip.
 - [ ] Prove data round-trip for login/session, employee records, attendance, salary history, settings and payslip preferences.
 - [ ] Verify rollback/recovery; never clear existing app data as a migration shortcut.
 
@@ -75,7 +78,8 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] File export, SAF, PDF, native share and backup/restore.
 
 ## Gate 7 — quality and performance
-- [x] Add focused JUnit tests for daily rates, absent weekday, Friday wage, allowance integration, invalid date, monthly/annual report filters, attendance status counts and saved salary totals.\n- [ ] Unit tests for all remaining business rules. Monthly bonus/calendar focused tests are implemented; exact-head CI is pending.
+- [x] Add focused JUnit tests for daily rates, absent weekday, Friday wage, allowance integration, invalid date, monthly/annual report filters, attendance status counts and saved salary totals.
+- [ ] Unit tests for all remaining business rules. Monthly bonus/calendar focused tests are implemented; exact-head CI is pending.
 - [ ] API contract and repository tests.
 - [ ] Room migration and data-integrity tests.
 - [ ] Compose navigation and end-to-end UI tests.
@@ -130,3 +134,11 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Add importer that writes STARTED first, replaces the staging snapshot in a Room transaction, decrypts/read-backs every value, verifies per-value and full-snapshot SHA-256, and only then commits VERIFIED.
 - [ ] Exact-head build/unit test for this slice: queued as Native Preview Build #102.
 - [ ] Capacitor/WebView extraction/export bridge and production staged rollout remain unimplemented. No real user data has been imported.
+
+
+## Step 2 — source extraction bridge added (2026-12-25)
+- [x] Add silent debounced export of all origin-scoped localStorage entries from the Capacitor WebView after startup, storage mutations and app backgrounding.
+- [x] Add NativeBackup plugin method that encrypts the complete snapshot with AES-256-GCM / Android Keystore and atomically writes it into app-private files.
+- [x] Add Native reader that decrypts the same-package snapshot, checks schema version/origin and validates all key/value entries before Room import.
+- [ ] CI validation for current bridge: Native Preview Build #108 is in progress; Browser UI #830, Emulator #852 and signed APK build #2361 are queued/pending.
+- [ ] Physical upgrade test on the existing production package/signing identity; not performed.
