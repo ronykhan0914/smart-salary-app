@@ -1,6 +1,5 @@
 package com.rony.khan.smart.salary.nativepreview.data.local
 
-import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.rony.khan.smart.salary.nativepreview.data.migration.LegacyStorageCipher
 import com.rony.khan.smart.salary.nativepreview.data.migration.LegacyStorageSnapshotPolicy
@@ -25,7 +24,6 @@ data class NativeAttendanceRecord(
 class DailyAttendanceRepository(
     private val dao: DailyAttendanceDao,
     private val cipher: LegacyStorageCipher,
-    private val gson: Gson = Gson(),
     private val nowEpochMillis: () -> Long = { System.currentTimeMillis() }
 ) {
     suspend fun save(accountKey: String, record: NativeAttendanceRecord): NativeAttendanceRecord {
