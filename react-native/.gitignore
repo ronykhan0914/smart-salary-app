@@ -1,0 +1,5 @@
+node_modules/
+android/app/build/
+android/build/
+android/app/smart-salary-release.keystore
+*.keystore
