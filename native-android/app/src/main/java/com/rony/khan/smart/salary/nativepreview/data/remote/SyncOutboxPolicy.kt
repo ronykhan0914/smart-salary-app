@@ -15,11 +15,13 @@ object SyncOutboxPolicy {
     fun validate(accountId: Long, entity: String, payload: JsonElement?) {
         require(accountId > 0L) { "A valid server account ID is required." }
         require(entity in allowedEntities) { "Unsupported sync entity." }
-        require(payload != null || entity == "idCard" || entity == "photo") {
+        val isNullPayload = payload == null || payload.isJsonNull
+        require(!isNullPayload || entity == "idCard" || entity == "photo") {
             "Only ID-card and photo entities may be deleted with a null payload."
         }
-        require(payload == null || payload.isJsonObject || payload.isJsonArray || payload.isJsonPrimitive) {
-            "Sync payload must be a JSON value."
+        require(isNullPayload || payload!!.isJsonObject || payload.isJsonArray ||
+            (payload.isJsonPrimitive && payload.asJsonPrimitive.isString)) {
+            "Sync payload must be an object, array, string or allowed null."
         }
     }
 
