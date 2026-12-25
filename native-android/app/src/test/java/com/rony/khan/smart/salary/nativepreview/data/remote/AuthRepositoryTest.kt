@@ -33,6 +33,8 @@ class AuthRepositoryTest {
             AuthResponse("test-jwt", ApiUserDto(42L, "employee01", "E-42", JsonObject()))
         )
         var registerResponse: Response<AuthResponse> = loginResponse
+        var meResponse: Response<MeResponse> =
+            Response.success(MeResponse(42L, "employee01", "E-42", JsonObject(), null, null))
         override suspend fun login(request: LoginRequest): Response<AuthResponse> {
             receivedLogin = request
             return loginResponse
@@ -40,8 +42,7 @@ class AuthRepositoryTest {
         override suspend fun register(request: RegisterRequest): Response<AuthResponse> = registerResponse
         override suspend fun changePassword(request: ChangePasswordRequest): Response<ApiOkResponse> =
             Response.success(ApiOkResponse(true))
-        override suspend fun me(): Response<MeResponse> =
-            Response.success(MeResponse(42L, "employee01", "E-42", JsonObject(), null, null))
+        override suspend fun me(): Response<MeResponse> = meResponse
         override suspend fun updateProfile(request: ProfilePatchRequest): Response<ApiOkResponse> =
             Response.success(ApiOkResponse(true))
         override suspend fun replaceFullSyncPayload(request: FullSyncRequest): Response<FullSyncResponse> =
@@ -78,6 +79,40 @@ class AuthRepositoryTest {
         assertTrue(error is ApiCallException)
         assertEquals(401, (error as ApiCallException).statusCode)
         assertFalse(tokens.savedToken != null)
+    }
+
+    @Test fun restoreSessionReturnsServerUserWhenTokenExists() = runBlocking {
+        val tokens = FakeTokenStore().apply { savedToken = "valid-token"; savedUserId = 42L }
+        val user = AuthRepository(FakeApi(), tokens).restoreSession()
+        assertEquals("employee01", user?.username)
+        assertFalse(tokens.cleared)
+    }
+
+    @Test fun restoreSessionClearsExpiredUnauthorizedToken() = runBlocking {
+        val api = FakeApi().apply {
+            meResponse = Response.error(
+                401,
+                """{"error":"expired token"}""".toResponseBody("application/json".toMediaType())
+            )
+        }
+        val tokens = FakeTokenStore().apply { savedToken = "expired-token"; savedUserId = 42L }
+        val user = AuthRepository(api, tokens).restoreSession()
+        assertEquals(null, user)
+        assertTrue(tokens.cleared)
+    }
+
+    @Test fun restoreSessionDoesNotEraseTokenOnServerFailure() = runBlocking {
+        val api = FakeApi().apply {
+            meResponse = Response.error(
+                503,
+                """{"error":"temporarily unavailable"}""".toResponseBody("application/json".toMediaType())
+            )
+        }
+        val tokens = FakeTokenStore().apply { savedToken = "valid-token"; savedUserId = 42L }
+        val error = runCatching { AuthRepository(api, tokens).restoreSession() }.exceptionOrNull()
+        assertTrue(error is ApiCallException)
+        assertEquals("valid-token", tokens.savedToken)
+        assertFalse(tokens.cleared)
     }
 
     @Test fun registrationRequiresTermsBeforeCallingServer() = runBlocking {
