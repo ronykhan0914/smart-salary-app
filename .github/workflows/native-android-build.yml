@@ -10,6 +10,8 @@ jobs:
     defaults:
       run:
         working-directory: native
+    env:
+      NATIVE_VERSION_NAME: "2.0.0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,9 +20,59 @@ jobs:
         with: { gradle-version: "8.9" }
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --stacktrace
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+      - name: Decode release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets are missing."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/smart-salary-release.keystore
+          test -s app/smart-salary-release.keystore
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: smart-salary-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export NATIVE_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          echo "versionCode=$NATIVE_VERSION_CODE versionName=$NATIVE_VERSION_NAME"
+          gradle :app:assembleRelease --stacktrace
+      - name: Verify signing and package metadata
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          SIGNER_OUTPUT="$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK")"
+          printf '%s\n' "$SIGNER_OUTPUT"
+          SIGNER_SHA256="$(printf '%s\n' "$SIGNER_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print tolower($2); exit}')"
+          EXPECTED_SIGNER_SHA256="2d312373b38393e8c9309ed328084f1a4a9bac662da2c1566d7f3f73f660e91b"
+          if [ "$SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::Signer does not match installed Smart Salary release signing identity. Expected $EXPECTED_SIGNER_SHA256; got ${SIGNER_SHA256:-missing}."
+            exit 1
+          fi
+          echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
+          EXPECTED_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | head -n 3
+          EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$NATIVE_VERSION_NAME'"
+          if ! grep -Fq "$EXPECTED_PACKAGE_LINE" <<< "$BADGING"; then
+            echo "::error::APK package metadata mismatch. Expected $EXPECTED_PACKAGE_LINE"
+            exit 1
+          fi
+          APK_BYTES="$(wc -c < "$APK")"
+          echo "Verified APK: com.ronykhan.smart.salary / $NATIVE_VERSION_NAME / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
+          sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: smart-salary-native-debug-apk
-          path: native/app/build/outputs/apk/debug/*.apk
+          name: smart-salary-native-release-apk
+          path: native/app/build/outputs/apk/release/*.apk
