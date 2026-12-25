@@ -180,3 +180,13 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [x] Connect the projector to the startup migration runner with an independent checkpoint, so a verified raw snapshot cannot block retry of a failed typed projection.
 - [ ] Exact-head CI, Room schema validation and sanitized fixture round-trip remain pending.
 - [ ] Salary history, profile, leave, fund, calendar, prayer, ID-card/photo typed projections remain unimplemented.
+
+
+## Step 5 — typed salary history migration (2026-12-25)
+- [x] Add Room v4→v5 `salary_history` table with account/year/month/type/ordinal key; saved, legacy Excel and payslip-detail variants remain distinct.
+- [x] Map `rec_<account>` saved records plus `accts.<account>.hist` and `accts.<account>.detail` legacy records.
+- [x] Preserve manual/auto-finalized fields and unknown properties in encrypted raw JSON; prefer explicit `manualPay` when present without inventing a formula.
+- [x] Add account/type-scoped transactional projection, read-back SHA-256 verification and independent checkpoint; raw source snapshot is retained.
+- [x] Connect salary-history projection to startup migration runner.
+- [ ] Exact-head CI, Room schema validation and sanitized fixture round-trip remain pending.
+- [ ] Salary profile/settings, leave/fund/calendar/prayer/ID-card/photo typed projections and full payroll formula parity remain.
