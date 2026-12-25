@@ -33,7 +33,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Capture reference screenshots for every production screen and all approved themes.
 
 ## Gate 3 — Kotlin domain and service layer
-- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [ ] Port month-end net-pay aggregation, deductions, bonuses, attendance/leave/holiday adjustments and compare complete payroll fixtures.
+- [x] Port production ratesOf() and dayCalc() core daily rate/wage/OT/allowance formulas into Kotlin; add focused unit tests. Full JS-vs-Kotlin fixture parity is still pending.\n- [x] Port monthly/annual report aggregation, attendance status counts, shift summaries and saved-salary report totals; focused JUnit tests added.\n- [x] Port production histAutoTotal() net-pay arithmetic (base + attendance/shift/festival bonuses + recorded tiffin/night + OT − fund/transport deductions) with JUnit fixtures.\n- [ ] Port monthlyAutoBonuses()/monthWorkCalendar() eligibility rules and compare complete payroll fixtures.
 - [ ] Port attendance, overtime, leave, holiday, allowance, bonus and deduction rules.
 - [ ] Implement typed API client against existing endpoints without changing server contracts.
 - [ ] Implement repository/use-case layer and structured error handling.
