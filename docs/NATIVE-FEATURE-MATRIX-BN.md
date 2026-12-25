@@ -9,11 +9,11 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | Password change / reset | Compose + existing API | NOT PORTED |
 | User profile / account isolation | Compose + repositories | NOT PORTED |
 | Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED |
-| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: daily rates/wage/OT/allowance plus monthly/annual report aggregation, attendance counters, shift summaries and saved-salary report totals ported with focused unit tests; month-end net-pay aggregation, deductions/bonus and complete salary engine not ported |
-| Month-end net salary SS-PAY-01 | Kotlin domain use case | PARTIAL: production histAutoTotal() arithmetic ported with tests; calendar-based bonus eligibility and end-to-end saved payroll flow remain NOT PORTED |
-| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | NOT PORTED |
-| Attendance bonus / shift bonus | Kotlin domain use cases | NOT PORTED |
-| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact daily allowance rules and daily calculation integration ported; latest commit CI evidence pending |
+| Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: production daily rates/wage/OT/allowance, monthly bonus eligibility/calendar rules, monthly/annual report aggregation and saved-salary report totals ported with focused tests; full entry workflow and JS-vs-Kotlin fixture parity still pending |
+| Month-end net salary SS-PAY-01 | Kotlin domain use case | PARTIAL: production histAutoTotal() arithmetic and monthlyAutoBonuses()/monthWorkCalendar() rules now ported and connected in calculateForMonth(); persisted month finalization/history editing and full JS-vs-Kotlin fixture parity remain NOT PORTED |
+| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases | PARTIAL: monthWorkCalendar() working-day, Friday-OT and holiday eligibility rules ported; daily attendance CRUD, leave workflow and holiday management UI NOT PORTED |
+| Attendance bonus / shift bonus | Kotlin domain use cases | PARTIAL: monthlyAutoBonuses() attendance/shift/festival eligibility and penalties ported with tests; end-to-end salary-history persistence not ported |
+| Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact production daily allowance rules, daily integration and monthly payroll OT arithmetic ported; latest CI evidence pending |
 | Salary history / edits / recalculation | Room + existing API sync | NOT PORTED |
 | Payslip and 10 themes | Compose + PDF generation | NOT PORTED |
 | Admin panel / authorization | Compose + existing API roles | NOT PORTED |
@@ -44,3 +44,10 @@ Source of truth: production `index.html` `dailyAllowances()` on `main` at baseli
 
 ## Completion rule
 A row changes to PARTIAL or COMPLETE only with source implementation, automated tests, and where relevant screenshot/device evidence. Native preview build success alone does not establish feature parity.
+
+## Latest verified implementation slice (2026-12-25)
+- Added `MonthlyBonusCalculator.kt`, porting production `monthWorkCalendar()` and `monthlyAutoBonuses()` working-day, Friday overtime, holiday, attendance bonus, shift penalty and festival-month rules.
+- Connected the monthly bonus result to `MonthlyPayrollCalculator.calculateForMonth()` so bonus eligibility feeds the existing net-pay calculation.
+- Added regression tests for incomplete months, attendance qualification, absence penalty, Friday overtime, Bengali festival month parsing and integrated net payroll.
+- Added a guard so unknown shift labels do not accidentally receive General-shift allowances.
+- These source changes are implemented; Native Android Preview Build run #68 is queued. They are NOT marked PASS until the exact-head CI completes.
