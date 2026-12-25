@@ -36,6 +36,20 @@ class AuthRepository(
 
     suspend fun currentUser(): MeResponse = api.me().requireBody()
 
+    suspend fun restoreSession(): MeResponse? {
+        if (tokenStore.currentToken().isNullOrBlank()) return null
+        return try {
+            currentUser()
+        } catch (failure: ApiCallException) {
+            if (failure.statusCode == 401 || failure.statusCode == 403) {
+                withContext(Dispatchers.IO) { tokenStore.clearActiveSession() }
+                null
+            } else {
+                throw failure
+            }
+        }
+    }
+
     suspend fun updateProfile(profile: JsonObject): ApiOkResponse =
         api.updateProfile(ProfilePatchRequest(profile)).requireBody()
 
