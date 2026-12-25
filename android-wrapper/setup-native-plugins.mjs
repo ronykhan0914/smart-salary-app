@@ -145,12 +145,22 @@ public class NativeBackupPlugin extends Plugin {
     public void saveLegacyStorageSnapshot(PluginCall call) {
         try {
             JSObject snapshot = call.getObject("snapshot");
-            if (snapshot == null || snapshot.getInt("schemaVersion", 0) != 1) {
+            if (snapshot == null || snapshot.optInt("schemaVersion", 0) != 1) {
                 call.reject("Legacy storage snapshot schema is invalid"); return;
             }
-            org.json.JSONArray entries = snapshot.getJSONArray("entries");
+            org.json.JSONArray entries = snapshot.optJSONArray("entries");
             if (entries == null || entries.length() == 0 || entries.length() > 100000) {
                 call.reject("Legacy storage snapshot entry count is invalid"); return;
+            }
+            for (int i = 0; i < entries.length(); i++) {
+                org.json.JSONObject item = entries.optJSONObject(i);
+                if (item == null || !item.has("key") || !item.has("value")) {
+                    call.reject("Legacy storage snapshot contains a malformed entry"); return;
+                }
+                String key = item.optString("key", "");
+                if (key.trim().isEmpty() || key.length() > 512) {
+                    call.reject("Legacy storage snapshot contains an invalid key"); return;
+                }
             }
             String plaintext = snapshot.toString();
             byte[] clear = plaintext.getBytes(java.nio.charset.StandardCharsets.UTF_8);
