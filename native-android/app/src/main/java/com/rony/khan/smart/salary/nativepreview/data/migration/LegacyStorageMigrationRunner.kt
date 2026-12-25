@@ -28,7 +28,8 @@ class LegacyStorageMigrationRunner(
     private val database: SmartSalaryDatabase,
     private val reader: LegacyStorageSnapshotFileReader,
     private val importer: LegacyStorageImporter,
-    private val attendanceProjector: DailyAttendanceProjectionRepository
+    private val attendanceProjector: DailyAttendanceProjectionRepository,
+    private val salaryHistoryProjector: SalaryHistoryProjectionRepository
 ) {
     suspend fun runIfAvailable(): LegacyStorageMigrationOutcome = withContext(Dispatchers.IO) {
         if (!reader.exists()) return@withContext LegacyStorageMigrationOutcome.SnapshotMissing
@@ -41,18 +42,22 @@ class LegacyStorageMigrationRunner(
         // Typed projections are checked independently so a verified raw snapshot
         // never prevents a later incomplete typed projection from being retried.
         val attendance = attendanceProjector.project(entries)
-        if (rawImport != null) {
-            LegacyStorageMigrationOutcome.Imported(rawImport.entryCount, rawImport.checksumSha256)
-        } else if (attendance is DailyAttendanceProjectionOutcome.Imported) {
-            LegacyStorageMigrationOutcome.Imported(attendance.rowCount, attendance.checksumSha256)
-        } else {
-            LegacyStorageMigrationOutcome.AlreadyVerified
+        val salaryHistory = salaryHistoryProjector.project(entries)
+        when {
+            rawImport != null ->
+                LegacyStorageMigrationOutcome.Imported(rawImport.entryCount, rawImport.checksumSha256)
+            attendance is DailyAttendanceProjectionOutcome.Imported ->
+                LegacyStorageMigrationOutcome.Imported(attendance.rowCount, attendance.checksumSha256)
+            salaryHistory is SalaryHistoryProjectionOutcome.Imported ->
+                LegacyStorageMigrationOutcome.Imported(salaryHistory.rowCount, salaryHistory.checksumSha256)
+            else -> LegacyStorageMigrationOutcome.AlreadyVerified
         }
     }
 
     companion object {
         const val MIGRATION_KEY = "legacy-webview-localstorage-v1"
         const val ATTENDANCE_KEY_ALIAS = "smart_salary_attendance_v1"
+        const val SALARY_HISTORY_KEY_ALIAS = "smart_salary_salary_history_v1"
 
         fun from(context: Context): LegacyStorageMigrationRunner {
             val database = SmartSalaryDatabaseProvider.get(context)
@@ -70,7 +75,13 @@ class LegacyStorageMigrationRunner(
                 checkpointDao = database.migrationCheckpointDao(),
                 cipher = AndroidKeystoreLegacyStorageCipher(ATTENDANCE_KEY_ALIAS)
             )
-            return LegacyStorageMigrationRunner(database, reader, importer, attendanceProjector)
+            val salaryHistoryProjector = SalaryHistoryProjectionRepository(
+                database = database,
+                salaryHistoryDao = database.salaryHistoryDao(),
+                checkpointDao = database.migrationCheckpointDao(),
+                cipher = AndroidKeystoreLegacyStorageCipher(SALARY_HISTORY_KEY_ALIAS)
+            )
+            return LegacyStorageMigrationRunner(database, reader, importer, attendanceProjector, salaryHistoryProjector)
         }
     }
 }
