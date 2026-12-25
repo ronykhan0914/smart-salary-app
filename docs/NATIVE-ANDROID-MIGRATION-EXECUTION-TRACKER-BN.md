@@ -147,6 +147,17 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 ## Step 3 — backend contract audit (2026-12-25)
 - [x] Record exact existing user auth, registration, password-change, profile, full backup/restore and incremental operation-sync contracts.
 - [x] Record 1.5 MB payload limit, max 12 operations/request, idempotent operation UUID requirements and entity allowlist.
-- [ ] Implement Retrofit API interface/DTOs and encrypted access-token storage.
+- [x] Add Retrofit API interface/DTOs for user auth, profile, full sync/restore and operation sync; add AES-GCM encrypted access-token store with a separate Keystore alias and AuthRepository. Exact-head CI remains pending.
 - [ ] Add API contract tests for 401/403, registration retry recovery, full-sync replacement warning and operation replay/idempotency.
 - [ ] Audit remaining Admin, push/FCM, notification preference/inbox and Drive backup contracts.
+
+
+## Step 3 — Native API client implementation slice (2026-12-25)
+- [x] Add Retrofit contracts for login, register, password change, current user, profile update, full sync/restore and incremental operation sync.
+- [x] Add Gson DTOs matching server camelCase/snake_case fields, including nullable photo/ID-card operation payloads.
+- [x] Add OkHttp Bearer-token interceptor without request/body logging.
+- [x] Add AES-GCM encrypted JWT storage under a dedicated Android Keystore alias; token disk writes run on Dispatchers.IO.
+- [x] Add AuthRepository for login/register token persistence, server error parsing, password change, current profile and logout.
+- [x] Add DTO and AuthRepository unit tests for terms acceptance, login 401 handling, registration retry recovery, nullable deletion payloads and snake_case mappings.
+- [ ] Exact-head Native Build #123 / APK build #2369 / browser #837 / emulator #859 results pending.
+- [ ] Offline PBKDF2 credential enrollment/verification integration and durable operation outbox with conflict/retry tests remain.
