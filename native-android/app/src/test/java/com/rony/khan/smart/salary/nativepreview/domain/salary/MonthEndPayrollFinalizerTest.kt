@@ -43,7 +43,7 @@ class MonthEndPayrollFinalizerTest {
         val result = MonthEndPayrollFinalizer.calculate(
             2026, 12, LocalDate.parse("2027-01-01"), completeDecember(),
             mapOf("basic" to 10000.0, "house" to 5000.0), 0.0, 10000.0, 500.0, 100.0,
-            MonthlyBonusSettings(attendanceBonus = 300.0), true
+            MonthlyBonusSettings(attendanceBonus = 300.0)
         )!!
         val rate = 10000.0 / 208.0 * 2.0
         assertEquals(5.0, result.overtimeHours, 0.0)
