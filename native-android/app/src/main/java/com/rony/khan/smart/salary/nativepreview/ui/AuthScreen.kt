@@ -39,6 +39,7 @@ import com.google.gson.JsonObject
 import com.rony.khan.smart.salary.nativepreview.data.remote.ApiCallException
 import com.rony.khan.smart.salary.nativepreview.data.remote.AuthRepository
 import com.rony.khan.smart.salary.nativepreview.data.remote.RegisterRequest
+import com.rony.khan.smart.salary.nativepreview.data.remote.MeResponse
 import kotlinx.coroutines.launch
 
 private val Forest = Color(0xFF0B2117)
@@ -58,12 +59,14 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var authenticatedUser by remember { mutableStateOf<String?>(null) }
+    var accountUser by remember { mutableStateOf<MeResponse?>(null) }
     var sessionRestoring by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(repository) {
         try {
             val user = repository.restoreSession()
+            accountUser = user
             authenticatedUser = user?.let { "${it.username} • ID ${it.id}" }
         } catch (failure: Throwable) {
             error = "আগের সেশন যাচাই হয়নি। নেটওয়ার্ক সংযোগ পরীক্ষা করে লগইন করুন।"
@@ -109,30 +112,24 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
                             Text("নিরাপদ সেশন যাচাই হচ্ছে…", color = Color.White, modifier = Modifier.padding(start = 12.dp))
                         }
                     }
-                } else if (authenticatedUser != null) {
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            Text("লগইন সফল", color = Gold, fontWeight = FontWeight.Bold)
-                            Text(authenticatedUser!!, color = Color.White, modifier = Modifier.padding(top = 8.dp))
-                            Text(
-                                "এই ধাপে Native authentication যুক্ত হয়েছে। Dashboard ও বাকি স্ক্রিন এখনো migration-এর বাকি অংশ।",
-                                color = Color(0xFFD7E1D9), modifier = Modifier.padding(top = 12.dp)
-                            )
-                            Button(
-                                onClick = {
-                                    loading = true
-                                    scope.launch {
-                                        runCatching { repository.logout() }
-                                            .onSuccess { authenticatedUser = null }
-                                            .onFailure { error = it.message ?: "লগআউট সম্পন্ন হয়নি।" }
-                                        loading = false
+                } else if (accountUser != null) {
+                    NativeAccountHomeScreen(
+                        initialUser = accountUser!!,
+                        repository = repository,
+                        onLogout = {
+                            loading = true
+                            scope.launch {
+                                runCatching { repository.logout() }
+                                    .onSuccess {
+                                        accountUser = null
+                                        authenticatedUser = null
+                                        error = null
                                     }
-                                },
-                                enabled = !loading,
-                                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-                            ) { Text("লগআউট") }
+                                    .onFailure { error = it.message ?: "লগআউট সম্পন্ন হয়নি।" }
+                                loading = false
+                            }
                         }
-                    }
+                    )
                 } else {
                     Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
@@ -194,7 +191,9 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
                                                             termsAccepted = true
                                                         )
                                                     )
-                                                    authenticatedUser = "${result.user.username} • ID ${result.user.id}"
+                                                    accountUser = repository.currentUser()
+                                                    accountUser = repository.currentUser()
+                                                authenticatedUser = "${result.user.username} • ID ${result.user.id}"
                                                 }
                                             } else {
                                                 val result = repository.login(username, password)
