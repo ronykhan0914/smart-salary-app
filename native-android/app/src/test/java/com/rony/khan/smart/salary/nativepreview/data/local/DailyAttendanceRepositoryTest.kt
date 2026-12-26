@@ -46,6 +46,7 @@ class DailyAttendanceRepositoryTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.save("101", NativeAttendanceRecord("2026-12-26", "উপস্থিত", "A", overtimeHours = -1.0)) }
         }
+        Unit
     }
 
     private class PlainTestCipher : LegacyStorageCipher {
