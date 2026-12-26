@@ -246,3 +246,6 @@ PR #85 head before this documentation-only correction: b5bff843c1eb503fab2fcf6a5
 - [ ] New attendance UI exact-head CI: pending after commit `78df2102dc2efb2d93efbbc66914b1547b7d2476`.
 - [ ] Attendance server sync, attendance CRUD regression tests, calendar/leave/fund/holiday workflows and complete salary persistence remain pending.
 - [ ] No physical device data round-trip, same-package upgrade, production signing, or production APK verification has been performed.
+
+- [x] Added `DailyAttendanceRepositoryTest` for account isolation, duplicate-date row retention, row-specific deletion, invalid shift rejection and negative-overtime rejection.
+- [ ] Exact-head CI for attendance UI + repository tests at `1f923eeb0da3df18b7e1cbf9c94ce956fd230650`: runs #277/#953/#946/#2479 queued; results pending.
