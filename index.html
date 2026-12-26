@@ -4063,3 +4063,63 @@ html.ss-low-end body::before{animation:none!important;filter:none!important;opac
  else consumePrayerAlarmLaunch();
 })();
 </script>
+
+<!-- SS-NATIVE-LEGACY-STORAGE-EXPORT-V1: encrypted same-package staged migration snapshot -->
+<script id="ss-native-legacy-storage-export-v1">
+(function(){
+ 'use strict';
+ const capacitor=window.Capacitor;
+ if(!capacitor||typeof capacitor.isNativePlatform!=='function'||!capacitor.isNativePlatform())return;
+ const native=capacitor.Plugins&&capacitor.Plugins.NativeBackup;
+ if(!native||typeof native.saveLegacyStorageSnapshot!=='function')return;
+ let timer=0,busy=false,pending=false;
+ async function exportSnapshot(){
+  if(busy){pending=true;return null}
+  busy=true;
+  try{
+   const entries=[];
+   for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key===null)continue;
+    const value=localStorage.getItem(key);
+    if(value!==null)entries.push({key,value});
+   }
+   const snapshot={schemaVersion:1,origin:String(location.origin||''),capturedAt:new Date().toISOString(),entries};
+   const result=await native.saveLegacyStorageSnapshot({snapshot});
+   if(!result||result.saved!==true)throw new Error('Native snapshot writer did not confirm persistence');
+   return result;
+  }catch(error){
+   console.warn('Smart Salary legacy data snapshot was not saved:',error&&error.message||error);
+   return null;
+  }finally{
+   busy=false;
+   if(pending){pending=false;schedule(500)}
+  }
+ }
+ function schedule(delay){
+  if(timer)clearTimeout(timer);
+  timer=setTimeout(()=>{timer=0;exportSnapshot()},Math.max(0,Number(delay)||0));
+ }
+ const storage=window.Storage&&window.Storage.prototype;
+ if(storage){
+  ['setItem','removeItem','clear'].forEach(method=>{
+   const original=storage[method];
+   if(typeof original!=='function'||original.__ssLegacySnapshotWrapped)return;
+   const wrapped=function(){
+    const result=original.apply(this,arguments);
+    if(this===window.localStorage)schedule(1200);
+    return result;
+   };
+   wrapped.__ssLegacySnapshotWrapped=true;
+   storage[method]=wrapped;
+  });
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')schedule(0);
+ });
+ window.addEventListener('pageshow',()=>schedule(1500));
+ window.ssExportLegacyStorageSnapshot=exportSnapshot;
+ schedule(1800);
+})();
+</script>
+<!-- /SS-NATIVE-LEGACY-STORAGE-EXPORT-V1 -->
