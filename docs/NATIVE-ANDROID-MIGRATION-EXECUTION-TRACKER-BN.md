@@ -98,7 +98,7 @@ Status legend: NOT STARTED / IN PROGRESS / PASS / BLOCKED / NOT TESTED.
 - [ ] Owner reviews parity and explicitly approves production merge/release.
 
 ## Current verified status
-- The current Compose app is still a static placeholder preview. The salary domain now contains daily-calculation and report-aggregation slices, but no production screens are connected. It is not feature-complete and must not be represented as a migration build.
+- The current Compose app contains server-backed authentication/account management and a connected daily-salary calculator; it is not the production dashboard and remains incomplete. Daily attendance UI is now connected to the encrypted Room repository (local-only; no server sync yet).
 - No production code, backend schema, live database or production release has been changed by this migration branch.
 - No physical Android device test has been run by this migration work.
 - The daily calculation slice is implemented but its latest CI run has not yet been verified. All other unchecked items remain NOT STARTED or NOT TESTED; they are not implicitly passed.
@@ -236,3 +236,13 @@ PR #85 head before this documentation-only correction: b5bff843c1eb503fab2fcf6a5
 - [ ] Room schema v5 currently stages legacy raw values, daily attendance and salary-history projections. Typed write repositories/use cases for new native edits and complete business workflows remain.
 - [ ] Same-package/same-signer production migration, real-device local-data round-trip, physical install-over test and low-end device performance validation remain NOT TESTED.
 - PR #85 remains Draft and unmerged; main remains unchanged. No production-ready Native APK is available.
+
+
+## 2026-12-26 — exact-head verification and attendance UI slice
+- [x] Verified the immediately preceding code head `192c7eebebaedfa053bd87836d4a6f938f99c261`: Native Preview Build #265 PASS; Android APK Build #2442 PASS; Browser UI Smoke Test #909 PASS; Android Emulator Smoke Test #931 PASS. These validate that commit only, not later commits.
+- [x] Added Compose daily attendance UI: date, status (present/absent/leave), shift (General/A/B), overtime hours, save, date-filtered read and row delete.
+- [x] Wired the UI to account-scoped `DailyAttendanceRepository`, Room `daily_attendance` and a dedicated Android Keystore AES-GCM alias.
+- [x] Added the screen to the authenticated account dashboard without changing the production WebView app or Main branch.
+- [ ] New attendance UI exact-head CI: pending after commit `78df2102dc2efb2d93efbbc66914b1547b7d2476`.
+- [ ] Attendance server sync, attendance CRUD regression tests, calendar/leave/fund/holiday workflows and complete salary persistence remain pending.
+- [ ] No physical device data round-trip, same-package upgrade, production signing, or production APK verification has been performed.
