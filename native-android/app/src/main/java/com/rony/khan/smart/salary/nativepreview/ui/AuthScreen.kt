@@ -40,6 +40,7 @@ import com.rony.khan.smart.salary.nativepreview.data.remote.ApiCallException
 import com.rony.khan.smart.salary.nativepreview.data.remote.AuthRepository
 import com.rony.khan.smart.salary.nativepreview.data.remote.RegisterRequest
 import com.rony.khan.smart.salary.nativepreview.data.remote.MeResponse
+import com.rony.khan.smart.salary.nativepreview.data.local.DailyAttendanceRepository
 import kotlinx.coroutines.launch
 
 private val Forest = Color(0xFF0B2117)
@@ -47,7 +48,7 @@ private val Panel = Color(0xFF153626)
 private val Gold = Color(0xFFE5C15B)
 
 @Composable
-fun SmartSalaryAuthScreen(repository: AuthRepository) {
+fun SmartSalaryAuthScreen(repository: AuthRepository, attendanceRepository: DailyAttendanceRepository) {
     var registrationMode by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var employeeCode by remember { mutableStateOf("") }
@@ -116,6 +117,7 @@ fun SmartSalaryAuthScreen(repository: AuthRepository) {
                     NativeAccountHomeScreen(
                         initialUser = accountUser!!,
                         repository = repository,
+                        attendanceRepository = attendanceRepository,
                         onLogout = {
                             loading = true
                             scope.launch {
