@@ -11,7 +11,7 @@ Baseline: production main commit a8d9bbc4f4391232f55dc1d5b5bde5a7588d51f5. Targe
 | Dashboard SS-HOME-01 | Compose dashboard | NOT PORTED: current account-management screen is not the production salary dashboard and has no salary/attendance/payslip modules |
 | Daily income SS-DAILY-01 | Kotlin domain use case | PARTIAL: production daily rates/wage/OT/allowance, monthly bonus eligibility/calendar rules, monthly/annual report aggregation and saved-salary report totals ported with focused tests; full entry workflow and JS-vs-Kotlin fixture parity still pending |
 | Month-end net salary SS-PAY-01 | Kotlin domain use case | PARTIAL: production histAutoTotal() arithmetic and monthlyAutoBonuses()/monthWorkCalendar() rules now ported and connected in calculateForMonth(); persisted month finalization/history editing and full JS-vs-Kotlin fixture parity remain NOT PORTED |
-| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases + Room | PARTIAL: calendar/Friday/holiday rules, encrypted legacy projection, and account-scoped encrypted Room daily-attendance save/read/delete repository implemented; Compose CRUD UI, leave/fund/holiday workflows and server sync integration NOT PORTED |
+| Attendance / leave / Friday / holidays SS-HOLIDAY-01 | Kotlin domain use cases + Room + Compose | PARTIAL: calendar/Friday/holiday rules, encrypted legacy projection, account-scoped encrypted Room repository, and Compose date/status/shift/OT save/read/delete UI connected; server sync, leave/fund/holiday workflows and regression tests remain pending |
 | Attendance bonus / shift bonus | Kotlin domain use cases | PARTIAL: monthlyAutoBonuses() attendance/shift/festival eligibility and penalties ported with tests; end-to-end salary-history persistence not ported |
 | Overtime / tiffin / night bill | Kotlin domain + golden fixtures | PARTIAL: exact production daily allowance rules, daily integration and monthly payroll OT arithmetic ported; latest CI evidence pending |
 | Salary history / edits / recalculation | Room + existing API sync | PARTIAL: encrypted typed projection of rec_ saved records plus accts.hist/detail variants implemented; edit/recalculation UI and full calcR() parity NOT PORTED |
@@ -79,3 +79,11 @@ A row changes to PARTIAL or COMPLETE only with source implementation, automated 
 - Added account/date/row-ordinal Room queries for reading a day, allocating the next row ordinal, upserting and deleting one attendance row. Duplicate rows for the same date remain supported.
 - Added `DailyAttendanceRepository` with account scoping, ISO-date and numeric validation, AES-GCM encryption of raw attendance JSON, SHA-256 read-back integrity checks and explicit delete by account/date/row ordinal.
 - This is a persistence layer only. It is not yet connected to the Compose attendance UI or the server outbox, and no physical-device or exact-head CI result is claimed.
+
+
+## 2026-12-26 — daily attendance UI
+- Added `AttendanceScreen.kt` and connected it to the authenticated account screen and encrypted Room repository.
+- UI supports date, attendance status, shift, overtime hours, save, date-filtered read and row deletion.
+- Data is account-scoped and encrypted at rest using a dedicated Android Keystore alias.
+- This is currently local-only. No API/outbox sync is wired for new attendance edits; do not claim cloud synchronization or complete attendance feature parity.
+- Prior exact-head CI at commit `192c7eebebaedfa053bd87836d4a6f938f99c261` passed Native Preview Build #265, APK Build #2442, Browser UI #909 and Android Emulator #931. New UI commits require fresh exact-head CI.
