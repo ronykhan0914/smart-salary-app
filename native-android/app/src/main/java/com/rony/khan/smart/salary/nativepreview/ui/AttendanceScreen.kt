@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -111,8 +109,8 @@ fun NativeAttendanceScreen(accountKey: String, repository: DailyAttendanceReposi
             if (rows.isEmpty()) {
                 Text("এই তারিখে কোনো রেকর্ড নেই।", color = Color(0xFFD7E1D9))
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(rows, key = { it.rowOrdinal ?: 0 }) { row ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    rows.forEach { row ->
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 3.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
