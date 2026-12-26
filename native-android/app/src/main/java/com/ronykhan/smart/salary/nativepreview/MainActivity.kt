@@ -17,7 +17,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            SmartSalaryAuthScreen(repository = apiDependencies.authRepository)
+            SmartSalaryAuthScreen(
+                repository = apiDependencies.authRepository,
+                attendanceRepository = apiDependencies.attendanceRepository
+            )
         }
         SyncOutboxWorkScheduler.schedulePeriodic(applicationContext)
         SyncOutboxWorkScheduler.scheduleNow(applicationContext)
