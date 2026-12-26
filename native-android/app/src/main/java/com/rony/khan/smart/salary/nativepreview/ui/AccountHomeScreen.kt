@@ -34,6 +34,7 @@ import com.google.gson.JsonObject
 import com.rony.khan.smart.salary.nativepreview.data.remote.ApiCallException
 import com.rony.khan.smart.salary.nativepreview.data.remote.AuthRepository
 import com.rony.khan.smart.salary.nativepreview.data.remote.MeResponse
+import com.rony.khan.smart.salary.nativepreview.data.local.DailyAttendanceRepository
 import kotlinx.coroutines.launch
 
 private val HomeForest = Color(0xFF0B2117)
@@ -44,6 +45,7 @@ private val HomeGold = Color(0xFFE5C15B)
 fun NativeAccountHomeScreen(
     initialUser: MeResponse,
     repository: AuthRepository,
+    attendanceRepository: DailyAttendanceRepository,
     onLogout: () -> Unit
 ) {
     var user by remember { mutableStateOf(initialUser) }
@@ -90,6 +92,7 @@ fun NativeAccountHomeScreen(
                     }
                 }
                 NativeDailySalaryCalculatorScreen()
+                NativeAttendanceScreen(accountKey = user.id.toString(), repository = attendanceRepository)
 
                 Card(colors = CardDefaults.cardColors(containerColor = HomePanel)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp)) {
