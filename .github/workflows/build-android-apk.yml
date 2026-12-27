@@ -168,8 +168,9 @@ jobs:
           fi
           BASE_MAJOR="${BASH_REMATCH[1]}"
           BASE_MINOR="${BASH_REMATCH[2]}"
-          # Every successful Android workflow run receives a unique, increasing patch version.
-          APP_VERSION="${BASE_MAJOR}.${BASE_MINOR}.${GITHUB_RUN_NUMBER}"
+          # Keep Android versionName and versionCode identical while remaining upgrade-compatible.
+          VERSION_NUMBER=$((GITHUB_RUN_NUMBER + 2))
+          APP_VERSION="${BASE_MAJOR}.${BASE_MINOR}.${VERSION_NUMBER}"
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           echo "APP_RELEASE_TAG=v${APP_VERSION}-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
@@ -539,9 +540,10 @@ jobs:
           python - <<'PY'
           import os, re
           from pathlib import Path
-          # Keep the next APK installable over the latest published 1.0.2296 release (versionCode 2297).
-          # The +2 offset reserves one monotonic upgrade step beyond the workflow run number.
+          # Match Android versionCode to versionName; both use the workflow run number plus the upgrade-safe offset.
           version_code=int(os.environ['BUILD_NUMBER'])+2
+          version_name=os.environ['APP_VERSION'].strip()
+          if int(version_name.split('.')[-1]) != version_code: raise SystemExit(f'Version mismatch: versionName {version_name}, versionCode {version_code}')
           version_name=os.environ['APP_VERSION'].strip()
           if not re.fullmatch(r'[0-9]+[.][0-9]+(?:[.][0-9]+)?', version_name): raise SystemExit('VERSION file is invalid')
           gradle=f"""apply plugin: 'com.android.application'
