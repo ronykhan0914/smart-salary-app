@@ -572,13 +572,14 @@ function buildDailyPayslipDraft(k,u){
 /* Free local OCR (Tesseract.js) — image is processed in the user's WebView, not uploaded. */
 async function ssLoadTesseract(){
  if(window.Tesseract)return window.Tesseract;
- await new Promise((resolve,reject)=>{
-  const existing=document.querySelector('script[data-ss-tesseract]');
-  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return}
-  const script=document.createElement('script');script.dataset.ssTesseract='1';
-  script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-  script.onload=resolve;script.onerror=()=>reject(new Error('Tesseract OCR লাইব্রেরি ডাউনলোড করা যায়নি'));document.head.appendChild(script);
+ const loadScript=src=>new Promise((resolve,reject)=>{
+  const old=document.querySelector('script[data-ss-tesseract]');if(old)old.remove();
+  const script=document.createElement('script');script.dataset.ssTesseract='1';script.src=src;script.crossOrigin='anonymous';
+  const timer=setTimeout(()=>{script.remove();reject(new Error('OCR লাইব্রেরি ডাউনলোডে সময় শেষ হয়েছে। ইন্টারনেট পরীক্ষা করুন।'))},30000);
+  script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('OCR লাইব্রেরি ডাউনলোড করা যায়নি'))};document.head.appendChild(script);
  });
+ try{await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js')}
+ catch(e){try{await loadScript('https://unpkg.com/tesseract.js@5/dist/tesseract.min.js')}catch(e2){throw new Error('OCR ইঞ্জিন ডাউনলোড ব্যর্থ। ইন্টারনেট/ডাটা সেভার/ফায়ারওয়াল পরীক্ষা করুন।')}}
  if(!window.Tesseract)throw new Error('OCR ইঞ্জিন চালু হয়নি');return window.Tesseract;
 }
 function ssNormalizeOcrLine(text){
@@ -596,11 +597,12 @@ async function analyzePayslipTemplate(){
   const previous=ovr(cur)||{};
   if(!put('sal_'+cur,{...previous,payslipOcrConsent:true})){note('OCR অনুমোদন সংরক্ষণ করা যায়নি');return}
  }
- note('নমুনা OCR বিশ্লেষণ শুরু হচ্ছে… প্রথমবার ইন্টারনেট লাগবে');
+ note('OCR ইঞ্জিন ডাউনলোড হচ্ছে… ইন্টারনেট চালু রাখুন');
  let worker;
  try{
   const T=await ssLoadTesseract();
-  worker=await T.createWorker('ben+eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.85)note('নমুনার লেখা শনাক্ত হচ্ছে…')}} ,{});
+  const progress=m=>{const labels={'loading tesseract core':'OCR কোর প্রস্তুত হচ্ছে…','initializing tesseract':'OCR ইঞ্জিন চালু হচ্ছে…','loading language traineddata':'বাংলা ও ইংরেজি ভাষার ডেটা নামছে…','initializing api':'OCR প্রস্তুত হচ্ছে…','recognizing text':'পে স্লিপের লেখা শনাক্ত হচ্ছে…'};if(labels[m.status])note(labels[m.status]+(Number.isFinite(m.progress)?' '+Math.round(m.progress*100)+'%':''))};
+  worker=await T.createWorker('ben+eng',1,{logger:progress,workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5',langPath:'https://tessdata.projectnaptha.com/4.0.0_best',workerBlobURL:true});
   const result=await worker.recognize(imgData);
   const words=(result.data.words||[]).filter(w=>String(w.text||'').trim()&&w.confidence>=22);
   const grouped=new Map();
@@ -622,7 +624,7 @@ function ssTemplateValueForLabel(label,ctx){
  const map=[
   [/name|নাম|employee|কর্মী/,ctx.name],[/designation|পদবি|পদ|design/,ctx.designation],[/id\\b|emp.?\\s*id|কার্ড|আইডি/,ctx.id],
   [/month|মাস|period|বেতনকাল/,ctx.period],[/basic|মূল বেতন|মজুরি/,ctx.basic],[/house|বাড়ি|বাড়ি|ভাড়া|ভাড়া/,ctx.house],[/medical|চিকিৎসা/,ctx.medical],
-  [/transport|travel|যাতায়াত|যাতায়াত|বাস/,ctx.travel],[/food|খাদ্য|টিফিন/,ctx.food],[/attendance|হাজিরা/,ctx.attendance],[/overtime|over time|ওভারটাইম|ওটি/,ctx.ot],
+  [/transport|travel|যাতায়াত|যাতায়াত|বাস/,ctx.travel],[/tiffin|টিফিন/,ctx.tiffin],[/food|খাদ্য/,ctx.food],[/attendance|হাজিরা/,ctx.attendance],[/overtime|over time|ওভারটাইম|ওটি/,ctx.ot],
   [/night|নাইট/,ctx.night],[/shift|শিফট/,ctx.shift],[/festival|উৎসব/,ctx.festival],[/bonus|বোনাস/,ctx.bonus],[/fund|provident|ভবিষ্যৎ তহবিল/,ctx.fund],
    [/government holiday|সরকারি ছুটি/,ctx.governmentLeave],[/other leave|অন্যান্য ছুটি/,ctx.otherLeave],[/casual leave|নৈমিত্তিক ছুটি/,ctx.casualLeave],[/compensatory leave|কম্পেনসেটরি ছুটি/,ctx.compensatoryLeave],[/earned leave|অর্জিত ছুটি/,ctx.earnedLeave],[/unpaid leave|বিনা বেতন ছুটি/,ctx.unpaidLeave],[/sick leave|অসুস্থতা ছুটি/,ctx.illnessLeave],[/umrah|উমরাহ/,ctx.umrahLeave],[/special leave|স্পেশাল ছুটি/,ctx.specialLeave],[/absence|অনুপস্থিতি/,ctx.absence],
   [/deduct|কর্তন|কাট/,ctx.deductions],[/gross|মোট প্রদেয়|মোট প্রদেয়|মোট আয়|মোট আয়/,ctx.gross],[/net|payable|নেট|প্রাপ্ত|হাতে/,ctx.net],[/company|প্রতিষ্ঠান|কোম্পানি|অফিস/,ctx.company]
@@ -681,7 +683,7 @@ function slip(u,S){
  const months=MONTHS.map((label,i)=>'<option value="'+(i+1)+'" '+(i+1===Number(slipMonth)?'selected':'')+'>'+label+'</option>').join('');
  const missingMonthNotice=r._missingMonth?'<div class="card noprint" style="border:1px solid rgba(245,190,80,.45);margin:10px 0"><b>এই মাসের তথ্য নেই</b><p class="muted">'+MONTHS[r.m-1]+' '+r.y+' মাসের বেতন তথ্য এখনো সংরক্ষিত হয়নি। নিচের খালি পে স্লিপে অন্য মাসের বেতন দেখানো হচ্ছে না। বেতন ইতিহাসে তথ্য যোগ করলে এখানে সঠিক হিসাব দেখা যাবে।</p><button class="btn2" type="button" onclick="show(\'hist\')">বেতন ইতিহাসে যান</button></div>':'';
  if(u.payslipLayout?.approved){
-  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),attendance:num(presentShown),governmentLeave:num(count('government')),otherLeave:num(count('other')),casualLeave:num(count('leave')),compensatoryLeave:num(count('compensatory')),earnedLeave:num(count('earned')),unpaidLeave:num(count('unpaid')),illnessLeave:num(count('illness')),umrahLeave:num(count('umrah')),specialLeave:num(count('special')),absence:num(absent||count('absence')),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),festival:cash(festival),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
+  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),tiffin:cash(ti),attendance:num(presentShown),governmentLeave:num(count('government')),otherLeave:num(count('other')),casualLeave:num(count('leave')),compensatoryLeave:num(count('compensatory')),earnedLeave:num(count('earned')),unpaidLeave:num(count('unpaid')),illnessLeave:num(count('illness')),umrahLeave:num(count('umrah')),specialLeave:num(count('special')),absence:num(absent||count('absence')),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),festival:cash(festival),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
   const custom=ssRenderOcrPayslip(ctx);
   if(custom)return missingMonthNotice+(r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'</p></div>':'')+autoMonthStatusHtml(cur)+'<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="muted">OCR-ভিত্তিক কাস্টম আউটপুট—চূড়ান্ত জমা/প্রিন্টের আগে নাম, লেবেল ও টাকার অঙ্ক মিলিয়ে নিন।</p></div>'+custom+'<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon">▤</span><span>PDF</span></button></div><p class="muted" style="font-size:12px;line-height:1.45;margin:6px 2px 0">PDF-এর জন্য A4 Portrait (210 × 297 মিমি) রাখুন। অ্যাপ পে-স্লিপকে এক পাতার প্রিন্ট-এলাকায় স্বয়ংক্রিয়ভাবে ফিট করবে; প্রিন্ট সেটিংসে “Fit to page” নির্বাচন করুন।</p>';
  }
@@ -1343,14 +1345,7 @@ const GENERAL_NIGHT_AMT=100;
    A Shift + 5h/7h OT => ৳0.
    B Shift + any OT from 1 hour => fixed ৳45 night bill.
 */
-function dailyAllowances(shift, overtimeHours){
-  const hours=Number(overtimeHours)||0;
-  if(shift==='A')return{ti:0,ni:0};
-  if(shift===NIGHT_SHIFT && hours>=1)return{ti:0,ni:NIGHT_AMT};
-  if(shift==='General' && hours===GENERAL_NIGHT_OT)return{ti:0,ni:GENERAL_NIGHT_AMT};
-  if(shift==='General' && hours===TIFFIN_OT_MIN)return{ti:TIFFIN_AMT,ni:0};
-  return{ti:0,ni:0};
-}
+function dailyAllowances(shift,overtimeHours){const hours=Math.max(0,Number(overtimeHours)||0),rules=nightTiffinRulesFor(getU(cur)||{}),out={ti:0,ni:0},used={tiffin:false,night:false};for(const r of rules){if(r.shift!==shift||!['tiffin','night'].includes(r.bill)||used[r.bill])continue;const h=Math.max(0,Number(r.hours)||0),mx=Math.max(h,Number(r.maxHours)||h),ok=r.op==='eq'?hours===h:r.op==='min'?hours>=h:r.op==='gt'?hours>h:r.op==='range'?hours>=h&&hours<=mx:false;if(ok){out[r.bill==='tiffin'?'ti':'ni']+=Math.max(0,Number(r.amount)||0);used[r.bill]=true}}return out}
 
 function ratesOf(u){
   const sal=Object.values(u.e).reduce((a,b)=>a+b,0)+u.adj;
@@ -1790,6 +1785,11 @@ function chime(){
 
 
 /* বেতন কাঠামো এডিট */
+function nightTiffinRulesFor(u){const saved=ovr(cur)||{};if(Array.isArray(saved.nightTiffinRules))return saved.nightTiffinRules;if(Array.isArray(u?.nightTiffinRules))return u.nightTiffinRules;return [{shift:'General',bill:'tiffin',op:'eq',hours:5,maxHours:5,amount:22,extra:'ঠিক ৫ ঘণ্টা ওভারটাইম'},{shift:'General',bill:'night',op:'eq',hours:7,maxHours:7,amount:100,extra:'ঠিক ৭ ঘণ্টা ওভারটাইম'},{shift:'B',bill:'night',op:'min',hours:1,maxHours:1,amount:45,extra:'১ ঘণ্টা বা বেশি ওভারটাইম'}]}
+function nightTiffinRuleRow(r={}){const o=(v,a)=>a.map(([k,t])=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+t+'</option>').join('');return '<div class="nt-rule card" style="padding:12px;margin:10px 0"><div class="grid2"><div><span class="lbl">শিফট</span><select class="f nt-shift">'+o(r.shift||'A',[['A','A Shift'],['B','B Shift'],['General','General Shift']])+'</select></div><div><span class="lbl">বিল</span><select class="f nt-bill">'+o(r.bill||'tiffin',[['tiffin','টিফিন বিল'],['night','নাইট বিল']])+'</select></div><div><span class="lbl">শর্ত</span><select class="f nt-op">'+o(r.op||'eq',[['eq','ঠিক সমান'],['min','কমপক্ষে'],['gt','এর বেশি'],['range','ঘণ্টার মধ্যে']])+'</select></div><div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f nt-hours" type="number" min="0" step=".5" value="'+(Number(r.hours)||0)+'"></div><div><span class="lbl">সর্বোচ্চ ঘণ্টা (রেঞ্জ)</span><input class="f nt-max" type="number" min="0" step=".5" value="'+(Number(r.maxHours)||0)+'"></div><div><span class="lbl">বিলের টাকা (৳)</span><input class="f nt-amount" type="number" min="0" step=".01" value="'+(Number(r.amount)||0)+'"></div><div style="grid-column:1/-1"><span class="lbl">অতিরিক্ত শর্ত / নোট</span><input class="f nt-extra" maxlength="180" value="'+ssEscapeHtml(r.extra||'')+'"></div></div><button type="button" class="btn2" onclick="this.closest(\'.nt-rule\').remove()">সূত্র বাদ দিন</button></div>'}
+function nightTiffinRulesHtml(u){return nightTiffinRulesFor(u).map(nightTiffinRuleRow).join('')}
+function addNightTiffinRule(){const b=document.getElementById('ntRuleRows');if(b)b.insertAdjacentHTML('beforeend',nightTiffinRuleRow({shift:'A',bill:'tiffin',op:'eq',hours:1,amount:0}))}
+function saveNightTiffinRules(){const b=document.getElementById('ntRuleRows');if(!b)return;const rules=[...b.querySelectorAll('.nt-rule')].map(x=>({shift:x.querySelector('.nt-shift').value,bill:x.querySelector('.nt-bill').value,op:x.querySelector('.nt-op').value,hours:Number(x.querySelector('.nt-hours').value),maxHours:Number(x.querySelector('.nt-max').value),amount:Number(x.querySelector('.nt-amount').value),extra:x.querySelector('.nt-extra').value.trim()}));if(rules.some(r=>!['A','B','General'].includes(r.shift)||!['night','tiffin'].includes(r.bill)||!['eq','min','gt','range'].includes(r.op)||!Number.isFinite(r.hours)||r.hours<0||!Number.isFinite(r.amount)||r.amount<0||(r.op==='range'&&(!Number.isFinite(r.maxHours)||r.maxHours<r.hours)))){note('সূত্রের শিফট, ঘণ্টা, সীমা ও বিলের টাকা সঠিকভাবে দিন');return}const old=ovr(cur)||{};if(put('sal_'+cur,{...old,nightTiffinRules:rules})){cloudSync(cur).catch(()=>{});try{refreshAutoFinalizedSalaryRecords(cur)}catch(e){}note('এই অফিসের নাইট ও টিফিন বিলের সূত্র সংরক্ষিত হয়েছে');show('salary')}else note('সূত্র সংরক্ষণ করা যায়নি')}
 function salaryCard(u){
  const e=u.e||{},fields=[['basic','মূল বেতন'],['house','বাড়ি ভাড়া ভাতা'],['medical','চিকিৎসা ভাতা'],['travel','যাতায়াত ভাতা'],['food','খাদ্য ভাতা'],['adj','সমন্বয় (+/−)']];
  const total=Object.values(e).reduce((a,b)=>a+(Number(b)||0),0)+(Number(u.adj)||0),val=k=>Number(u[k])||0;
@@ -1807,6 +1807,7 @@ function salaryCard(u){
  <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="sal_busDed" type="number" min="0" step="1" value="${val('busDed')}"></div>
  <div style="grid-column:1/-1"><span class="lbl">উৎসব বোনাস প্রযোজ্য মাস (১–১২, কমা দিয়ে)</span><input class="f" id="sal_festivalMonths" type="text" inputmode="numeric" placeholder="যেমন: ৪, ১০" value="${String(u.festivalMonths||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><small class="muted">একাধিক মাস হলে কমা দিয়ে লিখুন। ফাঁকা রাখলে উৎসব বোনাস যোগ হবে না।</small></div>
  </div>
+ <details class="card" style="margin-top:14px;padding:14px"><summary style="font-weight:900;color:var(--mint);cursor:pointer">🌙 নাইট বিল ও টিফিন বিল</summary><p class="muted" style="margin:10px 0">অফিসভেদে শিফট ও ওভারটাইম ঘণ্টার একাধিক সূত্র যোগ করুন। একই বিলের একাধিক সূত্র মিললে তালিকার প্রথমটি কার্যকর হবে। সূত্র শুধু এই অ্যাকাউন্টে সংরক্ষিত থাকবে।</p><div id="ntRuleRows">${nightTiffinRulesHtml(u)}</div><button type="button" class="btn2" style="width:100%;margin-top:8px" onclick="addNightTiffinRule()">＋ নতুন সূত্র যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:8px" onclick="saveNightTiffinRules()">সূত্র সংরক্ষণ করুন</button><p class="muted">পরিবর্তিত সূত্র আগের সংরক্ষিত দিনের হিসাবেও প্রয়োগ হবে।</p></details>
  <h5 class="salary-structure-heading">অফিসের পে স্লিপের নমুনা</h5>
  <div class="card" style="padding:14px;background:rgba(20,72,48,.16);border:1px dashed var(--line)">
   <p class="muted" style="margin-bottom:10px">আপনার অফিসের পে স্লিপের পরিষ্কার ছবি দিন। ক্যামেরা অথবা গ্যালারি থেকে নির্বাচন করতে পারবেন। নমুনাটি শুধু এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
@@ -1880,8 +1881,7 @@ function totalsCard(u){
     const h=+e.oh||0;
     if(e.st==='অনুপস্থিতি'||e.st==='অনুপস্থিত'){abs++;return}
     present++;wage+=perDay;oh+=h;ot+=h*rate;
-    ti+=h===5?22:h>5?100:0;
-    ni+=(e.sh==='B'&&(h===3||h===5))?45:0;
+    const allowance=dayCalc(e,perDay,rate);ti+=allowance.ti;ni+=allowance.ni;
   });
   const total=wage+ot+ti+ni;
   const r=(l,v,c='')=>`<div class="row"><span>${l}</span><span class="${c}">${v}</span></div>`;
@@ -1926,7 +1926,7 @@ function inputView(u){
   <div class="card"><h4>${MONTHS[vM-1]} ${bn(vY)} — দিনের তালিকা</h4>${ents.length?`<div class="scroll"><table><tr><th>তারিখ</th><th>বার</th><th>শিফট</th><th>ওটি ঘণ্টা</th><th>ওটি টাকা</th><th>টিফিন</th><th>নাইট</th><th>মোট</th><th></th></tr>${rows}</table></div>`:'<p class="muted">এই মাসে এখনও কোনো দিনের তথ্য নেই।</p>'}</div>`;
 }
 function calcPrev(){const oh=+$('#iH').value,sh=$('#iS').value,st=$('#iSt')?$('#iSt').value:'কাজ';const {ti,ni}=dailyAllowances(sh,oh);return{st,oh,sh,ti,ni}}
-function dayCalc(e,perDay,rate){const absent=e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি';const wage=absent?0:perDay,ot=(+e.oh||0)*rate,ti=+e.ti||0,ni=+e.ni||0;return{wage,ot,ti,ni,tot:wage+ot+ti+ni}}
+function dayCalc(e,perDay,rate){const absent=e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি';const wage=absent?0:perDay,ot=(+e.oh||0)*rate,a=absent?{ti:0,ni:0}:dailyAllowances(e.sh,+e.oh||0),ti=a.ti,ni=a.ni;return{wage,ot,ti,ni,tot:wage+ot+ti+ni}}
 function saveDay2(){const k=cur,day=+$('#iD').value,d=`${vY}-${pad(vM)}-${pad(day)}`,e={d,...calcPrev()};if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){cloudSync(k).catch(()=>{});note('দিনের হিসাব যোগ হয়েছে');show('input')}else note('সংরক্ষণ করা যায়নি')}
 function totalsCard(u){
  const {perDay,rate}=ratesOf(u),ents=monthEntries(cur,vY,vM);let wage=0,ot=0,oh=0,ti=0,ni=0,abs=0,leave=0,weekly=0;const shifts={A:0,B:0,Off:0,General:0},otCats={'৩ ঘণ্টা':0,'৫.৫ ঘণ্টা':0,'৫ ঘণ্টা':0,'অন্যান্য':0};let fridayDays=0;
