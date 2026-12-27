@@ -570,16 +570,52 @@ function buildDailyPayslipDraft(k,u){
  return{y,m,v:2,draft:true,draftReason:bonus.isComplete?'মাসের ইনপুট সম্পূর্ণ':'মাসের ইনপুট এখনো অসম্পূর্ণ',sal:Math.round(totals.sal*100)/100,e:{basic:Math.round(totals.sal*100)/100},adj:0,bonus:attendance,shift,festival,ot:Math.round(totals.ot*100)/100,otRate:rt.rate,oh:totals.hours,ti:totals.ti,ni:totals.ni,tn:totals.tn,fund,transport,add:Math.round(add*100)/100,ded,pay:Math.round((totals.sal+add-ded)*100)/100};
 }
 /* Free local OCR (Tesseract.js) — image is processed in the user's WebView, not uploaded. */
+let ssTesseractLoadPromise=null;
 async function ssLoadTesseract(){
  if(window.Tesseract)return window.Tesseract;
- await new Promise((resolve,reject)=>{
-  const existing=document.querySelector('script[data-ss-tesseract]');
-  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return}
-  const script=document.createElement('script');script.dataset.ssTesseract='1';
-  script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-  script.onload=resolve;script.onerror=()=>reject(new Error('Tesseract OCR লাইব্রেরি ডাউনলোড করা যায়নি'));document.head.appendChild(script);
- });
- if(!window.Tesseract)throw new Error('OCR ইঞ্জিন চালু হয়নি');return window.Tesseract;
+ if(ssTesseractLoadPromise)return ssTesseractLoadPromise;
+ ssTesseractLoadPromise=(async()=>{
+  const sources=[
+   'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+   'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+  ];
+  let lastError=null;
+  for(const src of sources){
+   let script=document.querySelector('script[data-ss-tesseract]');
+   if(script&&!window.Tesseract){script.remove();script=null}
+   try{
+    await new Promise((resolve,reject)=>{
+     script=document.createElement('script');script.dataset.ssTesseract='1';script.dataset.state='loading';script.src=src;
+     script.onload=()=>{script.dataset.state='loaded';resolve()};
+     script.onerror=()=>{script.dataset.state='failed';script.remove();reject(new Error('OCR লাইব্রেরি লোড ব্যর্থ: '+new URL(src).hostname))};
+     document.head.appendChild(script);
+    });
+    if(window.Tesseract)return window.Tesseract;
+    throw new Error('OCR ইঞ্জিন স্ক্রিপ্ট লোড হলেও চালু হয়নি');
+   }catch(error){lastError=error;console.warn('Tesseract CDN fallback:',src,error)}
+  }
+  throw new Error('OCR লাইব্রেরি ডাউনলোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন। '+(lastError?.message||''));
+ })().catch(error=>{ssTesseractLoadPromise=null;throw error});
+ return ssTesseractLoadPromise;
+}
+async function ssCreatePayslipOcrWorker(T,onProgress){
+ const mirrors=[
+  {workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0',langPath:'https://tessdata.projectnaptha.com/4.0.0'},
+  {workerPath:'https://unpkg.com/tesseract.js@5/dist/worker.min.js',corePath:'https://unpkg.com/tesseract.js-core@5.0.0',langPath:'https://tessdata.projectnaptha.com/4.0.0'}
+ ];
+ let lastError=null;
+ for(const mirror of mirrors){
+  try{
+   const worker=await T.createWorker('ben+eng',1,{
+    logger:m=>{if(typeof onProgress==='function')onProgress(m)},
+    workerPath:mirror.workerPath,corePath:mirror.corePath,langPath:mirror.langPath,
+    workerBlobURL:false,cacheMethod:'write'
+   });
+   await worker.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
+   return worker;
+  }catch(error){lastError=error;console.warn('Tesseract worker fallback:',mirror.workerPath,error)}
+ }
+ throw new Error('বাংলা-ইংরেজি OCR Worker বা ভাষার ডেটা লোড হয়নি। ইন্টারনেট চালু রেখে আবার চেষ্টা করুন। '+(lastError?.message||''));
 }
 function ssNormalizeOcrLine(text){
  return String(text||'').replace(/[|¦]/g,'I').replace(/[•·]/g,' ').replace(/\s+/g,' ').trim();
@@ -600,7 +636,12 @@ async function analyzePayslipTemplate(){
  let worker;
  try{
   const T=await ssLoadTesseract();
-  worker=await T.createWorker('ben+eng',1,{logger:m=>{if(m.status==='recognizing text'&&m.progress>.85)note('নমুনার লেখা শনাক্ত হচ্ছে…')}} ,{});
+  worker=await ssCreatePayslipOcrWorker(T,m=>{
+   if(m.status==='loading tesseract core')note('OCR ইঞ্জিন প্রস্তুত হচ্ছে…');
+   else if(m.status==='loading language traineddata')note('বাংলা ও ইংরেজি OCR ডেটা লোড হচ্ছে…');
+   else if(m.status==='initializing api')note('OCR চালু হচ্ছে…');
+   else if(m.status==='recognizing text')note('নমুনার লেখা শনাক্ত হচ্ছে… '+Math.round((m.progress||0)*100)+'%');
+  });
   const result=await worker.recognize(imgData);
   const words=(result.data.words||[]).filter(w=>String(w.text||'').trim()&&w.confidence>=22);
   const grouped=new Map();
