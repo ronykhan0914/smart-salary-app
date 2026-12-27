@@ -624,6 +624,7 @@ function ssTemplateValueForLabel(label,ctx){
   [/month|মাস|period|বেতনকাল/,ctx.period],[/basic|মূল বেতন|মজুরি/,ctx.basic],[/house|বাড়ি|বাড়ি|ভাড়া|ভাড়া/,ctx.house],[/medical|চিকিৎসা/,ctx.medical],
   [/transport|travel|যাতায়াত|যাতায়াত|বাস/,ctx.travel],[/food|খাদ্য|টিফিন/,ctx.food],[/attendance|হাজিরা/,ctx.attendance],[/overtime|over time|ওভারটাইম|ওটি/,ctx.ot],
   [/night|নাইট/,ctx.night],[/shift|শিফট/,ctx.shift],[/festival|উৎসব/,ctx.festival],[/bonus|বোনাস/,ctx.bonus],[/fund|provident|ভবিষ্যৎ তহবিল/,ctx.fund],
+   [/government holiday|সরকারি ছুটি/,ctx.governmentLeave],[/other leave|অন্যান্য ছুটি/,ctx.otherLeave],[/casual leave|নৈমিত্তিক ছুটি/,ctx.casualLeave],[/compensatory leave|কম্পেনসেটরি ছুটি/,ctx.compensatoryLeave],[/earned leave|অর্জিত ছুটি/,ctx.earnedLeave],[/unpaid leave|বিনা বেতন ছুটি/,ctx.unpaidLeave],[/sick leave|অসুস্থতা ছুটি/,ctx.illnessLeave],[/umrah|উমরাহ/,ctx.umrahLeave],[/special leave|স্পেশাল ছুটি/,ctx.specialLeave],[/absence|অনুপস্থিতি/,ctx.absence],
   [/deduct|কর্তন|কাট/,ctx.deductions],[/gross|মোট প্রদেয়|মোট প্রদেয়|মোট আয়|মোট আয়/,ctx.gross],[/net|payable|নেট|প্রাপ্ত|হাতে/,ctx.net],[/company|প্রতিষ্ঠান|কোম্পানি|অফিস/,ctx.company]
  ];
  for(const [re,val] of map)if(re.test(t)&&val!==undefined&&val!==null&&val!=='')return String(val);
@@ -670,7 +671,7 @@ function slip(u,S){
  const relativeDed=Number(r.relativeDed)||0,loan=Number(r.loan)||0,qsDed=Number(r.qsDed)||0,advance=Number(r.advance)||0,absenceDed=Number(r.absenceDed)||0,tax=Number(r.incomeTax)||0,stamp=Number(r.stamp)||0,unpaidDed=Number(r.unpaidDed)||0;
  const deductions=fund+bus+relativeDed+loan+qsDed+maternityAdjustment+advance+absenceDed+tax+stamp+unpaidDed+Math.max(0,-adjustment);
  const net=gross-deductions;
- const leaveRows=[pv('কার্য দিন',num(daysInMonth.workingDays)),pv('হাজিরা',num(presentShown)),pv('কম্পেনসেটরি ছুটি',num(count('compensatory'))),pv('নৈমিত্তিক ছুটি',num(count('leave'))),pv('অর্জিত ছুটি',num(count('earned'))),pv('বিনা বেতন ছুটি',num(count('unpaid'))),pv('উমরাহ হজ্জ্ব ছুটি',num(count('umrah'))),pv('অসুস্থতা ছুটি',num(count('illness'))),pv('স্পেশাল ছুটি',num(count('special'))),pv('অনুপস্থিতি',num(absent||count('absence'))),pv('কিউ এস',num(qs)),pv('ওভারটাইম ঘন্টা',num(hours)),pv('ওভারটাইম/ঘন্টা:',cash(otRate))].join('');
+ const leaveRows=[pv('কার্য দিন',num(daysInMonth.workingDays)),pv('হাজিরা',num(presentShown)),pv('সরকারি ছুটি',num(count('government'))),pv('কম্পেনসেটরি ছুটি',num(count('compensatory'))),pv('নৈমিত্তিক ছুটি',num(count('leave'))),pv('অর্জিত ছুটি',num(count('earned'))),pv('বিনা বেতন ছুটি',num(count('unpaid'))),pv('উমরাহ হজ্জ্ব ছুটি',num(count('umrah'))),pv('অসুস্থতা ছুটি',num(count('illness'))),pv('স্পেশাল ছুটি',num(count('special'))),pv('অন্যান্য ছুটি',num(count('other'))),pv('অনুপস্থিতি',num(absent||count('absence'))),pv('কিউ এস',num(qs)),pv('ওভারটাইম ঘন্টা',num(hours)),pv('ওভারটাইম/ঘন্টা:',cash(otRate))].join('');
  const profile=[['Name',u.ename||u.name],['Designation',u.desig],['Emp. ID',u.id],['Division',u.div],['Department',u.dept],['Section',u.sec],['Unit/Floor',u.floor||u.unit],['Line',u.line],['Grade',u.grade],['DOJ',u.doj]];
  const profileRows=profile.map(x=>pv(x[0],x[1]||'—')).join('');
  const componentValue=k=>manualReceivedOnly?0:val(k);
@@ -680,7 +681,7 @@ function slip(u,S){
  const months=MONTHS.map((label,i)=>'<option value="'+(i+1)+'" '+(i+1===Number(slipMonth)?'selected':'')+'>'+label+'</option>').join('');
  const missingMonthNotice=r._missingMonth?'<div class="card noprint" style="border:1px solid rgba(245,190,80,.45);margin:10px 0"><b>এই মাসের তথ্য নেই</b><p class="muted">'+MONTHS[r.m-1]+' '+r.y+' মাসের বেতন তথ্য এখনো সংরক্ষিত হয়নি। নিচের খালি পে স্লিপে অন্য মাসের বেতন দেখানো হচ্ছে না। বেতন ইতিহাসে তথ্য যোগ করলে এখানে সঠিক হিসাব দেখা যাবে।</p><button class="btn2" type="button" onclick="show(\'hist\')">বেতন ইতিহাসে যান</button></div>':'';
  if(u.payslipLayout?.approved){
-  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),attendance:num(presentShown),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),festival:cash(festival),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
+  const ctx={u,company:u.company||'',period:MONTHS[r.m-1]+' '+r.y,name:u.ename||u.name||'',designation:u.desig||'',id:u.id||'',basic:cash(componentValue('basic')),house:cash(componentValue('house')),medical:cash(componentValue('medical')),travel:cash(componentValue('travel')),food:cash(componentValue('food')),attendance:num(presentShown),governmentLeave:num(count('government')),otherLeave:num(count('other')),casualLeave:num(count('leave')),compensatoryLeave:num(count('compensatory')),earnedLeave:num(count('earned')),unpaidLeave:num(count('unpaid')),illnessLeave:num(count('illness')),umrahLeave:num(count('umrah')),specialLeave:num(count('special')),absence:num(absent||count('absence')),ot:cash(ot),night:cash(ni),shift:cash(shift),bonus:cash(bonus),festival:cash(festival),fund:cash(fund),deductions:cash(deductions),gross:cash(gross),net:cash(net)};
   const custom=ssRenderOcrPayslip(ctx);
   if(custom)return missingMonthNotice+(r.draft?'<div class="card noprint"><b style="color:var(--gold)">প্রাথমিক পে স্লিপ</b><p class="muted">'+r.draftReason+'</p></div>':'')+autoMonthStatusHtml(cur)+'<div class="card noprint office-slip-controls"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOptions+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+months+'</select></div></div><div style="margin-top:12px"><label class="lbl">পে স্লিপের ডিজাইন</label><select class="f" onchange="changeSlipTheme(this.value)">'+SLIP_THEMES.map(([key,label])=>'<option value="'+key+'" '+(key===slipTheme?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="muted">OCR-ভিত্তিক কাস্টম আউটপুট—চূড়ান্ত জমা/প্রিন্টের আগে নাম, লেবেল ও টাকার অঙ্ক মিলিয়ে নিন।</p></div>'+custom+'<div class="card noprint slip-actions office-slip-actions"><button class="office-action save-action" type="button" onclick="savePayslipPng()"><span class="office-action-icon">↓</span><span>সেভ করুন</span></button><button class="office-action pdf-action" type="button" onclick="printPayslip()"><span class="office-action-icon">▤</span><span>PDF</span></button></div><p class="muted" style="font-size:12px;line-height:1.45;margin:6px 2px 0">PDF-এর জন্য A4 Portrait (210 × 297 মিমি) রাখুন। অ্যাপ পে-স্লিপকে এক পাতার প্রিন্ট-এলাকায় স্বয়ংক্রিয়ভাবে ফিট করবে; প্রিন্ট সেটিংসে “Fit to page” নির্বাচন করুন।</p>';
  }
@@ -2135,13 +2136,13 @@ function salaryHistoryView(u,R){
     <input id="historyImportFile" type="file" accept="application/json,.json" onchange="importHistoryFile(event)" style="width:100%;margin-top:8px"></div>`;
 }
 let leaveCalY=new Date().getFullYear(),leaveCalM=new Date().getMonth()+1,leaveSelectedDates=[],leaveDetailType='all',leaveEditId=null,leaveCalendarOpen=false;
-const LEAVE_TYPES=[['illness','অসুস্থতা ছুটি'],['leave','নৈমিত্তিক ছুটি'],['compensatory','কম্পেনসেটরি ছুটি'],['earned','অর্জিত ছুটি'],['unpaid','বিনা বেতন ছুটি'],['umrah','উমরাহ হজ্জ্ব ছুটি'],['special','স্পেশাল ছুটি']];
+const LEAVE_TYPES=[['government','সরকারি ছুটি'],['illness','অসুস্থতা ছুটি'],['leave','নৈমিত্তিক ছুটি'],['compensatory','কম্পেনসেটরি ছুটি'],['earned','অর্জিত ছুটি'],['unpaid','বিনা বেতন ছুটি'],['umrah','উমরাহ হজ্জ্ব ছুটি'],['special','স্পেশাল ছুটি'],['other','অন্যান্য ছুটি']];
 const leaveLabel=t=>(LEAVE_TYPES.find(x=>x[0]===t)||[])[1]||'পূর্বের রেকর্ড';
 function leaveRows(){const a=store('leave_'+cur);return Array.isArray(a)?a:[]}
 function autoDayLeaveEntries(){
  return dayStore(cur).flatMap(e=>{
   const status=String(e.st||'').trim().replace(/\s+/g,' ');
-  const type=status==='ছুটি'?'leave':(['অনুপস্থিত','অনুপস্থিতি'].includes(status)?'absence':null);
+  const type=status==='ছুটি'?'leave':status==='সরকারি ছুটি'?'government':status==='অন্যান্য ছুটি'?'other':(['অনুপস্থিত','অনুপস্থিতি'].includes(status)?'absence':null);
   return type&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)?[{date:e.d,type}]:[];
  });
 }
