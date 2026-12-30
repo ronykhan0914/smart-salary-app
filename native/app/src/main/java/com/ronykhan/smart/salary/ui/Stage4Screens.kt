@@ -160,7 +160,10 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         val res = withContext(Dispatchers.IO) {
                             ApiClient.login(user, password) }
                         if (rememberMe) store.saveToken(res.getString("token"))
-                        else store.clearToken()
+                        else {
+                            store.clearToken()
+                            store.clearCachedAccountSession(user)
+                        }
                         val u = res.optJSONObject("user") ?: JSONObject()
                         if (store.load().username.isNotBlank() &&
                             !store.load().username.equals(user, ignoreCase = true)) {

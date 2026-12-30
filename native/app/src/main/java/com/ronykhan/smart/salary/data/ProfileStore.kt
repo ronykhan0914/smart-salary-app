@@ -211,7 +211,19 @@ class ProfileStore(context: Context) {
     }
 
     fun setPendingUsername(username: String) {
-        prefs.edit().putString("username", username.trim().lowercase()).apply()
+        val target = username.trim().lowercase()
+        if (load().username.isNotBlank() && !load().username.equals(target, ignoreCase = true))
+            clearProfileFields()
+        prefs.edit().putString("username", target).apply()
+    }
+
+    fun clearCachedAccountSession(username: String) {
+        val list = knownAccounts().map { entry ->
+            if (entry.optString("username").equals(username, ignoreCase = true))
+                JSONObject(entry.toString()).remove("token_iv").remove("token_enc").remove("sess_exp")
+            else entry
+        }
+        prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
     }
 
     private fun clearProfileFields() {

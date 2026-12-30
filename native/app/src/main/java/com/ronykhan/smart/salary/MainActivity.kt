@@ -161,7 +161,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                     store.setPendingUsername(username); screen = "login"
                 }
             },
-            onAddAccount = { screen = "login" },
+            onAddAccount = { store.rememberCurrentAccountSession(); screen = "login" },
             onLogout = { store.rememberCurrentAccountSession(); store.clearToken(); screen = "login" })
         "settings" -> SettingsScreen(store) { screen = "home" }
         "notifications" -> NotificationCenterScreen(store) { screen = "home" }
