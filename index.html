@@ -2105,8 +2105,7 @@ function salaryHistoryView(u,R){
   const fundVal=isEdit?(p.fund??u.fundDed??0):(u.fundDed??0);
   const ohVal=isEdit&&p.oh!=null?p.oh:'';
   const rateVal=isEdit&&p.otRate?p.otRate:'';
-  return `${salaryCard(u)}
-  <div class="card" style="background:linear-gradient(145deg,#111512,#080A09);border:1px solid #50b97c;box-shadow:0 14px 34px #0008">
+  return `<div class="card" style="background:linear-gradient(145deg,#111512,#080A09);border:1px solid #50b97c;box-shadow:0 14px 34px #0008">
     <h4 style="color:#6ee7a0"><span style="color:#57d98d;margin-right:7px">♛</span>আপনার মোট অর্জিত টাকা</h4>
     <div style="font-size:1.9rem;font-weight:900;color:#6ee7a0;letter-spacing:-.02em">${tk(allEarned)}</div>
     <div class="muted" style="color:#b7d5c1;margin:2px 0 12px">চাকরিতে যোগদানের পর থেকে সর্বমোট অর্জন</div>
