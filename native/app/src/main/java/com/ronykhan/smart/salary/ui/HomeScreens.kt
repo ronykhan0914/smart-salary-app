@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.sp
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.Profile
 import com.ronykhan.smart.salary.salary.SalaryCalculator
+import com.ronykhan.smart.salary.salary.SalaryLogic
+import com.ronykhan.smart.salary.salary.SalaryStore
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
@@ -195,11 +197,15 @@ fun HomeScreen(
     val dim = ym.lengthOfMonth()
     val td = today.dayOfMonth
 
-    // মূল homeView-এর হিসাব হুবহু
-    val structure = SalaryCalculator.structureFromTotal(monthlyTotal)
-    val sal = SalaryCalculator.monthlySalary(structure)
-    val perDay = SalaryCalculator.perDay(sal)
+    // প্রোফাইল/বেতন কাঠামোর সংরক্ষিত প্রকৃত ভাতা ও কর্তন ব্যবহার
+    val salaryStore = remember { SalaryStore(context) }
+    val structure = remember(monthlyTotal) { salaryStore.structureOrDefault(monthlyTotal) }
+    val sal = structure.total
+    val perDay = structure.perDay
     val rate = structure.otRate
+    val holidaySets = remember { salaryStore.loadHolidays() }
+    val bonuses = SalaryLogic.autoBonuses(records, ym, structure,
+        holidaySets.first, holidaySets.second)
     val calcs = records.map { r ->
         val day = r.date.takeLast(2).toIntOrNull() ?: 0
         val isFriday = runCatching {
@@ -207,13 +213,28 @@ fun HomeScreen(
         }.getOrDefault(false)
         day to SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift, perDay, rate)
     }
-    val earned = calcs.sumOf { it.second.total }
+    val dailyEarned = calcs.sumOf { it.second.total }
     val otH = records.sumOf { it.overtimeHours }
     val wageSum = calcs.sumOf { it.second.wage }
     val otSum = calcs.sumOf { it.second.ot }
     val tnSum = calcs.sumOf { it.second.tiffin + it.second.night }
-    val worked = records.count { it.status != "অনুপস্থিত" }
-    val left = dim - td
+    val worked = bonuses.dutyDays
+    val left = bonuses.remainingWorkdays
+    val grossComplete = sal + otSum + tnSum + bonuses.attendanceBonus +
+        bonuses.shiftBonus + bonuses.festivalBonus
+    val earned = if (bonuses.isComplete) grossComplete -
+        max(0.0, structure.fundDed) - structure.busDed else dailyEarned
+    val averageOt = if (worked > 0) otH / worked else 0.0
+    val projectedOt = otH + averageOt * left
+    val averageAllowance = if (worked > 0) tnSum / worked else 0.0
+    val projectedAllowance = tnSum + averageAllowance * left
+    val projectedAttBonus = if (bonuses.absentDays == 0 && bonuses.leaveDays <= 1)
+        structure.attB else 0.0
+    val projectedShiftBonus = if (left > 0) structure.shiftB else bonuses.shiftBonus
+    val estimatedSalary = if (bonuses.isComplete) earned else
+        sal + projectedOt * rate + projectedAllowance + projectedAttBonus +
+            projectedShiftBonus + bonuses.festivalBonus -
+            max(0.0, structure.fundDed) - structure.busDed
     val byDay = calcs.toMap()
     val dailyVals = (1..dim).map { byDay[it]?.total ?: 0.0 }
 
@@ -497,6 +518,17 @@ fun HomeScreen(
                 GlanceTile("এই মাসের ওভারটাইম", bn(otH) + " ঘণ্টা", Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
+            Column(Modifier.fillMaxWidth()
+                .background(Color(0xFF153C29), RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0xFF5DE596).copy(alpha = 0.38f), RoundedCornerShape(16.dp))
+                .padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন",
+                    color = Color(0xFFFFE29A), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(BnFormat.tk(estimatedSalary), color = Mint,
+                    fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text("বর্তমান গড় ওভারটাইম ও দৈনিক ইনপুটের ভিত্তিতে আনুমানিক হিসাব। নতুন ইনপুট দিলে প্রতিদিন আপডেট হবে।",
+                    color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlanceTile("কাজের দিন (এখন পর্যন্ত)", bn(worked), Modifier.weight(1f))
                 GlanceTile("এই মাসে বাকি দিন", bn(left), Modifier.weight(1f))

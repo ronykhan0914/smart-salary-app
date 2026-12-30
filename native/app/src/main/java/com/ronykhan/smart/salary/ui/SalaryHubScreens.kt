@@ -196,6 +196,7 @@ fun DropdownField(label: String, options: List<String>, selected: String,
 /** মূল calendar-grid: রবি–শনি, নির্বাচিত/সংরক্ষিত চিহ্ন, legend */
 @Composable
 fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = emptySet(),
+                 dayDetails: Map<Int, String> = emptyMap(),
                  onDay: (Int) -> Unit) {
     val firstDow = ym.atDay(1).dayOfWeek.value % 7 // রবি=0
     val dim = ym.lengthOfMonth()
@@ -210,11 +211,11 @@ fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = em
         cells.chunked(7).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 row.forEach { d ->
-                    if (d == null) Spacer(Modifier.weight(1f).height(44.dp))
+                    if (d == null) Spacer(Modifier.weight(1f).height(if (dayDetails.isEmpty()) 44.dp else 66.dp))
                     else {
                         val selected = d in selectedDays
                         val saved = d in savedDays
-                        Box(Modifier.weight(1f).height(44.dp)
+                        Box(Modifier.weight(1f).height(if (dayDetails.isEmpty()) 44.dp else 66.dp)
                             .background(
                                 if (selected) Brush.linearGradient(
                                     listOf(Color(0xFF236B40), Color(0xFF12351F)))
@@ -228,11 +229,15 @@ fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = em
                                 RoundedCornerShape(11.dp))
                             .clickable { onDay(d) },
                             contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center) {
                                 Text(bn(d), color = TextMain, fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp)
-                                Text(if (saved) "●" else if (selected) "✓" else "",
-                                    color = Color(0xFF72E99D), fontSize = 9.sp)
+                                Text(dayDetails[d] ?: if (saved) "●" else if (selected) "✓" else "",
+                                    color = if (dayDetails.containsKey(d)) Mint else Color(0xFF72E99D),
+                                    fontSize = if (dayDetails.containsKey(d)) 8.sp else 9.sp,
+                                    maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    lineHeight = 10.sp)
                             }
                         }
                     }
