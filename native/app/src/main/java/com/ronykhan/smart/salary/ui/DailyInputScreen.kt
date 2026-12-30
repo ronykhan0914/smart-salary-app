@@ -32,7 +32,7 @@ fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: Salary
                      rules: List<com.ronykhan.smart.salary.salary.NightTiffinRule>? = null) {
     val s = SalaryLogic.dutySummary(records, structure, rules)
     SectionCard("ডিউটি ও ওভারটাইম সারাংশ — ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}") {
-        val cells = listOf(
+        val cells = mutableListOf(
             "মোট কাজের দিন" to bn(s.workDays), "A শিফট" to bn(s.shiftA),
             "B শিফট" to bn(s.shiftB), "General ডিউটি" to bn(s.shiftGeneral),
             "Off / ছুটি" to bn(s.offLeave), "অনুপস্থিত" to bn(s.absent),

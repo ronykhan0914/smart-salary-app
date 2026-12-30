@@ -2,6 +2,9 @@ package com.ronykhan.smart.salary
 
 import com.ronykhan.smart.salary.salary.SalaryCalculator
 import com.ronykhan.smart.salary.salary.NightTiffinRule
+import com.ronykhan.smart.salary.salary.SalaryLogic
+import com.ronykhan.smart.salary.salary.SalaryStructureData
+import com.ronykhan.smart.salary.data.DailyRecord
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,6 +34,18 @@ class SalaryCalculatorTest {
         assertEquals(0.0, SalaryCalculator.dailyAllowances("B", 1.0, rules).night, 0.0)
         assertEquals(75.0, SalaryCalculator.dailyAllowances("General", 5.0, rules).night, 0.0)
         assertEquals(0.0, SalaryCalculator.dailyAllowances("General", 7.0, rules).night, 0.0)
+    }
+
+    @Test fun overtimeSummaryUsesOnlyDurationsActuallyEntered() {
+        val records = listOf(
+            DailyRecord("2026-12-01", "কাজ", "A", 1.0, 0.0, 0.0),
+            DailyRecord("2026-12-02", "কাজ", "A", 2.0, 0.0, 0.0),
+            DailyRecord("2026-12-03", "কাজ", "B", 2.0, 0.0, 0.0),
+            DailyRecord("2026-12-04", "কাজ", "General", 0.0, 0.0, 0.0),
+            DailyRecord("2026-12-05", "কাজ", "General", 4.5, 0.0, 0.0)
+        )
+        val summary = SalaryLogic.dutySummary(records, SalaryStructureData.fromTotal(19200.0))
+        assertEquals(listOf(1.0 to 1, 2.0 to 2, 4.5 to 1), summary.overtimeBreakdown)
     }
 
     @Test fun absentDayWageZero() {
