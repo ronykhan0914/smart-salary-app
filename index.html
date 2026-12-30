@@ -1759,7 +1759,7 @@ function addAccount(){
   clearDriveSession();$('#sheet').classList.add('hidden');$('#app').classList.add('hidden');$('#nav').classList.add('hidden');
   cur=null;$('#login').classList.remove('hidden','vanish');authTab('r');
 }
-function switchTo(k){if(!k||!getU(k)){note('হিসাবটি পাওয়া যায়নি');return}$('#sheet').classList.add('hidden');clearDriveSession();enterApp(k,true)}
+function switchTo(k){if(!k||!getU(k)){note('হিসাবটি পাওয়া যায়নি');return}$('#sheet').classList.add('hidden');clearDriveSession();sessSave(k);enterApp(k,true)}
 function deletePhoneAccount(k){const accounts=custom();if(!Object.prototype.hasOwnProperty.call(accounts,k)){note('এই হিসাবটি ফোনে যোগ করা নয়; নিরাপত্তার জন্য মুছতে দেওয়া হয়নি।');return}const u=getU(k);if(!confirm('“'+(u?.name||k)+'” হিসাবটি শুধু এই ফোন থেকে মুছে ফেলবেন? সার্ভারের অ্যাকাউন্ট ও সার্ভারের তথ্য অক্ষত থাকবে।'))return;delete accounts[k];try{localStorage.setItem('accts',JSON.stringify(accounts));Object.keys(localStorage).filter(key=>key.endsWith('_'+k)||['cred_'+k,'api_token_'+k,'api_user_'+k,'resume_'+k].includes(key)).forEach(key=>localStorage.removeItem(key));if(cur===k){localStorage.removeItem('sess');clearDriveSession();cur=null;logout();note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');return}note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');openSwitch()}catch(e){note('ফোন থেকে হিসাব মুছতে সমস্যা হয়েছে: '+(e.message||'অজানা সমস্যা'))}}
 
 /* শব্দ: প্রথমবার স্পর্শের পরই বাজবে (ব্রাউজারের নিয়ম) */
