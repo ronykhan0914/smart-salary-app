@@ -1892,7 +1892,7 @@ function totalsCard(u){
   const bus=complete?Math.max(0,Number(u.busDed)||0):0;
   const total=base+ot+ti+ni+attendance+shift+festival-fund-bus;
   const r=(l,v,c='')=>`<div class="row"><span>${l}</span><span class="${c}">${v}</span></div>`;
-  const otRows=Array.from(otBuckets.entries()).sort((a,b)=>a[0]-b[0]).map(([hours,count])=>r(bn(hours)+' ঘণ্টা ওটি-দিন',bn(count)+' দিন')).join('');
+  const otRows=Array.from(otBuckets.entries()).sort((a,b)=>a[0]-b[0]).map(([hours,count])=>r(bn(hours)+' ঘণ্টা ওভারটাইম-দিন',bn(count)+' দিন')).join('');
   return `<div class="card"><h4>মাসের যোগফল — ${MONTHS[vM-1]} ${bn(vY)}</h4>
     ${r('কাজের দিন',bn(present))}${r('অনুপস্থিতি',bn(abs),abs?'rose':'')}
     ${r('ওভারটাইম ঘণ্টা',bn(oh))}${r('মজুরি ও ভাতা',tk(+base.toFixed(2)))}
