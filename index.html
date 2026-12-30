@@ -1458,7 +1458,7 @@ function guideView(){
 
 function salaryHubView(u){
  const e=u.e||{},total=Object.values(e).reduce((a,b)=>a+(Number(b)||0),0)+(Number(u.adj)||0);
- const actions=[['salary','বেতন কাঠামো','মূল বেতন ও ভাতা সম্পাদনা'],['hist','বেতন ইতিহাস','মাসভিত্তিক সংরক্ষিত বেতন রেকর্ড'],['slip','বেতন পে স্লিপ','থিমসহ পে স্লিপ দেখুন ও প্রিন্ট করুন'],['salarycalc','বেতন হিসাব','গ্রেড অনুযায়ী বেতন বিভাজন']];
+ const actions=[['salary','বেতন কাঠামো','মূল বেতন ও ভাতা সম্পাদনা'],['hist','বেতন ইতিহাস','মাসভিত্তিক সংরক্ষিত বেতন রেকর্ড'],['slip','বেতন পে স্লিপ','থিমসহ পে স্লিপ দেখুন ও প্রিন্ট করুন'],['salarycalc','বেতন হিসাব','গ্রেড অনুযায়ী বেতন বিভাজন'],['nighttiffin','নাইট বিল ও টিফিন বিল','শিফট ও ওভারটাইম অনুযায়ী বিলের নিয়ম']];
  return '<div class="card hero"><h4>বেতন ব্যবস্থাপনা</h4><p class="muted">বেতন কাঠামো, মাসিক হিসাব, ইতিহাস, পে স্লিপ ও ক্যালকুলেটর—সব বিভাগ আলাদা করে খুলুন।</p><div class="row"><span>বর্তমান মাসিক মোট বেতন</span><b>'+tk(total)+'</b></div></div><div class="salary-hub-grid">'+actions.map(function(a){return '<button class="card salary-hub-tile" onclick="show(\''+a[0]+'\')"><span class="salary-hub-mark">৳</span><b>'+a[1]+'</b><small>'+a[2]+'</small><span class="salary-hub-open">খুলুন →</span></button>'}).join('')+'</div><style>.salary-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.salary-hub-tile{text-align:left;color:var(--tx);display:flex;flex-direction:column;gap:9px;min-height:150px;background:linear-gradient(145deg,#14261b,#0e1c14);border:1px solid var(--line)}.salary-hub-tile b{font-size:1rem}.salary-hub-tile small{color:var(--mt);line-height:1.5}.salary-hub-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(57,233,139,.13);color:var(--gold);font-weight:900;font-size:20px}.salary-hub-open{color:var(--mint);font-size:12px;margin-top:auto}@media(max-width:420px){.salary-hub-grid{grid-template-columns:1fr}}</style>';
 }
 function backupView(){
@@ -1807,7 +1807,7 @@ function salaryCard(u){
  <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="sal_busDed" type="number" min="0" step="1" value="${val('busDed')}"></div>
  <div style="grid-column:1/-1"><span class="lbl">উৎসব বোনাস প্রযোজ্য মাস (১–১২, কমা দিয়ে)</span><input class="f" id="sal_festivalMonths" type="text" inputmode="numeric" placeholder="যেমন: ৪, ১০" value="${String(u.festivalMonths||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><small class="muted">একাধিক মাস হলে কমা দিয়ে লিখুন। ফাঁকা রাখলে উৎসব বোনাস যোগ হবে না।</small></div>
  </div>
- <details class="card" style="margin-top:14px;padding:14px"><summary style="font-weight:900;color:var(--mint);cursor:pointer">🌙 নাইট বিল ও টিফিন বিল</summary><p class="muted" style="margin:10px 0">অফিসভেদে শিফট ও ওভারটাইম ঘণ্টার একাধিক সূত্র যোগ করুন। একই বিলের একাধিক সূত্র মিললে তালিকার প্রথমটি কার্যকর হবে। সূত্র শুধু এই অ্যাকাউন্টে সংরক্ষিত থাকবে।</p><div id="ntRuleRows">${nightTiffinRulesHtml(u)}</div><button type="button" class="btn2" style="width:100%;margin-top:8px" onclick="addNightTiffinRule()">＋ নতুন সূত্র যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:8px" onclick="saveNightTiffinRules()">সূত্র সংরক্ষণ করুন</button><p class="muted">পরিবর্তিত সূত্র আগের সংরক্ষিত দিনের হিসাবেও প্রয়োগ হবে।</p></details>
+
  <h5 class="salary-structure-heading">অফিসের পে স্লিপের নমুনা</h5>
  <div class="card" style="padding:14px;background:rgba(20,72,48,.16);border:1px dashed var(--line)">
   <p class="muted" style="margin-bottom:10px">আপনার অফিসের পে স্লিপের পরিষ্কার ছবি দিন। ক্যামেরা অথবা গ্যালারি থেকে নির্বাচন করতে পারবেন। নমুনাটি শুধু এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
@@ -1874,26 +1874,33 @@ document.addEventListener('input',()=>{const t=$('#rTot');if(!t)return;
 
 /* ইনপুট পেজ: মাসের যোগফল (Excel সূত্র অনুযায়ী) */
 function totalsCard(u){
-  const {perDay,rate}=ratesOf(u);
-  const ents=monthEntries(cur,vY,vM);
+  const {perDay,rate,sal}=ratesOf(u),ents=monthEntries(cur,vY,vM);
   let present=0,wage=0,ot=0,oh=0,ti=0,ni=0,abs=0;
   const otBuckets=new Map();
   ents.forEach(e=>{
     const h=Math.max(0,Number(e.oh)||0);
     if(e.st==='অনুপস্থিতি'||e.st==='অনুপস্থিত'){abs++;return}
-    present++;wage+=perDay;oh+=h;ot+=h*rate;
+    present++;const c=dayCalc(e,perDay,rate);wage+=c.wage;ot+=c.ot;oh+=h;ti+=c.ti;ni+=c.ni;
     if(h>0)otBuckets.set(h,(otBuckets.get(h)||0)+1);
-    const allowance=dayCalc(e,perDay,rate);ti+=allowance.ti;ni+=allowance.ni;
   });
-  const total=wage+ot+ti+ni;
+  const bonus=monthlyAutoBonuses(cur,vY,vM),complete=!!bonus.isComplete;
+  const base=complete?sal:wage;
+  const attendance=complete?Number(bonus.attendanceBonus)||0:0;
+  const shift=complete?Number(bonus.shiftBonus)||0:0;
+  const festival=complete?Number(bonus.festivalBonus)||0:0;
+  const fund=complete?Math.max(0,Number(u.fundDed)||0):0;
+  const bus=complete?Math.max(0,Number(u.busDed)||0):0;
+  const total=base+ot+ti+ni+attendance+shift+festival-fund-bus;
   const r=(l,v,c='')=>`<div class="row"><span>${l}</span><span class="${c}">${v}</span></div>`;
   const otRows=Array.from(otBuckets.entries()).sort((a,b)=>a[0]-b[0]).map(([hours,count])=>r(bn(hours)+' ঘণ্টা ওটি-দিন',bn(count)+' দিন')).join('');
   return `<div class="card"><h4>মাসের যোগফল — ${MONTHS[vM-1]} ${bn(vY)}</h4>
     ${r('কাজের দিন',bn(present))}${r('অনুপস্থিতি',bn(abs),abs?'rose':'')}
-    ${r('ওভারটাইম ঘণ্টা',bn(oh))}${r('মজুরি',tk(+wage.toFixed(2)))}
+    ${r('ওভারটাইম ঘণ্টা',bn(oh))}${r('মজুরি ও ভাতা',tk(+base.toFixed(2)))}
     ${r('ওভারটাইম টাকা',tk(+ot.toFixed(2)))}${r('টিফিন বিল',tk(ti))}${r('নাইট বিল',tk(ni))}
+    ${r('হাজিরা বোনাস',tk(attendance))}${r('শিফট বোনাস',tk(shift))}${r('উৎসব বোনাস',tk(festival))}
+    ${r('ভবিষ্যৎ তহবিল কর্তন',tk(fund))}${r('বাস ভাড়া কর্তন',tk(bus))}
     <h5 style="margin:12px 0 6px">ইনপুট অনুযায়ী ওভারটাইমের ধরন</h5>${otRows||'<p class="muted">এ মাসে ওভারটাইম ইনপুট নেই।</p>'}
-    <div class="row" style="font-weight:800;font-size:1.05rem;margin-top:6px"><span>মোট বেতন (এই মাস পর্যন্ত)</span><span style="color:var(--gold)">${tk(+total.toFixed(2))}</span></div>
+    <div class="row" style="font-weight:800;font-size:1.05rem;margin-top:6px"><span>মোট নেট প্রাপ্য</span><span style="color:var(--gold)">${tk(+total.toFixed(2))}</span></div>
   </div>`;
 }
 </script>
