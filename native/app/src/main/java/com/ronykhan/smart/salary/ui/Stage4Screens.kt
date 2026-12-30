@@ -162,6 +162,10 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         if (rememberMe) store.saveToken(res.getString("token"))
                         else store.clearToken()
                         val u = res.optJSONObject("user") ?: JSONObject()
+                        if (store.load().username.isNotBlank() &&
+                            !store.load().username.equals(user, ignoreCase = true)) {
+                            store.setPendingUsername(user)
+                        }
                         store.saveFromServerJson(u.optJSONObject("profile") ?: JSONObject(),
                             u.optString("username", user), u.optString("employeeCode", ""))
                         withContext(Dispatchers.IO) {
@@ -446,7 +450,8 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
 
 /** প্রোফাইল: মূল profileView হুবহু — hero, অফিস আইডি কার্ড, ১৭ ক্ষেত্র, বেতন কাঠামো ১০ ক্ষেত্র */
 @Composable
-fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () -> Unit) {
+fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () -> Unit,
+                  onManageAccounts: () -> Unit = {}) {
     val init = remember { store.load() }
     val context = LocalContext.current
     var name by remember { mutableStateOf(init.name) }
@@ -501,6 +506,15 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
 
     AcctShell("প্রোফাইল", onBack) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                AcctCard {
+                    AcctTitle("একাধিক হিসাব")
+                    AcctMuted("আগে এই ফোনে লগইন করা হিসাব পাসওয়ার্ড ছাড়াই বদলান। নতুন হিসাব প্রথমবার লগইন করলে নিরাপদ সেশন সংরক্ষিত হয়।")
+                    Button(onClick = onManageAccounts, modifier = Modifier.fillMaxWidth()) {
+                        Text("একাউন্ট পরিচালনা")
+                    }
+                }
+            }
             item {
                 AcctCard {
                     Column(Modifier.fillMaxWidth(),

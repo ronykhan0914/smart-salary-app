@@ -210,6 +210,21 @@ class ProfileStore(context: Context) {
         if (current.username.isNotBlank()) rememberAccount(current)
     }
 
+    fun setPendingUsername(username: String) {
+        prefs.edit().putString("username", username.trim().lowercase()).apply()
+    }
+
+    private fun clearProfileFields() {
+        prefs.edit().remove("name").remove("ename").remove("desig")
+            .remove("employeeCode").remove("email").remove("grade").remove("monthlyTotal")
+            .remove("shift").remove("username").remove("company").remove("dept").remove("doj")
+            .remove("days").remove("present").remove("div").remove("sec").remove("sub")
+            .remove("unit").remove("floor").remove("line").remove("basic").remove("house")
+            .remove("medical").remove("travel").remove("food").remove("adj").remove("attB")
+            .remove("shiftB").remove("busDed").remove("fundDed").remove("festivalBonus")
+            .remove("festivalMonths").apply()
+    }
+
     /** আগে এই ফোনে লগইন করা অ্যাকাউন্টে পাসওয়ার্ড ছাড়াই encrypted session দিয়ে ফেরে। */
     fun activateAccount(username: String): Boolean {
         val entry = knownAccounts().firstOrNull {
@@ -227,6 +242,7 @@ class ProfileStore(context: Context) {
             clearToken()
             return false
         }
+        clearProfileFields()
         saveFromServerJson(profile, username, entry.optString("employeeCode"))
         return true
     }

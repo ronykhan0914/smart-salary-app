@@ -151,7 +151,18 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         "login" -> LoginScreen(store, onDone = { profile = store.load(); screen = "home" },
             onBack = { screen = "home" })
         "profile" -> ProfileScreen(store, onSaved = { profile = it },
-            onBack = { screen = "home" })
+            onBack = { screen = "home" }, onManageAccounts = { screen = "accounts" })
+        "accounts" -> AccountManageContent(store,
+            onSwitch = { username ->
+                store.rememberCurrentAccountSession()
+                if (store.activateAccount(username)) {
+                    profile = store.load(); screen = "home"
+                } else {
+                    store.setPendingUsername(username); screen = "login"
+                }
+            },
+            onAddAccount = { screen = "login" },
+            onLogout = { store.rememberCurrentAccountSession(); store.clearToken(); screen = "login" })
         "settings" -> SettingsScreen(store) { screen = "home" }
         "notifications" -> NotificationCenterScreen(store) { screen = "home" }
         "taqwa" -> TaqwaScreen(db, taqwaStore) { screen = "home" }
