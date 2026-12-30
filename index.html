@@ -4145,7 +4145,8 @@ html.ss-low-end body::before{animation:none!important;filter:none!important;opac
    const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
    const additions=attendance+shift+festival+ot+bills.ti+bills.ni+Math.max(0,adjustment),deductions=fund+transport+Math.max(0,-adjustment);
    const pay=Math.round((base+additions-deductions)*100)/100;
-   updated=true;
+   const same=Number(r.sal)===base&&Number(r.adj||0)===adjustment&&Number(r.bonus||0)===attendance&&Number(r.shift||0)===shift&&Number(r.festival||0)===festival&&Number(r.ot||0)===ot&&Number(r.otRate||0)===rate&&Number(r.oh||0)===hours&&Number(r.ti||0)===bills.ti&&Number(r.ni||0)===bills.ni&&Number(r.tn||0)===bills.ti+bills.ni&&Number(r.fund||0)===fund&&Number(r.transport||0)===transport&&Number(r.add||0)===additions&&Number(r.ded||0)===deductions&&Number(r.pay||0)===pay;
+   if(same)return r;updated=true;
    return {...r,sal:base,adj:adjustment,bonus:attendance,shift:shift,festival:festival,ot:ot,otRate:rate,oh:hours,ti:bills.ti,ni:bills.ni,tn:bills.ti+bills.ni,fund:fund,transport:transport,add:additions,ded:deductions,pay:pay};
   });
   if(updated)put('rec_'+k,next);
