@@ -261,6 +261,10 @@ jobs:
             const expectedBonus=monthlyAutoBonuses(key,y,m);
             const expectedFinal=Math.round((Object.values(u.e).reduce((a,v)=>a+Number(v||0),0)+Number(expectedBonus.attendanceBonus||0)+Number(expectedBonus.shiftBonus||0)+Number(expectedBonus.festivalBonus||0)+expectedOt+expectedBills.ti+expectedBills.ni-200-100)*100)/100;
             const autoFinalizeReconciled=finalizedCount>0&&!!finalized&&Math.abs(finalized.ti-expectedBills.ti)<0.01&&Math.abs(finalized.ni-expectedBills.ni)<0.01&&Math.abs(finalized.pay-expectedFinal)<0.01;
+            const profileWithAdjustment={...getU(key),adj:100};localStorage.setItem('accts',JSON.stringify({...accounts,[key]:profileWithAdjustment}));
+            const adjustedBase=ratesOf(profileWithAdjustment).sal;localStorage.setItem('rec_'+key,JSON.stringify([{y:y,m:m,v:3,autoFinalized:true,sal:adjustedBase,e:{...profileWithAdjustment.e},adj:100,bonus:0,shift:0,festival:0,ot:0,add:0,ded:0,pay:adjustedBase}]));
+            const finalizedAdjustmentReconciled=Math.abs((recs(key).find(r=>Number(r.y)===y&&Number(r.m)===m)?.pay||0)-adjustedBase)<0.01;
+            localStorage.setItem('accts',JSON.stringify({...accounts,[key]:{...profileWithAdjustment,adj:0}}));
             if(originalRecs===null)localStorage.removeItem('rec_'+key);else localStorage.setItem('rec_'+key,originalRecs);
             const expenseOriginal=localStorage.getItem('rec_'+key);
             const expenseFields={relativeDed:100,loan:50,qsDed:20,maternityAdjustment:30,advance:40,absenceDed:60,incomeTax:70,stamp:10,unpaidDed:80,arrears:400,adjustment:100};
@@ -295,7 +299,7 @@ jobs:
             };
           });
           console.log(JSON.stringify({salaryRegression}));
-          if(!salaryRegression.complete||!salaryRegression.netMath||!salaryRegression.homeNet||!salaryRegression.partialHomeNet||!salaryRegression.forecastVisible||!salaryRegression.dynamicOt||!salaryRegression.calendarDetails||salaryRegression.calendarDetailCount!==1||!salaryRegression.calendarPreviews||!salaryRegression.hubHasNightTiffin||!salaryRegression.structureNoNightTiffin||!salaryRegression.historyNoStructure||!salaryRegression.structureHasSettings||!salaryRegression.payslipAllowances||!salaryRegression.manualPayslipAllowances||!salaryRegression.dailyDraftPayslipAllowances||!salaryRegression.legacyZeroPayslipAllowances||!salaryRegression.autoFinalizeReconciled||!salaryRegression.extraExpenseReconciled)failed=true;
+          if(!salaryRegression.complete||!salaryRegression.netMath||!salaryRegression.homeNet||!salaryRegression.partialHomeNet||!salaryRegression.forecastVisible||!salaryRegression.dynamicOt||!salaryRegression.calendarDetails||salaryRegression.calendarDetailCount!==1||!salaryRegression.calendarPreviews||!salaryRegression.hubHasNightTiffin||!salaryRegression.structureNoNightTiffin||!salaryRegression.historyNoStructure||!salaryRegression.structureHasSettings||!salaryRegression.payslipAllowances||!salaryRegression.manualPayslipAllowances||!salaryRegression.dailyDraftPayslipAllowances||!salaryRegression.legacyZeroPayslipAllowances||!salaryRegression.autoFinalizeReconciled||!salaryRegression.finalizedAdjustmentReconciled||!salaryRegression.extraExpenseReconciled)failed=true;
           await dashboardPage.locator('.home-menu-tile').filter({hasText:'দৈনিক ইনপুট'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.querySelector('#smartSalaryDynamicBack')?.textContent?.includes('পেছনে'),{timeout:10000}).catch(()=>{failed=true});
           const salaryBackState=await dashboardPage.evaluate(()=>({currentPage:window.currentPage||null,button:document.getElementById('smartSalaryDynamicBack')?.outerHTML||'',mainText:document.querySelector('#main')?.innerText?.slice(0,260)||''}));
