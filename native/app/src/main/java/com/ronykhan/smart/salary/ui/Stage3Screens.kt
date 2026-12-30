@@ -974,11 +974,14 @@ fun PayslipScreen(
     designation: String = "", employeeId: String = "", company: String = "",
     grade: Int = 3, doj: String = "", division: String = "", department: String = "",
     section: String = "", unitFloor: String = "", line: String = "",
+    profileStructure: SalaryStructureData? = null,
     onOpenInput: () -> Unit = {}, onOpenHistory: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val store = remember { SalaryStore(context) }
-    val structure = remember(monthlyTotal) { store.structureOrDefault(monthlyTotal) }
+    val structure = remember(monthlyTotal, profileStructure) {
+        profileStructure ?: store.structureOrDefault(monthlyTotal)
+    }
     val monthly = remember { store.loadMonthly() }
     val daily = if (allRecords.isNotEmpty()) allRecords else records
     var slipYm by remember { mutableStateOf(ym) }
