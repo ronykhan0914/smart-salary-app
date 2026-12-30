@@ -263,6 +263,7 @@ jobs:
               forecastVisible:home.includes('ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন'),
               dynamicOt:summary.includes('১ ঘণ্টা ওভারটাইম')&&summary.includes('৩ ঘণ্টা ওভারটাইম')&&summary.includes('৫.৫ ঘণ্টা ওভারটাইম')&&!summary.includes('৭ ঘণ্টা ওভারটাইম'),
               calendarDetails:calendar.includes('ss-calendar-detail')&&calendar.includes('মোট কার্যদিবস')&&calendar.includes('অবশিষ্ট কার্যদিবস')&&calendar.includes('ss-selected-day-details'),
+              calendarDetailCount:(calendar.match(/ss-selected-day-details/g)||[]).length,
               calendarPreviews:['বিস্তারিত','সংক্ষিপ্ত','কার্ড'].every(x=>calendar.includes(x)),
               hubHasNightTiffin:hub.includes('নাইট বিল ও টিফিন বিল'),
               structureNoNightTiffin:!structure.includes('ntRuleRows'),
@@ -276,7 +277,7 @@ jobs:
             };
           });
           console.log(JSON.stringify({salaryRegression}));
-          if(!salaryRegression.complete||!salaryRegression.netMath||!salaryRegression.homeNet||!salaryRegression.forecastVisible||!salaryRegression.dynamicOt||!salaryRegression.calendarDetails||!salaryRegression.calendarPreviews||!salaryRegression.hubHasNightTiffin||!salaryRegression.structureNoNightTiffin||!salaryRegression.historyNoStructure||!salaryRegression.structureHasSettings||!salaryRegression.payslipAllowances||!salaryRegression.manualPayslipAllowances||!salaryRegression.autoFinalizeReconciled)failed=true;
+          if(!salaryRegression.complete||!salaryRegression.netMath||!salaryRegression.homeNet||!salaryRegression.forecastVisible||!salaryRegression.dynamicOt||!salaryRegression.calendarDetails||salaryRegression.calendarDetailCount!==1||!salaryRegression.calendarPreviews||!salaryRegression.hubHasNightTiffin||!salaryRegression.structureNoNightTiffin||!salaryRegression.historyNoStructure||!salaryRegression.structureHasSettings||!salaryRegression.payslipAllowances||!salaryRegression.manualPayslipAllowances||!salaryRegression.autoFinalizeReconciled)failed=true;
           await dashboardPage.locator('.home-menu-tile').filter({hasText:'দৈনিক ইনপুট'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.querySelector('#smartSalaryDynamicBack')?.textContent?.includes('পেছনে'),{timeout:10000}).catch(()=>{failed=true});
           const salaryBackState=await dashboardPage.evaluate(()=>({currentPage:window.currentPage||null,button:document.getElementById('smartSalaryDynamicBack')?.outerHTML||'',mainText:document.querySelector('#main')?.innerText?.slice(0,260)||''}));
