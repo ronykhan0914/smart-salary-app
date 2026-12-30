@@ -2189,11 +2189,11 @@ function autoFinalizeCompletedMonths(k,now=new Date()){
   const hours=all.reduce((n,e)=>n+Math.max(0,Number(e.oh)||0),0),ot=hours*rate;
   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
   const sal=ratesOf(u).sal,attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
-  const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),additions=attendance+shift+ot+dailyBills,deductions=fund+transport;
+  const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),festival=Number(bonus.festivalBonus)||0,additions=attendance+shift+festival+ot+dailyBills,deductions=fund+transport;
   const pay=Math.round((sal+additions-deductions)*100)/100;
   const rows=saved(k),idx=rows.findIndex(r=>Number(r.y)===y&&Number(r.m)===m);
   if(idx>=0&&!rows[idx].autoFinalized)continue;
-  const record={...(idx>=0?rows[idx]:{}),y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival:0,ot,otRate:rate,oh:hours,ti:all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni:all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0),tn:dailyBills,fund,transport,add:additions,ded:deductions,pay};
+  const record={...(idx>=0?rows[idx]:{}),y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival,ot,otRate:rate,oh:hours,ti:all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni:all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0),tn:dailyBills,fund,transport,add:additions,ded:deductions,pay};
   const next=idx>=0?rows.map((r,i)=>i===idx?record:r):[...rows,record];
   if(put('rec_'+k,next))changed++;
  }
