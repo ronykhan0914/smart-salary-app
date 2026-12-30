@@ -226,7 +226,7 @@ jobs:
               const hours=d%3===0?5.5:d%3===1?1:3;
               rows.push({d:y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),st:'কাজ',sh:'General',oh:hours});
             }
-            localStorage.setItem('day_'+key,JSON.stringify(rows));vY=y;vM=m;
+            localStorage.setItem('day_'+key,JSON.stringify(rows));vY=y;vM=m;slipYear=y;slipMonth=m;
             const u=getU(key),bonus=monthlyAutoBonuses(key,y,m),money=ssMonthMoney(key,y,m,dim),forecast=ssForecast(key,y,m);
             const home=homeView(u,recs(key)),summary=totalsCard(u),calendar=inputView(u),hub=salaryHubView(u),history=hist(u,recs(key)),structure=salaryCard(u);
             const slipHtml=slip(u,[{y:y,m:m,e:{basic:10000},bonus:0,shift:0,festival:0,oh:0,tAuto:true}]);
