@@ -183,10 +183,52 @@ class ProfileStore(context: Context) {
 
     fun rememberAccount(p: Profile) {
         if (p.username.isBlank()) return
-        val list = knownAccounts().filter { it.optString("username") != p.username } +
-            JSONObject().put("username", p.username).put("name", p.name)
-                .put("desig", p.desig).put("employeeCode", p.employeeCode)
+        val old = knownAccounts().firstOrNull {
+            it.optString("username").equals(p.username, ignoreCase = true)
+        } ?: JSONObject()
+        val entry = JSONObject(old.toString())
+            .put("username", p.username).put("name", p.name)
+            .put("desig", p.desig).put("employeeCode", p.employeeCode)
+            .put("profile", profileJson(p))
+        // Token is already AES-GCM encrypted with Android Keystore. Cache ciphertext only;
+        // never store the password or plaintext bearer token in known_accounts.
+        val iv = prefs.getString("token_iv", null)
+        val enc = prefs.getString("token_enc", null)
+        if (!iv.isNullOrBlank() && !enc.isNullOrBlank()) {
+            entry.put("token_iv", iv).put("token_enc", enc)
+                .put("sess_exp", prefs.getLong("sess_exp", 0L))
+        }
+        val list = knownAccounts().filter {
+            !it.optString("username").equals(p.username, ignoreCase = true)
+        } + entry
         prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
+    }
+
+    /** বর্তমান অ্যাকাউন্টের encrypted session ও profile snapshot স্থানীয় তালিকায় রাখে। */
+    fun rememberCurrentAccountSession() {
+        val current = load()
+        if (current.username.isNotBlank()) rememberAccount(current)
+    }
+
+    /** আগে এই ফোনে লগইন করা অ্যাকাউন্টে পাসওয়ার্ড ছাড়াই encrypted session দিয়ে ফেরে। */
+    fun activateAccount(username: String): Boolean {
+        val entry = knownAccounts().firstOrNull {
+            it.optString("username").equals(username, ignoreCase = true)
+        } ?: return false
+        val expiry = entry.optLong("sess_exp", 0L)
+        if (expiry <= System.currentTimeMillis()) return false
+        val iv = entry.optString("token_iv")
+        val enc = entry.optString("token_enc")
+        val profile = entry.optJSONObject("profile") ?: return false
+        if (iv.isBlank() || enc.isBlank()) return false
+        prefs.edit().putString("token_iv", iv).putString("token_enc", enc)
+            .putLong("sess_exp", expiry).apply()
+        if (token().isNullOrBlank()) {
+            clearToken()
+            return false
+        }
+        saveFromServerJson(profile, username, entry.optString("employeeCode"))
+        return true
     }
 
     fun forgetAccount(username: String) {
