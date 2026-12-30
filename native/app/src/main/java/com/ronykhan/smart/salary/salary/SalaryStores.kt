@@ -1,6 +1,8 @@
 package com.ronykhan.smart.salary.salary
 
 import android.content.Context
+import android.util.Base64
+import com.ronykhan.smart.salary.data.ProfileStore
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -11,7 +13,50 @@ import org.json.JSONObject
  * calendar_holidays_ (সরকারি/অন্যান্য ছুটি), slip_theme_ (পে স্লিপ ডিজাইন)।
  */
 class SalaryStore(context: Context) {
-    private val prefs = context.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
+    private val rulePrefs = appContext.getSharedPreferences("smart_salary_night_tiffin", Context.MODE_PRIVATE)
+
+    private fun nightRuleKey(): String {
+        val username = ProfileStore(appContext).load().username.trim().lowercase()
+        val encoded = Base64.encodeToString(username.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        return "rules_${if (encoded.isBlank()) "default" else encoded}"
+    }
+
+    fun loadNightTiffinRules(): List<NightTiffinRule> {
+        val key = nightRuleKey()
+        if (!rulePrefs.contains(key)) return defaultNightTiffinRules()
+        return runCatching {
+            val arr = JSONArray(rulePrefs.getString(key, "[]"))
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                NightTiffinRule(
+                    shift = o.optString("shift"),
+                    bill = o.optString("bill"),
+                    condition = o.optString("condition"),
+                    hours = o.optDouble("hours"),
+                    maxHours = o.optDouble("maxHours", o.optDouble("hours")),
+                    amount = o.optDouble("amount"),
+                    note = o.optString("note")
+                )
+            }.filter { it.shift in setOf("A", "B", "General") &&
+                it.bill in setOf("tiffin", "night") && it.hours >= 0 &&
+                it.maxHours >= it.hours && it.amount >= 0 &&
+                it.condition in setOf("eq", "min", "gt", "range") }
+        }.getOrDefault(defaultNightTiffinRules())
+    }
+
+    fun saveNightTiffinRules(rules: List<NightTiffinRule>) {
+        val arr = JSONArray()
+        rules.forEach { r ->
+            arr.put(JSONObject().put("shift", r.shift).put("bill", r.bill)
+                .put("condition", r.condition).put("hours", r.hours)
+                .put("maxHours", r.maxHours).put("amount", r.amount)
+                .put("note", r.note))
+        }
+        rulePrefs.edit().putString(nightRuleKey(), arr.toString()).apply()
+    }
 
     // ----- বেতন কাঠামো -----
     fun loadStructure(): SalaryStructureData? {

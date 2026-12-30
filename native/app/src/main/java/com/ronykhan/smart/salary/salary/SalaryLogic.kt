@@ -38,6 +38,23 @@ data class SalaryStructureData(
     }
 }
 
+/** অফিসভিত্তিক নাইট/টিফিন বিলের সহজ সূত্র। */
+data class NightTiffinRule(
+    val shift: String,
+    val bill: String,
+    val condition: String,
+    val hours: Double,
+    val maxHours: Double = hours,
+    val amount: Double,
+    val note: String = ""
+)
+
+fun defaultNightTiffinRules() = listOf(
+    NightTiffinRule("General", "tiffin", "eq", 5.0, amount = 22.0),
+    NightTiffinRule("General", "night", "eq", 7.0, amount = 100.0),
+    NightTiffinRule("B", "night", "min", 1.0, amount = 45.0)
+)
+
 /**
  * সংরক্ষিত মাসিক বেতন রেকর্ড (মূল rec_ তালিকার একটি সারি)।
  * tAuto=true: স্বয়ংক্রিয় হিসাব (saveMonth v:2); false: হাতে প্রাপ্ত মোড।
@@ -81,8 +98,10 @@ object SalaryLogic {
     private fun isFriday(date: String): Boolean =
         runCatching { LocalDate.parse(date).dayOfWeek.value == 5 }.getOrDefault(false)
 
-    fun dayResult(r: DailyRecord, st: SalaryStructureData): SalaryCalculator.DayResult =
-        SalaryCalculator.dayCalc(r.status, isFriday(r.date), r.overtimeHours, r.shift, st.perDay, st.otRate)
+    fun dayResult(r: DailyRecord, st: SalaryStructureData,
+                  rules: List<NightTiffinRule>? = null): SalaryCalculator.DayResult =
+        SalaryCalculator.dayCalc(r.status, isFriday(r.date), r.overtimeHours, r.shift,
+            st.perDay, st.otRate, rules)
 
     // ---------- monthWorkCalendar() হুবহু ----------
     data class WorkCalendar(
@@ -224,17 +243,17 @@ object SalaryLogic {
         val offLeave: Int, val absent: Int, val weeklyOff: Int, val fridayEntries: Int,
         val otHours: Double, val ot3: Int, val ot55: Int, val ot5: Int, val otOther: Int,
         val wage: Double, val otRate: Double, val otMoney: Double,
-        val tiffin: Double, val night: Double,
-        val overtimeBreakdown: List<Pair<Double, Int>> = emptyList()
+        val tiffin: Double, val night: Double
     ) { val totalPay: Double get() = wage + otMoney + tiffin + night }
 
-    fun dutySummary(records: List<DailyRecord>, st: SalaryStructureData): DutySummary {
+    fun dutySummary(records: List<DailyRecord>, st: SalaryStructureData,
+                     rules: List<NightTiffinRule>? = null): DutySummary {
         var wage = 0.0; var ot = 0.0; var oh = 0.0; var ti = 0.0; var ni = 0.0
         var abs = 0; var leave = 0; var weekly = 0; var fridayDays = 0
         val shifts = mutableMapOf("A" to 0, "B" to 0, "Off" to 0, "General" to 0)
         var c3 = 0; var c55 = 0; var c5 = 0; var cOther = 0
         records.forEach { e ->
-            val c = dayResult(e, st)
+            val c = dayResult(e, st, rules)
             wage += c.wage; ot += c.ot; oh += e.overtimeHours; ti += c.tiffin; ni += c.night
             if (e.status == "অনুপস্থিত" || e.status == "অনুপস্থিতি") abs++
             if (e.status == "ছুটি") leave++
@@ -247,13 +266,6 @@ object SalaryLogic {
                 else -> if (e.overtimeHours > 0) cOther++
             }
         }
-        val breakdown = records.asSequence()
-            .map { it.overtimeHours }
-            .filter { it > 0.0 }
-            .groupingBy { it }
-            .eachCount()
-            .toList()
-            .sortedBy { it.first }
         return DutySummary(
             workDays = records.count { it.status == "কাজ" },
             shiftA = shifts["A"] ?: 0, shiftB = shifts["B"] ?: 0,
@@ -261,8 +273,7 @@ object SalaryLogic {
             offLeave = (shifts["Off"] ?: 0) + leave,
             absent = abs, weeklyOff = weekly, fridayEntries = fridayDays,
             otHours = oh, ot3 = c3, ot55 = c55, ot5 = c5, otOther = cOther,
-            wage = wage, otRate = st.otRate, otMoney = ot, tiffin = ti, night = ni,
-            overtimeBreakdown = breakdown
+            wage = wage, otRate = st.otRate, otMoney = ot, tiffin = ti, night = ni
         )
     }
 

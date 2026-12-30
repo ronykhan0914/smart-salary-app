@@ -48,13 +48,38 @@ object SalaryCalculator {
     data class Allowances(val tiffin: Double, val night: Double)
 
     /** dailyAllowances() হুবহু */
-    fun dailyAllowances(shift: String, overtimeHours: Double): Allowances {
-        val hours = overtimeHours
-        if (shift == "A") return Allowances(0.0, 0.0)
-        if (shift == NIGHT_SHIFT && hours >= 1) return Allowances(0.0, NIGHT_AMT)
-        if (shift == "General" && hours == GENERAL_NIGHT_OT) return Allowances(0.0, GENERAL_NIGHT_AMT)
-        if (shift == "General" && hours == TIFFIN_OT_MIN) return Allowances(TIFFIN_AMT, 0.0)
-        return Allowances(0.0, 0.0)
+    fun dailyAllowances(shift: String, overtimeHours: Double,
+                        rules: List<NightTiffinRule>? = null): Allowances {
+        if (rules == null) {
+            val hours = overtimeHours
+            if (shift == "A") return Allowances(0.0, 0.0)
+            if (shift == NIGHT_SHIFT && hours >= 1) return Allowances(0.0, NIGHT_AMT)
+            if (shift == "General" && hours == GENERAL_NIGHT_OT)
+                return Allowances(0.0, GENERAL_NIGHT_AMT)
+            if (shift == "General" && hours == TIFFIN_OT_MIN)
+                return Allowances(TIFFIN_AMT, 0.0)
+            return Allowances(0.0, 0.0)
+        }
+        var tiffin = 0.0
+        var night = 0.0
+        val used = mutableSetOf<String>()
+        rules.forEach { rule ->
+            if (rule.shift != shift || rule.bill !in setOf("tiffin", "night") ||
+                rule.bill in used || overtimeHours <= 0.0) return@forEach
+            val match = when (rule.condition) {
+                "eq" -> overtimeHours == rule.hours
+                "min" -> overtimeHours >= rule.hours
+                "gt" -> overtimeHours > rule.hours
+                "range" -> overtimeHours >= rule.hours && overtimeHours <= rule.maxHours
+                else -> false
+            }
+            if (match) {
+                if (rule.bill == "tiffin") tiffin = max(0.0, rule.amount)
+                else night = max(0.0, rule.amount)
+                used += rule.bill
+            }
+        }
+        return Allowances(tiffin, night)
     }
 
     data class DayResult(val wage: Double, val ot: Double, val tiffin: Double, val night: Double) {
@@ -63,10 +88,11 @@ object SalaryCalculator {
 
     /** dayCalc(): অনুপস্থিত হলে মজুরি 0, শুক্রবারে perDay; ot = ঘণ্টা * rate */
     fun dayCalc(status: String, isFriday: Boolean, overtimeHours: Double, shift: String,
-                perDay: Double, rate: Double): DayResult {
+                perDay: Double, rate: Double,
+                rules: List<NightTiffinRule>? = null): DayResult {
         val absent = status == "অনুপস্থিত" || status == "অনুপস্থিতি"
         val wage = if (isFriday) perDay else if (absent) 0.0 else perDay
-        val a = dailyAllowances(shift, overtimeHours)
+        val a = dailyAllowances(shift, overtimeHours, rules)
         return DayResult(wage, overtimeHours * rate, a.tiffin, a.night)
     }
 
