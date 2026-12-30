@@ -37,10 +37,11 @@ fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: Salary
             "Off / ছুটি" to bn(s.offLeave), "অনুপস্থিত" to bn(s.absent),
             "সাপ্তাহিক ছুটি" to bn(s.weeklyOff),
             "শুক্রবারে ডিউটি/এন্ট্রি" to bn(s.fridayEntries),
-            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours),
-            "৩ ঘণ্টা ওটি-দিন" to bn(s.ot3), "৫.৫ ঘণ্টা ওটি-দিন" to bn(s.ot55),
-            "৫ ঘণ্টা ওটি-দিন" to bn(s.ot5), "অন্যান্য ওটি-দিন" to bn(s.otOther)
+            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours)
         )
+        s.overtimeBreakdown.forEach { (hours, days) ->
+            cells.add("ওটি ${bn(hours)} ঘণ্টা · দিন" to bn(days))
+        }
         cells.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (label, v) ->
