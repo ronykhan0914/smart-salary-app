@@ -18,7 +18,8 @@ object MonthSummary {
         val estimatedPay get() = wageTotal + otTotal + allowanceTotal
     }
 
-    fun summarize(records: List<DailyRecord>, monthlySalaryTotal: Double): Summary {
+    fun summarize(records: List<DailyRecord>, monthlySalaryTotal: Double,
+                   rules: List<NightTiffinRule>? = null): Summary {
         val structure = SalaryCalculator.structureFromTotal(monthlySalaryTotal)
         val perDay = SalaryCalculator.perDay(SalaryCalculator.monthlySalary(structure))
         val rate = structure.otRate
@@ -27,7 +28,7 @@ object MonthSummary {
             val isFriday = runCatching {
                 LocalDate.parse(r.date).dayOfWeek.value == 5
             }.getOrDefault(false)
-            val d = SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift, perDay, rate)
+            val d = SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift, perDay, rate, rules)
             wage += d.wage; ot += d.ot; ti += d.tiffin; ni += d.night; hours += r.overtimeHours
         }
         return Summary(

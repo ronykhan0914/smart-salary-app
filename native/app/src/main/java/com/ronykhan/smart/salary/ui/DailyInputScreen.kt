@@ -28,8 +28,9 @@ private val WDAYS_EN = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
 /** totalsCard() হুবহু: ডিউটি ও ওভারটাইম সারাংশ */
 @Composable
-fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: SalaryStructureData) {
-    val s = SalaryLogic.dutySummary(records, structure)
+fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: SalaryStructureData,
+                     rules: List<com.ronykhan.smart.salary.salary.NightTiffinRule>? = null) {
+    val s = SalaryLogic.dutySummary(records, structure, rules)
     SectionCard("ডিউটি ও ওভারটাইম সারাংশ — ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}") {
         val cells = listOf(
             "মোট কাজের দিন" to bn(s.workDays), "A শিফট" to bn(s.shiftA),
@@ -78,9 +79,11 @@ fun DailyInputScreen(
     onDelete: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val salaryStore = remember { SalaryStore(context) }
     val structure = remember(monthlyTotal) {
-        SalaryStore(context).structureOrDefault(monthlyTotal)
+        salaryStore.structureOrDefault(monthlyTotal)
     }
+    val nightTiffinRules = remember { salaryStore.loadNightTiffinRules() }
     val today = LocalDate.now()
     var ym by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf(today.dayOfMonth) }
@@ -108,9 +111,9 @@ fun DailyInputScreen(
         leaveType = e?.leaveType ?: "leave"
     }
 
-    val allowances = SalaryCalculator.dailyAllowances(shift, otHours)
+    val allowances = SalaryCalculator.dailyAllowances(shift, otHours, nightTiffinRules)
     val preview = SalaryCalculator.dayCalc(status, selectedDate.dayOfWeek.value == 5,
-        otHours, shift, structure.perDay, structure.otRate)
+        otHours, shift, structure.perDay, structure.otRate, nightTiffinRules)
 
     SalaryShell(onBack) {
         HeroCard(kicker = "SMART DAILY TRACKER", title = "দৈনিক ইনপুট",
@@ -224,7 +227,7 @@ fun DailyInputScreen(
                 Text("এই মাসে এখনো কোনো দিনের তথ্য নেই।", color = TextMuted)
             entries.forEach { e ->
                 val d = LocalDate.parse(e.date)
-                val c = SalaryLogic.dayResult(e, structure)
+                val c = SalaryLogic.dayResult(e, structure, nightTiffinRules)
                 val shiftLabel = when (e.shift) {
                     "General" -> "General"; "B" -> "B Shift"; "A" -> "A Shift"
                     else -> e.shift.ifBlank { "—" }
@@ -260,6 +263,6 @@ fun DailyInputScreen(
             }
         }
 
-        DutySummaryCard(ym, entries, structure)
+        DutySummaryCard(ym, entries, structure, nightTiffinRules)
     }
 }

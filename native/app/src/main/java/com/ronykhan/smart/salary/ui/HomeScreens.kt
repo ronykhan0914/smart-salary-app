@@ -200,6 +200,7 @@ fun HomeScreen(
     // প্রোফাইল/বেতন কাঠামোর সংরক্ষিত প্রকৃত ভাতা ও কর্তন ব্যবহার
     val salaryStore = remember { SalaryStore(context) }
     val structure = remember(monthlyTotal) { salaryStore.structureOrDefault(monthlyTotal) }
+    val nightTiffinRules = remember { salaryStore.loadNightTiffinRules() }
     val sal = structure.total
     val perDay = structure.perDay
     val rate = structure.otRate
@@ -211,7 +212,7 @@ fun HomeScreen(
         val isFriday = runCatching {
             LocalDate.parse(r.date).dayOfWeek.value == 5
         }.getOrDefault(false)
-        day to SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift, perDay, rate)
+        day to SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift, perDay, rate, nightTiffinRules)
     }
     val dailyEarned = calcs.sumOf { it.second.total }
     val otH = records.sumOf { it.overtimeHours }

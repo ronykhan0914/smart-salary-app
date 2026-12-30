@@ -364,6 +364,7 @@ fun SalaryHubScreen(
             monthlyTotal, YearMonth.now(), {}, employeeName = employeeName,
             allRecords = allRecords, designation = designation, employeeId = employeeId,
             company = company, grade = grade, doj = doj, onBack = { page = "hub" })
+        "nighttiffin" -> NightTiffinRulesScreen { page = "hub" }
         "salarycalc" -> SalaryCalculatorScreen { page = "hub" }
         else -> SalaryShell(onBack) {
             HeroCard(title = "বেতন ব্যবস্থাপনা",
@@ -374,7 +375,8 @@ fun SalaryHubScreen(
                 Triple("salary", "বেতন কাঠামো", "মূল বেতন ও ভাতা সম্পাদনা"),
                 Triple("hist", "বেতন ইতিহাস", "মাসভিত্তিক সংরক্ষিত বেতন রেকর্ড"),
                 Triple("slip", "বেতন পে স্লিপ", "থিমসহ পে স্লিপ দেখুন ও প্রিন্ট করুন"),
-                Triple("salarycalc", "বেতন হিসাব", "গ্রেড অনুযায়ী বেতন বিভাজন")
+                Triple("salarycalc", "বেতন হিসাব", "গ্রেড অনুযায়ী বেতন বিভাজন"),
+                Triple("nighttiffin", "নাইট বিল ও টিফিন বিল", "অফিসের শিফট ও OT অনুযায়ী বিলের নিয়ম")
             )
             actions.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

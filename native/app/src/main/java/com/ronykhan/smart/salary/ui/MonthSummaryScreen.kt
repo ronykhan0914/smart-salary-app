@@ -27,9 +27,9 @@ fun MonthSummaryScreen(
     ym: YearMonth? = null
 ) {
     val context = LocalContext.current
-    val structure = remember(monthlyTotal) {
-        SalaryStore(context).structureOrDefault(monthlyTotal)
-    }
+    val salaryStore = remember { SalaryStore(context) }
+    val structure = remember(monthlyTotal) { salaryStore.structureOrDefault(monthlyTotal) }
+    val nightTiffinRules = remember { salaryStore.loadNightTiffinRules() }
     val month = ym ?: records.firstOrNull()?.let {
         runCatching { YearMonth.from(LocalDate.parse(it.date)) }.getOrNull()
     } ?: YearMonth.now()
@@ -40,14 +40,14 @@ fun MonthSummaryScreen(
         HeroCard(title = "${BN_MONTHS[month.monthValue - 1]} ${bnYear(month.year)} — সংরক্ষিত হিসাব",
             footerLabel = "এই মাসে সংরক্ষিত দিন",
             footerValue = "${bn(entries.size)} / ${bn(month.lengthOfMonth())}")
-        DutySummaryCard(month, entries, structure)
+        DutySummaryCard(month, entries, structure, nightTiffinRules)
         SectionCard("${BN_MONTHS[month.monthValue - 1]} ${bnYear(month.year)} — সংরক্ষিত হিসাব",
             trailing = "${bn(entries.size)} দিন") {
             if (entries.isEmpty())
                 Text("এই মাসে এখনো কোনো দিনের তথ্য নেই।", color = TextMuted)
             entries.forEach { e ->
                 val d = LocalDate.parse(e.date)
-                val c = SalaryLogic.dayResult(e, structure)
+                val c = SalaryLogic.dayResult(e, structure, nightTiffinRules)
                 val shiftLabel = when (e.shift) {
                     "General" -> "General"; "B" -> "B Shift"; "A" -> "A Shift"
                     else -> e.shift.ifBlank { "—" }

@@ -730,6 +730,7 @@ fun ReportScreen(
     val context = LocalContext.current
     val store = remember { SalaryStore(context) }
     val structure = remember(monthlyTotal) { store.structureOrDefault(monthlyTotal) }
+    val nightTiffinRules = remember { store.loadNightTiffinRules() }
     val monthly = remember { store.loadMonthly() }
     var year by remember { mutableStateOf(ym.year) }
     var month by remember { mutableStateOf(ym.monthValue) } // 0 = সারা বছর
@@ -742,7 +743,7 @@ fun ReportScreen(
     }
     val data = source.filter { shiftFilter == "all" || it.shift == shiftFilter }
         .sortedBy { it.date }
-    val rows = data.map { it to SalaryLogic.dayResult(it, structure) }
+    val rows = data.map { it to SalaryLogic.dayResult(it, structure, nightTiffinRules) }
     fun total(k: (SalaryCalculator.DayResult) -> Double) = rows.sumOf { k(it.second) }
     val hours = rows.sumOf { it.first.overtimeHours }
     fun count(v: String) = rows.count { it.first.status == v }
@@ -982,6 +983,7 @@ fun PayslipScreen(
     val structure = remember(monthlyTotal, profileStructure) {
         profileStructure ?: store.structureOrDefault(monthlyTotal)
     }
+    val nightTiffinRules = remember { store.loadNightTiffinRules() }
     val monthly = remember { store.loadMonthly() }
     val daily = if (allRecords.isNotEmpty()) allRecords else records
     var slipYm by remember { mutableStateOf(ym) }
@@ -1059,9 +1061,9 @@ fun PayslipScreen(
     val salaryTotal = if (manualOnly) max(0.0, rec!!.pay) + fund
         else rec?.sal?.takeIf { it > 0 } ?: componentSum
     val ti = if (manualOnly) 0.0 else entries.sumOf {
-        SalaryCalculator.dailyAllowances(it.shift, it.overtimeHours).tiffin }
+        SalaryCalculator.dailyAllowances(it.shift, it.overtimeHours, nightTiffinRules).tiffin }
     val ni = if (manualOnly) 0.0 else entries.sumOf {
-        SalaryCalculator.dailyAllowances(it.shift, it.overtimeHours).night }
+        SalaryCalculator.dailyAllowances(it.shift, it.overtimeHours, nightTiffinRules).night }
     val p = SalaryCalculator.payslip(
         salaryTotal = salaryTotal, tiffinNightTotal = ti + ni, arrears = arrears,
         bonus = bonus, shiftBonus = shiftBonus, festival = festival, ot = ot,
