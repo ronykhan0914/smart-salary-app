@@ -59,6 +59,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         startRoute: String = "") {
     val context = androidx.compose.ui.platform.LocalContext.current
     var profile by remember { mutableStateOf(store.load()) }
+    var initialRoutePending by remember { mutableStateOf(startRoute == "taqwa") }
     var screen by remember { mutableStateOf(if (startRoute == "taqwa") "switching" else "splash") }
     var ym by remember { mutableStateOf(YearMonth.now()) }
     val scope = rememberCoroutineScope()
@@ -83,7 +84,8 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         activeDb = if (databaseName == "smart-salary.db") db else
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, databaseName)
                 .addMigrations(AppDatabase.MIGRATION_1_2).build()
-        if (screen == "switching") screen = if (startRoute == "taqwa" && profile.username == store.load().username) "taqwa" else "home"
+        if (screen == "switching") screen = if (initialRoutePending) "taqwa" else "home"
+        initialRoutePending = false
     }
 
     val monthPrefix = LocalDate.now().toString().substring(0, 7)
