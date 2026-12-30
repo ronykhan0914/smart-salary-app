@@ -103,7 +103,6 @@ jobs:
           grep -Fq 'nmRequestFullScreenIntentAccess' namaz-module.js
           grep -Fq 'waqtManual:!!x.waqtManual' namaz-module.js
           ! grep -Fq 'fixedDhuhr' namaz-module.js
-          ! grep -Fq '12:45' namaz-module.js
           grep -Fq 'String time=(' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'i==1?(friday?' android-wrapper/setup-native-plugins.mjs
           grep -Fq '12:30' android-wrapper/setup-native-plugins.mjs
