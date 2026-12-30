@@ -262,11 +262,11 @@ jobs:
             const autoFinalizeReconciled=finalizedCount>0&&!!finalized&&Math.abs(finalized.ti-expectedBills.ti)<0.01&&Math.abs(finalized.ni-expectedBills.ni)<0.01&&Math.abs(finalized.pay-expectedFinal)<0.01;
             if(originalRecs===null)localStorage.removeItem('rec_'+key);else localStorage.setItem('rec_'+key,originalRecs);
             const expenseOriginal=localStorage.getItem('rec_'+key);
-            const expenseFields={relativeDed:100,loan:50,qsDed:20,maternityAdjustment:30,advance:40,absenceDed:60,incomeTax:70,stamp:10,unpaidDed:80};
+            const expenseFields={relativeDed:100,loan:50,qsDed:20,maternityAdjustment:30,advance:40,absenceDed:60,incomeTax:70,stamp:10,unpaidDed:80,arrears:400,adjustment:100};
             const expenseTotal=Object.values(expenseFields).reduce((a,v)=>a+v,0);
             localStorage.setItem('rec_'+key,JSON.stringify([{y:y,m:m,autoFinalized:true,pay:money.net,...expenseFields}]));
             const expenseNet=ssMonthMoney(key,y,m).net,expenseForecast=ssForecast(key,y,m).total;
-            const extraExpenseReconciled=Math.abs(expenseNet-(money.net-expenseTotal))<0.01&&Math.abs(expenseForecast-expenseNet)<0.01;
+            const extraExpenseReconciled=Math.abs(expenseNet-(money.net+500-expenseTotal))<0.01&&Math.abs(expenseForecast-expenseNet)<0.01;
             if(expenseOriginal===null)localStorage.removeItem('rec_'+key);else localStorage.setItem('rec_'+key,expenseOriginal);
             const homeNet=home.includes('<div class="home-earned-value">'+tk(money.net)+'</div>');
             return {
