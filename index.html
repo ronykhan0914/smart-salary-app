@@ -1890,8 +1890,8 @@ function totalsCard(u){
   const festival=complete?Number(bonus.festivalBonus)||0:0;
   const fund=complete?Math.max(0,Number(u.fundDed)||0):0;
   const bus=complete?Math.max(0,Number(u.busDed)||0):0;
-  const reconciled=typeof window.ssMonthMoney==='function'?window.ssMonthMoney(cur,vY,vM):null;
-  const total=reconciled?reconciled.net:base+ot+ti+ni+attendance+shift+festival-fund-bus;
+  const reconciled=typeof window.ssMonthMoney==='function'?window.ssMonthMoney(cur,vY,vM):null,record=saved(cur).find(x=>Number(x.y)===Number(vY)&&Number(x.m)===Number(vM))||{},otherDeduction=['relativeDed','loan','qsDed','maternityAdjustment','advance','absenceDed','incomeTax','stamp','unpaidDed'].reduce((n,k)=>n+Math.max(0,Number(record[k])||0),0),otherIncome=Math.max(0,Number(record.arrears)||0)+Math.max(0,Number(record.adjustment??record.adj)||0);
+  const total=reconciled?reconciled.net:base+ot+ti+ni+attendance+shift+festival-fund-bus+otherIncome-otherDeduction;
   const r=(l,v,c='')=>`<div class="row"><span>${l}</span><span class="${c}">${v}</span></div>`;
   const otRows=Array.from(otBuckets.entries()).sort((a,b)=>a[0]-b[0]).map(([hours,count])=>r(bn(hours)+' ঘণ্টা ওভারটাইম-দিন',bn(count)+' দিন')).join('');
   return `<div class="card"><h4>মাসের যোগফল — ${MONTHS[vM-1]} ${bn(vY)}</h4>
@@ -1899,7 +1899,7 @@ function totalsCard(u){
     ${r('ওভারটাইম ঘণ্টা',bn(oh))}${r('মজুরি ও ভাতা',tk(+base.toFixed(2)))}
     ${r('ওভারটাইম টাকা',tk(+ot.toFixed(2)))}${r('টিফিন বিল',tk(ti))}${r('নাইট বিল',tk(ni))}
     ${r('হাজিরা বোনাস',tk(attendance))}${r('শিফট বোনাস',tk(shift))}${r('উৎসব বোনাস',tk(festival))}
-    ${r('ভবিষ্যৎ তহবিল কর্তন',tk(fund))}${r('বাস ভাড়া কর্তন',tk(bus))}
+    ${r('ভবিষ্যৎ তহবিল কর্তন',tk(fund))}${r('বাস ভাড়া কর্তন',tk(bus))}${r('অন্যান্য আয়',tk(otherIncome))}${r('অন্যান্য কর্তন',tk(otherDeduction))}
     <h5 style="margin:12px 0 6px">ইনপুট অনুযায়ী ওভারটাইমের ধরন</h5>${otRows||'<p class="muted">এ মাসে ওভারটাইম ইনপুট নেই।</p>'}
     <div class="row" style="font-weight:800;font-size:1.05rem;margin-top:6px"><span>মোট নেট প্রাপ্য</span><span style="color:var(--gold)">${tk(+total.toFixed(2))}</span></div>
   </div>`;
