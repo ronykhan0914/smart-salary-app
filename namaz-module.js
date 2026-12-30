@@ -664,8 +664,11 @@ async function nmLoadPrayerAlarmPage(id){
  if(!p||!input)return;
  const all=nmReadPrayer05Alarms(),saved=all[id]||{},delay=document.getElementById('nmAlarmDelayAfter'),manual=document.getElementById('nmAlarmWaqtManual');
  if(delay)delay.value=String(saved.delayAfter??5);
- if(manual)manual.checked=!!saved.waqtManual;
- if(saved.waqtManual&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
+ // জোহরের সময় অফিস/ওয়াক্তের কাস্টম সেটিং দিয়ে বদলাবে না: শুক্রবার ১২:৩০, অন্যদিন ১২:৪৫।
+ const dhuhrFriday=id==='dhuhr'&&new Date(localDate()+'T00:00:00+06:00').getDay()===5;
+ if(manual)manual.checked=id==='dhuhr'?false:!!saved.waqtManual;
+ if(id==='dhuhr')input.value=dhuhrFriday?'12:30':'12:45';
+ else if(saved.waqtManual&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
  nmToggleWaqtClock(!!manual?.checked);
  nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');nmUpdatePrayerAlarmTimeButton('nmAlarmJamaatTime');
  nmSetText('nmAlarmPageStatus','নামাজের সময় যাচাই হচ্ছে; ঘড়ি থেকে সময় নির্বাচন এখনই করা যায়।');
@@ -675,7 +678,8 @@ async function nmLoadPrayerAlarmPage(id){
   if(!m){nmSetText('nmAlarmPageStatus','আজকের ওয়াক্তের সময় পাওয়া যায়নি; প্রয়োজনে ঘড়ি থেকে সময় নির্বাচন করুন।');return}
   const base=String(m[1]).padStart(2,'0')+':'+m[2];input.dataset.baseTime=base;
   const currentManual=!!manual?.checked;
-  if(!currentManual){const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
+  if(id==='dhuhr')input.value=dhuhrFriday?'12:30':'12:45';
+  else if(!currentManual){const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
   nmToggleWaqtClock(currentManual);
   nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');
   nmSetText('nmAlarmPageStatus',id==='dhuhr'?'আজকের প্রকৃত যোহর ওয়াক্তের সময় ও নির্বাচিত বিলম্ব বসানো হয়েছে।':'ওয়াক্তের সময় অনুযায়ী অ্যালার্ম প্রস্তুত। সময় বাছাই করতে ঘড়ির ঘরে চাপ দিন।');
