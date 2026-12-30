@@ -230,6 +230,7 @@ const saved=k=>{const rows=store('rec_'+k);return Array.isArray(rows)?rows:[]};
 const days=(y,m)=>new Date(y,m,0).getDate();
 function calcR(k,r){
   if(r.compactHistory){const sal=+r.sal||0,oh=+r.oh||0,ot=+(r.ot??oh*(+r.otRate||ratesOf(getU(k)).rate))||0,fund=+r.fund||0;return{sal,add:ot,ded:fund,pay:sal+ot-fund};}
+  if(r.autoFinalized&&Number.isFinite(Number(r.pay)))return{sal:Number(r.sal)||0,add:Number(r.add)||0,ded:Number(r.ded)||0,pay:Number(r.pay)||0};
   if(r.manualFields){
     const sal=+r.sal||0,bonus=+r.bonus||0,shift=+r.shift||0,festival=+r.festival||0,ot=(+r.oh||0)*ratesOf(getU(k)).rate,fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit)||0),transport=+r.transport||0;
     const arrears=+r.arrears||0,adjustment=Number(r.adjustment??r.adj)||0,maternityAdjustment=+r.maternityAdjustment||0,extraAdd=arrears+Math.max(0,adjustment),extraDed=(Number(r.relativeDed)||0)+(Number(r.loan)||0)+(Number(r.qsDed)||0)+(Number(r.maternityAdjustment)||0)+(Number(r.advance)||0)+(Number(r.absenceDed)||0)+(Number(r.incomeTax)||0)+(Number(r.stamp)||0)+(Number(r.unpaidDed)||0)+Math.max(0,-adjustment);const add=bonus+shift+festival+ot+extraAdd,ded=fund+transport+extraDed,formulaPay=sal+add-ded;
@@ -664,7 +665,7 @@ function slip(u,S){
  const fund=Math.max(0,Number(r.fund??r.futureFundDeduction??r.fundDeposit??u.fundDed)||0),maternityAdjustment=Math.max(0,Number(r.maternityAdjustment)||0);
  const bus=manualReceivedOnly?0:(Number(r.transport??u.busDed)||0),arrears=manualReceivedOnly?0:(Number(r.arrears)||0);
  const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0),shift=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0),festival=manualReceivedOnly?0:(bonusCalc.isComplete?(Number(r.festival??bonusCalc.festivalBonus)||0):0),ot=manualReceivedOnly?0:hours*otRate;
- const adjustment=manualReceivedOnly?0:(Number(r.adjustment??r.adj??u.adj)||0),qs=Number(r.qs)||0;
+ const adjustment=manualReceivedOnly||r.autoFinalized?(Number(r.adjustment)||0):(Number(r.adjustment??r.adj??u.adj)||0),qs=Number(r.qs)||0;
  const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:(Number(r.sal)>0?Number(r.sal):Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
  const ti=manualReceivedOnly?0:billTotals.ti,ni=manualReceivedOnly?0:billTotals.ni,tn=ti+ni;
