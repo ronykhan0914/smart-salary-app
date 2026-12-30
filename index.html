@@ -3695,7 +3695,86 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
    const scale=Math.max(.25,Math.min(1,(printablePx-14)/(fullHeight+4)));
    const allStyles=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
    const css='@page{size:210mm 297mm;margin:5mm}html,body{margin:0!important;padding:0!important;width:200mm!important;min-height:0!important;background:#fff!important;color:#111!important;overflow:visible!important}#ss-pdf-page{position:relative!important;display:block!important;width:200mm!important;height:287mm!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;break-after:avoid!important;page-break-after:avoid!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit{position:absolute!important;left:0!important;top:0!important;width:200mm!important;max-height:none!important;overflow:visible!important;transform:scale('+scale.toFixed(5)+')!important;transform-origin:top left!important}#ss-pdf-fit #slipBox{display:block!important;width:200mm!important;max-width:200mm!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:6mm!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.16!important;box-shadow:none!important;border-radius:0!important;break-inside:avoid!important;page-break-inside:avoid!important}#ss-pdf-fit #slipBox .office-row{padding:1px 0!important;line-height:1.15!important}#ss-pdf-fit #slipBox .office-slip-head{margin:0 0 5px!important;padding:7px 9px!important}#ss-pdf-fit #slipBox .office-slip-section{margin:3px 0!important}#ss-pdf-fit #slipBox .office-slip-footer{margin-top:4px!important}.office-slip-actions,.noprint{display:none!important}';
-   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div></body></html>';
+   const html='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+allStyles+'\n'+css+'</style></head><body><div id="ss-pdf-page"><div id="ss-pdf-fit">'+box.outerHTML+'</div></div>
+<script id="ss-salary-reconciliation-and-forecast-20261231">
+/* One calculation path for the dashboard and the monthly estimate. */
+function ssMonthMoney(k,y,m,uptoDay){
+  const u=getU(k)||{},rates=ratesOf(u),entries=monthEntries(k,y,m).filter(function(e){return uptoDay==null||Number(String(e.d||'').slice(8))<=uptoDay});
+  const daily=entries.reduce(function(a,e){const c=dayCalc(e,rates.perDay,rates.rate);a.wage+=c.wage;a.ot+=c.ot;a.hours+=Math.max(0,Number(e.oh)||0);a.ti+=c.ti;a.ni+=c.ni;return a},{wage:0,ot:0,hours:0,ti:0,ni:0});
+  const b=monthlyAutoBonuses(k,y,m),festival=b.isComplete?Number(b.festivalBonus)||0:0,att=b.isComplete?Number(b.attendanceBonus)||0:0,shift=b.isComplete?Number(b.shiftBonus)||0:0;
+  const base=b.isComplete?rates.sal:daily.wage;
+  const gross=base+daily.ot+daily.ti+daily.ni+att+shift+festival;
+  const deductions=b.isComplete?Math.max(0,Number(u.fundDed)||0)+Math.max(0,Number(u.busDed)||0):0;
+  return {entries:entries,daily:daily,bonus:b,base:base,attendance:att,shift:shift,festival:festival,gross:gross,deductions:deductions,net:gross-deductions};
+}
+function ssForecast(k,y,m){
+  const u=getU(k)||{},rates=ratesOf(u),all=monthEntries(k,y,m),b=monthlyAutoBonuses(k,y,m);
+  const money=ssMonthMoney(k,y,m),recorded=Math.max(0,b.recordedWorkdays||0),remaining=Math.max(0,b.remainingWorkdays||0);
+  const averageOT=recorded?money.daily.hours/recorded:0,averageBills=recorded?(money.daily.ti+money.daily.ni)/recorded:0;
+  const projectedOT=averageOT*remaining,projectedBills=averageBills*remaining;
+  const potentialAttendance=(Number(u.attB)||0)!==0&&b.absentDays===0&&b.leaveDays<=1?Number(u.attB)||0:0;
+  const shiftRate=Number(u.shiftB)||0,shiftPenalty=b.workingDays?Math.abs(shiftRate)/b.workingDays*(b.leaveDays+b.absentDays):0;
+  const potentialShift=shiftRate===0?0:Math.sign(shiftRate)*Math.max(0,Math.round((Math.abs(shiftRate)-shiftPenalty)*100)/100);
+  const months=String(u.festivalMonths||'').replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).split(/[,،\s]+/).map(Number);
+  const potentialFestival=months.includes(Number(m))?Math.max(0,Number(u.festivalBonus)||0):0;
+  const projectedGross=rates.sal+money.daily.ot+projectedOT*rates.rate+money.daily.ti+money.daily.ni+projectedBills+potentialAttendance+potentialShift+potentialFestival;
+  const projectedDeductions=Math.max(0,Number(u.fundDed)||0)+Math.max(0,Number(u.busDed)||0);
+  const total=Math.round((projectedGross-projectedDeductions)*100)/100;
+  const progress=b.workingDays?Math.min(100,Math.round(recorded/b.workingDays*100)):100;
+  return {total:total,averageOT:averageOT,projectedOT:projectedOT,projectedBills:projectedBills,remaining:remaining,recorded:recorded,progress:progress,base:rates.sal,actualOT:money.daily.ot,actualBills:money.daily.ti+money.daily.ni,attendance:potentialAttendance,shift:potentialShift,festival:potentialFestival,deductions:projectedDeductions,complete:b.isComplete};
+}
+/* Keep the final earned card aligned with the same net calculation used by the payslip. */
+const ssHomeViewBeforeReconcile=window.homeView;
+window.homeView=function(u,R){
+  let html=ssHomeViewBeforeReconcile.call(this,u,R);
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,today=now.getDate();
+  const money=ssMonthMoney(cur,y,m,today),forecast=ssForecast(cur,y,m);
+  if(money.bonus.isComplete){
+    const value=money.net<0?'-'+tk(Math.abs(money.net)):tk(money.net);
+    html=html.replace(/(<div class="home-earned-value">)[\s\S]*?(<\/div>)/, '$1'+value+'$2');
+  }
+  const forecastCard='<section class="card ss-salary-forecast"><div class="ss-forecast-head"><div><small>MONTHLY ESTIMATE</small><h4>ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন</h4></div><span class="ss-forecast-mark">৳</span></div><div class="ss-forecast-total">'+tk(forecast.total)+'</div><p class="muted">আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের অবশিষ্ট কার্যদিবস ধরে হিসাব। নতুন ইনপুট দিলে স্বয়ংক্রিয়ভাবে পরিবর্তিত হয়।</p><div class="ss-forecast-track"><i style="width:'+forecast.progress+'%"></i></div><div class="ss-forecast-meta"><span>ইনপুট সম্পন্ন '+bn(forecast.recorded)+' দিন</span><b>বাকি '+bn(forecast.remaining)+' কার্যদিবস</b></div><details><summary>হিসাবের বিস্তারিত</summary><div class="row"><span>মাসিক মূল বেতন ও ভাতা</span><b>'+tk(forecast.base)+'</b></div><div class="row"><span>এখন পর্যন্ত OT বিল</span><b>'+tk(forecast.actualOT)+'</b></div><div class="row"><span>বাকি দিনের সম্ভাব্য OT ('+bn(forecast.projectedOT)+' ঘণ্টা)</span><b>'+tk(forecast.projectedOT*(ratesOf(u).rate))+'</b></div><div class="row"><span>টিফিন ও নাইট বিল (প্রকৃত + অনুমান)</span><b>'+tk(forecast.actualBills+forecast.projectedBills)+'</b></div><div class="row"><span>হাজিরা / শিফট / উৎসব বোনাস</span><b>'+tk(forecast.attendance+forecast.shift+forecast.festival)+'</b></div><div class="row"><span>সম্ভাব্য কর্তন</span><b>− '+tk(forecast.deductions)+'</b></div></details></section>';
+  if(html.includes('class="home-overtime-card"')){
+    html=html.replace(/(<div class="home-overtime-card">[\s\S]*?<\/div>)/, '$1'+forecastCard);
+  }else{
+    const menu=html.indexOf('<section class="home-menu-section"');
+    html=menu>=0?html.slice(0,menu)+forecastCard+html.slice(menu):html+forecastCard;
+  }
+  return html;
+};
+/* Move office-specific night/tiffin rules into their own Salary Management sub-menu. */
+function nightTiffinView(u){
+  return '<section class="card hero"><div class="input-hero-kicker">OFFICE ALLOWANCE RULES</div><h4>নাইট বিল ও টিফিন বিল</h4><p class="muted">নিজের অফিসের নিয়ম অনুযায়ী শিফট ও ওভারটাইমের ঘণ্টা নির্বাচন করে বিল নির্ধারণ করুন। একই বিলের একাধিক শর্ত থাকলে তালিকার প্রথম মেলা সূত্র কার্যকর হবে।</p></section><section class="card"><h4>সংরক্ষিত সূত্র</h4><div id="ntRuleRows">'+nightTiffinRulesHtml(u)+'</div><button type="button" class="btn2" style="width:100%;margin-top:10px" onclick="addNightTiffinRule()">＋ নতুন নিয়ম যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:10px" onclick="saveNightTiffinRules()">নিয়ম সংরক্ষণ করুন</button><p class="muted" style="margin-top:10px">সংরক্ষিত নিয়ম এই অ্যাকাউন্টের দৈনিক ইনপুট, মাসিক হিসাব ও পে-স্লিপে কার্যকর।</p></section>';
+}
+const ssSalaryHubBeforeNight=window.salaryHubView;
+window.salaryHubView=function(u){
+  let html=ssSalaryHubBeforeNight.call(this,u);
+  const tile='<button class="card salary-hub-tile" onclick="show(\\'nighttiffin\\')"><span class="salary-hub-mark">☾</span><b>নাইট বিল ও টিফিন বিল</b><small>অফিসভিত্তিক শিফট ও OT নিয়ম</small><span class="salary-hub-open">খুলুন →</span></button>';
+  return html.replace('</div><style>.salary-hub-grid',tile+'</div><style>.salary-hub-grid');
+};
+const ssShowBeforeNight=window.show;
+window.show=function(p,restorePosition,fromPop,popScrollY){
+  if(p!=='nighttiffin')return ssShowBeforeNight.apply(this,arguments);
+  ssShowBeforeNight.call(this,'salaryhub',false,fromPop,popScrollY);
+  currentPage='nighttiffin';
+  const root=document.querySelector('#main .page');if(!root)return;
+  root.innerHTML=nightTiffinView(getU(cur));
+  const back=document.createElement('button');back.type='button';back.className='btn2';back.textContent='‹ বেতন ব্যবস্থাপনায় ফিরুন';back.onclick=function(){ssShowBeforeNight('salaryhub')};root.prepend(back);
+  window.scrollTo(0,0);saveResumeState();
+};
+/* Calendar styles are live previews; all three use the same saved data and tap behavior. */
+window.setDailyCalendarStyle=function(style){
+  if(!['ledger','compact','cards'].includes(style))return;
+  window.ssDailyCalendarStyle=style;
+  const grid=document.querySelector('#inputCalendar .calendar-grid');if(grid)grid.dataset.view=style;
+  document.querySelectorAll('[data-calendar-style]').forEach(x=>x.classList.toggle('selected',x.dataset.calendarStyle===style));
+};
+(function(){
+  const css='<style id="ss-salary-calendar-forecast-css">.ss-salary-forecast{border:1px solid rgba(71,220,139,.48);background:radial-gradient(circle at 100% 0,rgba(63,222,132,.14),transparent 45%),linear-gradient(145deg,#102a1b,#0a1b12)}.ss-forecast-head{display:flex;justify-content:space-between;align-items:center}.ss-forecast-head small{color:var(--mint);letter-spacing:.12em;font-weight:800}.ss-forecast-head h4{margin:5px 0}.ss-forecast-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:14px;background:#36d88422;color:var(--gold);font-weight:900}.ss-forecast-total{font-size:clamp(1.8rem,7vw,2.45rem);font-weight:900;color:#a7f3c4;margin:8px 0}.ss-forecast-track{height:7px;background:#183c28;border-radius:10px;overflow:hidden;margin-top:14px}.ss-forecast-track i{display:block;height:100%;background:linear-gradient(90deg,#36c978,#b2f6c9);border-radius:10px}.ss-forecast-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:var(--mt);font-size:.78rem}.ss-salary-forecast details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.ss-salary-forecast summary{color:var(--mint);font-weight:800;cursor:pointer}.ss-calendar-detail{min-height:86px!important;padding:5px 2px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;overflow:hidden}.ss-calendar-detail b{font-size:.95rem}.ss-calendar-detail small{display:block;font-size:.55rem;line-height:1.15;color:var(--mt);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-calendar-detail strong{font-size:.57rem;line-height:1.1;color:#a7f3c4;white-space:nowrap}.ss-calendar-detail i{font-size:.7rem;color:var(--mt)}.calendar-grid[data-view="compact"] .ss-calendar-detail{min-height:54px!important}.calendar-grid[data-view="compact"] .ss-calendar-detail small:first-of-type{display:none}.calendar-grid[data-view="compact"] .ss-calendar-detail strong{font-size:.52rem}.calendar-grid[data-view="cards"] .ss-calendar-detail{border-radius:13px;background:linear-gradient(145deg,#143c27,#0a1c12);border:1px solid #2f8050}.calendar-grid[data-view="cards"] .ss-calendar-detail.selected{outline:2px solid #71e9a4;outline-offset:1px}.ss-calendar-style-picker{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ss-calendar-style-picker button{flex:1;min-width:72px;border:1px solid var(--line);border-radius:10px;background:#0b1b11;color:var(--tx);padding:7px 4px;font:inherit;font-size:.72rem}.ss-calendar-style-picker button.selected{background:var(--mint);color:#062012;font-weight:800}@media(max-width:380px){.ss-calendar-detail{min-height:74px!important}.ss-calendar-detail small{font-size:.5rem}.ss-calendar-detail strong{font-size:.52rem}}</style>';
+  if(!document.getElementById('ss-salary-calendar-forecast-css'))document.head.insertAdjacentHTML('beforeend',css);
+})();
+</script>
+</body></html>';
    const native=window.Capacitor?.Plugins?.NativePrint;
    if(window.Capacitor?.isNativePlatform?.()&&native?.print){await native.print({documentName,html});if(typeof note==='function')note('A4 Portrait (210 × 297 মিমি): পুরো পে স্লিপ উচ্চতা মেপে এক পাতায় ফিট করা হয়েছে।');return}
    const parent=box.parentNode,next=box.nextSibling,wrap=document.createElement('div'),fit=document.createElement('div');
