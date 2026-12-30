@@ -651,7 +651,7 @@ function slip(u,S){
  if(!r){r={y:Number(slipYear),m:requestedMonth,_index:S.length,e:{},manualPay:true,pay:0,fund:0,_missingMonth:true};S.push(r);yearRows.push(r)}
  slipMonth=requestedMonth;selIdx=r._index;
  const pv=(l,v,cls='')=>'<div class="office-row '+cls+'"><span>'+l+'</span><i>:</i><b>'+(v===undefined||v===null||v===''?'—':v)+'</b></div>';
- const cash=v=>tk(Number(v)||0),num=v=>bn(Number(v)||0),e=r.e&&Object.keys(r.e).length?r.e:(u.e||{}),val=(k)=>Number(e[k]??0)||0;
+ const cash=v=>tk(Number(v)||0),num=v=>bn(Number(v)||0),savedComponents=r.e&&Object.keys(r.e).length&&Object.values(r.e).some(v=>Number(v)>0)?r.e:null,e=savedComponents||(u.e||{}),val=(k)=>Number(e[k]??0)||0;
  const monthKey=String(r.y)+'-'+String(r.m).padStart(2,'0'),daysInMonth=monthWorkCalendar(cur,r.y,r.m);
  const leaveData=typeof leaveAllDates==='function'?leaveAllDates().filter(x=>String(x.date||'').startsWith(monthKey)):[];
  const count=t=>leaveData.filter(x=>x.type===t).length;
@@ -665,7 +665,7 @@ function slip(u,S){
  const bus=manualReceivedOnly?0:(Number(r.transport??u.busDed)||0),arrears=manualReceivedOnly?0:(Number(r.arrears)||0);
  const bonusCalc=monthlyAutoBonuses(cur,r.y,r.m),bonus=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.attendanceBonus)||0:0),shift=manualReceivedOnly?0:(bonusCalc.isComplete?Number(bonusCalc.shiftBonus)||0:0),festival=manualReceivedOnly?0:(bonusCalc.isComplete?(Number(r.festival??bonusCalc.festivalBonus)||0):0),ot=manualReceivedOnly?0:hours*otRate;
  const adjustment=manualReceivedOnly?0:(Number(r.adjustment??r.adj??u.adj)||0),qs=Number(r.qs)||0;
- const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:Number(r.sal??Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
+ const salaryBase=manualReceivedOnly?Math.max(0,Number(r.pay)||0)+fund:(Number(r.sal)>0?Number(r.sal):Object.values(e).reduce((a,b)=>a+(Number(b)||0),0));
  const billTotals=dayRows.reduce((a,x)=>{const c=dayCalc(x,0,otRate);a.ti+=c.ti;a.ni+=c.ni;return a;},{ti:0,ni:0});
  const ti=manualReceivedOnly?0:billTotals.ti,ni=manualReceivedOnly?0:billTotals.ni,tn=ti+ni;
  const salaryTotal=salaryBase;

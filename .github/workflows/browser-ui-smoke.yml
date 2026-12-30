@@ -249,6 +249,7 @@ jobs:
             const home=homeView(u,recs(key)),summary=totalsCard(u),calendar=inputView(u),hub=salaryHubView(u),history=hist(u,recs(key)),structure=salaryCard(u);
             const slipHtml=slip(u,[{y:y,m:m,e:{},bonus:0,shift:0,festival:0,oh:0,tAuto:true}]);
             const manualSlipHtml=slip(u,[{y:y,m:m,e:{},manualPay:true,manualFields:true,pay:15000,fund:200,transport:100}]);
+            const legacyZeroSlipHtml=slip(u,[{y:y,m:m,e:{basic:0,house:0,medical:0,travel:0,food:0},sal:0,tAuto:true,bonus:0,shift:0,festival:0}]);
             const originalRecs=localStorage.getItem('rec_'+key);
             localStorage.setItem('rec_'+key,'[]');
             const finalizedCount=autoFinalizeCompletedMonths(key,new Date(y,m,1));
@@ -275,13 +276,14 @@ jobs:
               structureHasSettings:structure.includes('বেতন কাঠামো ও বোনাস সেটিংস')&&structure.includes('অফিসের পে স্লিপের নমুনা'),
               payslipAllowances:['বাড়ি ভাড়া','চিকিৎসা ভাতা','যাতায়াত ভাতা','খাদ্য ভাতা'].every(x=>slipHtml.includes(x))&&slipHtml.includes(tk(5000))&&slipHtml.includes(tk(500)),
               manualPayslipAllowances:['বাড়ি ভাড়া','চিকিৎসা ভাতা','যাতায়াত ভাতা','খাদ্য ভাতা'].every(x=>manualSlipHtml.includes(x))&&manualSlipHtml.includes(tk(5000))&&manualSlipHtml.includes(tk(500)),
+              legacyZeroPayslipAllowances:legacyZeroSlipHtml.includes(tk(5000))&&legacyZeroSlipHtml.includes(tk(500))&&legacyZeroSlipHtml.includes(tk(ratesOf(u).sal)),
               autoFinalizeReconciled:autoFinalizeReconciled,
               overtimeCategories:Object.keys(rows.reduce((a,r)=>(a[r.oh]=1,a),{})).sort().join(','),
               forecastTotal:forecast.total,netTotal:money.net
             };
           });
           console.log(JSON.stringify({salaryRegression}));
-          if(!salaryRegression.complete||!salaryRegression.netMath||!salaryRegression.homeNet||!salaryRegression.forecastVisible||!salaryRegression.dynamicOt||!salaryRegression.calendarDetails||salaryRegression.calendarDetailCount!==1||!salaryRegression.calendarPreviews||!salaryRegression.hubHasNightTiffin||!salaryRegression.structureNoNightTiffin||!salaryRegression.historyNoStructure||!salaryRegression.structureHasSettings||!salaryRegression.payslipAllowances||!salaryRegression.manualPayslipAllowances||!salaryRegression.autoFinalizeReconciled)failed=true;
+          if(!salaryRegression.complete||!salaryRegression.netMath||!salaryRegression.homeNet||!salaryRegression.forecastVisible||!salaryRegression.dynamicOt||!salaryRegression.calendarDetails||salaryRegression.calendarDetailCount!==1||!salaryRegression.calendarPreviews||!salaryRegression.hubHasNightTiffin||!salaryRegression.structureNoNightTiffin||!salaryRegression.historyNoStructure||!salaryRegression.structureHasSettings||!salaryRegression.payslipAllowances||!salaryRegression.manualPayslipAllowances||!salaryRegression.legacyZeroPayslipAllowances||!salaryRegression.autoFinalizeReconciled)failed=true;
           await dashboardPage.locator('.home-menu-tile').filter({hasText:'দৈনিক ইনপুট'}).click({timeout:10000}).catch(()=>{failed=true});
           await dashboardPage.waitForFunction(()=>document.querySelector('#smartSalaryDynamicBack')?.textContent?.includes('পেছনে'),{timeout:10000}).catch(()=>{failed=true});
           const salaryBackState=await dashboardPage.evaluate(()=>({currentPage:window.currentPage||null,button:document.getElementById('smartSalaryDynamicBack')?.outerHTML||'',mainText:document.querySelector('#main')?.innerText?.slice(0,260)||''}));
