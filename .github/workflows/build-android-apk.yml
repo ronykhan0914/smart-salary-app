@@ -107,6 +107,9 @@ jobs:
           grep -Fq 'i==1?(friday?' android-wrapper/setup-native-plugins.mjs
           grep -Fq '12:30' android-wrapper/setup-native-plugins.mjs
           grep -Fq '12:45' android-wrapper/setup-native-plugins.mjs
+          grep -Fq "dhuhrFriday?'12:30':'12:45'" namaz-module.js
+          grep -Fq "manual.checked=id==='dhuhr'?false" namaz-module.js
+          ! grep -Fq 'আজকের আয়াতের বাংলা অর্থ' namaz-module.js
           grep -Fq 'festival=Number(bonus.festivalBonus)||0' index.html
           grep -Fq 'function ssForecast' index.html
           grep -Fq 'ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন' index.html
