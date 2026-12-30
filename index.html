@@ -4085,9 +4085,9 @@ html.ss-low-end body::before{animation:none!important;filter:none!important;opac
    calendar+='<button type="button" class="calendar-day ss-calendar-detail'+(active?' selected':'')+(e?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ'+(e?' · '+(e.st||'কাজ')+' · OT '+bn(e.oh||0)+' ঘণ্টা · '+tk(c.tot):' · ইনপুট নেই')+'"><b>'+bn(d)+'</b>'+(e?'<small>'+(e.st==='কাজ'?'ডিউটি':e.st)+'</small><small>OT '+bn(e.oh||0)+'ঘ</small><strong>'+tk(c.tot)+'</strong>':'<i>—</i>')+'</button>';
   }
   const grid='<div class="calendar-grid" data-view="'+(window.ssDailyCalendarStyle||'ledger')+'">'+calendar+'</div><div class="ss-calendar-style-picker"><button type="button" class="'+((window.ssDailyCalendarStyle||'ledger')==='ledger'?'selected':'')+'" data-calendar-style="ledger" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">বিস্তারিত</button><button type="button" class="'+(window.ssDailyCalendarStyle==='compact'?'selected':'')+'" data-calendar-style="compact" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">সংক্ষিপ্ত</button><button type="button" class="'+(window.ssDailyCalendarStyle==='cards'?'selected':'')+'" data-calendar-style="cards" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">কার্ড</button></div>';
-  html=html.replace(/<div class="calendar-grid">[\s\S]*?<\/div>/,grid);
+  html=html.replace(/<div class="calendar-grid">[\s\S]*?(?=<div class="calendar-legend">)/,grid);
   const detail=selectedEntry?'<div class="ss-selected-day-details"><b>'+bn(selected)+' '+MONTHS[vM-1]+' · '+(selectedEntry.st||'কাজ')+'</b><span>শিফট: '+(selectedEntry.sh||'—')+'</span><span>ডিউটি মজুরি: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).wage)+'</span><span>OT: '+bn(selectedEntry.oh||0)+' ঘণ্টা · '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).ot)+'</span><span>টিফিন: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).ti)+' · নাইট: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).ni)+'</span><strong>মোট আয়: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).tot)+'</strong><button type="button" class="sb" data-date="'+selectedEntry.d+'" onclick="editInputDay(this.dataset.date)">এই দিনের তথ্য সম্পাদনা</button></div>':'<div class="ss-selected-day-details muted">তারিখে চাপ দিলে সেই দিনের আয় ও ডিউটির বিস্তারিত এখানে দেখা যাবে।</div>';
-  html=html.replace(/(<div class="calendar-legend">[\s\S]*?<\/div>)/,'$1'+detail);
+  html=html.replace(/(<div class="calendar-legend">[\s\S]*?<\/div>)/,'$1'+detail);html=html.replace('<div class="card input-form-card">',detail+'<div class="card input-form-card">');
   const summary='<div class="input-month-total"><div><small>মোট কার্যদিবস</small><b>'+bn(month.workingDays)+' দিন</b></div><div><small>অবশিষ্ট কার্যদিবস</small><b>'+bn(month.remainingWorkdays)+' দিন</b></div></div>';
   html=html.replace(/<div class="input-month-total">[\s\S]*?<\/div>/,summary);
   return html;
@@ -4116,6 +4116,25 @@ html.ss-low-end body::before{animation:none!important;filter:none!important;opac
  const oldSlip=window.slip;
  window.slip=function(u,S){const rows=Array.isArray(S)?S.map(r=>({...r,e:{...(u&&u.e&&typeof u.e==='object'?u.e:{}),...(r&&r.e&&typeof r.e==='object'?r.e:{})}})):S;return oldSlip.call(this,u,rows)};
  const oldAutoFinalize=window.autoFinalizeCompletedMonths;
+ window.autoFinalizeCompletedMonths=function(k,now){
+  const changed=oldAutoFinalize.apply(this,arguments),u=getU(k)||{},rows=saved(k),rate=ratesOf(u).rate;
+  let updated=false;
+  const next=rows.map(r=>{
+   if(!r||!r.autoFinalized)return r;
+   const bonus=monthlyAutoBonuses(k,Number(r.y),Number(r.m));if(!bonus.isComplete)return r;
+   const all=monthEntries(k,Number(r.y),Number(r.m)),hours=all.reduce((n,e)=>n+Math.max(0,Number(e.oh)||0),0),ot=hours*rate;
+   const bills=all.reduce((a,e)=>{const c=dayCalc(e,0,rate);a.ti+=c.ti;a.ni+=c.ni;return a},{ti:0,ni:0});
+   const base=Object.values(u.e||{}).reduce((a,v)=>a+(Number(v)||0),0),adjustment=Number(u.adj)||0;
+   const attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0,festival=Number(bonus.festivalBonus)||0;
+   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+   const additions=attendance+shift+festival+ot+bills.ti+bills.ni+Math.max(0,adjustment),deductions=fund+transport+Math.max(0,-adjustment);
+   const pay=Math.round((base+additions-deductions)*100)/100;
+   updated=true;
+   return {...r,sal:base,adj:adjustment,bonus:attendance,shift:shift,festival:festival,ot:ot,otRate:rate,oh:hours,ti:bills.ti,ni:bills.ni,tn:bills.ti+bills.ni,fund:fund,transport:transport,add:additions,ded:deductions,pay:pay};
+  });
+  if(updated)put('rec_'+k,next);
+  return changed+(updated?1:0);
+ };
  window.autoFinalizeCompletedMonths=function(k,now){const changed=oldAutoFinalize.apply(this,arguments),rows=saved(k);let updated=false;const next=rows.map(r=>{if(!r||!r.autoFinalized)return r;const b=monthlyAutoBonuses(k,Number(r.y),Number(r.m));if(!b.isComplete)return r;const festival=Number(b.festivalBonus)||0,delta=festival-(Number(r.festival)||0);if(Math.abs(delta)<0.005)return r;updated=true;return {...r,festival,add:(Number(r.add)||0)+delta,pay:Math.round(((Number(r.pay)||0)+delta)*100)/100}});if(updated)put('rec_'+k,next);return changed+(updated?1:0)};
  const oldHub=window.salaryHubView;window.salaryHubView=function(u){let html=oldHub.call(this,u),tile='<button class="card salary-hub-tile" data-page="nighttiffin" onclick="show(this.dataset.page)"><span class="salary-hub-mark">☾</span><b>নাইট বিল ও টিফিন বিল</b><small>অফিসভিত্তিক শিফট ও OT নিয়ম</small><span class="salary-hub-open">খুলুন →</span></button>';return html.replace('</div><style>.salary-hub-grid',tile+'</div><style>.salary-hub-grid')};
  function nightTiffinView(u){return '<section class="card hero"><div class="input-hero-kicker">OFFICE ALLOWANCE RULES</div><h4>নাইট বিল ও টিফিন বিল</h4><p class="muted">অফিসের শিফট ও ওভারটাইমের নিয়ম অনুযায়ী নাইট ও টিফিন বিল নির্ধারণ করুন। একাধিক শর্ত থাকলে তালিকার প্রথম মেলা সূত্র কার্যকর হবে।</p></section><section class="card"><h4>সংরক্ষিত সূত্র</h4><div id="ntRuleRows">'+nightTiffinRulesHtml(getU(cur))+'</div><button type="button" class="btn2" style="width:100%;margin-top:10px" onclick="addNightTiffinRule()">＋ নতুন নিয়ম যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:10px" onclick="saveNightTiffinRules()">নিয়ম সংরক্ষণ করুন</button></section>'}
