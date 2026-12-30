@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         startRoute: String = "") {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val salaryStore = remember { SalaryStore(context) }
     var screen by remember { mutableStateOf(if (startRoute == "taqwa") "taqwa" else "splash") }
     var ym by remember { mutableStateOf(YearMonth.now()) }
     val scope = rememberCoroutineScope()
@@ -61,6 +63,23 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
     val ymRecords = allRecords.filter { it.date.startsWith(ym.toString()) }
     var profile by remember { mutableStateOf(store.load()) }
     val monthlyTotal = profile.monthlyTotal // প্রোফাইল থেকে (ডিফল্ট গ্রেড ৩ = ১৯২০০)
+
+    // প্রতিটি অ্যাকাউন্টের বেতন কাঠামো আলাদা; প্রোফাইলের ভাতা প্রথমবার seed হয়।
+    LaunchedEffect(profile.username, profile.basic, profile.house, profile.medical,
+        profile.travel, profile.food, profile.adj, profile.attB, profile.shiftB) {
+        if (salaryStore.loadStructure() == null &&
+            listOf(profile.basic, profile.house, profile.medical, profile.travel, profile.food)
+                .any { it > 0.0 }) {
+            salaryStore.saveStructure(SalaryStructureData(
+                basic = profile.basic, house = profile.house, medical = profile.medical,
+                travel = profile.travel, food = profile.food, adj = profile.adj,
+                attB = profile.attB, shiftB = profile.shiftB,
+                fundDed = profile.fundDed, busDed = profile.busDed,
+                festivalBonus = profile.festivalBonus,
+                festivalMonths = profile.festivalMonths
+            ))
+        }
+    }
 
     // ব্যাকআপ Restore-এ pending থাকা দৈনিক রেকর্ড অ্যাপ শুরুতেই Room-এ মেশে
     // (BackupScreen onRestoreDays না পেলে pendingRestoreDaysJson-এ রেখে যায়)।

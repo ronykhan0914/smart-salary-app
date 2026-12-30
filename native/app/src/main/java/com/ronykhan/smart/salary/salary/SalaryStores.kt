@@ -59,8 +59,22 @@ class SalaryStore(context: Context) {
     }
 
     // ----- বেতন কাঠামো -----
+    private fun structureKey(): String {
+        val username = ProfileStore(appContext).load().username.trim().lowercase()
+        val encoded = Base64.encodeToString(username.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        return "structure_${if (encoded.isBlank()) "default" else encoded}"
+    }
+
     fun loadStructure(): SalaryStructureData? {
-        val raw = prefs.getString("structure", null) ?: return null
+        val key = structureKey()
+        val raw = prefs.getString(key, null) ?: run {
+            val legacy = prefs.getString("structure", null)
+            if (!legacy.isNullOrBlank() && key != "structure_default") {
+                prefs.edit().putString(key, legacy).remove("structure").apply()
+            }
+            legacy
+        } ?: return null
         return runCatching {
             val o = JSONObject(raw)
             SalaryStructureData(
@@ -86,10 +100,10 @@ class SalaryStore(context: Context) {
             .put("attB", s.attB).put("shiftB", s.shiftB)
             .put("festivalBonus", s.festivalBonus).put("festivalMonths", s.festivalMonths)
             .put("fundDed", s.fundDed).put("busDed", s.busDed)
-        prefs.edit().putString("structure", o.toString()).apply()
+        prefs.edit().putString(structureKey(), o.toString()).apply()
     }
 
-    fun resetStructure() = prefs.edit().remove("structure").apply()
+    fun resetStructure() = prefs.edit().remove(structureKey()).apply()
 
     // ----- সংরক্ষিত মাসিক বেতন রেকর্ড -----
     fun loadMonthly(): List<MonthlyRecord> {
