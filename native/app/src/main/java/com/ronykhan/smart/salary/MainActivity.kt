@@ -9,6 +9,8 @@ import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
 import com.ronykhan.smart.salary.sync.SyncManager
+import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.salary.SalaryStructureData
 import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import com.ronykhan.smart.salary.taqwa.PrayerAlarmScheduler
 import com.ronykhan.smart.salary.ui.*
