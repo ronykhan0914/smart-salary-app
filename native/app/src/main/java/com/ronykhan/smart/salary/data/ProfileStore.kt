@@ -219,9 +219,11 @@ class ProfileStore(context: Context) {
 
     fun clearCachedAccountSession(username: String) {
         val list = knownAccounts().map { entry ->
-            if (entry.optString("username").equals(username, ignoreCase = true))
-                JSONObject(entry.toString()).remove("token_iv").remove("token_enc").remove("sess_exp")
-            else entry
+            if (entry.optString("username").equals(username, ignoreCase = true)) {
+                val copy = JSONObject(entry.toString())
+                copy.remove("token_iv"); copy.remove("token_enc"); copy.remove("sess_exp")
+                copy
+            } else entry
         }
         prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
     }
