@@ -1094,7 +1094,7 @@ fun PayslipScreen(
         "কিউ এস" to bn(qs), "ওভারটাইম ঘন্টা" to bn(hours),
         "ওভারটাইম/ঘন্টা:" to BnFormat.tk(otRate)
     )
-    fun comp(v: Double) = BnFormat.tk(if (manualOnly) 0.0 else v)
+    fun comp(v: Double) = BnFormat.tk(v)
     val earningRows = listOf(
         "মূল মজুরী" to comp(structure.basic), "বাড়ি ভাড়া" to comp(structure.house),
         "চিকিৎসা ভাতা" to comp(structure.medical),

@@ -223,8 +223,18 @@ fun HomeScreen(
     val left = bonuses.remainingWorkdays
     val grossComplete = sal + otSum + tnSum + bonuses.attendanceBonus +
         bonuses.shiftBonus + bonuses.festivalBonus
-    val earned = if (bonuses.isComplete) grossComplete -
-        max(0.0, structure.fundDed) - structure.busDed else dailyEarned
+    val savedMonth = remember(ym) {
+        salaryStore.loadMonthly().firstOrNull { it.y == ym.year && it.m == ym.monthValue }
+    }
+    val savedMonthNet = savedMonth?.let { record ->
+        when {
+            record.manualFields -> SalaryLogic.calcMonthly(record, structure).pay
+            !record.tAuto -> record.pay
+            else -> null
+        }
+    }
+    val earned = if (bonuses.isComplete) savedMonthNet ?: (grossComplete -
+        max(0.0, structure.fundDed) - structure.busDed) else dailyEarned
     val averageOt = if (worked > 0) otH / worked else 0.0
     val projectedOt = otH + averageOt * left
     val averageAllowance = if (worked > 0) tnSum / worked else 0.0
