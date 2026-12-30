@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.*
 import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
@@ -80,7 +83,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         activeDb = if (databaseName == "smart-salary.db") db else
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, databaseName)
                 .addMigrations(AppDatabase.MIGRATION_1_2).build()
-        if (screen == "switching") screen = "home"
+        if (screen == "switching") screen = if (startRoute == "taqwa" && profile.username == store.load().username) "taqwa" else "home"
     }
 
     val monthPrefix = LocalDate.now().toString().substring(0, 7)
@@ -195,7 +198,12 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             onOpenHistory = { screen = "history" })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
             { screen = "home" }, allRecords = allRecords)
-        "login" -> LoginScreen(store, onDone = { profile = store.load(); screen = "switching" },
+        "login" -> LoginScreen(store, onDone = {
+                val next = store.load()
+                val changedAccount = !next.username.equals(profile.username, ignoreCase = true)
+                profile = next
+                screen = if (changedAccount) "switching" else "home"
+            },
             onBack = { screen = "home" })
         "profile" -> ProfileScreen(store, onSaved = { profile = it },
             onBack = { screen = "home" }, onManageAccounts = { screen = "accounts" })
@@ -203,7 +211,8 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             onSwitch = { username ->
                 store.rememberCurrentAccountSession()
                 if (store.activateAccount(username)) {
-                    profile = store.load(); screen = "switching"
+                    val changedAccount = !username.equals(profile.username, ignoreCase = true)
+                    profile = store.load(); screen = if (changedAccount) "switching" else "home"
                 } else {
                     store.setPendingUsername(username); screen = "login"
                 }
