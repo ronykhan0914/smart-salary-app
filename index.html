@@ -2995,7 +2995,7 @@ body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in
   function hiddenValue(id,value){return '<input type="hidden" id="'+id+'" value="'+esc(value)+'">'}
   function choiceButtons(items,value,kind){
     return items.map(x=>{const v=typeof x==='object'?x.v:x,label=typeof x==='object'?x.label:String(x);
-      return '<button type="button" class="input-choice'+(String(v)===String(value)?' selected':'')+'" data-choice-kind="'+kind+'" data-choice-value="'+esc(v)+'" onclick="setDailyChoice(\''+kind+'\',\''+String(v).replace(/'/g,"\\'")+'\')">'+label+'</button>';
+      return '<button type="button" class="input-choice'+(String(v)===String(value)?' selected':'')+'" data-choice-kind="'+kind+'" data-choice-value="'+esc(v)+'" onclick="setDailyChoice(this.dataset.choiceKind,this.dataset.choiceValue)">'+label+'</button>';
     }).join('');
   }
   inputView=function(u){
@@ -3017,7 +3017,7 @@ body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in
       const saved=!!byDay[d],active=d===selected;
       const entry=byDay[d],dayValue=entry?dayCalc(entry,ratesOf(u).perDay,ratesOf(u).rate):null;calendar+='<button type="button" class="calendar-day ss-calendar-detail'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ'+(entry?' · '+(entry.st||'কাজ')+' · OT '+bn(entry.oh||0)+' ঘণ্টা · '+tk(dayValue.tot):' · ইনপুট নেই')+'"><b>'+bn(d)+'</b>'+(entry?'<small>'+(entry.st==='কাজ'?'ডিউটি':entry.st)+'</small><small>OT '+bn(entry.oh||0)+'ঘ</small><strong>'+tk(dayValue.tot)+'</strong>':'<i>—</i>')+'</button>';
     }
-    const shiftCards=shifts.map(x=>'<button type="button" class="shift-choice'+(currentShift===x.v?' selected':'')+'" data-shift-choice="'+x.v+'" onclick="chooseInputShift(\''+x.v+'\')"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
+    const shiftCards=shifts.map(x=>'<button type="button" class="shift-choice'+(currentShift===x.v?' selected':'')+'" data-shift-choice="'+x.v+'" onclick="chooseInputShift(this.dataset.shiftChoice)"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
     const statusCards=choiceButtons(statuses.map(x=>({v:x,label:x})),currentStatus,'status');
     const hourCards=choiceButtons(hours.map(x=>({v:x,label:x===0?'০':bn(x)})),currentHours,'hours');
     const rows=entries.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>{
