@@ -263,7 +263,7 @@ jobs:
             if(originalRecs===null)localStorage.removeItem('rec_'+key);else localStorage.setItem('rec_'+key,originalRecs);
             const expenseOriginal=localStorage.getItem('rec_'+key);
             const expenseFields={relativeDed:100,loan:50,qsDed:20,maternityAdjustment:30,advance:40,absenceDed:60,incomeTax:70,stamp:10,unpaidDed:80,arrears:400,adjustment:100};
-            const expenseTotal=Object.values(expenseFields).reduce((a,v)=>a+v,0);
+            const expenseTotal=['relativeDed','loan','qsDed','maternityAdjustment','advance','absenceDed','incomeTax','stamp','unpaidDed'].reduce((a,k)=>a+Number(expenseFields[k]||0),0);
             localStorage.setItem('rec_'+key,JSON.stringify([{y:y,m:m,autoFinalized:true,pay:money.net,...expenseFields}]));
             const expenseNet=ssMonthMoney(key,y,m).net,expenseForecast=ssForecast(key,y,m).total;
             const extraExpenseReconciled=Math.abs(expenseNet-(money.net+500-expenseTotal))<0.01&&Math.abs(expenseForecast-expenseNet)<0.01;
