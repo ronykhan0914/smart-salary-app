@@ -1392,7 +1392,7 @@ function reportsView(u,R){
  var tabs=[['ot','ওভারটাইম'],['monthly','মাসিক'],['annual','বার্ষিক'],['attendance','উপস্থিতি'],['finance','আয়-ব্যয়']];
  var body='',title=tabs.find(function(t){return t[0]===kind})?.[1]||'রিপোর্ট';
  if(kind==='ot'){
-  body='<div class="report-kpis">'+reportKpi('মোট OT ঘণ্টা',bn(hours))+reportKpi('OT বিল',tk(total('ot')))+reportKpi('OT দিন',bn(otRows.length))+reportKpi('গড় OT / দিন',bn(otRows.length?+(hours/otRows.length).toFixed(1):0))+'</div><div class="card"><h4>শিফটভিত্তিক বিশ্লেষণ</h4>'+shiftStats.map(function(x){return '<div class="row"><span>'+x.name+' · '+bn(x.days)+' দিন / '+bn(x.hours)+' ঘণ্টা</span><b>'+tk(x.bill)+'</b></div>'}).join('')+'</div><div class="card"><h4>OT ঘণ্টার ধরন</h4>'+Object.values(otRows.reduce(function(a,x){var h=Number(x.e.oh)||0;if(h>0){var key=String(h);if(!a[key])a[key]={hours:h,days:0,bill:0};a[key].days++;a[key].bill+=x.c.ot}return a},{})).sort(function(a,b){return a.hours-b.hours}).map(function(x){return '<div class="row"><span>'+bn(x.hours)+' ঘণ্টা · '+bn(x.days)+' দিন</span><b>'+tk(x.bill)+'</b></div>'}).join('')+'</div><div class="card"><h4>দিনভিত্তিক OT তালিকা</h4>'+detail+'</div>';
+  body='<div class="report-kpis">'+reportKpi('মোট OT ঘণ্টা',bn(hours))+reportKpi('OT বিল',tk(total('ot')))+reportKpi('OT দিন',bn(otRows.length))+reportKpi('গড় OT / দিন',bn(otRows.length?+(hours/otRows.length).toFixed(1):0))+'</div><div class="card"><h4>শিফটভিত্তিক বিশ্লেষণ</h4>'+shiftStats.map(function(x){return '<div class="row"><span>'+x.name+' · '+bn(x.days)+' দিন / '+bn(x.hours)+' ঘণ্টা</span><b>'+tk(x.bill)+'</b></div>'}).join('')+'</div><div class="card"><h4>OT ঘণ্টার ধরন</h4>'+[3,5,5.5,7].map(function(h){var a=otRows.filter(function(x){return Number(x.e.oh)===h});return '<div class="row"><span>'+bn(h)+' ঘণ্টা · '+bn(a.length)+' দিন</span><b>'+tk(a.reduce(function(n,x){return n+x.c.ot},0))+'</b></div>'}).join('')+'<div class="row"><span>অন্যান্য OT</span><b>'+bn(otRows.filter(function(x){return ![3,5,5.5,7].includes(Number(x.e.oh))}).length)+' দিন</b></div></div><div class="card"><h4>দিনভিত্তিক OT তালিকা</h4>'+detail+'</div>';
  }else if(kind==='attendance'){
   var present=count('কাজ')+count('উপস্থিত'),leave=count('ছুটি'),friday=count('শুক্রবার')+count('হলিডে'),absent=count('অনুপস্থিত'),valid=present+leave+friday+absent;
   body='<div class="report-kpis">'+reportKpi('উপস্থিতি',bn(present))+reportKpi('ছুটি',bn(leave))+reportKpi('শুক্রবার / হলিডে',bn(friday))+reportKpi('অনুপস্থিতি',bn(absent))+reportKpi('উপস্থিতির হার',bn(valid?Math.round(present/valid*100):0)+'%')+'</div><div class="card"><h4>শিফটভিত্তিক উপস্থিতি</h4>'+shiftStats.map(function(x){var a=rows.filter(function(z){return z.e.sh===x.name});return '<div class="row"><span>'+x.name+'</span><b>'+bn(a.filter(function(z){return ['কাজ','উপস্থিত'].includes(z.e.st)}).length)+' / '+bn(a.length)+'</b></div>'}).join('')+'</div><div class="card"><h4>দৈনিক উপস্থিতির বিস্তারিত</h4>'+detail+'</div>';
@@ -1658,7 +1658,9 @@ function chime(){
   }else play();
 }
 
-</script>: <script>
+</script>
+
+<script>
 /* ===== v7: স্থায়ী লগইন (সেশন), লগআউট, সাউন্ড, বেতন এডিট ===== */
 let soundDone=false,slipTheme='emerald';
 const SLIP_THEMES=[['classic','ক্লাসিক'],['modern','মডার্ন'],['minimal','মিনিমাল'],['dark','ডার্ক'],['emerald','এমেরাল্ড'],['purple','পার্পল'],['orange','অরেঞ্জ'],['navy','নেভি'],['rose','রোজ'],['teal','টিল']];
@@ -1757,7 +1759,7 @@ function addAccount(){
   clearDriveSession();$('#sheet').classList.add('hidden');$('#app').classList.add('hidden');$('#nav').classList.add('hidden');
   cur=null;$('#login').classList.remove('hidden','vanish');authTab('r');
 }
-function switchTo(k){if(!k||!getU(k)){note('হিসাবটি পাওয়া যায়নি');return}$('#sheet').classList.add('hidden');clearDriveSession();sessSave(k);enterApp(k,true)}
+function switchTo(k){clearDriveSession();localStorage.removeItem('sess');goLogin(k)}
 function deletePhoneAccount(k){const accounts=custom();if(!Object.prototype.hasOwnProperty.call(accounts,k)){note('এই হিসাবটি ফোনে যোগ করা নয়; নিরাপত্তার জন্য মুছতে দেওয়া হয়নি।');return}const u=getU(k);if(!confirm('“'+(u?.name||k)+'” হিসাবটি শুধু এই ফোন থেকে মুছে ফেলবেন? সার্ভারের অ্যাকাউন্ট ও সার্ভারের তথ্য অক্ষত থাকবে।'))return;delete accounts[k];try{localStorage.setItem('accts',JSON.stringify(accounts));Object.keys(localStorage).filter(key=>key.endsWith('_'+k)||['cred_'+k,'api_token_'+k,'api_user_'+k,'resume_'+k].includes(key)).forEach(key=>localStorage.removeItem(key));if(cur===k){localStorage.removeItem('sess');clearDriveSession();cur=null;logout();note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');return}note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');openSwitch()}catch(e){note('ফোন থেকে হিসাব মুছতে সমস্যা হয়েছে: '+(e.message||'অজানা সমস্যা'))}}
 
 /* শব্দ: প্রথমবার স্পর্শের পরই বাজবে (ব্রাউজারের নিয়ম) */
@@ -1787,7 +1789,7 @@ function nightTiffinRulesFor(u){const saved=ovr(cur)||{};if(Array.isArray(saved.
 function nightTiffinRuleRow(r={}){const o=(v,a)=>a.map(([k,t])=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+t+'</option>').join('');return '<div class="nt-rule card" style="padding:12px;margin:10px 0"><div class="grid2"><div><span class="lbl">শিফট</span><select class="f nt-shift">'+o(r.shift||'A',[['A','A Shift'],['B','B Shift'],['General','General Shift']])+'</select></div><div><span class="lbl">বিল</span><select class="f nt-bill">'+o(r.bill||'tiffin',[['tiffin','টিফিন বিল'],['night','নাইট বিল']])+'</select></div><div><span class="lbl">শর্ত</span><select class="f nt-op">'+o(r.op||'eq',[['eq','ঠিক সমান'],['min','কমপক্ষে'],['gt','এর বেশি'],['range','ঘণ্টার মধ্যে']])+'</select></div><div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f nt-hours" type="number" min="0" step=".5" value="'+(Number(r.hours)||0)+'"></div><div><span class="lbl">সর্বোচ্চ ঘণ্টা (রেঞ্জ)</span><input class="f nt-max" type="number" min="0" step=".5" value="'+(Number(r.maxHours)||0)+'"></div><div><span class="lbl">বিলের টাকা (৳)</span><input class="f nt-amount" type="number" min="0" step=".01" value="'+(Number(r.amount)||0)+'"></div><div style="grid-column:1/-1"><span class="lbl">অতিরিক্ত শর্ত / নোট</span><input class="f nt-extra" maxlength="180" value="'+ssEscapeHtml(r.extra||'')+'"></div></div><button type="button" class="btn2" onclick="this.closest(\'.nt-rule\').remove()">সূত্র বাদ দিন</button></div>'}
 function nightTiffinRulesHtml(u){return nightTiffinRulesFor(u).map(nightTiffinRuleRow).join('')}
 function addNightTiffinRule(){const b=document.getElementById('ntRuleRows');if(b)b.insertAdjacentHTML('beforeend',nightTiffinRuleRow({shift:'A',bill:'tiffin',op:'eq',hours:1,amount:0}))}
-function saveNightTiffinRules(){const b=document.getElementById('ntRuleRows');if(!b)return;const rules=[...b.querySelectorAll('.nt-rule')].map(x=>({shift:x.querySelector('.nt-shift').value,bill:x.querySelector('.nt-bill').value,op:x.querySelector('.nt-op').value,hours:Number(x.querySelector('.nt-hours').value),maxHours:Number(x.querySelector('.nt-max').value),amount:Number(x.querySelector('.nt-amount').value),extra:x.querySelector('.nt-extra').value.trim()}));if(rules.some(r=>!['A','B','General'].includes(r.shift)||!['night','tiffin'].includes(r.bill)||!['eq','min','gt','range'].includes(r.op)||!Number.isFinite(r.hours)||r.hours<0||!Number.isFinite(r.amount)||r.amount<0||(r.op==='range'&&(!Number.isFinite(r.maxHours)||r.maxHours<r.hours)))){note('সূত্রের শিফট, ঘণ্টা, সীমা ও বিলের টাকা সঠিকভাবে দিন');return}const old=ovr(cur)||{};if(put('sal_'+cur,{...old,nightTiffinRules:rules})){cloudSync(cur).catch(()=>{});try{refreshAutoFinalizedSalaryRecords(cur)}catch(e){}note('এই অফিসের নাইট ও টিফিন বিলের সূত্র সংরক্ষিত হয়েছে');show('salaryhub')}else note('সূত্র সংরক্ষণ করা যায়নি')}
+function saveNightTiffinRules(){const b=document.getElementById('ntRuleRows');if(!b)return;const rules=[...b.querySelectorAll('.nt-rule')].map(x=>({shift:x.querySelector('.nt-shift').value,bill:x.querySelector('.nt-bill').value,op:x.querySelector('.nt-op').value,hours:Number(x.querySelector('.nt-hours').value),maxHours:Number(x.querySelector('.nt-max').value),amount:Number(x.querySelector('.nt-amount').value),extra:x.querySelector('.nt-extra').value.trim()}));if(rules.some(r=>!['A','B','General'].includes(r.shift)||!['night','tiffin'].includes(r.bill)||!['eq','min','gt','range'].includes(r.op)||!Number.isFinite(r.hours)||r.hours<0||!Number.isFinite(r.amount)||r.amount<0||(r.op==='range'&&(!Number.isFinite(r.maxHours)||r.maxHours<r.hours)))){note('সূত্রের শিফট, ঘণ্টা, সীমা ও বিলের টাকা সঠিকভাবে দিন');return}const old=ovr(cur)||{};if(put('sal_'+cur,{...old,nightTiffinRules:rules})){cloudSync(cur).catch(()=>{});try{refreshAutoFinalizedSalaryRecords(cur)}catch(e){}note('এই অফিসের নাইট ও টিফিন বিলের সূত্র সংরক্ষিত হয়েছে');show('salary')}else note('সূত্র সংরক্ষণ করা যায়নি')}
 function salaryCard(u){
  const e=u.e||{},fields=[['basic','মূল বেতন'],['house','বাড়ি ভাড়া ভাতা'],['medical','চিকিৎসা ভাতা'],['travel','যাতায়াত ভাতা'],['food','খাদ্য ভাতা'],['adj','সমন্বয় (+/−)']];
  const total=Object.values(e).reduce((a,b)=>a+(Number(b)||0),0)+(Number(u.adj)||0),val=k=>Number(u[k])||0;
@@ -1805,7 +1807,7 @@ function salaryCard(u){
  <div><span class="lbl">বাস ভাড়া কর্তন (৳)</span><input class="f" id="sal_busDed" type="number" min="0" step="1" value="${val('busDed')}"></div>
  <div style="grid-column:1/-1"><span class="lbl">উৎসব বোনাস প্রযোজ্য মাস (১–১২, কমা দিয়ে)</span><input class="f" id="sal_festivalMonths" type="text" inputmode="numeric" placeholder="যেমন: ৪, ১০" value="${String(u.festivalMonths||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><small class="muted">একাধিক মাস হলে কমা দিয়ে লিখুন। ফাঁকা রাখলে উৎসব বোনাস যোগ হবে না।</small></div>
  </div>
- 
+ <details class="card" style="margin-top:14px;padding:14px"><summary style="font-weight:900;color:var(--mint);cursor:pointer">🌙 নাইট বিল ও টিফিন বিল</summary><p class="muted" style="margin:10px 0">অফিসভেদে শিফট ও ওভারটাইম ঘণ্টার একাধিক সূত্র যোগ করুন। একই বিলের একাধিক সূত্র মিললে তালিকার প্রথমটি কার্যকর হবে। সূত্র শুধু এই অ্যাকাউন্টে সংরক্ষিত থাকবে।</p><div id="ntRuleRows">${nightTiffinRulesHtml(u)}</div><button type="button" class="btn2" style="width:100%;margin-top:8px" onclick="addNightTiffinRule()">＋ নতুন সূত্র যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:8px" onclick="saveNightTiffinRules()">সূত্র সংরক্ষণ করুন</button><p class="muted">পরিবর্তিত সূত্র আগের সংরক্ষিত দিনের হিসাবেও প্রয়োগ হবে।</p></details>
  <h5 class="salary-structure-heading">অফিসের পে স্লিপের নমুনা</h5>
  <div class="card" style="padding:14px;background:rgba(20,72,48,.16);border:1px dashed var(--line)">
   <p class="muted" style="margin-bottom:10px">আপনার অফিসের পে স্লিপের পরিষ্কার ছবি দিন। ক্যামেরা অথবা গ্যালারি থেকে নির্বাচন করতে পারবেন। নমুনাটি শুধু এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
@@ -1890,7 +1892,10 @@ function totalsCard(u){
     <div class="row" style="font-weight:800;font-size:1.05rem;margin-top:6px"><span>মোট বেতন (এই মাস পর্যন্ত)</span><span style="color:var(--gold)">${tk(+total.toFixed(2))}</span></div>
   </div>`;
 }
-</script>umns:1fr 1fr;gap:8px}.summaryCell{padding:12px;border-radius:14px;background:linear-gradient(145deg,#17442a,#102b1b);border:1px solid #346749}.summaryCell b{display:block;color:var(--mint);font-size:1.12rem;margin-top:4px}.profileField{padding:8px 0;border-bottom:1px solid var(--line)}.profileField label{font-size:.76rem;color:var(--mt)}.profileField input{margin-top:4px}@keyframes playTurn{to{rotate:360deg}}@media(max-height:680px){#ownerCredit{bottom:7vh!important}
+</script>
+
+<style>/* polished navigation,inputs and Friday cues */
+nav{background:linear-gradient(110deg,rgba(10,43,24,.96),rgba(20,53,34,.94));border:1px solid rgba(98,230,153,.2);box-shadow:0 -8px 32px #0008}nav button.on,.tab.on{background:linear-gradient(110deg,#6ee7a0,#62e699);box-shadow:0 5px 18px #62e6c233}.loginbtn{background:linear-gradient(110deg,#6ee7a0,#62e699);color:#081e11}.card{border-color:rgba(125,215,163,.14)}.profileLink:active{color:var(--mint)!important}select option.fridayOption{background:#266b43;color:#fff}.fridayTag{display:inline-block;padding:2px 7px;border-radius:8px;background:#2e7c4e;color:#ddfae9;font-size:.75rem;font-weight:800}.summaryGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.summaryCell{padding:12px;border-radius:14px;background:linear-gradient(145deg,#17442a,#102b1b);border:1px solid #346749}.summaryCell b{display:block;color:var(--mint);font-size:1.12rem;margin-top:4px}.profileField{padding:8px 0;border-bottom:1px solid var(--line)}.profileField label{font-size:.76rem;color:var(--mt)}.profileField input{margin-top:4px}@keyframes playTurn{to{rotate:360deg}}@media(max-height:680px){#ownerCredit{bottom:7vh!important}
 }/* R9.14 requested startup flow: Play first{
   opacity:0!important;visibility:hidden!important;display:none!important;
 }
@@ -1900,14 +1905,6 @@ nav button[data-p=dash],nav button[data-p=input],nav button[data-p=hist],nav but
 body::before{animation:none!important;opacity:.28!important;filter:blur(42px)!important}.card{animation:none!important;backdrop-filter:none!important;transition:border-color .16s ease!important}.card:hover{transform:none!important;box-shadow:0 18px 40px rgba(0,0,0,.38)!important}.page{animation:none!important}nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}@media(prefers-reduced-motion:reduce){nav button.on,nav button.on::before,nav button.on::after{animation:none!important}}
 </style>
 <script>
-/* No personal account or salary history is preloaded. Users may import their own private history JSON. */
-const WDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function weekday(y,m,d){return WDAYS[new Date(y,m-1,d).getDay()]}
-function inputView(u){
-  const {perDay,rate}=ratesOf(u),dOpts=[];for(let d=1;d<=days(vY,vM);d++)dOpts.push(d);
-  const t=new Date(),defDay=(t.getFullYear()===vY&&t.getMonth()+1===vM)?t.getDate():1;
-  const ents=monthEntries(cur,vY,vM);
-  const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate),d=+e.d.slice(8),wd=weekday(vY,vM,d);return `<tr><td>${bn(d)}</td><td>${wd==='Fri'?'<span class="fridayTag">Fri</span>':wd}</td><td>${e.sh||'—'}</td><td>${bn(e.oh||0)}</td<script>
 /* No personal account or salary history is preloaded. Users may import their own private history JSON. */
 const WDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function weekday(y,m,d){return WDAYS[new Date(y,m-1,d).getDay()]}
@@ -1932,11 +1929,11 @@ function calcPrev(){const oh=+$('#iH').value,sh=$('#iS').value,st=$('#iSt')?$('#
 function dayCalc(e,perDay,rate){const absent=e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি';const wage=absent?0:perDay,ot=(+e.oh||0)*rate,a=absent?{ti:0,ni:0}:dailyAllowances(e.sh,+e.oh||0),ti=a.ti,ni=a.ni;return{wage,ot,ti,ni,tot:wage+ot+ti+ni}}
 function saveDay2(){const k=cur,day=+$('#iD').value,d=`${vY}-${pad(vM)}-${pad(day)}`,e={d,...calcPrev()};if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){cloudSync(k).catch(()=>{});note('দিনের হিসাব যোগ হয়েছে');show('input')}else note('সংরক্ষণ করা যায়নি')}
 function totalsCard(u){
- const rates=ratesOf(u),ents=monthEntries(cur,vY,vM);let wage=0,ot=0,oh=0,ti=0,ni=0,abs=0,leave=0,weekly=0;const shifts={A:0,B:0,Off:0,General:0},otHours={};let fridayDays=0;
- ents.forEach(e=>{const c=dayCalc(e,rates.perDay,rates.rate),h=Math.max(0,Number(e.oh)||0);wage+=c.wage;ot+=c.ot;oh+=h;ti+=c.ti;ni+=c.ni;if(e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি')abs++;if(e.st==='ছুটি'||e.st==='অন্যান্য ছুটি')leave++;if(e.st==='সাপ্তাহিক ছুটি')weekly++;if(shifts[e.sh]!==undefined&&e.st==='কাজ')shifts[e.sh]++;if(weekday(vY,vM,+e.d.slice(8))==='Fri')fridayDays++;if(h>0){const key=String(h);if(!otHours[key])otHours[key]={hours:h,days:0,bill:0};otHours[key].days++;otHours[key].bill+=c.ot}});
- const cell=(l,v)=>'<div class="summaryCell"><span class="muted">'+l+'</span><b>'+bn(v)+'</b></div>';
- const hoursRows=Object.values(otHours).sort((a,b)=>a.hours-b.hours).map(x=>cell(x.hours+' ঘণ্টা ওটি-দিন',x.days)).join('')||'<div class="summaryCell"><span class="muted">ওভারটাইম ইনপুট</span><b>০</b></div>';
- return '<div class="card"><h4>ডিউটি ও ওভারটাইম সারাংশ — '+MONTHS[vM-1]+' '+bn(vY)+'</h4><div class="summaryGrid">'+cell('মোট কাজের দিন',ents.filter(e=>e.st==='কাজ').length)+cell('A শিফট',shifts.A)+cell('B শিফট',shifts.B)+cell('General ডিউটি',shifts.General)+cell('Off / ছুটি',shifts.Off+leave)+cell('অনুপস্থিত',abs)+cell('সাপ্তাহিক ছুটি',weekly)+cell('শুক্রবারে ডিউটি/এন্ট্রি',fridayDays)+cell('মোট ওভারটাইম ঘণ্টা',oh)+hoursRows+'</div>'+rw('মোট মূল মজুরি',tk(+wage.toFixed(2)))+rw('ওভারটাইম হার',tk(+rates.rate.toFixed(2))+' / ঘণ্টা')+rw('মোট ওভারটাইম টাকা',tk(+ot.toFixed(2)))+rw('টিফিন বিল',tk(ti))+rw('নাইট বিল',tk(ni))+'<div class="row"><b>মোট প্রাপ্য (দৈনিক হিসাব)</b><b class="mint">'+tk(+(wage+ot+ti+ni).toFixed(2))+'</b></div></div>';
+ const {perDay,rate}=ratesOf(u),ents=monthEntries(cur,vY,vM);let wage=0,ot=0,oh=0,ti=0,ni=0,abs=0,leave=0,weekly=0;const shifts={A:0,B:0,Off:0,General:0},otCats={'৩ ঘণ্টা':0,'৫.৫ ঘণ্টা':0,'৫ ঘণ্টা':0,'অন্যান্য':0};let fridayDays=0;
+ ents.forEach(e=>{const c=dayCalc(e,perDay,rate);wage+=c.wage;ot+=c.ot;oh+=+e.oh||0;ti+=c.ti;ni+=c.ni;if(e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি')abs++;if(e.st==='ছুটি')leave++;if(e.st==='সাপ্তাহিক ছুটি')weekly++;if(shifts[e.sh]!==undefined&&e.st==='কাজ')shifts[e.sh]++;if(weekday(vY,vM,+e.d.slice(8))==='Fri')fridayDays++;if((+e.oh||0)===3)otCats['৩ ঘণ্টা']++;else if((+e.oh||0)===5.5)otCats['৫.৫ ঘণ্টা']++;else if((+e.oh||0)===5)otCats['৫ ঘণ্টা']++;else if((+e.oh||0)>0)otCats['অন্যান্য']++;});
+ const cell=(l,v)=>`<div class="summaryCell"><span class="muted">${l}</span><b>${bn(v)}</b></div>`;
+ return `<div class="card"><h4>ডিউটি ও ওভারটাইম সারাংশ — ${MONTHS[vM-1]} ${bn(vY)}</h4><div class="summaryGrid">${cell('মোট কাজের দিন',ents.filter(e=>e.st==='কাজ').length)}${cell('A শিফট',shifts.A)}${cell('B শিফট',shifts.B)}${cell('General ডিউটি',shifts.General)}${cell('Off / ছুটি',shifts.Off+leave)}${cell('অনুপস্থিত',abs)}${cell('সাপ্তাহিক ছুটি',weekly)}${cell('শুক্রবারে ডিউটি/এন্ট্রি',fridayDays)}${cell('মোট ওভারটাইম ঘণ্টা',oh)}${cell('৩ ঘণ্টা ওটি-দিন',otCats['৩ ঘণ্টা'])}${cell('৫.৫ ঘণ্টা ওটি-দিন',otCats['৫.৫ ঘণ্টা'])}${cell('৫ ঘণ্টা ওটি-দিন',otCats['৫ ঘণ্টা'])}${cell('অন্যান্য ওটি-দিন',otCats['অন্যান্য'])}</div>
+ ${rw('মোট মূল মজুরি',tk(+wage.toFixed(2)))}${rw('ওভারটাইম হার',tk(+rate.toFixed(2))+' / ঘণ্টা')}${rw('মোট ওভারটাইম টাকা',tk(+ot.toFixed(2)))}${rw('টিফিন বিল',tk(ti))}${rw('নাইট বিল',tk(ni))}<div class="row"><b>মোট প্রাপ্য (দৈনিক হিসাব)</b><b class="mint">${tk(+(wage+ot+ti+ni).toFixed(2))}</b></div></div>`;
 }
 function imageFileData(file,maxDim=1400,quality=.88){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('ছবির ফাইল সঠিক নয়'));const rd=new FileReader();rd.onerror=()=>reject(new Error('ছবি পড়া যায়নি'));rd.onload=()=>{const im=new Image();im.onerror=()=>reject(new Error('ছবি খোলা যায়নি'));im.onload=()=>{const sc=Math.min(1,maxDim/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};im.src=rd.result};rd.readAsDataURL(file)})}
 function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');queueCloudSync(cur);queueLocalBackupForKey('idcard_'+cur);show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
@@ -2247,11 +2244,11 @@ function autoFinalizeCompletedMonths(k,now=new Date()){
   const hours=all.reduce((n,e)=>n+Math.max(0,Number(e.oh)||0),0),ot=hours*rate;
   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
   const sal=ratesOf(u).sal,attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
-  const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),festival=Number(bonus.festivalBonus)||0,additions=attendance+shift+festival+ot+dailyBills,deductions=fund+transport;
+  const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),additions=attendance+shift+ot+dailyBills,deductions=fund+transport;
   const pay=Math.round((sal+additions-deductions)*100)/100;
   const rows=saved(k),idx=rows.findIndex(r=>Number(r.y)===y&&Number(r.m)===m);
   if(idx>=0&&!rows[idx].autoFinalized)continue;
-  const record={...(idx>=0?rows[idx]:{}),y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival,ot,otRate:rate,oh:hours,ti:all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni:all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0),tn:dailyBills,fund,transport,add:additions,ded:deductions,pay};
+  const record={...(idx>=0?rows[idx]:{}),y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival:0,ot,otRate:rate,oh:hours,ti:all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni:all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0),tn:dailyBills,fund,transport,add:additions,ded:deductions,pay};
   const next=idx>=0?rows.map((r,i)=>i===idx?record:r):[...rows,record];
   if(put('rec_'+k,next))changed++;
  }
@@ -2393,7 +2390,22 @@ function saveMonth(){
 }
 // Account data is created only by the user; no sample or personal records are seeded.
 
-</script>nction showUpdate(tag,releaseName,releaseBody){
+</script>
+
+
+<script>
+// Native APK updater: check releases, then open the official APK in the system browser.
+(function(){
+ const RELEASE_API='https://api.github.com/repos/ronykhan0914/smart-salary-app-download/releases/latest';
+ const APK_URL='https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk';
+ let checking=false,lastCheck=0;
+ const versionParts=v=>(String(v||'').match(/\d+/g)||[]).map(Number);
+ function isNewer(latest,installed){
+  const a=versionParts(latest),b=versionParts(installed);
+  for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x>y)return true;if(x<y)return false}
+  return false;
+ }
+ function showUpdate(tag,releaseName,releaseBody){
   if(document.getElementById('apkUpdateNotice'))return;
   const wrap=document.createElement('section');wrap.id='apkUpdateNotice';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','নতুন আপডেট');
   const panel=document.createElement('div');panel.className='update-panel';
@@ -3035,15 +3047,6 @@ body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function hiddenValue(id,value){return '<input type="hidden" id="'+id+'" value="'+esc(value)+'">'}
   function choiceButtons(items,value,kind){
-    return items.map(x=>{const v=typeof x==='object'?x.v:x,label=typeof x==='object'?<script>
-(function(){
-  const weekdays=['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
-  const shifts=[{v:'A',name:'A Shift',sub:'এ শিফট'},{v:'B',name:'B Shift',sub:'বি শিফট'},{v:'General',name:'General',sub:'জেনারেল'}];
-  const statuses=['কাজ','ছুটি','সরকারি ছুটি','অনুপস্থিত','সাপ্তাহিক ছুটি'];
-  const hours=DAY_HR.slice();
-  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function hiddenValue(id,value){return '<input type="hidden" id="'+id+'" value="'+esc(value)+'">'}
-  function choiceButtons(items,value,kind){
     return items.map(x=>{const v=typeof x==='object'?x.v:x,label=typeof x==='object'?x.label:String(x);
       return '<button type="button" class="input-choice'+(String(v)===String(value)?' selected':'')+'" data-choice-kind="'+kind+'" data-choice-value="'+esc(v)+'" onclick="setDailyChoice(\''+kind+'\',\''+String(v).replace(/'/g,"\\'")+'\')">'+label+'</button>';
     }).join('');
@@ -3057,15 +3060,12 @@ body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in
     const selectedEntry=byDay[selected]||null;
     const currentShift=selectedEntry&&['A','B','General'].includes(String(selectedEntry.sh))?String(selectedEntry.sh):'A';
     const currentStatus=selectedEntry?.st||'কাজ',currentHours=Number(selectedEntry?.oh||0);
-    const monthSummary=monthlyAutoBonuses(cur,vY,vM),remaining=Math.max(0,monthSummary.remainingWorkdays);
-    const selectedCalc=selectedEntry?dayCalc(selectedEntry,ratesOf(u).perDay,ratesOf(u).rate):null;
-    const selectedDetail=selectedEntry?'<div class="ss-selected-day-details"><b>'+bn(selected)+' '+MONTHS[vM-1]+' · '+(selectedEntry.st||'কাজ')+'</b><span>শিফট: '+(selectedEntry.sh||'—')+'</span><span>ডিউটি মজুরি: '+tk(selectedCalc.wage)+'</span><span>OT: '+bn(selectedEntry.oh||0)+' ঘণ্টা · '+tk(selectedCalc.ot)+'</span><span>টিফিন: '+tk(selectedCalc.ti)+' · নাইট: '+tk(selectedCalc.ni)+'</span><strong>মোট আয়: '+tk(selectedCalc.tot)+'</strong><button type="button" class="sb" data-date="'+selectedEntry.d+'" onclick="editInputDay(this.dataset.date)">এই দিনের তথ্য সম্পাদনা</button></div>':'<div class="ss-selected-day-details muted">তারিখে চাপ দিলে সেই দিনের আয় ও ডিউটির বিস্তারিত এখানে দেখা যাবে।</div>';
     let calendar=weekdays.map(x=>'<div class="calendar-weekday">'+x+'</div>').join('');
     const offset=new Date(vY,vM-1,1).getDay();
     for(let i=0;i<offset;i++)calendar+='<span class="calendar-empty"></span>';
     for(let d=1;d<=dim;d++){
       const saved=!!byDay[d],active=d===selected;
-      const entry=byDay[d],dayValue=entry?dayCalc(entry,ratesOf(u).perDay,ratesOf(u).rate):null;calendar+='<button type="button" class="calendar-day ss-calendar-detail'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ'+(entry?' · '+(entry.st||'কাজ')+' · OT '+bn(entry.oh||0)+' ঘণ্টা · '+tk(dayValue.tot):' · ইনপুট নেই')+'"><b>'+bn(d)+'</b>'+(entry?'<small>'+(entry.st==='কাজ'?'ডিউটি':entry.st)+'</small><small>OT '+bn(entry.oh||0)+'ঘ</small><strong>'+tk(dayValue.tot)+'</strong>':'<i>—</i>')+'</button>';
+      calendar+='<button type="button" class="calendar-day'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ নির্বাচন"><b>'+bn(d)+'</b><i>'+(saved?'●':'')+'</i></button>';
     }
     const shiftCards=shifts.map(x=>'<button type="button" class="shift-choice'+(currentShift===x.v?' selected':'')+'" data-shift-choice="'+x.v+'" onclick="chooseInputShift(\''+x.v+'\')"><strong>'+x.name+'</strong><small>'+x.sub+'</small></button>').join('');
     const statusCards=choiceButtons(statuses.map(x=>({v:x,label:x})),currentStatus,'status');
@@ -3076,8 +3076,8 @@ body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in
       return '<article class="daily-entry-row"><div class="daily-entry-date"><strong>'+bn(day)+' '+MONTHS[vM-1]+'</strong><small>'+wd+' · '+esc(e.st||'কাজ')+'</small></div><div class="daily-entry-meta"><span>'+shiftLabel+'</span><span>OT '+bn(e.oh||0)+' ঘণ্টা</span><b>'+tk(+c.tot.toFixed(2))+'</b></div><div class="daily-entry-actions"><button type="button" class="input-icon-action" onclick="editInputDay(\''+e.d+'\')" aria-label="সম্পাদনা">✎</button><button type="button" class="input-icon-action delete" onclick="delDay(\''+e.d+'\')" aria-label="মুছুন">⌫</button></div></article>';
     }).join('');
     return '<section class="input-modern-page">'+
-      '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটির তথ্য দিন।</p><div class="input-month-total"><div><small>মোট কার্যদিবস</small><b>'+bn(monthSummary.workingDays)+' দিন</b></div><div><small>অবশিষ্ট কার্যদিবস</small><b>'+bn(remaining)+' দিন</b></div></div></div>'+
-      '<div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><button type="button" onclick="toggleInputCalendar(this)" aria-expanded="false">▦ ক্যালেন্ডার</button></div><div id="inputCalendar" style="display:none;margin-top:14px"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন করুন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid" data-view="'+(window.ssDailyCalendarStyle||\'ledger\')+'">'+calendar+'</div><div class="ss-calendar-style-picker"><button type="button" class="selected" data-calendar-style="ledger" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">বিস্তারিত</button><button type="button" data-calendar-style="compact" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">সংক্ষিপ্ত</button><button type="button" data-calendar-style="cards" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">কার্ড</button></div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত তারিখ</span><span><i class="legend-saved"></i>তথ্য সংরক্ষিত</span></div>'+selectedDetail+'</div></div></div>'+
+      '<div class="card hero input-hero"><div class="input-hero-kicker">SMART DAILY TRACKER</div><h4>দৈনিক ইনপুট</h4><p class="muted">ক্যালেন্ডার থেকে তারিখ নির্বাচন করে ডিউটির তথ্য দিন।</p><div class="input-month-total"><span>এই মাসে সংরক্ষিত দিন</span><b>'+bn(entries.length)+' / '+bn(dim)+'</b></div></div>'+
+      '<div class="card calendar-card"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><button type="button" onclick="toggleInputCalendar(this)" aria-expanded="false">▦ ক্যালেন্ডার</button></div><div id="inputCalendar" style="display:none;margin-top:14px"><div class="calendar-head"><button type="button" class="calendar-nav" onclick="moveInputMonth(-1)" aria-label="আগের মাস">‹</button><div><strong>'+MONTHS[vM-1]+' '+bn(vY)+'</strong><small>তারিখ নির্বাচন করুন</small></div><button type="button" class="calendar-nav" onclick="moveInputMonth(1)" aria-label="পরের মাস">›</button></div><div class="calendar-grid">'+calendar+'</div><div class="calendar-legend"><span><i class="legend-selected"></i>নির্বাচিত তারিখ</span><span><i class="legend-saved"></i>তথ্য সংরক্ষিত</span></div></div></div>'+
       '<div class="card input-form-card"><div class="input-form-heading"><div><small>SELECTED DATE</small><h4>'+bn(selected)+' '+MONTHS[vM-1]+' '+bn(vY)+'</h4></div><span class="input-date-state">'+(selectedEntry?'সংরক্ষিত তথ্য সম্পাদনা':'নতুন ইনপুট')+'</span></div>'+
       hiddenValue('iD',selected)+
       '<div class="input-field-block"><span class="lbl">ডিউটির অবস্থা</span><div class="choice-grid status-grid">'+statusCards+'</div>'+hiddenValue('iSt',currentStatus)+'</div>'+
@@ -3120,24 +3120,6 @@ body[data-app-theme]{background:radial-gradient(ellipse at 50% -12%,color-mix(in
   };
   calcPrev=function(){
     const oh=Number(document.getElementById('iH')?.value||0),sh=document.getElementById('iS')?.value||'A',st=document.getElementById('iSt')?.value||'কাজ';
-    const {ti,ni}=dailyAllowances(sh,oh);return{st,oh,sh,ti,ni};
-  };
-  preview=function(){
-    const u=getU(cur);if(!u||!document.getElementById('iH'))return;
-    const {perDay,rate}=ratesOf(u),c=dayCalc(calcPrev(),perDay,rate),d=Number(document.getElementById('iD')?.value||window.inputSelectedDay||1);
-    const prev=document.getElementById('prev');if(!prev)return;
-    prev.innerHTML='<b>চূড়ান্ত হিসাব</b><br>তারিখ: '+bn(d)+' '+MONTHS[vM-1]+' · '+weekday(vY,vM,d)+'<br>মূল মজুরি '+tk(+c.wage.toFixed(2))+' + ওভারটাইম '+tk(+c.ot.toFixed(2))+' + টিফিন '+tk(c.ti)+' + নাইট বিল '+tk(c.ni)+'<br><b style="color:var(--gold)">মোট: '+tk(+c.tot.toFixed(2))+'</b>';
-  };
-  saveDay2=function(){
-    const k=cur,day=Number(document.getElementById('iD')?.value||window.inputSelectedDay||0);
-    if(!k||!day||day<1||day>days(vY,vM)){note('সঠিক তারিখ নির্বাচন করুন');return}
-    const d=vY+'-'+pad(vM)+'-'+pad(day),e={d,...calcPrev()};
-    if(put('day_'+k,[...dayStore(k).filter(x=>x.d!==d),e])){
-      cloudSync(k).catch(()=>{});note('দিনের হিসাব সংরক্ষণ হয়েছে');show('input');
-    }else note('সংরক্ষণ করা যায়নি');
-  };
-})();
-</script>|'A',st=document.getElementById('iSt')?.value||'কাজ';
     const {ti,ni}=dailyAllowances(sh,oh);return{st,oh,sh,ti,ni};
   };
   preview=function(){
@@ -3704,7 +3686,24 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
    wrap.style.cssText='position:relative;width:200mm;height:287mm;max-height:287mm;overflow:hidden;margin:0 auto';
    fit.style.cssText='position:absolute;left:0;top:0;width:200mm;height:'+contentH+'px;transform:scale('+scale.toFixed(4)+');transform-origin:top left';
    box.style.setProperty('width','200mm','important');box.style.setProperty('max-width','200mm','important');box.style.setProperty('margin','0','important');box.style.setProperty('padding','6mm','important');box.style.setProperty('font-size','10pt','important');box.style.setProperty('line-height','1.16','important');
-   const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,nex<script id="ss-dec05-followup-functional">
+   const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,next&&next.parentNode===parent?next:wrap);wrap.remove()}document.body.classList.remove('smart-print-slip')};
+   document.body.classList.add('smart-print-slip');window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
+  }catch(error){console.error('A4 payslip print failed',error);if(typeof note==='function')note('PDF তৈরি করা যায়নি: '+(error.message||'প্রিন্ট সার্ভিস পরীক্ষা করুন।'))}
+ };
+})();
+</script>
+
+
+
+<style id="ss-dec05-followup-layout">/* Dashboard seasonal effects: visibly layered over the card background{position:relative!important;isolation:isolate!important;overflow:hidden!important}/* A4 page dimensions are fixed,but the full payslip is scaled into the printable area.
+   Keep overflow visible so a measurement discrepancy never silently cuts off the footer. */
+@media print{
+ @page{size:210mm 297mm!important;margin:5mm!important}
+ #ss-pdf-page{width:200mm!important;height:287mm!important;max-height:287mm!important;overflow:visible!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ #ss-pdf-fit{width:200mm!important;overflow:visible!important;transform-origin:top left!important}
+}
+</style>
+<script id="ss-dec05-followup-functional">
 (function(){
  'use strict';
  const $=s=>document.querySelector(s);
@@ -3713,7 +3712,7 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
  if(typeof oldSlip==='function'&&!window.__ssAllMonthsSlip){
   window.__ssAllMonthsSlip=true;
   window.slip=function(u,S){
-   const rows=Array.isArray(S)?S.map(r=>({...r,e:{...(u&&u.e&&typeof u.e==='object'?u.e:{}),...(r&&r.e&&typeof r.e==='object'?r.e:{})}})) : [];
+   const rows=Array.isArray(S)?S.slice():[];
    const draft=typeof buildDailyPayslipDraft==='function'?buildDailyPayslipDraft(cur,u):null;
    if(draft&&!rows.some(x=>Number(x.y)===Number(draft.y)&&Number(x.m)===Number(draft.m)))rows.push(draft);
    const y=Number(slipYear)||Number(rows[rows.length-1]?.y),m=Number(slipMonth)||Number(rows[rows.length-1]?.m)||1;
@@ -3724,7 +3723,7 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
     const monthOpts=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
     return '<section class="card noprint"><div class="grid2"><div><label class="lbl">বছর নির্বাচন</label><select onchange="selectSlipYear(this.value)">'+yearOpts+'</select></div><div><label class="lbl">মাস নির্বাচন</label><select onchange="selectSlipMonth(this.value)">'+monthOpts+'</select></div></div><h4 style="margin-top:18px">'+MONTHS[m-1]+' মাসের পে স্লিপ</h4><p class="muted">'+MONTHS[m-1]+' '+bnYear(y)+' মাসের বেতন তথ্য এখনো সংরক্ষিত নেই। অন্য কোনো মাসের বেতন এখানে দেখানো হচ্ছে না। বেতন ইতিহাসে তথ্য যোগ করে আবার পে স্লিপ খুলুন।</p><button class="loginbtn" type="button" onclick="show(\'hist\')">বেতন ইতিহাসে তথ্য যোগ করুন</button></section>';
    }
-   let html=String(oldSlip.call(this,u,rows)||'');
+   let html=String(oldSlip.apply(this,arguments)||'');
    const opts=MONTHS.map((v,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+v+'</option>').join('');
    html=html.replace(/(<select onchange="selectSlipMonth\(this\.value\)">)[\s\S]*?(<\/select>)/,'$1'+opts+'$2');
    return html;
@@ -3758,13 +3757,6 @@ window.showHistFromNov=function(){if(typeof window.show==='function')window.show
    wrap.id='ss-pdf-page';fit.id='ss-pdf-fit';wrap.appendChild(fit);parent.insertBefore(wrap,box);fit.appendChild(box);
    wrap.style.setProperty('position','relative','important');wrap.style.setProperty('width','200mm','important');wrap.style.setProperty('height','287mm','important');wrap.style.setProperty('overflow','visible','important');wrap.style.setProperty('margin','0 auto','important');
    fit.style.setProperty('position','absolute','important');fit.style.setProperty('left','0','important');fit.style.setProperty('top','0','important');fit.style.setProperty('width','200mm','important');fit.style.setProperty('overflow','visible','important');fit.style.setProperty('transform','scale('+scale.toFixed(5)+')','important');fit.style.setProperty('transform-origin','top left','important');
-   box.style.setProperty('width','200mm','important');box.style.setProperty('max-width','200mm','important');box.style.setProperty('height','auto','important');box.style.setProperty('max-height','none','important');box.style.setProperty('overflow','visible','important');box.style.setProperty('margin','0','important');box.style.setProperty('padding','6mm','important');box.style.setProperty('font-size','10pt','important');box.style.setProperty('line-height','1.16','important');
-   const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,next&&next.parentNode===parent?next:wrap);wrap.remove()}document.body.classList.remove('smart-print-slip')};
-   document.body.classList.add('smart-print-slip');window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
-  }catch(error){if(probe?.parentNode)probe.remove();console.error('A4 full-fit print failed',error);if(typeof note==='function')note('PDF তৈরি করা যায়নি: '+(error.message||'প্রিন্ট সার্ভিস পরীক্ষা করুন।'))}
- };
-})();
-</script>erty('width','200mm','important');fit.style.setProperty('overflow','visible','important');fit.style.setProperty('transform','scale('+scale.toFixed(5)+')','important');fit.style.setProperty('transform-origin','top left','important');
    box.style.setProperty('width','200mm','important');box.style.setProperty('max-width','200mm','important');box.style.setProperty('height','auto','important');box.style.setProperty('max-height','none','important');box.style.setProperty('overflow','visible','important');box.style.setProperty('margin','0','important');box.style.setProperty('padding','6mm','important');box.style.setProperty('font-size','10pt','important');box.style.setProperty('line-height','1.16','important');
    const cleanup=()=>{if(parent&&wrap.parentNode){parent.insertBefore(box,next&&next.parentNode===parent?next:wrap);wrap.remove()}document.body.classList.remove('smart-print-slip')};
    document.body.classList.add('smart-print-slip');window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
@@ -4074,15 +4066,61 @@ html.ss-low-end body::before{animation:none!important;filter:none!important;opac
 </script>
 
 <script id="ss-salary-reconciliation-and-forecast-20261231">
-function ssMonthMoney(k,y,m,uptoDay){const u=getU(k)||{},rates=ratesOf(u),entries=monthEntries(k,y,m).filter(function(e){return uptoDay==null||Number(String(e.d||'').slice(8))<=uptoDay});const daily=entries.reduce(function(a,e){const c=dayCalc(e,rates.perDay,rates.rate);a.wage+=c.wage;a.ot+=c.ot;a.hours+=Math.max(0,Number(e.oh)||0);a.ti+=c.ti;a.ni+=c.ni;return a},{wage:0,ot:0,hours:0,ti:0,ni:0});const b=monthlyAutoBonuses(k,y,m),festival=b.isComplete?Number(b.festivalBonus)||0:0,att=b.isComplete?Number(b.attendanceBonus)||0:0,shift=b.isComplete?Number(b.shiftBonus)||0:0;const base=b.isComplete?rates.sal:daily.wage,gross=base+daily.ot+daily.ti+daily.ni+att+shift+festival,deductions=b.isComplete?Math.max(0,Number(u.fundDed)||0)+Math.max(0,Number(u.busDed)||0):0;return{entries:entries,daily:daily,bonus:b,base:base,attendance:att,shift:shift,festival:festival,gross:gross,deductions:deductions,net:gross-deductions}}
-function ssForecast(k,y,m){const u=getU(k)||{},rates=ratesOf(u),b=monthlyAutoBonuses(k,y,m),money=ssMonthMoney(k,y,m),recorded=Math.max(0,b.recordedWorkdays||0),remaining=Math.max(0,b.remainingWorkdays||0),averageOT=recorded?money.daily.hours/recorded:0,averageBills=recorded?(money.daily.ti+money.daily.ni)/recorded:0,projectedOT=averageOT*remaining,projectedBills=averageBills*remaining,attendance=(Number(u.attB)||0)!==0&&b.absentDays===0&&b.leaveDays<=1?Number(u.attB)||0:0,shiftRate=Number(u.shiftB)||0,shiftPenalty=b.workingDays?Math.abs(shiftRate)/b.workingDays*(b.leaveDays+b.absentDays):0,shift=shiftRate===0?0:Math.sign(shiftRate)*Math.max(0,Math.round((Math.abs(shiftRate)-shiftPenalty)*100)/100),months=String(u.festivalMonths||'').replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).split(/[,،\s]+/).map(Number),festival=months.includes(Number(m))?Math.max(0,Number(u.festivalBonus)||0):0,deductions=Math.max(0,Number(u.fundDed)||0)+Math.max(0,Number(u.busDed)||0),total=Math.round((rates.sal+money.daily.ot+projectedOT*rates.rate+money.daily.ti+money.daily.ni+projectedBills+attendance+shift+festival-deductions)*100)/100;return{total:total,averageOT:averageOT,projectedOT:projectedOT,projectedBills:projectedBills,remaining:remaining,recorded:recorded,progress:b.workingDays?Math.min(100,Math.round(recorded/b.workingDays*100)):100,base:rates.sal,actualOT:money.daily.ot,actualBills:money.daily.ti+money.daily.ni,attendance:attendance,shift:shift,festival:festival,deductions:deductions,complete:b.isComplete}}
-const ssHomeViewBeforeReconcile=window.homeView;
-window.homeView=function(u,R){let html=ssHomeViewBeforeReconcile.call(this,u,R),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,today=now.getDate(),money=ssMonthMoney(cur,y,m,today),forecast=ssForecast(cur,y,m);if(money.bonus.isComplete){const value=money.net<0?'-'+tk(Math.abs(money.net)):tk(money.net);html=html.replace(/(<div class="home-earned-value">)[\s\S]*?(<\/div>)/,'$1'+value+'$2')}const card='<section class="card ss-salary-forecast"><div class="ss-forecast-head"><div><small>MONTHLY ESTIMATE</small><h4>ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন</h4></div><span class="ss-forecast-mark">৳</span></div><div class="ss-forecast-total">'+tk(forecast.total)+'</div><p class="muted">আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের অবশিষ্ট কার্যদিবস ধরে হিসাব। নতুন ইনপুট দিলে স্বয়ংক্রিয়ভাবে পরিবর্তিত হয়।</p><div class="ss-forecast-track"><i style="width:'+forecast.progress+'%"></i></div><div class="ss-forecast-meta"><span>ইনপুট সম্পন্ন '+bn(forecast.recorded)+' দিন</span><b>বাকি '+bn(forecast.remaining)+' কার্যদিবস</b></div><details><summary>হিসাবের বিস্তারিত</summary><div class="row"><span>মাসিক মূল বেতন ও ভাতা</span><b>'+tk(forecast.base)+'</b></div><div class="row"><span>এখন পর্যন্ত OT বিল</span><b>'+tk(forecast.actualOT)+'</b></div><div class="row"><span>বাকি দিনের সম্ভাব্য OT ('+bn(forecast.projectedOT)+' ঘণ্টা)</span><b>'+tk(forecast.projectedOT*ratesOf(u).rate)+'</b></div><div class="row"><span>টিফিন ও নাইট বিল (প্রকৃত + অনুমান)</span><b>'+tk(forecast.actualBills+forecast.projectedBills)+'</b></div><div class="row"><span>হাজিরা / শিফট / উৎসব বোনাস</span><b>'+tk(forecast.attendance+forecast.shift+forecast.festival)+'</b></div><div class="row"><span>সম্ভাব্য কর্তন</span><b>− '+tk(forecast.deductions)+'</b></div></details></section>';if(html.includes('class="home-overtime-card"'))html=html.replace(/(<div class="home-overtime-card">[\s\S]*?<\/div><\/section>)/,'$1'+card);else{const menu=html.indexOf('<section class="home-menu-section"');html=menu>=0?html.slice(0,menu)+card+html.slice(menu):html+card}return html};
-function nightTiffinView(u){return '<section class="card hero"><div class="input-hero-kicker">OFFICE ALLOWANCE RULES</div><h4>নাইট বিল ও টিফিন বিল</h4><p class="muted">নিজের অফিসের নিয়ম অনুযায়ী শিফট ও ওভারটাইমের ঘণ্টা নির্বাচন করে বিল নির্ধারণ করুন। একই বিলের একাধিক শর্ত থাকলে তালিকার প্রথম মেলা সূত্র কার্যকর হবে।</p></section><section class="card"><h4>সংরক্ষিত সূত্র</h4><div id="ntRuleRows">'+nightTiffinRulesHtml(u)+'</div><button type="button" class="btn2" style="width:100%;margin-top:10px" onclick="addNightTiffinRule()">＋ নতুন নিয়ম যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:10px" onclick="saveNightTiffinRules()">নিয়ম সংরক্ষণ করুন</button><p class="muted" style="margin-top:10px">সংরক্ষিত নিয়ম এই অ্যাকাউন্টের দৈনিক ইনপুট, মাসিক হিসাব ও পে-স্লিপে কার্যকর।</p></section>'}
-const ssSalaryHubBeforeNight=window.salaryHubView;
-window.salaryHubView=function(u){let html=ssSalaryHubBeforeNight.call(this,u),tile='<button class="card salary-hub-tile" onclick="show(\\'nighttiffin\\')"><span class="salary-hub-mark">☾</span><b>নাইট বিল ও টিফিন বিল</b><small>অফিসভিত্তিক শিফট ও OT নিয়ম</small><span class="salary-hub-open">খুলুন →</span></button>';return html.replace('</div><style>.salary-hub-grid',tile+'</div><style>.salary-hub-grid')};
-const ssShowBeforeNight=window.show;
-window.show=function(p,restorePosition,fromPop,popScrollY){if(p!=='nighttiffin')return ssShowBeforeNight.apply(this,arguments);ssShowBeforeNight.call(this,'salaryhub',false,fromPop,popScrollY);currentPage='nighttiffin';const root=document.querySelector('#main .page');if(!root)return;root.innerHTML=nightTiffinView(getU(cur));const back=document.createElement('button');back.type='button';back.className='btn2';back.textContent='‹ বেতন ব্যবস্থাপনায় ফিরুন';back.onclick=function(){ssShowBeforeNight('salaryhub')};root.prepend(back);window.scrollTo(0,0);saveResumeState()};
-window.setDailyCalendarStyle=function(style){if(!['ledger','compact','cards'].includes(style))return;window.ssDailyCalendarStyle=style;const grid=document.querySelector('#inputCalendar .calendar-grid');if(grid)grid.dataset.view=style;document.querySelectorAll('[data-calendar-style]').forEach(x=>x.classList.toggle('selected',x.dataset.calendarStyle===style))};
-(function(){const css='<style id="ss-salary-calendar-forecast-css">.ss-salary-forecast{border:1px solid rgba(71,220,139,.48);background:radial-gradient(circle at 100% 0,rgba(63,222,132,.14),transparent 45%),linear-gradient(145deg,#102a1b,#0a1b12)}.ss-forecast-head{display:flex;justify-content:space-between;align-items:center}.ss-forecast-head small{color:var(--mint);letter-spacing:.12em;font-weight:800}.ss-forecast-head h4{margin:5px 0}.ss-forecast-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:14px;background:#36d88422;color:var(--gold);font-weight:900}.ss-forecast-total{font-size:clamp(1.8rem,7vw,2.45rem);font-weight:900;color:#a7f3c4;margin:8px 0}.ss-forecast-track{height:7px;background:#183c28;border-radius:10px;overflow:hidden;margin-top:14px}.ss-forecast-track i{display:block;height:100%;background:linear-gradient(90deg,#36c978,#b2f6c9);border-radius:10px}.ss-forecast-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:var(--mt);font-size:.78rem}.ss-salary-forecast details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.ss-salary-forecast summary{color:var(--mint);font-weight:800;cursor:pointer}.ss-calendar-detail{min-height:86px!important;padding:5px 2px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;overflow:hidden}.ss-calendar-detail b{font-size:.95rem}.ss-calendar-detail small{display:block;font-size:.55rem;line-height:1.15;color:var(--mt);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-calendar-detail strong{font-size:.57rem;line-height:1.1;color:#a7f3c4;white-space:nowrap}.ss-calendar-detail i{font-size:.7rem;color:var(--mt)}.calendar-grid[data-view="compact"] .ss-calendar-detail{min-height:54px!important}.calendar-grid[data-view="compact"] .ss-calendar-detail small:first-of-type{display:none}.calendar-grid[data-view="compact"] .ss-calendar-detail strong{font-size:.52rem}.calendar-grid[data-view="cards"] .ss-calendar-detail{border-radius:13px;background:linear-gradient(145deg,#143c27,#0a1c12);border:1px solid #2f8050}.calendar-grid[data-view="cards"] .ss-calendar-detail.selected{outline:2px solid #71e9a4;outline-offset:1px}.ss-calendar-style-picker{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ss-calendar-style-picker button{flex:1;min-width:72px;border:1px solid var(--line);border-radius:10px;background:#0b1b11;color:var(--tx);padding:7px 4px;font:inherit;font-size:.72rem}.ss-calendar-style-picker button.selected{background:var(--mint);color:#062012;font-weight:800}.ss-selected-day-details{display:flex;flex-wrap:wrap;gap:7px;padding:12px;margin-top:10px;border:1px solid var(--line);border-radius:14px;background:rgba(35,111,67,.12);font-size:.78rem}.ss-selected-day-details b,.ss-selected-day-details strong{width:100%;color:#a7f3c4}.ss-selected-day-details span{padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04)}.ss-selected-day-details button{margin-left:auto}@media(max-width:380px){.ss-calendar-detail{min-height:74px!important}.ss-calendar-detail small{font-size:.5rem}.ss-calendar-detail strong{font-size:.52rem}}</style>';if(!document.getElementById('ss-salary-calendar-forecast-css'))document.head.insertAdjacentHTML('beforeend',css)})();
+(function(){
+ const $=s=>document.querySelector(s);
+ const baseInputView=window.inputView;
+ window.inputView=function(u){
+  let html=baseInputView.call(this,u);
+  const dim=days(vY,vM),entries=monthEntries(cur,vY,vM),byDay={};
+  entries.forEach(e=>{byDay[Number(String(e.d).slice(8))]=e});
+  const selected=Number(window.inputSelectedDay||1),selectedEntry=byDay[selected]||null,rates=ratesOf(u),month=monthlyAutoBonuses(cur,vY,vM);
+  let calendar=['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(x=>'<div class="calendar-weekday">'+x+'</div>').join('');
+  for(let i=0;i<new Date(vY,vM-1,1).getDay();i++)calendar+='<span class="calendar-empty"></span>';
+  for(let d=1;d<=dim;d++){
+   const e=byDay[d],active=d===selected,c=e?dayCalc(e,rates.perDay,rates.rate):null;
+   calendar+='<button type="button" class="calendar-day ss-calendar-detail'+(active?' selected':'')+(e?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ'+(e?' · '+(e.st||'কাজ')+' · OT '+bn(e.oh||0)+' ঘণ্টা · '+tk(c.tot):' · ইনপুট নেই')+'"><b>'+bn(d)+'</b>'+(e?'<small>'+(e.st==='কাজ'?'ডিউটি':e.st)+'</small><small>OT '+bn(e.oh||0)+'ঘ</small><strong>'+tk(c.tot)+'</strong>':'<i>—</i>')+'</button>';
+  }
+  const grid='<div class="calendar-grid" data-view="'+(window.ssDailyCalendarStyle||'ledger')+'">'+calendar+'</div><div class="ss-calendar-style-picker"><button type="button" class="'+((window.ssDailyCalendarStyle||'ledger')==='ledger'?'selected':'')+'" data-calendar-style="ledger" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">বিস্তারিত</button><button type="button" class="'+(window.ssDailyCalendarStyle==='compact'?'selected':'')+'" data-calendar-style="compact" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">সংক্ষিপ্ত</button><button type="button" class="'+(window.ssDailyCalendarStyle==='cards'?'selected':'')+'" data-calendar-style="cards" onclick="setDailyCalendarStyle(this.dataset.calendarStyle)">কার্ড</button></div>';
+  html=html.replace(/<div class="calendar-grid">[\s\S]*?<\/div>/,grid);
+  const detail=selectedEntry?'<div class="ss-selected-day-details"><b>'+bn(selected)+' '+MONTHS[vM-1]+' · '+(selectedEntry.st||'কাজ')+'</b><span>শিফট: '+(selectedEntry.sh||'—')+'</span><span>ডিউটি মজুরি: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).wage)+'</span><span>OT: '+bn(selectedEntry.oh||0)+' ঘণ্টা · '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).ot)+'</span><span>টিফিন: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).ti)+' · নাইট: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).ni)+'</span><strong>মোট আয়: '+tk(dayCalc(selectedEntry,rates.perDay,rates.rate).tot)+'</strong><button type="button" class="sb" data-date="'+selectedEntry.d+'" onclick="editInputDay(this.dataset.date)">এই দিনের তথ্য সম্পাদনা</button></div>':'<div class="ss-selected-day-details muted">তারিখে চাপ দিলে সেই দিনের আয় ও ডিউটির বিস্তারিত এখানে দেখা যাবে।</div>';
+  html=html.replace(/(<div class="calendar-legend">[\s\S]*?<\/div>)/,'$1'+detail);
+  const summary='<div class="input-month-total"><div><small>মোট কার্যদিবস</small><b>'+bn(month.workingDays)+' দিন</b></div><div><small>অবশিষ্ট কার্যদিবস</small><b>'+bn(month.remainingWorkdays)+' দিন</b></div></div>';
+  html=html.replace(/<div class="input-month-total">[\s\S]*?<\/div>/,summary);
+  return html;
+ };
+ window.setDailyCalendarStyle=function(style){
+  if(!['ledger','compact','cards'].includes(style))return;
+  window.ssDailyCalendarStyle=style;
+  const grid=$('#inputCalendar .calendar-grid');if(grid)grid.dataset.view=style;
+  document.querySelectorAll('[data-calendar-style]').forEach(x=>x.classList.toggle('selected',x.dataset.calendarStyle===style));
+ };
+ const oldTotalsCard=window.totalsCard;
+ window.totalsCard=function(u){
+  const rates=ratesOf(u),entries=monthEntries(cur,vY,vM),groups={};let wage=0,ot=0,oh=0,ti=0,ni=0,absent=0,leave=0,weekly=0;
+  entries.forEach(e=>{const c=dayCalc(e,rates.perDay,rates.rate),h=Math.max(0,Number(e.oh)||0);wage+=c.wage;ot+=c.ot;oh+=h;ti+=c.ti;ni+=c.ni;if(e.st==='অনুপস্থিত'||e.st==='অনুপস্থিতি')absent++;if(e.st==='ছুটি'||e.st==='অন্যান্য ছুটি')leave++;if(e.st==='সাপ্তাহিক ছুটি')weekly++;if(h>0){const k=String(h);if(!groups[k])groups[k]={h:h,days:0,bill:0};groups[k].days++;groups[k].bill+=c.ot}});
+  const row=(label,value)=>'<div class="row"><span>'+label+'</span><b>'+value+'</b></div>';
+  const shifts={A:0,B:0,General:0};entries.forEach(e=>{if(e.st==='কাজ'&&shifts[e.sh]!==undefined)shifts[e.sh]++});
+  const hours=Object.values(groups).sort((a,b)=>a.h-b.h).map(x=>row(bn(x.h)+' ঘণ্টা ওভারটাইম · '+bn(x.days)+' দিন',tk(x.bill))).join('')||'<p class="muted">এখনো কোনো ওভারটাইম ইনপুট নেই।</p>';
+  return '<section class="card"><h4>ডিউটি ও ওভারটাইম সারাংশ</h4>'+row('মোট কার্যদিবস',bn(monthlyAutoBonuses(cur,vY,vM).workingDays)+' দিন')+row('অবশিষ্ট কার্যদিবস',bn(monthlyAutoBonuses(cur,vY,vM).remainingWorkdays)+' দিন')+row('A Shift',bn(shifts.A)+' দিন')+row('B Shift',bn(shifts.B)+' দিন')+row('General Shift',bn(shifts.General)+' দিন')+row('অনুপস্থিত',bn(absent)+' দিন')+row('ছুটি',bn(leave)+' দিন')+row('সাপ্তাহিক ছুটি',bn(weekly)+' দিন')+row('মোট ওভারটাইম',bn(oh)+' ঘণ্টা')+'<h5>ইনপুট দেওয়া ওভারটাইম ঘণ্টার ধরন</h5>'+hours+row('মোট মূল মজুরি',tk(wage))+row('মোট ওভারটাইম টাকা',tk(ot))+row('টিফিন বিল',tk(ti))+row('নাইট বিল',tk(ni))+'</section>';
+ };
+ const oldSalaryCard=window.salaryCard;
+ window.salaryCard=function(u){return String(oldSalaryCard.call(this,u)||'').replace(/<details class="card" style="margin-top:14px;padding:14px">[\s\S]*?<\/details>/,'')};
+ const oldSaveNightRules=window.saveNightTiffinRules;
+ window.saveNightTiffinRules=function(){oldSaveNightRules.apply(this,arguments);if(cur)window.show('salaryhub')};
+ const oldSwitchTo=window.switchTo;
+ window.switchTo=function(k){if(!k||!getU(k)){note('হিসাবটি পাওয়া যায়নি');return}$('#sheet')?.classList.add('hidden');clearDriveSession();sessSave(k);enterApp(k,true)};
+ const oldSlip=window.slip;
+ window.slip=function(u,S){const rows=Array.isArray(S)?S.map(r=>({...r,e:{...(u&&u.e&&typeof u.e==='object'?u.e:{}),...(r&&r.e&&typeof r.e==='object'?r.e:{})}})):S;return oldSlip.call(this,u,rows)};
+ const oldAutoFinalize=window.autoFinalizeCompletedMonths;
+ window.autoFinalizeCompletedMonths=function(k,now){const changed=oldAutoFinalize.apply(this,arguments),rows=saved(k);let updated=false;const next=rows.map(r=>{if(!r||!r.autoFinalized)return r;const b=monthlyAutoBonuses(k,Number(r.y),Number(r.m));if(!b.isComplete)return r;const festival=Number(b.festivalBonus)||0,delta=festival-(Number(r.festival)||0);if(Math.abs(delta)<0.005)return r;updated=true;return {...r,festival,add:(Number(r.add)||0)+delta,pay:Math.round(((Number(r.pay)||0)+delta)*100)/100}});if(updated)put('rec_'+k,next);return changed+(updated?1:0)};
+ const oldHub=window.salaryHubView;
+ window.salaryHubView=function(u){let html=oldHub.call(this,u),tile='<button class="card salary-hub-tile" onclick="show(\\'nighttiffin\\')"><span class="salary-hub-mark">☾</span><b>নাইট বিল ও টিফিন বিল</b><small>অফিসভিত্তিক শিফট ও OT নিয়ম</small><span class="salary-hub-open">খুলুন →</span></button>';return html.replace('</div><style>.salary-hub-grid',tile+'</div><style>.salary-hub-grid')};
+ function nightTiffinView(u){return '<section class="card hero"><div class="input-hero-kicker">OFFICE ALLOWANCE RULES</div><h4>নাইট বিল ও টিফিন বিল</h4><p class="muted">অফিসের শিফট ও ওভারটাইমের নিয়ম অনুযায়ী নাইট ও টিফিন বিল নির্ধারণ করুন। একাধিক শর্ত থাকলে তালিকার প্রথম মেলা সূত্র কার্যকর হবে।</p></section><section class="card"><h4>সংরক্ষিত সূত্র</h4><div id="ntRuleRows">'+nightTiffinRulesHtml(getU(cur))+'</div><button type="button" class="btn2" style="width:100%;margin-top:10px" onclick="addNightTiffinRule()">＋ নতুন নিয়ম যোগ করুন</button><button type="button" class="loginbtn" style="width:100%;margin-top:10px" onclick="saveNightTiffinRules()">নিয়ম সংরক্ষণ করুন</button></section>'}
+ const oldShow=window.show;
+ window.show=function(p){if(p!=='nighttiffin')return oldShow.apply(this,arguments);oldShow.call(this,'salaryhub');currentPage='nighttiffin';const root=$('#main .page');if(!root)return;root.innerHTML=nightTiffinView(getU(cur));const back=document.createElement('button');back.type='button';back.className='btn2';back.textContent='‹ বেতন ব্যবস্থাপনায় ফিরুন';back.onclick=function(){oldShow('salaryhub')};root.prepend(back);window.scrollTo(0,0);saveResumeState()};
+ const oldHome=window.homeView;
+ window.homeView=function(u,R){let html=oldHome.call(this,u,R),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,today=now.getDate(),money=ssMonthMoney(cur,y,m,today),forecast=ssForecast(cur,y,m);if(money.bonus.isComplete){const value=money.net<0?'-'+tk(Math.abs(money.net)):tk(money.net);html=html.replace(/(<div class="home-earned-value">)[\s\S]*?(<\/div>)/,'$1'+value+'$2')}const card='<section class="card ss-salary-forecast"><div class="ss-forecast-head"><div><small>MONTHLY ESTIMATE</small><h4>ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন</h4></div><span class="ss-forecast-mark">৳</span></div><div class="ss-forecast-total">'+tk(forecast.total)+'</div><p class="muted">আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের অবশিষ্ট কার্যদিবস ধরে হিসাব। দৈনিক ইনপুট বদলালে হিসাবও বদলাবে।</p><div class="ss-forecast-track"><i style="width:'+forecast.progress+'%"></i></div><div class="ss-forecast-meta"><span>ইনপুট সম্পন্ন '+bn(forecast.recorded)+' দিন</span><b>বাকি '+bn(forecast.remaining)+' কার্যদিবস</b></div><details><summary>হিসাবের বিস্তারিত</summary><div class="row"><span>মাসিক বেতন ও ভাতা</span><b>'+tk(forecast.base)+'</b></div><div class="row"><span>এখন পর্যন্ত OT</span><b>'+tk(forecast.actualOT)+'</b></div><div class="row"><span>বাকি দিনের সম্ভাব্য OT ('+bn(forecast.projectedOT)+' ঘণ্টা)</span><b>'+tk(forecast.projectedOT*ratesOf(u).rate)+'</b></div><div class="row"><span>নাইট ও টিফিন বিল</span><b>'+tk(forecast.actualBills+forecast.projectedBills)+'</b></div><div class="row"><span>বোনাস</span><b>'+tk(forecast.attendance+forecast.shift+forecast.festival)+'</b></div><div class="row"><span>কর্তন</span><b>− '+tk(forecast.deductions)+'</b></div></details></section>';if(html.includes('class="home-overtime-card"'))html=html.replace(/(<div class="home-overtime-card">[\s\S]*?<\/div><\/section>)/,'$1'+card);else html+=card;return html};
+ function ssMonthMoney(k,y,m,uptoDay){const u=getU(k)||{},rates=ratesOf(u),entries=monthEntries(k,y,m).filter(e=>uptoDay==null||Number(String(e.d||'').slice(8))<=uptoDay),daily=entries.reduce((a,e)=>{const c=dayCalc(e,rates.perDay,rates.rate);a.wage+=c.wage;a.ot+=c.ot;a.hours+=Math.max(0,Number(e.oh)||0);a.ti+=c.ti;a.ni+=c.ni;return a},{wage:0,ot:0,hours:0,ti:0,ni:0}),b=monthlyAutoBonuses(k,y,m),complete=b.isComplete,festival=complete?Number(b.festivalBonus)||0:0,attendance=complete?Number(b.attendanceBonus)||0:0,shift=complete?Number(b.shiftBonus)||0:0,base=complete?rates.sal:daily.wage,gross=base+daily.ot+daily.ti+daily.ni+attendance+shift+festival,deductions=complete?Math.max(0,Number(u.fundDed)||0)+Math.max(0,Number(u.busDed)||0):0;return{daily:daily,bonus:b,base:base,net:gross-deductions}}
+ function ssForecast(k,y,m){const u=getU(k)||{},rates=ratesOf(u),b=monthlyAutoBonuses(k,y,m),money=ssMonthMoney(k,y,m),recorded=Math.max(0,b.recordedWorkdays||0),remaining=Math.max(0,b.remainingWorkdays||0),avgOT=recorded?money.daily.hours/recorded:0,avgBills=recorded?(money.daily.ti+money.daily.ni)/recorded:0,projectedOT=avgOT*remaining,projectedBills=avgBills*remaining,attendance=Number(u.attB)||0,shift=Number(u.shiftB)||0,months=String(u.festivalMonths||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).split(/[,،\s]+/).map(Number),festival=months.includes(Number(m))?Math.max(0,Number(u.festivalBonus)||0):0,deductions=Math.max(0,Number(u.fundDed)||0)+Math.max(0,Number(u.busDed)||0),total=Math.round((rates.sal+money.daily.ot+projectedOT*rates.rate+money.daily.ti+money.daily.ni+projectedBills+attendance+shift+festival-deductions)*100)/100;return{total:total,projectedOT:projectedOT,projectedBills:projectedBills,remaining:remaining,recorded:recorded,progress:b.workingDays?Math.min(100,Math.round(recorded/b.workingDays*100)):100,base:rates.sal,actualOT:money.daily.ot,actualBills:money.daily.ti+money.daily.ni,attendance:attendance,shift:shift,festival:festival,deductions:deductions}}
+})();
 </script>
