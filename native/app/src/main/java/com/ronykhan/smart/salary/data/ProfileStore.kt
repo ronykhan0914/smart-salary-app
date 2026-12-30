@@ -210,11 +210,22 @@ class ProfileStore(context: Context) {
         if (current.username.isNotBlank()) rememberAccount(current)
     }
 
-    fun setPendingUsername(username: String) {
+    /** সফল authentication-এর পরেই profile context বদলায়; failed login পুরোনো profile অক্ষত রাখে। */
+    fun prepareLogin(username: String) {
         val target = username.trim().lowercase()
         if (load().username.isNotBlank() && !load().username.equals(target, ignoreCase = true))
             clearProfileFields()
         prefs.edit().putString("username", target).apply()
+    }
+
+    fun restoreAccountProfile(username: String): Boolean {
+        val entry = knownAccounts().firstOrNull {
+            it.optString("username").equals(username, ignoreCase = true)
+        } ?: return false
+        val profile = entry.optJSONObject("profile") ?: return false
+        clearProfileFields()
+        saveFromServerJson(profile, username, entry.optString("employeeCode"))
+        return true
     }
 
     fun clearCachedAccountSession(username: String) {

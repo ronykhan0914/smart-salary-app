@@ -59,6 +59,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         startRoute: String = "") {
     val context = androidx.compose.ui.platform.LocalContext.current
     var profile by remember { mutableStateOf(store.load()) }
+    var loginUsername by remember { mutableStateOf("") }
     var initialRoutePending by remember { mutableStateOf(startRoute == "taqwa") }
     var screen by remember { mutableStateOf(if (startRoute == "taqwa") "switching" else "splash") }
     var ym by remember { mutableStateOf(YearMonth.now()) }
@@ -200,10 +201,11 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             onOpenHistory = { screen = "history" })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
             { screen = "home" }, allRecords = allRecords)
-        "login" -> LoginScreen(store, onDone = {
+        "login" -> LoginScreen(store, initialUsername = loginUsername, onDone = {
                 val next = store.load()
                 val changedAccount = !next.username.equals(profile.username, ignoreCase = true)
                 profile = next
+                loginUsername = ""
                 screen = if (changedAccount) "switching" else "home"
             },
             onBack = { screen = "home" })
@@ -216,11 +218,12 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                     val changedAccount = !username.equals(profile.username, ignoreCase = true)
                     profile = store.load(); screen = if (changedAccount) "switching" else "home"
                 } else {
-                    store.setPendingUsername(username); screen = "login"
+                    loginUsername = username
+                    screen = "login"
                 }
             },
-            onAddAccount = { store.rememberCurrentAccountSession(); screen = "login" },
-            onLogout = { store.rememberCurrentAccountSession(); store.clearToken(); screen = "login" })
+            onAddAccount = { store.rememberCurrentAccountSession(); loginUsername = ""; screen = "login" },
+            onLogout = { store.rememberCurrentAccountSession(); store.clearToken(); loginUsername = profile.username; screen = "login" })
         "settings" -> SettingsScreen(store) { screen = "home" }
         "notifications" -> NotificationCenterScreen(store) { screen = "home" }
         "taqwa" -> TaqwaScreen(activeDb, taqwaStore) { screen = "home" }

@@ -67,9 +67,10 @@ private val RECOVERY_QUESTIONS = listOf(
  * PBKDF2 যাচাই; মনে রাখুন = ৩০ দিনের সেশন।
  */
 @Composable
-fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit) {
+fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
+                initialUsername: String = "") {
     var tab by remember { mutableStateOf("login") } // login|register|recover|created
-    var username by remember { mutableStateOf(store.load().username) }
+    var username by remember { mutableStateOf(initialUsername.ifBlank { store.load().username }) }
     var notice by remember { mutableStateOf("") }
     AcctShell("SMART SALARY", onBack) {
         if (tab == "login" || tab == "register") {
@@ -165,10 +166,7 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                             store.clearCachedAccountSession(user)
                         }
                         val u = res.optJSONObject("user") ?: JSONObject()
-                        if (store.load().username.isNotBlank() &&
-                            !store.load().username.equals(user, ignoreCase = true)) {
-                            store.setPendingUsername(user)
-                        }
+                        store.prepareLogin(user)
                         store.saveFromServerJson(u.optJSONObject("profile") ?: JSONObject(),
                             u.optString("username", user), u.optString("employeeCode", ""))
                         withContext(Dispatchers.IO) {
@@ -180,7 +178,11 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                     } catch (e: Exception) {
                         val offlineOk = withContext(Dispatchers.IO) {
                             store.verifyOfflineLogin(user, password) }
-                        if (offlineOk) onDone()
+                        if (offlineOk) {
+                            store.prepareLogin(user)
+                            store.restoreAccountProfile(user)
+                            onDone()
+                        }
                         else err = "সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি"
                     } finally { busy = false }
                 }
