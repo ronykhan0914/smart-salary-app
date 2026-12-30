@@ -209,6 +209,20 @@ jobs:
           console.log(JSON.stringify({restoredDashboard}));
           await dashboardPage.waitForFunction(()=>{const a=JSON.parse(localStorage.getItem('accts')||'{}'),c=JSON.parse(localStorage.getItem('offline_credential_smokeUser')||'null');return !a.smokeUser?.pw&&!!c?.hash},{timeout:10000}).catch(()=>{failed=true});
           if(!restoredDashboard.appVisible||!restoredDashboard.loginHidden||!restoredDashboard.splashRemoved||!restoredDashboard.mainText)failed=true;
+          const accountSwitch=await dashboardPage.evaluate(()=>{
+            const original=cur,accounts=JSON.parse(localStorage.getItem('accts')||'{}');
+            accounts.smokeSecond={...accounts[original],name:'Second Smoke Account',ename:'Second',username:'smokeSecond'};
+            localStorage.setItem('accts',JSON.stringify(accounts));
+            openSwitch();const buttons=[...document.querySelectorAll('#sheet [data-switch-account]')];
+            const second=buttons.find(x=>x.dataset.switchAccount==='smokeSecond');
+            const noPasswordForm=!document.querySelector('#sheet input[type=password]');
+            if(second)second.click();
+            const switched=cur==='smokeSecond'&&document.querySelector('#login')?.classList.contains('hidden');
+            openSwitch();const back=[...document.querySelectorAll('#sheet [data-switch-account]')].find(x=>x.dataset.switchAccount===original);if(back)back.click();
+            return{buttonCount:buttons.length,noPasswordForm,switched,returned:cur===original};
+          });
+          console.log(JSON.stringify({accountSwitch}));
+          if(accountSwitch.buttonCount<2||!accountSwitch.noPasswordForm||!accountSwitch.switched||!accountSwitch.returned)failed=true;
           const salaryRegression=await dashboardPage.evaluate(()=>{
             const key=cur,now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=new Date(y,m,0).getDate();
             const accounts=JSON.parse(localStorage.getItem('accts')||'{}');
