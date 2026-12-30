@@ -1622,14 +1622,14 @@ function inputView(u){
     (ents.length?'<div class="daily-entry-list">'+rows+'</div>':'<p class="muted">এই মাসে এখনো কোনো ইনপুট সংরক্ষণ করা হয়নি।</p>')+'</div>'+
     '</section><style>.input-modern-page{display:grid;gap:14px}.input-hero{background:radial-gradient(circle at 90% 0%,#35d07f25,transparent 48%),linear-gradient(145deg,#102519,#0b1710)}.input-hero-kicker,.input-form-heading small{font-size:.66rem;letter-spacing:.18em;color:#83e6ac;font-weight:800}.input-month-total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:14px;border-radius:14px;background:#35d07f14;border:1px solid #35d07f40}.calendar-card{padding:14px}.calendar-head{display:flex;align-items:center;justify-content:space-between;text-align:center;margin-bottom:14px}.calendar-head strong{display:block;font-size:1.12rem}.calendar-head small{display:block;color:var(--mt);font-size:.75rem;margin-top:3px}.calendar-nav{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:#173b26;color:#a9f0c7;font-size:1.7rem;line-height:1}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-weekday{text-align:center;color:var(--mt);font-size:.68rem;font-weight:800;padding:5px 0}.calendar-empty{min-height:43px}.calendar-day{min-width:0;min-height:47px;border:1px solid #274d37;border-radius:12px;background:#0f1e15;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px}.calendar-day b{font-size:.88rem}.calendar-day i{font-size:.55rem;font-style:normal;color:#83e6ac;min-height:8px}.calendar-day.has-entry{background:#153c25;border-color:#35d076}.calendar-day.selected{background:linear-gradient(145deg,#35d076,#83e6ac);color:#06130b;border-color:#a9f0c7;box-shadow:0 5px 16px #35d07f40}.calendar-day.selected i{color:#06130b}.calendar-legend{display:flex;justify-content:center;gap:18px;margin-top:12px;color:var(--mt);font-size:.7rem}.calendar-legend span{display:flex;align-items:center;gap:6px}.calendar-legend i{width:9px;height:9px;border-radius:50%;display:inline-block;background:#35d076}.calendar-legend .legend-saved{background:#153c25;border:1px solid #35d076}.input-form-heading,.input-record-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.input-form-heading h4{margin-top:3px}.input-date-state,.input-record-head span{font-size:.68rem;color:#83e6ac;background:#35d07f18;border:1px solid #35d07f42;padding:6px 9px;border-radius:999px}.input-live-preview{display:block;margin-top:14px;padding:13px;border-radius:14px;background:#35d07f12;border:1px solid #35d07f45;line-height:1.8}.input-save-btn{margin-top:12px}@media(max-width:380px){.calendar-grid{gap:3px}.calendar-day{min-height:42px;border-radius:9px}.calendar-weekday{font-size:.6rem}.input-date-state{font-size:.6rem}}</style>';
 }
-function editInputDay(day){const d=Number(day);if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;window.inputSelectedDay=d;show('input');}
+function editInputDay(day){const raw=String(day??''),d=Number(raw.includes('-')?raw.slice(-2):raw);if(!Number.isInteger(d)||d<1||d>days(vY,vM))return;window.inputSelectedDay=d;show('input');}
 function moveInputMonth(delta){
   const d=new Date(vY,vM-1+delta,1);vY=d.getFullYear();vM=d.getMonth()+1;window.inputSelectedDay=1;show('input');
 }
 function selectInputDay(day){
-  window.inputSelectedDay=Number(day);const el=$('#iD');if(el)el.value=String(day);
-  document.querySelectorAll('.calendar-day').forEach(b=>b.classList.toggle('selected',Number((b.getAttribute('onclick')||'').match(/\d+/)?.[0])===Number(day)));
-  preview();
+  const selected=Number(day);if(!Number.isInteger(selected)||selected<1||selected>days(vY,vM))return;
+  window.inputSelectedDay=selected;show('input');
+  const detail=document.querySelector('.ss-selected-day-details');if(detail)detail.scrollIntoView({block:'nearest'});
 }
 function preview(){
   const u=getU(cur);if(!u||!$('#iH'))return;
@@ -4099,12 +4099,14 @@ html.ss-low-end body::before{animation:none!important;filter:none!important;opac
   
   const summary='<div class="input-month-total"><div><small>মোট কার্যদিবস</small><b>'+bn(month.workingDays)+' দিন</b></div><div><small>অবশিষ্ট কার্যদিবস</small><b>'+bn(month.remainingWorkdays)+' দিন</b></div></div>';
   html=html.replace(/<div class="input-month-total">[\s\S]*?<\/div>/,summary);
+  html=html.replace('<div class="card input-form-card">',detail+'<div class="card input-form-card">');
+  html+='<style>.ss-calendar-detail{min-height:68px!important;gap:3px!important;padding:4px 1px!important;overflow:hidden}.ss-calendar-detail small{display:block;max-width:100%;font-size:.48rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere;color:#a9e9c1}.ss-calendar-detail strong{display:block;max-width:100%;font-size:.46rem;line-height:1.1;overflow-wrap:anywhere;color:#ffe4a0}.ss-calendar-detail.selected small,.ss-calendar-detail.selected strong{color:#082013}.ss-calendar-style-picker{display:flex;gap:7px;justify-content:center;margin:12px 0 2px}.ss-calendar-style-picker button{border:1px solid var(--line);background:#102519;color:var(--mt);border-radius:10px;padding:7px 12px;font-size:.7rem}.ss-calendar-style-picker button.selected{background:#35d076;color:#07180d;border-color:#83e6ac;font-weight:800}.calendar-grid[data-view="compact"] .ss-calendar-detail{min-height:46px!important}.calendar-grid[data-view="compact"] .ss-calendar-detail small:first-of-type,.calendar-grid[data-view="compact"] .ss-calendar-detail strong{display:none}.calendar-grid[data-view="compact"] .ss-calendar-detail small{font-size:.55rem}.calendar-grid[data-view="cards"] .ss-calendar-detail{min-height:82px!important;border-radius:15px!important;background:linear-gradient(145deg,#153c25,#0d2116)!important;border-color:#4c9c68!important}.calendar-grid[data-view="cards"] .ss-calendar-detail strong{font-size:.55rem}.ss-selected-day-details{display:grid;gap:7px;margin:12px 0;padding:14px;border:1px solid #4b9564;border-radius:15px;background:linear-gradient(145deg,#102c1b,#0b1b11);color:var(--tx)}.ss-selected-day-details b{color:#9aefb9}.ss-selected-day-details span{font-size:.82rem;color:var(--mt)}.ss-selected-day-details strong{color:#ffe4a0;font-size:1rem}.ss-selected-day-details .sb{justify-self:start;margin-top:4px}</style>';
   return html;
  };
  window.setDailyCalendarStyle=function(style){
   if(!['ledger','compact','cards'].includes(style))return;
   window.ssDailyCalendarStyle=style;
-  const grid=$('#inputCalendar .calendar-grid');if(grid)grid.dataset.view=style;
+  const grid=$('.input-modern-page .calendar-grid');if(grid)grid.dataset.view=style;
   document.querySelectorAll('[data-calendar-style]').forEach(x=>x.classList.toggle('selected',x.dataset.calendarStyle===style));
  };
  const oldTotalsCard=window.totalsCard;
