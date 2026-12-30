@@ -58,6 +58,13 @@ object PrayerAlarmScheduler {
     private fun schedule(context: Context, am: AlarmManager, date: LocalDate,
                          mins: Int, id: String, name: String, kind: String,
                          enabled: Boolean, dayOffset: Int) {
+        // পুরোনো dayOffset-ভিত্তিক PendingIntent বাতিল; ২:৩৫-এর মতো পুরোনো schedule যেন না বাজে।
+        val legacyCode = (id + kind).hashCode() * 10 + dayOffset
+        val legacyIntent = Intent(context, PrayerAlarmReceiver::class.java)
+            .putExtra("prayerId", id).putExtra("prayerName", name).putExtra("kind", kind)
+        val legacyPi = PendingIntent.getBroadcast(context, legacyCode, legacyIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        am.cancel(legacyPi)
         val requestCode = "$id:$kind:$date".hashCode()
         val intent = Intent(context, PrayerAlarmReceiver::class.java)
             .putExtra("prayerId", id).putExtra("prayerName", name)
@@ -96,7 +103,8 @@ object PrayerAlarmScheduler {
             })
         }
         val open = PendingIntent.getActivity(context, 0,
-            Intent(context, MainActivity::class.java).putExtra("openRoute", "taqwa"),
+            Intent(context, MainActivity::class.java).putExtra("openRoute", "taqwa")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val fullScreen = PendingIntent.getActivity(context, 1,
             Intent(context, PrayerAlarmActivity::class.java)

@@ -624,9 +624,6 @@ private fun TaqwaHomeScreen(db: AppDatabase, store: TaqwaStore,
                             "এই দিনের আয়াত এখনো পাওয়া যায়নি। ইন্টারনেট সংযোগ পেলে আবার চেষ্টা করুন।",
                             color = Color(0xFFE9DFC0))
                         else -> {
-                            Text(if (ayahOffline) "অফলাইনে সংরক্ষিত বাংলা অর্থ"
-                                 else "আজকের আয়াতের বাংলা অর্থ",
-                                color = TGoldSoft, fontSize = 12.sp)
                             Text(ayah!!.translation, color = TText, lineHeight = 24.sp)
                             Text(ayah!!.reference, color = Color(0xFFFFE08A),
                                 fontWeight = FontWeight.Bold, fontSize = 13.sp)

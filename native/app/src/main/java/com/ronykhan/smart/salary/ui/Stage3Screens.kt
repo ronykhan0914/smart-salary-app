@@ -981,7 +981,7 @@ fun PayslipScreen(
     val context = LocalContext.current
     val store = remember { SalaryStore(context) }
     val structure = remember(monthlyTotal, profileStructure) {
-        profileStructure ?: store.structureOrDefault(monthlyTotal)
+        store.loadStructure() ?: profileStructure ?: store.structureOrDefault(monthlyTotal)
     }
     val nightTiffinRules = remember { store.loadNightTiffinRules() }
     val monthly = remember { store.loadMonthly() }
