@@ -1392,7 +1392,7 @@ function reportsView(u,R){
  var tabs=[['ot','ওভারটাইম'],['monthly','মাসিক'],['annual','বার্ষিক'],['attendance','উপস্থিতি'],['finance','আয়-ব্যয়']];
  var body='',title=tabs.find(function(t){return t[0]===kind})?.[1]||'রিপোর্ট';
  if(kind==='ot'){
-  body='<div class="report-kpis">'+reportKpi('মোট OT ঘণ্টা',bn(hours))+reportKpi('OT বিল',tk(total('ot')))+reportKpi('OT দিন',bn(otRows.length))+reportKpi('গড় OT / দিন',bn(otRows.length?+(hours/otRows.length).toFixed(1):0))+'</div><div class="card"><h4>শিফটভিত্তিক বিশ্লেষণ</h4>'+shiftStats.map(function(x){return '<div class="row"><span>'+x.name+' · '+bn(x.days)+' দিন / '+bn(x.hours)+' ঘণ্টা</span><b>'+tk(x.bill)+'</b></div>'}).join('')+'</div><div class="card"><h4>OT ঘণ্টার ধরন</h4>'+[3,5,5.5,7].map(function(h){var a=otRows.filter(function(x){return Number(x.e.oh)===h});return '<div class="row"><span>'+bn(h)+' ঘণ্টা · '+bn(a.length)+' দিন</span><b>'+tk(a.reduce(function(n,x){return n+x.c.ot},0))+'</b></div>'}).join('')+'<div class="row"><span>অন্যান্য OT</span><b>'+bn(otRows.filter(function(x){return ![3,5,5.5,7].includes(Number(x.e.oh))}).length)+' দিন</b></div></div><div class="card"><h4>দিনভিত্তিক OT তালিকা</h4>'+detail+'</div>';
+  body='<div class="report-kpis">'+reportKpi('মোট OT ঘণ্টা',bn(hours))+reportKpi('OT বিল',tk(total('ot')))+reportKpi('OT দিন',bn(otRows.length))+reportKpi('গড় OT / দিন',bn(otRows.length?+(hours/otRows.length).toFixed(1):0))+'</div><div class="card"><h4>শিফটভিত্তিক বিশ্লেষণ</h4>'+shiftStats.map(function(x){return '<div class="row"><span>'+x.name+' · '+bn(x.days)+' দিন / '+bn(x.hours)+' ঘণ্টা</span><b>'+tk(x.bill)+'</b></div>'}).join('')+'</div><div class="card"><h4>OT ঘণ্টার ধরন</h4>'+Object.values(otRows.reduce(function(a,x){var h=Number(x.e.oh)||0;if(h>0){var key=String(h);if(!a[key])a[key]={hours:h,days:0,bill:0};a[key].days++;a[key].bill+=x.c.ot}return a},{})).sort(function(a,b){return a.hours-b.hours}).map(function(x){return '<div class="row"><span>'+bn(x.hours)+' ঘণ্টা · '+bn(x.days)+' দিন</span><b>'+tk(x.bill)+'</b></div>'}).join('')+'</div><div class="card"><h4>দিনভিত্তিক OT তালিকা</h4>'+detail+'</div>';
  }else if(kind==='attendance'){
   var present=count('কাজ')+count('উপস্থিত'),leave=count('ছুটি'),friday=count('শুক্রবার')+count('হলিডে'),absent=count('অনুপস্থিত'),valid=present+leave+friday+absent;
   body='<div class="report-kpis">'+reportKpi('উপস্থিতি',bn(present))+reportKpi('ছুটি',bn(leave))+reportKpi('শুক্রবার / হলিডে',bn(friday))+reportKpi('অনুপস্থিতি',bn(absent))+reportKpi('উপস্থিতির হার',bn(valid?Math.round(present/valid*100):0)+'%')+'</div><div class="card"><h4>শিফটভিত্তিক উপস্থিতি</h4>'+shiftStats.map(function(x){var a=rows.filter(function(z){return z.e.sh===x.name});return '<div class="row"><span>'+x.name+'</span><b>'+bn(a.filter(function(z){return ['কাজ','উপস্থিত'].includes(z.e.st)}).length)+' / '+bn(a.length)+'</b></div>'}).join('')+'</div><div class="card"><h4>দৈনিক উপস্থিতির বিস্তারিত</h4>'+detail+'</div>';
@@ -1759,7 +1759,7 @@ function addAccount(){
   clearDriveSession();$('#sheet').classList.add('hidden');$('#app').classList.add('hidden');$('#nav').classList.add('hidden');
   cur=null;$('#login').classList.remove('hidden','vanish');authTab('r');
 }
-function switchTo(k){clearDriveSession();localStorage.removeItem('sess');goLogin(k)}
+function switchTo(k){if(!k||!getU(k)){note('হিসাবটি পাওয়া যায়নি');return}$('#sheet').classList.add('hidden');clearDriveSession();enterApp(k,true)}
 function deletePhoneAccount(k){const accounts=custom();if(!Object.prototype.hasOwnProperty.call(accounts,k)){note('এই হিসাবটি ফোনে যোগ করা নয়; নিরাপত্তার জন্য মুছতে দেওয়া হয়নি।');return}const u=getU(k);if(!confirm('“'+(u?.name||k)+'” হিসাবটি শুধু এই ফোন থেকে মুছে ফেলবেন? সার্ভারের অ্যাকাউন্ট ও সার্ভারের তথ্য অক্ষত থাকবে।'))return;delete accounts[k];try{localStorage.setItem('accts',JSON.stringify(accounts));Object.keys(localStorage).filter(key=>key.endsWith('_'+k)||['cred_'+k,'api_token_'+k,'api_user_'+k,'resume_'+k].includes(key)).forEach(key=>localStorage.removeItem(key));if(cur===k){localStorage.removeItem('sess');clearDriveSession();cur=null;logout();note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');return}note('হিসাবটি শুধু এই ফোন থেকে মুছে ফেলা হয়েছে; সার্ভারের তথ্য অক্ষত আছে।');openSwitch()}catch(e){note('ফোন থেকে হিসাব মুছতে সমস্যা হয়েছে: '+(e.message||'অজানা সমস্যা'))}}
 
 /* শব্দ: প্রথমবার স্পর্শের পরই বাজবে (ব্রাউজারের নিয়ম) */
@@ -2795,7 +2795,7 @@ function renderDailyInput(u){
   for(let i=0;i<offset;i++)calendar+='<span class="calendar-empty"></span>';
   for(let d=1;d<=dim;d++){
     const saved=!!byDay[d],active=d===selected;
-    calendar+='<button type="button" class="calendar-day'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')"><b>'+bn(d)+'</b><i>'+(saved?'●':'')+'</i></button>';
+    const entry=byDay[d],dayValue=entry?dayCalc(entry,ratesOf(u).perDay,ratesOf(u).rate):null;calendar+='<button type="button" class="calendar-day ss-calendar-detail'+(active?' selected':'')+(saved?' has-entry':'')+'" onclick="selectInputDay('+d+')" aria-label="'+bn(d)+' তারিখ'+(entry?' · '+(entry.st||'কাজ')+' · OT '+bn(entry.oh||0)+' ঘণ্টা · '+tk(dayValue.tot):' · ইনপুট নেই')+'"><b>'+bn(d)+'</b>'+(entry?'<small>'+(entry.st==='কাজ'?'ডিউটি':entry.st)+'</small><small>OT '+bn(entry.oh||0)+'ঘ</small><strong>'+tk(dayValue.tot)+'</strong>':'<i>—</i>')+'</button>';
   }
   const opts=[0,1,2,3,4,5,5.5,6,7,8,9,10,11,12];
   const esc=function(v){return String(v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])})};
@@ -3235,7 +3235,7 @@ window.openLatestPayslip=function(){
  /* Keep the history payslip explicit about OT even for imported pay-only rows. */
  const oldSlip=window.slip;
  window.slip=function(u,S){
-  const rows=Array.isArray(S)?S.map(r=>{const hours=monthOtHours(cur,r.y,r.m,r);return {...r,oh:hours,ot:(Number(r.ot)>0?Number(r.ot):hours*(r.otRate||ratesOf(u).rate))}}):S;
+  const rows=Array.isArray(S)?S.map(r=>{const hours=monthOtHours(cur,r.y,r.m,r),profileE=u&&u.e&&typeof u.e==='object'?u.e:{},savedE=r&&r.e&&typeof r.e==='object'?r.e:{};return {...r,e:{...profileE,...savedE},oh:hours,ot:(Number(r.ot)>0?Number(r.ot):hours*(r.otRate||ratesOf(u).rate))}}):S;
   let html=oldSlip.call(this,u,rows);
   const selected=rows?.find(r=>Number(r.y)===Number(slipYear)&&Number(r.m)===Number(slipMonth));
   if(selected&&selected.bonus===undefined&&Number(selected.oh)>0){
