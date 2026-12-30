@@ -2659,6 +2659,12 @@ document.addEventListener('click',event=>{
     const remainingDays=monthBonuses.remainingWorkdays;
     const bonusEarned=remainingDays===0?monthBonuses.attendanceBonus+monthBonuses.shiftBonus:0;
     earned+=bonusEarned;
+    // When every scheduled workday has an entry, show the authoritative reconciled net
+    // (monthly salary + OT + attendance/shift/festival bonuses + night/tiffin - all deductions).
+    if(remainingDays===0&&typeof window.ssMonthMoney==='function'){
+      const reconciled=window.ssMonthMoney(cur,y,m);
+      if(reconciled&&Number.isFinite(Number(reconciled.net)))earned=Number(reconciled.net);
+    }
     const hidden=!!window.homeSalaryHidden;
     const amount=hidden?'••••••':tk(+earned.toFixed(2));
     const progress=workingDays?Math.min(100,Math.round(completedWorkdays/workingDays*100)):100;
