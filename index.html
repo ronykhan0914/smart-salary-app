@@ -3217,10 +3217,10 @@ else attachNativePushActionListener().catch(()=>{});
 <script id="smart-salary-final-behavior">
 function refreshAutoFinalizedSalaryRecords(k){
  if(!k)return 0;
- const rows=saved(k),autoRows=rows.filter(r=>r&&r.autoFinalized);
- if(!autoRows.length)return 0;
- const keep=rows.filter(r=>!r.autoFinalized);
- if(!put('rec_'+k,keep))throw new Error('স্বয়ংক্রিয় পে স্লিপ পুনর্গণনার আগে রেকর্ড সংরক্ষণ করা যায়নি');
+ const rows=saved(k);
+ if(!rows.some(r=>r&&r.autoFinalized))return 0;
+ // Keep the existing auto-finalized rows in storage: autoFinalizeCompletedMonths
+ // updates them in place and preserves user-entered arrears/deductions/adjustments.
  return autoFinalizeCompletedMonths(k);
 }
 const _smartSalaryOriginalOpenLatestPayslip=window.openLatestPayslip;
