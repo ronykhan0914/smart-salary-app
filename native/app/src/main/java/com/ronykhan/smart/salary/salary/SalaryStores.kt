@@ -14,7 +14,30 @@ import org.json.JSONObject
  */
 class SalaryStore(context: Context) {
     private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
+    private val prefs by lazy {
+        val username = ProfileStore(appContext).load().username.trim().lowercase()
+        val suffix = if (username.isBlank()) "default" else
+            Base64.encodeToString(username.toByteArray(Charsets.UTF_8),
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        val target = appContext.getSharedPreferences("smart_salary_salary_$suffix", Context.MODE_PRIVATE)
+        val legacy = appContext.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
+        if (username.isNotBlank() && target.all.isEmpty() && legacy.all.isNotEmpty()) {
+            val editor = target.edit()
+            legacy.all.forEach { (key, value) ->
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+            editor.apply()
+            legacy.edit().clear().apply()
+        }
+        target
+    }
     private val rulePrefs = appContext.getSharedPreferences("smart_salary_night_tiffin", Context.MODE_PRIVATE)
 
     private fun nightRuleKey(): String {
