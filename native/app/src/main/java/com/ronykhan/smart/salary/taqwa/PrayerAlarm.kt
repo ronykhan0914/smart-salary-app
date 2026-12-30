@@ -26,7 +26,7 @@ import java.time.ZoneId
  * জামাতের অ্যালার্ম আলাদা (ডিফল্ট বন্ধ, মসজিদের জামাতের সময়)।
  */
 object PrayerAlarmScheduler {
-    private const val CHANNEL = "prayer_alarm"
+    private const val CHANNEL = "prayer_alarm_v2"
 
     fun scheduleAll(context: Context) {
         val store = TaqwaStore(context)
@@ -58,14 +58,15 @@ object PrayerAlarmScheduler {
     private fun schedule(context: Context, am: AlarmManager, date: LocalDate,
                          mins: Int, id: String, name: String, kind: String,
                          enabled: Boolean, dayOffset: Int) {
-        val requestCode = (id + kind).hashCode() * 10 + dayOffset
+        val requestCode = "$id:$kind:$date".hashCode()
         val intent = Intent(context, PrayerAlarmReceiver::class.java)
             .putExtra("prayerId", id).putExtra("prayerName", name)
             .putExtra("kind", kind)
         val pi = PendingIntent.getBroadcast(context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         if (!enabled || mins < 0) { am.cancel(pi); return }
-        val at = LocalDateTime.of(date, LocalTime.of((mins / 60) % 24, mins % 60))
+        if (mins !in 0..1439) { am.cancel(pi); return }
+        val at = LocalDateTime.of(date, LocalTime.of(mins / 60, mins % 60))
         val trigger = at.atZone(ZoneId.of("Asia/Dhaka")).toInstant().toEpochMilli()
         if (trigger <= System.currentTimeMillis()) return
         try {
@@ -87,13 +88,20 @@ object PrayerAlarmScheduler {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "নামাজের অ্যালার্ম",
                 NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "ওয়াক্তের নামাজের স্মরণ"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 800)
                 if (store.alarmRingtoneUri.isNotBlank()) {
                     setSound(Uri.parse(store.alarmRingtoneUri), null)
                 }
             })
         }
         val open = PendingIntent.getActivity(context, 0,
-            Intent(context, MainActivity::class.java),
+            Intent(context, MainActivity::class.java).putExtra("openRoute", "taqwa"),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val fullScreen = PendingIntent.getActivity(context, 1,
+            Intent(context, PrayerAlarmActivity::class.java)
+                .putExtra("prayerName", prayerName).putExtra("kind", kind)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title = if (kind == "jamaat") "$prayerName জামাতের সময় হয়েছে"
                     else "$prayerName নামাজের সময় হয়েছে"
@@ -104,6 +112,8 @@ object PrayerAlarmScheduler {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(open)
+            .setFullScreenIntent(fullScreen, true)
+            .setVibrate(longArrayOf(0, 500, 250, 500, 250, 800))
         if (store.alarmRingtoneUri.isNotBlank()) {
             builder.setSound(Uri.parse(store.alarmRingtoneUri))
         }

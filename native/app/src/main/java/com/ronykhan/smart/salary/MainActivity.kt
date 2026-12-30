@@ -9,8 +9,8 @@ import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
 import com.ronykhan.smart.salary.sync.SyncManager
-import com.ronykhan.smart.salary.salary.SalaryStructureData
 import com.ronykhan.smart.salary.taqwa.TaqwaStore
+import com.ronykhan.smart.salary.taqwa.PrayerAlarmScheduler
 import com.ronykhan.smart.salary.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,7 +28,9 @@ class MainActivity : ComponentActivity() {
         val store = ProfileStore(applicationContext)
         val taqwaStore = TaqwaStore(applicationContext)
         ThemeState.name = store.theme
-        setContent { SmartSalaryTheme { App(db, store, taqwaStore) } }
+        PrayerAlarmScheduler.scheduleAll(applicationContext)
+        setContent { SmartSalaryTheme { App(db, store, taqwaStore,
+            startRoute = intent.getStringExtra("openRoute").orEmpty()) } }
     }
 }
 
@@ -48,8 +50,9 @@ class MainActivity : ComponentActivity() {
  *   notifications — নোটিফিকেশন কেন্দ্র (সেটিংস থেকেও পৌঁছানো যায়)
  */
 @Composable
-fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
-    var screen by remember { mutableStateOf("splash") }
+fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
+        startRoute: String = "") {
+    var screen by remember { mutableStateOf(if (startRoute == "taqwa") "taqwa" else "splash") }
     var ym by remember { mutableStateOf(YearMonth.now()) }
     val scope = rememberCoroutineScope()
     val monthPrefix = LocalDate.now().toString().substring(0, 7)
@@ -141,15 +144,6 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
             unitFloor = listOf(profile.unit, profile.floor)
                 .filter { it.isNotBlank() }.joinToString(" / "),
             line = profile.line,
-            profileStructure = if (listOf(profile.basic, profile.house, profile.medical,
-                profile.travel, profile.food).any { it > 0.0 }) SalaryStructureData(
-                    basic = profile.basic, house = profile.house, medical = profile.medical,
-                    travel = profile.travel, food = profile.food, adj = profile.adj,
-                    attB = profile.attB, shiftB = profile.shiftB,
-                    fundDed = profile.fundDed, busDed = profile.busDed,
-                    festivalBonus = profile.festivalBonus,
-                    festivalMonths = profile.festivalMonths
-                ) else null,
             onOpenInput = { screen = "input" },
             onOpenHistory = { screen = "history" })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
