@@ -38,10 +38,11 @@ fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: Salary
             "Off / ছুটি" to bn(s.offLeave), "অনুপস্থিত" to bn(s.absent),
             "সাপ্তাহিক ছুটি" to bn(s.weeklyOff),
             "শুক্রবারে ডিউটি/এন্ট্রি" to bn(s.fridayEntries),
-            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours),
-            "৩ ঘণ্টা ওটি-দিন" to bn(s.ot3), "৫.৫ ঘণ্টা ওটি-দিন" to bn(s.ot55),
-            "৫ ঘণ্টা ওটি-দিন" to bn(s.ot5), "অন্যান্য ওটি-দিন" to bn(s.otOther)
+            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours)
         )
+        s.overtimeBreakdown.forEach { (hours, days) ->
+            cells.add("ওটি ${bn(hours)} ঘণ্টা · দিন" to bn(days))
+        }
         cells.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (label, v) ->
@@ -138,8 +139,8 @@ fun DailyInputScreen(
                 }
                 val dayDetails = entries.associate { entry ->
                     val day = entry.date.substring(8).toInt()
-                    val amount = SalaryLogic.dayResult(entry, structure).total
-                    day to "OT ${bn(entry.overtimeHours)}h\n${BnFormat.tk(SalaryCalculator.round2(amount))}"
+                    val amount = SalaryLogic.dayResult(entry, structure, nightTiffinRules).total
+                    day to "${entry.shift}/${entry.status.take(2)} · ${bn(entry.overtimeHours)}h\n${BnFormat.tk(SalaryCalculator.round2(amount))}"
                 }
                 CalendarGrid(ym, setOf(selectedDay),
                     entries.map { it.date.substring(8).toInt() }.toSet(),

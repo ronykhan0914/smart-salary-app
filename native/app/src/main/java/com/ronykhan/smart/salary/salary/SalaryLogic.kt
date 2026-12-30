@@ -243,7 +243,8 @@ object SalaryLogic {
         val offLeave: Int, val absent: Int, val weeklyOff: Int, val fridayEntries: Int,
         val otHours: Double, val ot3: Int, val ot55: Int, val ot5: Int, val otOther: Int,
         val wage: Double, val otRate: Double, val otMoney: Double,
-        val tiffin: Double, val night: Double
+        val tiffin: Double, val night: Double,
+        val overtimeBreakdown: List<Pair<Double, Int>> = emptyList()
     ) { val totalPay: Double get() = wage + otMoney + tiffin + night }
 
     fun dutySummary(records: List<DailyRecord>, st: SalaryStructureData,
@@ -266,6 +267,9 @@ object SalaryLogic {
                 else -> if (e.overtimeHours > 0) cOther++
             }
         }
+        val breakdown = records.asSequence().map { it.overtimeHours }
+            .filter { it > 0.0 }.groupingBy { it }.eachCount()
+            .toList().sortedBy { it.first }
         return DutySummary(
             workDays = records.count { it.status == "কাজ" },
             shiftA = shifts["A"] ?: 0, shiftB = shifts["B"] ?: 0,
@@ -273,7 +277,8 @@ object SalaryLogic {
             offLeave = (shifts["Off"] ?: 0) + leave,
             absent = abs, weeklyOff = weekly, fridayEntries = fridayDays,
             otHours = oh, ot3 = c3, ot55 = c55, ot5 = c5, otOther = cOther,
-            wage = wage, otRate = st.otRate, otMoney = ot, tiffin = ti, night = ni
+            wage = wage, otRate = st.otRate, otMoney = ot, tiffin = ti, night = ni,
+            overtimeBreakdown = breakdown
         )
     }
 
