@@ -682,7 +682,7 @@ async function nmLoadPrayerAlarmPage(id){
   else if(!currentManual){const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
   nmToggleWaqtClock(currentManual);
   nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');
-  nmSetText('nmAlarmPageStatus',id==='dhuhr'?'আজকের প্রকৃত যোহর ওয়াক্তের সময় ও নির্বাচিত বিলম্ব বসানো হয়েছে।':'ওয়াক্তের সময় অনুযায়ী অ্যালার্ম প্রস্তুত। সময় বাছাই করতে ঘড়ির ঘরে চাপ দিন।');
+  nmSetText('nmAlarmPageStatus',id==='dhuhr'?'নির্ধারিত যোহর অ্যালার্ম: শুক্রবার ১২:৩০, অন্যদিন ১২:৪৫।':'ওয়াক্তের সময় অনুযায়ী অ্যালার্ম প্রস্তুত। সময় বাছাই করতে ঘড়ির ঘরে চাপ দিন।');
  }catch(e){
   nmToggleWaqtClock(!!manual?.checked);
   nmSetText('nmAlarmPageStatus','অনলাইন সময় পাওয়া যায়নি। সংরক্ষিত সময় ও স্থানীয় ঘড়ি ব্যবহার করা যাচ্ছে।');
