@@ -3522,8 +3522,8 @@ window.openLatestPayslip=function(){
  /* SS-PAY-02: saved month-end records use the exact requested take-home formula. */
  const previousFinalize=window.autoFinalizeCompletedMonths;
  window.autoFinalizeCompletedMonths=function(k,now=new Date()){
-  if(!k)return 0;
-  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));
+  if(k===null||k===undefined)return 0;
+  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
   let created=0;
   for(const key of groups){
    const [ys,ms]=key.split('-'),y=Number(ys),m=Number(ms),end=new Date(y,m,1,0,0,0,0);
