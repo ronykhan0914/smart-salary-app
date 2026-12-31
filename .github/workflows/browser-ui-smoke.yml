@@ -254,7 +254,7 @@ jobs:
             const legacyZeroSlipHtml=slip(u,[{y:y,m:m,e:{basic:0,house:0,medical:0,travel:0,food:0},sal:0,tAuto:true,bonus:0,shift:0,festival:0}]);
             const originalRecs=localStorage.getItem('rec_'+key);
             localStorage.setItem('rec_'+key,'[]');
-            const finalizedCount=autoFinalizeCompletedMonths(key,new Date(y,m,1));
+            const originalSetItem=Storage.prototype.setItem;let storageWriteError=null;Storage.prototype.setItem=function(k,v){try{return originalSetItem.call(this,k,v)}catch(e){storageWriteError={key:k,name:e.name,message:e.message};throw e}};const finalizedCount=autoFinalizeCompletedMonths(key,new Date(y,m,1));Storage.prototype.setItem=originalSetItem;
             const finalized=saved(key).find(r=>r.autoFinalized&&Number(r.y)===y&&Number(r.m)===m);
             const expectedBills=rows.reduce((a,r)=>{const c=dayCalc(r,0,ratesOf(u).rate);a.ti+=c.ti;a.ni+=c.ni;return a},{ti:0,ni:0});
             const expectedOt=rows.reduce((a,r)=>a+r.oh,0)*ratesOf(u).rate;
@@ -293,7 +293,7 @@ jobs:
               dailyDraftPayslipAllowances:['বাড়ি ভাড়া','চিকিৎসা ভাতা','যাতায়াত ভাতা','খাদ্য ভাতা'].every(x=>dailyDraftSlipHtml.includes(x))&&dailyDraftSlipHtml.includes(tk(5000))&&dailyDraftSlipHtml.includes(tk(500))&&dailyDraftSlipHtml.includes(tk(1000)),
               legacyZeroPayslipAllowances:legacyZeroSlipHtml.includes(tk(5000))&&legacyZeroSlipHtml.includes(tk(500))&&legacyZeroSlipHtml.includes(tk(ratesOf(u).sal)),
               autoFinalizeReconciled:autoFinalizeReconciled,
-              autoFinalizeDebug:{finalizedCount,hasFinalized:!!finalized,finalizedPay:finalized?.pay??null,expectedFinal,finalizedTi:finalized?.ti??null,expectedTi:expectedBills.ti,finalizedNi:finalized?.ni??null,expectedNi:expectedBills.ni,salary:ratesOf(u).sal,expectedOt,bonus:expectedBonus},
+              autoFinalizeDebug:{finalizedCount,hasFinalized:!!finalized,finalizedPay:finalized?.pay??null,expectedFinal,finalizedTi:finalized?.ti??null,expectedTi:expectedBills.ti,finalizedNi:finalized?.ni??null,expectedNi:expectedBills.ni,salary:ratesOf(u).sal,expectedOt,bonus:expectedBonus,dayStoreCount:dayStore(key).length,groupKeys:[...new Set(dayStore(key).map(e=>String(e.d||'').slice(0,7)))],storedRec:localStorage.getItem('rec_'+key),monthEnd:new Date(y,m-1,dim,0,0,0,0).toISOString(),finalizeNow:new Date(y,m,1).toISOString(),storageWriteError,storageBytes:Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).reduce((n,k)=>n+String(k||'').length+String(localStorage.getItem(k)||'').length,0)},
               finalizedAdjustmentReconciled:finalizedAdjustmentReconciled,
               extraExpenseReconciled:extraExpenseReconciled,
               overtimeCategories:Object.keys(rows.reduce((a,r)=>(a[r.oh]=1,a),{})).sort().join(','),
