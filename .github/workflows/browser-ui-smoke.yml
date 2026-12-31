@@ -228,7 +228,7 @@ jobs:
           console.log(JSON.stringify({accountSwitch}));
           if(accountSwitch.buttonCount<2||!accountSwitch.noPasswordForm||!accountSwitch.switched||!accountSwitch.returned)failed=true;
           const salaryRegression=await dashboardPage.evaluate(()=>{
-            const key=cur,now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=new Date(y,m,0).getDate();
+            const key=String(cur),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=new Date(y,m,0).getDate();
             const accounts=JSON.parse(localStorage.getItem('accts')||'{}');
             accounts[key]={...accounts[key],e:{basic:10000,house:5000,medical:500,travel:500,food:1000},adj:0,attB:500,shiftB:300,fundDed:200,busDed:100,festivalBonus:250,festivalMonths:String(m)};
             localStorage.setItem('accts',JSON.stringify(accounts));
