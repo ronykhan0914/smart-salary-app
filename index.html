@@ -3517,18 +3517,24 @@ window.openLatestPayslip=function(){
  const previousFinalize=window.autoFinalizeCompletedMonths;
  window.autoFinalizeCompletedMonths=function(k,now=new Date()){
   if(!k)return 0;
-  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));let created=0;
+  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\\d{4}-\\d{2}$/.test(x)));
+  let created=0;
   for(const key of groups){
    const [ys,ms]=key.split('-'),y=Number(ys),m=Number(ms),end=new Date(y,m,1,0,0,0,0);
    if(now<end)continue;
    const bonus=monthlyAutoBonuses(k,y,m);
    if(!bonus.isComplete||recs(k).some(r=>Number(r.y)===y&&Number(r.m)===m))continue;
-   const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m),hours=all.reduce((n,e)=>n+(Number(e.oh)||0),0),ot=hours*rate;
-   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0),salary=ratesOf(u).sal;
-   const attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
-   const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),ti=all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni=all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0);
-    const pay=Math.round((salary+attendance+shift+ot+dailyBills-fund-transport)*100)/100;
-    const record={y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal:salary,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,ot,otRate:rate,oh:hours,ti,ni,tn:dailyBills,fund,transport,add:attendance+shift+ot+dailyBills,ded:fund+transport,pay};
+   const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m),hours=all.reduce((n,e)=>n+Math.max(0,Number(e.oh)||0),0),ot=hours*rate;
+   const salary=ratesOf(u).sal,attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0,festival=Number(bonus.festivalBonus)||0;
+   const adjustment=Number(u.adj)||0,arrears=Math.max(0,Number(u.arrears)||0),extraIncome=arrears+Math.max(0,adjustment),negativeAdjustment=Math.max(0,-adjustment);
+   const extraKeys=['relativeDed','loan','qsDed','maternityAdjustment','advance','absenceDed','incomeTax','stamp','unpaidDed'];
+   const extraValues=Object.fromEntries(extraKeys.map(key=>[key,Math.max(0,Number(u[key])||0)]));
+   const extraDeduction=Object.values(extraValues).reduce((n,v)=>n+v,0);
+   const fund=Math.max(0,Number(u.fundDed)||0),transport=Math.max(0,Number(u.busDed)||0);
+   const bills=all.reduce((a,e)=>{const c=dayCalc(e,0,rate);a.ti+=c.ti;a.ni+=c.ni;return a},{ti:0,ni:0});
+   const additions=attendance+shift+festival+ot+bills.ti+bills.ni+extraIncome,deductions=fund+transport+extraDeduction+negativeAdjustment;
+   const pay=Math.round((salary+additions-deductions)*100)/100;
+   const record={y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal:salary,e:{...(u.e||{})},adj:adjustment,adjustment,arrears,bonus:attendance,shift,festival,ot,otRate:rate,oh:hours,ti:bills.ti,ni:bills.ni,tn:bills.ti+bills.ni,fund,transport,...extraValues,add:additions,ded:deductions,pay};
    if(put('rec_'+k,[...saved(k),record]))created++;
   }
   return created;
