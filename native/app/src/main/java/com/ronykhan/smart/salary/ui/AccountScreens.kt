@@ -441,7 +441,7 @@ fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     AcctCard {
         AcctTitle("একাউন্ট পরিচালনা")
-        AcctMuted("ফোনে যোগ করা হিসাব পরিবর্তন বা শুধু এই ফোন থেকে মুছে ফেলুন। সার্ভারের অ্যাকাউন্ট মুছবে না।")
+        AcctMuted("এই ডিভাইসে সংরক্ষিত অ্যাকাউন্টে সরাসরি প্রবেশ করুন।")
         if (accounts.isEmpty())
             AcctMuted("এই ফোনে এখনো কোনো হিসাব যোগ করা হয়নি।")
         accounts.forEach { acc ->
@@ -458,6 +458,9 @@ fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
                     Text(acc.optString("name").ifEmpty { username }, color = TextMain,
                         fontWeight = FontWeight.Bold)
                     Text(acc.optString("desig"), color = TextMuted, fontSize = 12.sp)
+                    if (username == store.activeAccount)
+                        Text("বর্তমান অ্যাকাউন্ট", color = Mint, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold)
                 }
                 TextButton(onClick = { confirmDelete = username }) {
                     Text("ফোন থেকে ডিলিট")

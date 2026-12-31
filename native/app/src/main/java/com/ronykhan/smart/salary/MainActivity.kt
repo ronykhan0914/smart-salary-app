@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val db = Room.databaseBuilder(applicationContext, AppDatabase::class.java, "smart-salary.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2).build()
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
         val store = ProfileStore(applicationContext)
         val taqwaStore = TaqwaStore(applicationContext)
         ThemeState.name = store.theme
@@ -52,23 +52,31 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
     var ym by remember { mutableStateOf(YearMonth.now()) }
     val scope = rememberCoroutineScope()
     val monthPrefix = LocalDate.now().toString().substring(0, 7)
-    val records by db.dailyRecordDao().month(monthPrefix).collectAsState(initial = emptyList())
-    val allRecords by db.dailyRecordDao().all().collectAsState(initial = emptyList())
-    val ymRecords = allRecords.filter { it.date.startsWith(ym.toString()) }
+    val account = store.activeAccount
+    val records by db.dailyRecordDao().month(monthPrefix, account).collectAsState(initial = emptyList())
+    val allRecords by db.dailyRecordDao().all(account).collectAsState(initial = emptyList())
+    val ymRecords = remember(allRecords, ym) {
+        allRecords.filter { it.date.startsWith(ym.toString()) }
+    }
     var profile by remember { mutableStateOf(store.load()) }
     val monthlyTotal = profile.monthlyTotal // প্রোফাইল থেকে (ডিফল্ট গ্রেড ৩ = ১৯২০০)
 
     // ব্যাকআপ Restore-এ pending থাকা দৈনিক রেকর্ড অ্যাপ শুরুতেই Room-এ মেশে
     // (BackupScreen onRestoreDays না পেলে pendingRestoreDaysJson-এ রেখে যায়)।
     // সফলভাবে মিশলেই pending মুছবে; ব্যর্থ হলে পরের খোলায় আবার চেষ্টা হবে।
-    LaunchedEffect(Unit) {
+    LaunchedEffect(account) {
+        if (account.isNotBlank()) runCatching {
+            db.dailyRecordDao().claimLegacy(account)
+            db.prayerDao().claimLegacyPrayer(account)
+            db.prayerDao().claimLegacyQada(account)
+        }
         val pending = store.pendingRestoreDaysJson
         if (pending.isNotBlank()) {
             runCatching {
                 val days = SyncManager.parseDayPayload(JSONArray(pending))
                 days.forEach { r ->
                     store.removeDeletedDay(r.date)
-                    db.dailyRecordDao().upsert(r)
+                    db.dailyRecordDao().upsert(r.copy(accountKey = account))
                 }
                 store.pendingRestoreDaysJson = ""
             }
@@ -95,13 +103,13 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
         "input" -> DailyInputScreen(monthlyTotal,
             onSave = { r ->
                 store.removeDeletedDay(r.date)
-                scope.launch { db.dailyRecordDao().upsert(r) }
+                scope.launch { db.dailyRecordDao().upsert(r.copy(accountKey = account)) }
             },
             onBack = { screen = "home" },
             records = allRecords,
             onDelete = { d ->
                 store.addDeletedDay(d)
-                scope.launch { db.dailyRecordDao().delete(d) }
+                scope.launch { db.dailyRecordDao().delete(d, account) }
             })
         "hub" -> SalaryHubScreen(
             monthlyTotal = monthlyTotal,
@@ -119,7 +127,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
             onBack = { screen = "home" })
         "calculator" -> SalaryCalculatorScreen { screen = "home" }
         "month" -> MonthSummaryScreen(records, monthlyTotal,
-            onDelete = { d -> store.addDeletedDay(d); scope.launch { db.dailyRecordDao().delete(d) } },
+            onDelete = { d -> store.addDeletedDay(d); scope.launch { db.dailyRecordDao().delete(d, account) } },
             onBack = { screen = "home" })
         "leave" -> LeaveScreen(ymRecords, ym, { ym = it }, { screen = "home" },
             allRecords = allRecords)
@@ -165,7 +173,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
                             store.clearDeletedDays(pendingDeleted)
                             SyncManager.daysFromState(res)
                         }
-                        downloaded.forEach { db.dailyRecordDao().upsert(it) }
+                        downloaded.forEach { db.dailyRecordDao().upsert(it.copy(accountKey = account)) }
                         store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
                             .replace("T", " ")
                         onResult("সিঙ্ক সম্পন্ন: সার্ভার থেকে ${downloaded.size} দিনের রেকর্ড মিশেছে")
@@ -180,7 +188,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
                 scope.launch {
                     days.forEach { r ->
                         store.removeDeletedDay(r.date)
-                        db.dailyRecordDao().upsert(r)
+                        db.dailyRecordDao().upsert(r.copy(accountKey = account))
                     }
                 }
             })

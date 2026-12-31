@@ -163,7 +163,8 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         else store.clearToken()
                         val u = res.optJSONObject("user") ?: JSONObject()
                         store.saveFromServerJson(u.optJSONObject("profile") ?: JSONObject(),
-                            u.optString("username", user), u.optString("employeeCode", ""))
+                            u.optString("username", user), u.optString("employeeCode", ""),
+                            rememberSession = rememberMe)
                         withContext(Dispatchers.IO) {
                             store.saveOfflineCredential(user, password) }
                         onDone()
@@ -173,7 +174,11 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                     } catch (e: Exception) {
                         val offlineOk = withContext(Dispatchers.IO) {
                             store.verifyOfflineLogin(user, password) }
-                        if (offlineOk) onDone()
+                        if (offlineOk) {
+                            // যাচাই করা অফলাইন লগইনেও মূল sessSave হুবহু session
+                            store.switchToAccount(user)
+                            onDone()
+                        }
                         else err = "সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি"
                     } finally { busy = false }
                 }
@@ -645,14 +650,32 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit) {
             ThemeStudioContent(store)
         }
         "notifications" -> NotificationCenterScreen(store) { page = "main" }
+        // মূল openSwitch শিট: সংরক্ষিত account-এ password-free সরাসরি switch
+        "accounts" -> AcctShell("একাউন্ট পরিবর্তন", { page = "main" }) {
+            LazyColumn(Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    AccountManageContent(store,
+                        onSwitch = { username ->
+                            if (store.switchToAccount(username)) page = "main"
+                        },
+                        onAddAccount = { page = "login" },
+                        onLogout = { store.clearToken(); page = "main" })
+                }
+            }
+        }
+        "login" -> LoginScreen(store, onDone = { page = "main" },
+            onBack = { page = "accounts" })
         else -> SettingsMain(store, onOpenThemes = { page = "themes" },
-            onOpenNotifications = { page = "notifications" }, onBack = onBack)
+            onOpenNotifications = { page = "notifications" },
+            onOpenAccounts = { page = "accounts" }, onBack = onBack)
     }
 }
 
 @Composable
 private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
-                         onOpenNotifications: () -> Unit, onBack: () -> Unit) {
+                         onOpenNotifications: () -> Unit,
+                         onOpenAccounts: () -> Unit, onBack: () -> Unit) {
     val profile = remember { store.load() }
     var bgPattern by remember { mutableStateOf(store.backgroundPattern) }
     var bgDesign by remember { mutableStateOf(store.backgroundDesign) }
@@ -684,6 +707,10 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                             color = TextMain, fontWeight = FontWeight.Bold)
                     }
                     AcctMuted("অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।")
+                    Button(onClick = onOpenAccounts,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text("একাউন্ট পরিচালনা / পরিবর্তন")
+                    }
                 }
             }
             item {

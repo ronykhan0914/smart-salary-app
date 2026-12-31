@@ -25,7 +25,17 @@ class SalaryStore(context: Context) {
                 attB = o.optDouble("attB"), shiftB = o.optDouble("shiftB"),
                 festivalBonus = o.optDouble("festivalBonus"),
                 festivalMonths = o.optString("festivalMonths"),
-                fundDed = o.optDouble("fundDed"), busDed = o.optDouble("busDed")
+                fundDed = o.optDouble("fundDed"), busDed = o.optDouble("busDed"),
+                nightTiffinRules = o.optJSONArray("nightTiffinRules")?.let { arr ->
+                    (0 until arr.length()).map { i ->
+                        val r = arr.getJSONObject(i)
+                        SalaryCalculator.NightTiffinRule(
+                            shift = r.optString("shift"), bill = r.optString("bill"),
+                            op = r.optString("op"), hours = r.optDouble("hours"),
+                            maxHours = r.optDouble("maxHours", r.optDouble("hours")),
+                            amount = r.optDouble("amount"), extra = r.optString("extra"))
+                    }
+                }
             )
         }.getOrNull()
     }
@@ -41,6 +51,15 @@ class SalaryStore(context: Context) {
             .put("attB", s.attB).put("shiftB", s.shiftB)
             .put("festivalBonus", s.festivalBonus).put("festivalMonths", s.festivalMonths)
             .put("fundDed", s.fundDed).put("busDed", s.busDed)
+        s.nightTiffinRules?.let { rules ->
+            val arr = JSONArray()
+            rules.forEach { r ->
+                arr.put(JSONObject().put("shift", r.shift).put("bill", r.bill)
+                    .put("op", r.op).put("hours", r.hours).put("maxHours", r.maxHours)
+                    .put("amount", r.amount).put("extra", r.extra))
+            }
+            o.put("nightTiffinRules", arr)
+        }
         prefs.edit().putString("structure", o.toString()).apply()
     }
 
@@ -72,7 +91,12 @@ class SalaryStore(context: Context) {
                     incomeTax = o.optDouble("incomeTax"), stamp = o.optDouble("stamp"),
                     unpaidDed = o.optDouble("unpaidDed"),
                     manualPay = if (o.has("manualPay") && !o.isNull("manualPay"))
-                        o.optDouble("manualPay") else null
+                        o.optDouble("manualPay") else null,
+                    autoFinalized = o.optBoolean("autoFinalized", false),
+                    ti = o.optDouble("ti"), ni = o.optDouble("ni"),
+                    add = o.optDouble("add"), ded = o.optDouble("ded"),
+                    adj = if (o.has("adj") && !o.isNull("adj")) o.optDouble("adj") else null,
+                    v = o.optInt("v")
                 )
             }.filter { it.y > 0 && it.m in 1..12 }
                 .sortedWith(compareBy({ it.y }, { it.m }))
@@ -94,9 +118,13 @@ class SalaryStore(context: Context) {
                 .put("qs", r.qs).put("qsDed", r.qsDed).put("advance", r.advance)
                 .put("absenceDed", r.absenceDed).put("incomeTax", r.incomeTax)
                 .put("stamp", r.stamp).put("unpaidDed", r.unpaidDed)
+                .put("autoFinalized", r.autoFinalized)
+                .put("ti", r.ti).put("ni", r.ni).put("add", r.add).put("ded", r.ded)
+                .put("v", r.v)
             r.oh?.let { o.put("oh", it) }
             r.otRate?.let { o.put("otRate", it) }
             r.manualPay?.let { o.put("manualPay", it) }
+            r.adj?.let { o.put("adj", it) }
             arr.put(o)
         }
         prefs.edit().putString("monthly_records", arr.toString()).apply()

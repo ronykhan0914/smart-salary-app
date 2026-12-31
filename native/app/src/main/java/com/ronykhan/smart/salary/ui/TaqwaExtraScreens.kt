@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.taqwa.BdGeo
 import com.ronykhan.smart.salary.taqwa.Hijri
+import com.ronykhan.smart.salary.taqwa.MosqueMonitor
 import com.ronykhan.smart.salary.taqwa.PrayerAlarmScheduler
 import com.ronykhan.smart.salary.taqwa.PrayerTimings
 import com.ronykhan.smart.salary.taqwa.PrayerTimes
@@ -251,6 +252,12 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                         label = { Text("গ্রাম / এলাকা") },
                         placeholder = { Text("গ্রাম, মহল্লা বা এলাকার নাম") },
                         modifier = Modifier.fillMaxWidth())
+                    // মূল datalist-এর Native রূপ: সংরক্ষিত গ্রামের সাজেশন
+                    store.villageSuggestions(union, village).forEach { suggestion ->
+                        GoldOutlineButton(suggestion, Modifier.fillMaxWidth()) {
+                            village = suggestion
+                        }
+                    }
                 }
                 GoldButton("এই অবস্থান সংরক্ষণ করুন") {
                     store.countryCode = countryCode
@@ -271,6 +278,7 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                         store.division = division; store.district = district
                         store.upazila = upazila; store.union = union
                         store.village = village.trim()
+                        store.rememberVillage(union, village)
                         val selUnion = selUpa?.unions?.firstOrNull { it.name == union }
                         val coords = listOf(
                             selUnion?.lat to selUnion?.lon,
@@ -852,7 +860,10 @@ internal fun AlarmScreen(store: TaqwaStore, prayerId: String, back: () -> Unit) 
                     Text("নির্ধারিত যোহর / জুম্মার অ্যালার্ম", color = TGoldSoft,
                         fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     OutlinedButton({}, Modifier.fillMaxWidth(), enabled = false) {
-                        Text("১২:৪৫ PM", fontWeight = FontWeight.Bold)
+                        Text(if (TaqwaCalendar.today().dayOfWeek ==
+                                java.time.DayOfWeek.FRIDAY)
+                            "১২:৩০ PM" else "১২:৪৫ PM",
+                            fontWeight = FontWeight.Bold)
                     }
                     Text("সাধারণ দিন ১২:৪৫ PM · শুক্রবার ১২:৩০ PM",
                         color = TMuted, fontSize = 12.sp)
@@ -1484,10 +1495,15 @@ internal fun MosquesScreen(store: TaqwaStore, back: () -> Unit) {
                                 Manifest.permission.ACCESS_FINE_LOCATION)
                         }
                         monitoring = true; store.mosqueMonitoring = true
-                        status = "GPS পর্যবেক্ষণ চালু হয়েছে"
+                        status = if (MosqueMonitor.start(context))
+                            "GPS পর্যবেক্ষণ চালু হয়েছে (foreground service)"
+                        else "GPS পর্যবেক্ষণ চালু হয়েছে — এই বিল্ডে foreground " +
+                            "service ঘোষণা নেই, তাই অ্যাপ/স্ক্রিন খোলা থাকলেই " +
+                            "পর্যবেক্ষণ চলবে"
                     }
                     GoldOutlineButton("পর্যবেক্ষণ বন্ধ", Modifier.weight(1f)) {
                         monitoring = false; store.mosqueMonitoring = false
+                        MosqueMonitor.stop(context)
                         setSilent(false)
                         status = "পর্যবেক্ষণ বন্ধ হয়েছে"
                     }
@@ -1578,7 +1594,7 @@ internal fun GoalsScreen(db: AppDatabase, store: TaqwaStore, selectedDate: Local
                          onDate: (LocalDate) -> Unit,
                          go: (String) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
-    val records by db.prayerDao().all().collectAsState(initial = emptyList())
+    val records by db.prayerDao().all(store.activeAccount).collectAsState(initial = emptyList())
     val (weekFrom, weekTo) = TaqwaCalendar.goalWeekRange(selectedDate)
     // মূল goalWeekStats: সপ্তাহ বদলালে আগের সপ্তাহের অসম্পূর্ণ লক্ষ্য বহন হয়
     LaunchedEffect(weekFrom, records) {

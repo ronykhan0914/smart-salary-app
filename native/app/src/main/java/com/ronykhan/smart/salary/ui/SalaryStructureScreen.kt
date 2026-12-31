@@ -56,7 +56,9 @@ fun SalaryStructureScreen(
         attB = attB.toDoubleOrNull() ?: 0.0, shiftB = shiftB.toDoubleOrNull() ?: 0.0,
         festivalBonus = festivalBonus.toDoubleOrNull() ?: 0.0,
         festivalMonths = festivalMonths.trim(),
-        fundDed = fundDed.toDoubleOrNull() ?: 0.0, busDed = busDed.toDoubleOrNull() ?: 0.0
+        fundDed = fundDed.toDoubleOrNull() ?: 0.0, busDed = busDed.toDoubleOrNull() ?: 0.0,
+        // নাইট/টিফিন নিয়ম আলাদা মেনুতে; কাঠামো সংরক্ষণে তা অক্ষত থাকবে
+        nightTiffinRules = initial.nightTiffinRules
     )
 
     // অফিস পে স্লিপের নমুনা ছবি (URI সংরক্ষণ; OCR লেআউট বাকি)
@@ -166,7 +168,11 @@ fun SalaryStructureScreen(
                     "স্বয়ংক্রিয় পে স্লিপও হালনাগাদ হয়েছে"
             }, modifier = Modifier.fillMaxWidth()) { Text("বেতন কাঠামো সংরক্ষণ করুন") }
             OutlinedButton(onClick = {
+                val keptRules = store.loadStructure()?.nightTiffinRules
                 store.resetStructure()
+                if (keptRules != null) store.saveStructure(
+                    SalaryStructureData.fromTotal(monthlyTotal)
+                        .copy(nightTiffinRules = keptRules))
                 val d = SalaryStructureData.fromTotal(monthlyTotal)
                 basic = numText(d.basic); house = numText(d.house)
                 medical = numText(d.medical); travel = numText(d.travel)

@@ -21,8 +21,10 @@ import org.json.JSONObject
  * অ্যাডমিন প্যানেল: মূল admin.html-এর লগইন, Recovery, Dashboard Overview ও
  * সকল ব্যবহারকারী (খোঁজ/অবস্থা/পেজিনেশন/বন্ধ-সক্রিয়/পাসওয়ার্ড রিসেট)।
  * টোকেন শুধু মেমরিতে (মূল sessionStorage-এর মতো), মেয়াদ সার্ভারে ৩০ মিনিট।
+ * নিরাপত্তা পেজ বিদ্যমান ApiClient.adminMe দিয়ে সেশন তথ্য দেখায়।
  * বাকি পেজ (Admin তালিকা, বেতন সূত্র, Activity, Push, Drive) শর্টকাটে
- * দেখানো হয় কিন্তু Native-এ এখনো নেই — চাপলে সেটাই স্পষ্ট বলা হয়।
+ * দেখানো হয় কিন্তু Native-এ এখনো নেই — সার্ভারে route থাকলেও
+ * ApiClient-এ (net/, অন্য worker) method নেই বলে চাপলে সেটাই বলা হয়।
  */
 @Composable
 fun AdminScreen(onBack: () -> Unit) {
@@ -44,6 +46,7 @@ fun AdminScreen(onBack: () -> Unit) {
     var msg by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var resetTarget by remember { mutableStateOf<JSONObject?>(null) }
+    var adminMe by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
 
     fun loadOverview(token: String) {
@@ -79,6 +82,21 @@ fun AdminScreen(onBack: () -> Unit) {
                 msg = ""
             } catch (e: Exception) {
                 msg = "তথ্য আনা যায়নি: ${e.message}"
+            }
+            busy = false
+        }
+    }
+
+    fun loadSecurity(token: String) {
+        busy = true
+        scope.launch {
+            try {
+                val me = withContext(Dispatchers.IO) { ApiClient.adminMe(token) }
+                adminMe = me.optJSONObject("admin") ?: me
+                msg = ""
+            } catch (e: Exception) {
+                msg = "সেশন তথ্য আনা যায়নি: ${e.message}"
+                if (e.message?.contains("403") == true) adminToken = null
             }
             busy = false
         }
@@ -141,14 +159,21 @@ fun AdminScreen(onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text(if (page == "users") "ব্যবহারকারী ব্যবস্থাপনা"
-                        else "Dashboard Overview",
+                    Text(when (page) {
+                        "users" -> "ব্যবহারকারী ব্যবস্থাপনা"
+                        "security" -> "নিরাপত্তা ও সেশন"
+                        else -> "Dashboard Overview"
+                    },
                         color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("নিরাপদ Admin সেশন · $adminName", color = TextMuted,
                         fontSize = 12.sp)
                 }
                 OutlinedButton(onClick = {
-                    if (page == "users") loadUsers(token) else loadOverview(token)
+                    when (page) {
+                        "users" -> loadUsers(token)
+                        "security" -> loadSecurity(token)
+                        else -> loadOverview(token)
+                    }
                 }, enabled = !busy) { Text("↻ Refresh") }
             }
             Spacer(Modifier.height(8.dp))
@@ -159,6 +184,9 @@ fun AdminScreen(onBack: () -> Unit) {
                 FilterChip(selected = page == "users", onClick = {
                     page = "users"; loadUsers(token, 1)
                 }, label = { Text("সকল ব্যবহারকারী") })
+                FilterChip(selected = page == "security", onClick = {
+                    page = "security"; loadSecurity(token)
+                }, label = { Text("◇ নিরাপত্তা") })
             }
             Spacer(Modifier.height(8.dp))
             if (msg.isNotEmpty()) {
@@ -227,6 +255,8 @@ fun AdminScreen(onBack: () -> Unit) {
                                             modifier = Modifier.weight(1f).clickable {
                                                 if (key == "users") {
                                                     page = "users"; loadUsers(token, 1)
+                                                } else if (key == "security") {
+                                                    page = "security"; loadSecurity(token)
                                                 } else msg = "“$title” অংশটি এখনো Native অ্যাপে " +
                                                     "আনা হয়নি; ওয়েব Admin Panel থেকে করতে হবে।"
                                             }) {
@@ -259,7 +289,7 @@ fun AdminScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-            } else {
+            } else if (page == "users") {
                 LazyColumn(Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
@@ -285,7 +315,9 @@ fun AdminScreen(onBack: () -> Unit) {
                                 "পৃষ্ঠা ${acctBn(userPage)} / ${acctBn(totalPages)}")
                         }
                     }
-                    items(users) { u ->
+                    items(users, key = {
+                        it.optString("id").ifEmpty { it.optString("username") }
+                    }) { u ->
                         Card(colors = CardDefaults.cardColors(containerColor = Card),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()) {
@@ -328,12 +360,44 @@ fun AdminScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+            } else {
+                // নিরাপত্তা ও সেশন: ApiClient.adminMe (GET /api/admin/me)
+                LazyColumn(Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item {
+                        AcctCard {
+                            AcctTitle("নিরাপত্তা ও সেশন")
+                            val me = adminMe
+                            if (me == null) {
+                                AcctMuted(if (busy) "সেশন তথ্য লোড হচ্ছে…"
+                                    else "সেশন তথ্য পাওয়া যায়নি। Refresh চাপুন।")
+                            } else {
+                                val name = me.optString("username")
+                                    .ifEmpty { adminName }
+                                Text("Admin: $name", color = TextMain,
+                                    fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                AcctMuted(if (me.optBoolean("isSuperadmin") || isSuper)
+                                    "ভূমিকা: Super Admin" else "ভূমিকা: Admin")
+                                val email = me.optString("email")
+                                if (email.isNotEmpty() && email != "null")
+                                    AcctMuted("ইমেইল: $email")
+                            }
+                            AcctMuted("সেশন টোকেন শুধু এই অ্যাপের মেমরিতে থাকে; " +
+                                "সার্ভারে মেয়াদ ৩০ মিনিট। অ্যাপ বন্ধ করলে আবার " +
+                                "লগইন করতে হবে।")
+                            AcctMuted("API SERVER  https://smart-salary-app.onrender.com")
+                            AcctMuted("নিজের Admin পাসওয়ার্ড বদলানো এখনো Native-এ " +
+                                "নেই (সার্ভারে /api/admin/change-password আছে, " +
+                                "ApiClient method বাকি) — ওয়েব Admin Panel থেকে করুন।")
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(8.dp))
             AcctMuted("আপনার প্রশাসনিক নিয়ন্ত্রণ এক জায়গায়")
             OutlinedButton(onClick = {
                 adminToken = null; stats = null; users = emptyList()
-                recent = emptyList(); msg = ""
+                recent = emptyList(); adminMe = null; msg = ""
             }, Modifier.fillMaxWidth()) { Text("Logout ↗") }
         }
     }
@@ -480,16 +544,19 @@ fun GuideScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text("নির্দেশিকার অধ্যায়সমূহ", color = Mint, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            val filtered = GUIDE_LESSONS.indices.filter { i ->
-                search.isBlank() || GUIDE_LESSONS[i].first.contains(search.trim()) ||
-                    GUIDE_LESSONS[i].second.any { it.contains(search.trim()) }
+            val filtered = remember(search) {
+                val q = search.trim()
+                GUIDE_LESSONS.indices.filter { i ->
+                    q.isBlank() || GUIDE_LESSONS[i].first.contains(q) ||
+                        GUIDE_LESSONS[i].second.any { it.contains(q) }
+                }
             }
             LazyColumn(Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (filtered.isEmpty()) item {
                     AcctCard { AcctMuted("কোনো অধ্যায় পাওয়া যায়নি।") }
                 }
-                items(filtered) { i ->
+                items(filtered, key = { it }) { i ->
                     Card(colors = CardDefaults.cardColors(containerColor = Card),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().clickable { open = i }) {

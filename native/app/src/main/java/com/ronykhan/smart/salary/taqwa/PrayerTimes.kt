@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary.taqwa
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.math.*
 
@@ -134,16 +135,86 @@ object PrayerTimes {
     }
 }
 
+/**
+ * অ্যালার্মের বিশুদ্ধ নিয়ম — মূল main 01d615e-এর namaz-module.js
+ * (nmReadPrayer05Alarms/nmBuildPrayerAlarmConfig) ও
+ * android-wrapper/setup-native-plugins.mjs PrayerAlarmScheduler হুবহু:
+ * ওয়াক্তের অ্যালার্ম ডিফল্ট চালু, ব্যবধান ঠিক ওয়াক্তে/৫ (ডিফল্ট)/১০/১৫ মিনিট
+ * পরে (0..15-এ সীমাবদ্ধ); নিজে সময় নির্ধারণ বৈধ HH:MM হলেই প্রযোজ্য;
+ * যোহর নির্দিষ্ট — সাধারণ দিন ১২:৪৫, শুক্রবার (জুম্মা) ১২:৩০, manual নয়।
+ */
+object PrayerAlarmRules {
+    /** মূল scheduler-এর নাম (ইশা; UI তালিকায় এশা) */
+    val ALARM_NAMES = mapOf("fajr" to "ফজর", "dhuhr" to "যোহর", "asr" to "আসর",
+        "maghrib" to "মাগরিব", "isha" to "ইশা")
+
+    fun fixedDhuhrMinutes(date: LocalDate): Int =
+        if (date.dayOfWeek == DayOfWeek.FRIDAY) 12 * 60 + 30 else 12 * 60 + 45
+
+    fun isFriday(date: LocalDate): Boolean = date.dayOfWeek == DayOfWeek.FRIDAY
+
+    /** মূল manualValid হুবহু: ঠিক HH:MM, ঘণ্টা 00–23, মিনিট 00–59 */
+    fun manualMinutes(manual: String): Int? {
+        if (!Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(manual)) return null
+        return PrayerTimings.minutes(manual)
+    }
+
+    fun waqtMinutes(prayerId: String, date: LocalDate, baseTime: String,
+                    manual: Boolean, manualTime: String, delayAfter: Int): Int = when {
+        prayerId == "dhuhr" -> fixedDhuhrMinutes(date)
+        manual && manualMinutes(manualTime) != null -> manualMinutes(manualTime)!!
+        else -> PrayerTimings.minutes(baseTime) + delayAfter.coerceIn(0, 15)
+    }
+
+    /** মূল channel: smart_salary_prayer_alarm_channel_v3; কাস্টম রিংটোনে
+     *  hash suffix (channel-এর sound বদলানো যায় না বলে নতুন channel) */
+    fun channelId(ringtoneUri: String): String =
+        if (ringtoneUri.isEmpty()) "smart_salary_prayer_alarm_channel_v3"
+        else "smart_salary_prayer_alarm_channel_v3_" +
+            Integer.toHexString(ringtoneUri.hashCode())
+
+    fun title(prayerId: String, kind: String, date: LocalDate): String {
+        val name = ALARM_NAMES[prayerId] ?: "নামাজ"
+        return when {
+            kind == "jamaat" -> "$name জামাত"
+            prayerId == "dhuhr" && isFriday(date) -> "জুম্মা নামাজের অ্যালার্ম"
+            else -> "$name নামাজের ওয়াক্ত"
+        }
+    }
+
+    fun body(prayerId: String, kind: String, date: LocalDate): String {
+        val name = ALARM_NAMES[prayerId] ?: "নামাজ"
+        return when {
+            kind == "jamaat" -> "$name নামাজের জামাতের সময় হয়েছে।"
+            prayerId == "dhuhr" && isFriday(date) -> "জুম্মার নামাজের সময় হয়েছে।"
+            else -> "$name নামাজের ওয়াক্ত শুরু হয়েছে।"
+        }
+    }
+}
+
 /** হিজরি তারিখ — ট্যাবুলার (গণনাভিত্তিক) পদ্ধতি; বাংলাদেশে চাঁদ দেখা ঘোষণায়
- *  এক দিন পার্থক্য হতে পারে (বর্তমান অ্যাপেও একই সতর্কতা আছে)। */
-data class Hijri(val year: Int, val month: Int, val day: Int) {
+ *  এক দিন পার্থক্য হতে পারে। মূল অ্যাপ islamic-umalqura ব্যবহার করে এবং
+ *  2026-12-11 = ১ রজব ১৪৪৮ বাংলাদেশি anchor ৩০ দিনের জন্য প্রাধান্য দেয়;
+ *  সেই anchor এখানেও হুবহু আছে। anchor-এর বাইরে ট্যাবুলার বনাম
+ *  Umm al-Qura/চাঁদ-দেখা ঘোষণায় ±১ দিন পার্থক্য সম্ভব — নিশ্চিত নয়। */
+data class Hijri(val year: Int, val month: Int, val day: Int,
+                 val moonSightingAnchored: Boolean = false) {
     val monthName: String get() = MONTHS[month - 1]
     val isRamadan: Boolean get() = month == 9
-    override fun toString() = "$day $monthName $year হিজরি (গণনাভিত্তিক সম্ভাব্য তারিখ)"
+    override fun toString() = if (moonSightingAnchored)
+        "$day $monthName $year হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক"
+    else "$day $monthName $year হিজরি (গণনাভিত্তিক সম্ভাব্য তারিখ)"
     companion object {
         val MONTHS = listOf("মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জমাদিউল আউয়াল",
             "জমাদিউস সানি","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ")
         fun fromGregorian(date: LocalDate): Hijri {
+            // মূল calendarLabels() anchor হুবহু: 2026-12-11 থেকে ৩০ দিন
+            // ১–৩০ রজব ১৪৪৮ (বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক)
+            val anchor = LocalDate.of(2026, 12, 11)
+            val anchorDay = java.time.temporal.ChronoUnit.DAYS
+                .between(anchor, date).toInt()
+            if (anchorDay in 0 until 30)
+                return Hijri(1448, 7, anchorDay + 1, moonSightingAnchored = true)
             val a = (14 - date.monthValue) / 12
             val yy = date.year + 4800 - a; val mm = date.monthValue + 12 * a - 3
             val jdn = date.dayOfMonth + (153 * mm + 2) / 5 + 365 * yy +

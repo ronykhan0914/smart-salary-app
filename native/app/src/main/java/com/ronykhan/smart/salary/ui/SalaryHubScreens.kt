@@ -29,6 +29,7 @@ import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.DayOptions
 import com.ronykhan.smart.salary.data.Profile
 import com.ronykhan.smart.salary.salary.SalaryCalculator
+import com.ronykhan.smart.salary.salary.SalaryLogic
 import com.ronykhan.smart.salary.salary.SalaryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -196,6 +197,7 @@ fun DropdownField(label: String, options: List<String>, selected: String,
 /** মূল calendar-grid: রবি–শনি, নির্বাচিত/সংরক্ষিত চিহ্ন, legend */
 @Composable
 fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = emptySet(),
+                 dayDetail: Map<Int, String> = emptyMap(),
                  onDay: (Int) -> Unit) {
     val firstDow = ym.atDay(1).dayOfWeek.value % 7 // রবি=0
     val dim = ym.lengthOfMonth()
@@ -210,11 +212,13 @@ fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = em
         cells.chunked(7).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 row.forEach { d ->
-                    if (d == null) Spacer(Modifier.weight(1f).height(44.dp))
+                    if (d == null) Spacer(Modifier.weight(1f)
+                        .height(if (dayDetail.isEmpty()) 44.dp else 68.dp))
                     else {
                         val selected = d in selectedDays
                         val saved = d in savedDays
-                        Box(Modifier.weight(1f).height(44.dp)
+                        Box(Modifier.weight(1f)
+                            .height(if (dayDetail.isEmpty()) 44.dp else 68.dp)
                             .background(
                                 if (selected) Brush.linearGradient(
                                     listOf(Color(0xFF236B40), Color(0xFF12351F)))
@@ -231,8 +235,14 @@ fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = em
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(bn(d), color = TextMain, fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp)
-                                Text(if (saved) "●" else if (selected) "✓" else "",
-                                    color = Color(0xFF72E99D), fontSize = 9.sp)
+                                val detail = dayDetail[d]
+                                if (detail != null)
+                                    Text(detail, color = Color(0xFFFFE4A0), fontSize = 8.sp,
+                                        lineHeight = 10.sp,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                else
+                                    Text(if (saved) "●" else if (selected) "✓" else "",
+                                        color = Color(0xFF72E99D), fontSize = 9.sp)
                             }
                         }
                     }
@@ -348,7 +358,20 @@ fun SalaryHubScreen(
     val store = remember { SalaryStore(context) }
     var page by remember { mutableStateOf("hub") }
     var structure by remember { mutableStateOf(store.structureOrDefault(monthlyTotal)) }
+    // মাস শেষে সম্পূর্ণ মাসের স্বয়ংক্রিয় চূড়ান্তকরণ (autoFinalizeCompletedMonths)
+    LaunchedEffect(allRecords, structure) {
+        if (allRecords.isNotEmpty()) {
+            val holidays = store.loadHolidays()
+            val before = store.loadMonthly()
+            val after = SalaryLogic.autoFinalize(
+                allRecords, before, structure, holidays.first, holidays.second)
+            if (after != before) store.saveMonthly(after)
+        }
+    }
     when (page) {
+        "nighttiffin" -> NightTiffinRulesScreen(monthlyTotal,
+            onSaved = { structure = store.structureOrDefault(monthlyTotal) },
+            onBack = { page = "hub" })
         "salary" -> SalaryStructureScreen(monthlyTotal,
             onSaved = { structure = store.structureOrDefault(monthlyTotal); onStructureSaved(it) },
             onBack = { page = "hub" })
@@ -369,7 +392,9 @@ fun SalaryHubScreen(
                 Triple("salary", "বেতন কাঠামো", "মূল বেতন ও ভাতা সম্পাদনা"),
                 Triple("hist", "বেতন ইতিহাস", "মাসভিত্তিক সংরক্ষিত বেতন রেকর্ড"),
                 Triple("slip", "বেতন পে স্লিপ", "থিমসহ পে স্লিপ দেখুন ও প্রিন্ট করুন"),
-                Triple("salarycalc", "বেতন হিসাব", "গ্রেড অনুযায়ী বেতন বিভাজন")
+                Triple("salarycalc", "বেতন হিসাব", "গ্রেড অনুযায়ী বেতন বিভাজন"),
+                Triple("nighttiffin", "নাইট বিল ও টিফিন বিল",
+                    "শিফট ও ওভারটাইম অনুযায়ী বিলের নিয়ম")
             )
             actions.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -494,6 +519,131 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
             }, modifier = Modifier.fillMaxWidth()) { Text("PDF / প্রিন্ট সংরক্ষণ") }
             Text("এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।",
                 color = TextMuted, fontSize = 13.sp)
+        }
+    }
+}
+
+// ================= নাইট বিল ও টিফিন বিলের নিয়ম (nightTiffinView হুবহু) =================
+
+/**
+ * অফিসের শিফট/ওভারটাইম অনুযায়ী নাইট ও টিফিন বিলের নিয়ম।
+ * একাধিক শর্ত মিললে তালিকার প্রথম মেলা সূত্র কার্যকর (প্রতি বিলে একটি)।
+ * নিয়ম এই অ্যাকাউন্টের বেতন কাঠামোর সঙ্গে সংরক্ষিত হয়।
+ */
+@Composable
+fun NightTiffinRulesScreen(
+    monthlyTotal: Double = 19200.0,
+    onSaved: () -> Unit = {},
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val store = remember { SalaryStore(context) }
+    val structure = remember(monthlyTotal) { store.structureOrDefault(monthlyTotal) }
+    var rules by remember { mutableStateOf(structure.effectiveRules) }
+    var notice by remember { mutableStateOf("") }
+
+    fun numText(v: Double) =
+        if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+
+    SalaryShell(onBack) {
+        HeroCard(kicker = "OFFICE ALLOWANCE RULES", title = "নাইট বিল ও টিফিন বিল",
+            desc = "অফিসের শিফট ও ওভারটাইমের নিয়ম অনুযায়ী নাইট ও টিফিন বিল " +
+                "নির্ধারণ করুন। একাধিক শর্ত থাকলে তালিকার প্রথম মেলা সূত্র কার্যকর হবে।")
+        SectionCard("সংরক্ষিত সূত্র") {
+            if (rules.isEmpty())
+                Text("কোনো নিয়ম নেই — টিফিন/নাইট বিল যোগ হবে না।", color = TextMuted)
+            rules.forEachIndexed { index, rule ->
+                Column(Modifier.fillMaxWidth()
+                    .background(Bg, RoundedCornerShape(14.dp))
+                    .border(1.dp, Line, RoundedCornerShape(14.dp))
+                    .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DropdownField("শিফট",
+                            listOf("A Shift", "B Shift", "General Shift"),
+                            when (rule.shift) {
+                                "A" -> "A Shift"; "B" -> "B Shift"; else -> "General Shift"
+                            }, Modifier.weight(1f)) { label ->
+                            val shift = when (label) {
+                                "A Shift" -> "A"; "B Shift" -> "B"; else -> "General"
+                            }
+                            rules = rules.mapIndexed { i, r ->
+                                if (i == index) r.copy(shift = shift) else r
+                            }
+                        }
+                        DropdownField("বিল", listOf("টিফিন বিল", "নাইট বিল"),
+                            if (rule.bill == "night") "নাইট বিল" else "টিফিন বিল",
+                            Modifier.weight(1f)) { label ->
+                            rules = rules.mapIndexed { i, r ->
+                                if (i == index) r.copy(
+                                    bill = if (label == "নাইট বিল") "night" else "tiffin")
+                                else r
+                            }
+                        }
+                    }
+                    DropdownField("শর্ত",
+                        listOf("ঠিক সমান", "কমপক্ষে", "এর বেশি", "ঘণ্টার মধ্যে"),
+                        when (rule.op) {
+                            "min" -> "কমপক্ষে"; "gt" -> "এর বেশি"
+                            "range" -> "ঘণ্টার মধ্যে"; else -> "ঠিক সমান"
+                        }) { label ->
+                        val op = when (label) {
+                            "কমপক্ষে" -> "min"; "এর বেশি" -> "gt"
+                            "ঘণ্টার মধ্যে" -> "range"; else -> "eq"
+                        }
+                        rules = rules.mapIndexed { i, r ->
+                            if (i == index) r.copy(op = op) else r
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NumberField("ওভারটাইম ঘণ্টা", numText(rule.hours), { v ->
+                            rules = rules.mapIndexed { i, r ->
+                                if (i == index) r.copy(hours = v.toDoubleOrNull() ?: 0.0)
+                                else r
+                            }
+                        }, Modifier.weight(1f))
+                        if (rule.op == "range")
+                            NumberField("সর্বোচ্চ ঘণ্টা (রেঞ্জ)", numText(rule.maxHours), { v ->
+                                rules = rules.mapIndexed { i, r ->
+                                    if (i == index) r.copy(
+                                        maxHours = v.toDoubleOrNull() ?: 0.0)
+                                    else r
+                                }
+                            }, Modifier.weight(1f))
+                        NumberField("বিলের টাকা (৳)", numText(rule.amount), { v ->
+                            rules = rules.mapIndexed { i, r ->
+                                if (i == index) r.copy(amount = v.toDoubleOrNull() ?: 0.0)
+                                else r
+                            }
+                        }, Modifier.weight(1f))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FieldLabel("অতিরিক্ত শর্ত / নোট")
+                        OutlinedTextField(rule.extra, { v ->
+                            rules = rules.mapIndexed { i, r ->
+                                if (i == index) r.copy(extra = v.take(180)) else r
+                            }
+                        }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
+                    OutlinedButton(onClick = {
+                        rules = rules.filterIndexed { i, _ -> i != index }
+                    }) { Text("সূত্র বাদ দিন") }
+                }
+            }
+            OutlinedButton(onClick = {
+                rules = rules + SalaryCalculator.NightTiffinRule(
+                    "A", "tiffin", "eq", 1.0, 1.0, 0.0)
+            }, modifier = Modifier.fillMaxWidth()) { Text("＋ নতুন নিয়ম যোগ করুন") }
+            Button(onClick = {
+                if (rules.any { !SalaryCalculator.isValidRule(it) }) {
+                    notice = "সূত্রের শিফট, ঘণ্টা, সীমা ও বিলের টাকা সঠিকভাবে দিন"
+                } else {
+                    store.saveStructure(structure.copy(nightTiffinRules = rules))
+                    onSaved()
+                    notice = "এই অফিসের নাইট ও টিফিন বিলের সূত্র সংরক্ষিত হয়েছে"
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("নিয়ম সংরক্ষণ করুন") }
+            if (notice.isNotEmpty()) Text(notice, color = Mint, fontSize = 13.sp)
         }
     }
 }

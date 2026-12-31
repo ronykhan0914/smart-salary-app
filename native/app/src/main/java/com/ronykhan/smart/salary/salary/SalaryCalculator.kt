@@ -47,14 +47,70 @@ object SalaryCalculator {
 
     data class Allowances(val tiffin: Double, val night: Double)
 
-    /** dailyAllowances() হুবহু */
-    fun dailyAllowances(shift: String, overtimeHours: Double): Allowances {
-        val hours = overtimeHours
-        if (shift == "A") return Allowances(0.0, 0.0)
-        if (shift == NIGHT_SHIFT && hours >= 1) return Allowances(0.0, NIGHT_AMT)
-        if (shift == "General" && hours == GENERAL_NIGHT_OT) return Allowances(0.0, GENERAL_NIGHT_AMT)
-        if (shift == "General" && hours == TIFFIN_OT_MIN) return Allowances(TIFFIN_AMT, 0.0)
-        return Allowances(0.0, 0.0)
+    /**
+     * নাইট/টিফিন বিলের নিয়ম — মূল nightTiffinRulesFor() হুবহু।
+     * bill: "tiffin"|"night"; op: "eq" (ঠিক সমান) | "min" (কমপক্ষে) |
+     * "gt" (এর বেশি) | "range" (hours..maxHours-এর মধ্যে)।
+     * নিয়ম অ্যাকাউন্টভিত্তিক সংরক্ষিত হয় (মূল sal_<account>.nightTiffinRules);
+     * Native-এ SalaryStructureData-র সঙ্গে SalaryStore-এ থাকে।
+     */
+    data class NightTiffinRule(
+        val shift: String, val bill: String, val op: String,
+        val hours: Double, val maxHours: Double = hours,
+        val amount: Double, val extra: String = ""
+    )
+
+    /** nightTiffinRulesFor()-এর ডিফল্ট নিয়ম হুবহু */
+    val DEFAULT_NIGHT_TIFFIN_RULES = listOf(
+        NightTiffinRule("General", "tiffin", "eq", TIFFIN_OT_MIN, TIFFIN_OT_MIN,
+            TIFFIN_AMT, "ঠিক ৫ ঘণ্টা ওভারটাইম"),
+        NightTiffinRule("General", "night", "eq", GENERAL_NIGHT_OT, GENERAL_NIGHT_OT,
+            GENERAL_NIGHT_AMT, "ঠিক ৭ ঘণ্টা ওভারটাইম"),
+        NightTiffinRule(NIGHT_SHIFT, "night", "min", 1.0, 1.0,
+            NIGHT_AMT, "১ ঘণ্টা বা বেশি ওভারটাইম")
+    )
+
+    /** saveNightTiffinRules()-এর যাচাই হুবহু */
+    fun isValidRule(r: NightTiffinRule): Boolean =
+        r.shift in listOf("A", "B", "General") &&
+            r.bill in listOf("night", "tiffin") &&
+            r.op in listOf("eq", "min", "gt", "range") &&
+            r.hours.isFinite() && r.hours >= 0 &&
+            r.amount.isFinite() && r.amount >= 0 &&
+            (r.op != "range" || (r.maxHours.isFinite() && r.maxHours >= r.hours))
+
+    /**
+     * dailyAllowances() হুবহু (main 01d615e): নিয়মের তালিকা ক্রমে যাচাই হয়,
+     * প্রতি বিলে (tiffin/night) প্রথম মেলা সূত্রটিই কার্যকর — পরের একই বিলের
+     * সূত্র আর যোগ হয় না। A শিফটেও নিজস্ব নিয়ম থাকলে বিল পাওয়া যায়।
+     */
+    fun dailyAllowances(
+        shift: String, overtimeHours: Double,
+        rules: List<NightTiffinRule> = DEFAULT_NIGHT_TIFFIN_RULES
+    ): Allowances {
+        val hours = max(0.0, overtimeHours)
+        var tiffin = 0.0; var night = 0.0
+        var usedTiffin = false; var usedNight = false
+        for (r in rules) {
+            if (r.shift != shift) continue
+            if (r.bill == "tiffin" && usedTiffin) continue
+            if (r.bill == "night" && usedNight) continue
+            if (r.bill != "tiffin" && r.bill != "night") continue
+            val h = max(0.0, r.hours)
+            val mx = max(h, r.maxHours)
+            val ok = when (r.op) {
+                "eq" -> hours == h
+                "min" -> hours >= h
+                "gt" -> hours > h
+                "range" -> hours >= h && hours <= mx
+                else -> false
+            }
+            if (ok) {
+                if (r.bill == "tiffin") { tiffin += max(0.0, r.amount); usedTiffin = true }
+                else { night += max(0.0, r.amount); usedNight = true }
+            }
+        }
+        return Allowances(tiffin, night)
     }
 
     data class DayResult(val wage: Double, val ot: Double, val tiffin: Double, val night: Double) {
@@ -63,11 +119,12 @@ object SalaryCalculator {
 
     /** dayCalc(): অনুপস্থিত হলে মজুরি 0, শুক্রবারে perDay; ot = ঘণ্টা * rate */
     fun dayCalc(status: String, isFriday: Boolean, overtimeHours: Double, shift: String,
-                perDay: Double, rate: Double): DayResult {
+                perDay: Double, rate: Double,
+                rules: List<NightTiffinRule> = DEFAULT_NIGHT_TIFFIN_RULES): DayResult {
         val absent = status == "অনুপস্থিত" || status == "অনুপস্থিতি"
         val wage = if (isFriday) perDay else if (absent) 0.0 else perDay
-        val a = dailyAllowances(shift, overtimeHours)
-        return DayResult(wage, overtimeHours * rate, a.tiffin, a.night)
+        val a = dailyAllowances(shift, overtimeHours, rules)
+        return DayResult(wage, max(0.0, overtimeHours) * rate, a.tiffin, a.night)
     }
 
     /** হাজিরা বোনাস: মাস সম্পূর্ণ + অনুপস্থিত 0 + ছুটি <= 1 হলেই (index.html line 2222) */
