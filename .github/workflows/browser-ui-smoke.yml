@@ -293,6 +293,7 @@ jobs:
               dailyDraftPayslipAllowances:['বাড়ি ভাড়া','চিকিৎসা ভাতা','যাতায়াত ভাতা','খাদ্য ভাতা'].every(x=>dailyDraftSlipHtml.includes(x))&&dailyDraftSlipHtml.includes(tk(5000))&&dailyDraftSlipHtml.includes(tk(500))&&dailyDraftSlipHtml.includes(tk(1000)),
               legacyZeroPayslipAllowances:legacyZeroSlipHtml.includes(tk(5000))&&legacyZeroSlipHtml.includes(tk(500))&&legacyZeroSlipHtml.includes(tk(ratesOf(u).sal)),
               autoFinalizeReconciled:autoFinalizeReconciled,
+              autoFinalizeDebug:{finalizedCount,hasFinalized:!!finalized,finalizedPay:finalized?.pay??null,expectedFinal,finalizedTi:finalized?.ti??null,expectedTi:expectedBills.ti,finalizedNi:finalized?.ni??null,expectedNi:expectedBills.ni,salary:ratesOf(u).sal,expectedOt,bonus:expectedBonus},
               finalizedAdjustmentReconciled:finalizedAdjustmentReconciled,
               extraExpenseReconciled:extraExpenseReconciled,
               overtimeCategories:Object.keys(rows.reduce((a,r)=>(a[r.oh]=1,a),{})).sort().join(','),
