@@ -3,7 +3,9 @@ package com.ronykhan.smart.salary.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,7 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.ronykhan.smart.salary.R
 
 /** থিম পছন্দ — Theme Studio-র ১২টি (AccountScreens.APP_THEME_CHOICES) +
  *  পুরোনো dark/light। সেটিংস থেকে বদলালে সব স্ক্রিনে সঙ্গে সঙ্গে কার্যকর।
@@ -26,7 +32,21 @@ data class Palette(val bg: Color, val card: Color, val line: Color,
                    val mint: Color, val mint2: Color,
                    val textMain: Color, val textMuted: Color)
 
-fun paletteFor(name: String): Palette = when (name) {
+/* paletteFor প্রতিটি রঙ-getter-এ ডাকা হয় (Bg/Card/Mint…), তাই শেষ ফল
+ * cache করা — নইলে প্রতিটি recompose-এ শত শত Palette/Color তৈরি হয়।
+ * শুধু main thread থেকে ডাকা হয় (composition)। */
+private var cachedPaletteName: String? = null
+private var cachedPalette: Palette? = null
+
+fun paletteFor(name: String): Palette {
+    cachedPalette?.let { if (cachedPaletteName == name) return it }
+    val palette = buildPalette(name)
+    cachedPaletteName = name
+    cachedPalette = palette
+    return palette
+}
+
+private fun buildPalette(name: String): Palette = when (name) {
     // ডার্ক: নিরপেক্ষ কালো-ধূসর
     "dark" -> Palette(Color(0xFF0A0A0A), Color(0xFF1A1A1A), Color(0xFF3A3A3A),
         Color(0xFF39E98B), Color(0xFF28D878), Color(0xFFF5F5F5), Color(0xFFBDBDBD))
@@ -84,7 +104,13 @@ fun SmartSalaryTheme(content: @Composable () -> Unit) {
         surface = p.card, onBackground = p.textMain, onSurface = p.textMain,
         outline = p.line
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) {
+        // মূল অ্যাপের মতো সব সাধারণ লেখায় Noto Sans Bengali; যেখানে
+        // fontFamily স্পষ্ট দেওয়া আছে (SerifBn) সেটাই প্রাধান্য পাবে।
+        CompositionLocalProvider(
+            LocalTextStyle provides TextStyle(fontFamily = SansBn),
+            content = content)
+    }
 }
 
 /* ===== মূল অ্যাপের (index.html) নির্দিষ্ট রঙ — হোম/splash হুবহু রাখতে =====
@@ -102,22 +128,29 @@ val TileIconGreen = Color(0xFF73E8A4)
 val HeadingGreen = Color(0xFF75E8A5)
 
 /** মূল অ্যাপে শিরোনাম/আরবি-বাংলা লাইনে 'Noto Serif Bengali', বাকিতে
- *  'Noto Sans Bengali'। Native-এ এখনো ফন্ট ফাইল নেই (res/font খালি),
- *  তাই সিস্টেম serif/sans fallback — ফন্ট যোগ হলে শুধু এখানে বদলালেই হবে। */
-val SerifBn = FontFamily.Serif
-val SansBn = FontFamily.SansSerif
+ *  'Noto Sans Bengali'। ফন্ট ফাইল res/font-এ আছে (Noto, OFL লাইসেন্স,
+ *  Regular+Bold)। আরবি অক্ষর এই ফন্টে নেই — Android নিজে সিস্টেম
+ *  ফন্টে fallback করে। */
+val SerifBn = FontFamily(
+    Font(R.font.noto_serif_bengali_regular),
+    Font(R.font.noto_serif_bengali_bold, FontWeight.Bold))
+val SansBn = FontFamily(
+    Font(R.font.noto_sans_bengali_regular),
+    Font(R.font.noto_sans_bengali_bold, FontWeight.Bold))
 
 /** হোমের radial পটভূমি হুবহু:
  *  radial-gradient(ellipse at 50% -15%, #17482c, #07180e 42%, #030806 82%) */
+private val HOME_RADIAL_STOPS = arrayOf(
+    0.0f to Color(0xFF17482C),
+    0.42f to Color(0xFF07180E),
+    0.82f to Color(0xFF030806),
+    1.0f to Color(0xFF030806)
+)
+
 fun Modifier.homeRadialBackground(): Modifier = drawBehind {
     drawRect(
         Brush.radialGradient(
-            colorStops = arrayOf(
-                0.0f to Color(0xFF17482C),
-                0.42f to Color(0xFF07180E),
-                0.82f to Color(0xFF030806),
-                1.0f to Color(0xFF030806)
-            ),
+            colorStops = HOME_RADIAL_STOPS,
             center = Offset(size.width * 0.5f, size.height * -0.15f),
             radius = size.width * 1.35f
         )

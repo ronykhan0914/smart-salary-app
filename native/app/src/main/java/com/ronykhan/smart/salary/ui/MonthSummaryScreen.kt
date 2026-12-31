@@ -40,7 +40,9 @@ fun MonthSummaryScreen(
         HeroCard(title = "${BN_MONTHS[month.monthValue - 1]} ${bnYear(month.year)} — সংরক্ষিত হিসাব",
             footerLabel = "এই মাসে সংরক্ষিত দিন",
             footerValue = "${bn(entries.size)} / ${bn(month.lengthOfMonth())}")
-        DutySummaryCard(month, entries, structure)
+        val holidays = remember { SalaryStore(context).loadHolidays() }
+        DutySummaryCard(month, entries, structure, entries,
+            holidays.first, holidays.second)
         SectionCard("${BN_MONTHS[month.monthValue - 1]} ${bnYear(month.year)} — সংরক্ষিত হিসাব",
             trailing = "${bn(entries.size)} দিন") {
             if (entries.isEmpty())

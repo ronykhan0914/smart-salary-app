@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.sp
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.Profile
 import com.ronykhan.smart.salary.salary.SalaryCalculator
+import com.ronykhan.smart.salary.salary.SalaryLogic
+import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.util.SplashAudio
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
@@ -81,6 +84,9 @@ fun SplashScreen(onEnter: () -> Unit) {
     val context = LocalContext.current
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
+    // মূল অ্যাপের splash অডিও (allahu-akbar.mp3) — স্ক্রিন ছাড়লেই বন্ধ
+    val player = remember { SplashAudio.play(context) }
+    DisposableEffect(Unit) { onDispose { SplashAudio.stop(player) } }
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = tween(900), label = "splashFade"
@@ -195,19 +201,30 @@ fun HomeScreen(
     val dim = ym.lengthOfMonth()
     val td = today.dayOfMonth
 
-    // মূল homeView-এর হিসাব হুবহু
-    val structure = SalaryCalculator.structureFromTotal(monthlyTotal)
-    val sal = SalaryCalculator.monthlySalary(structure)
-    val perDay = SalaryCalculator.perDay(sal)
-    val rate = structure.otRate
+    // মূল homeView-এর হিসাব হুবহু: সংরক্ষিত কাঠামো + ssMonthMoney/ssForecast
+    val store = remember { SalaryStore(context) }
+    val salaryStructure = remember(monthlyTotal) { store.structureOrDefault(monthlyTotal) }
+    val holidays = remember { store.loadHolidays() }
+    val monthRecord = remember {
+        store.loadMonthly().firstOrNull { it.y == ym.year && it.m == ym.monthValue }
+    }
+    val sal = salaryStructure.total
+    val perDay = salaryStructure.perDay
+    val rate = salaryStructure.otRate
     val calcs = records.map { r ->
         val day = r.date.takeLast(2).toIntOrNull() ?: 0
-        val isFriday = runCatching {
-            LocalDate.parse(r.date).dayOfWeek.value == 5
-        }.getOrDefault(false)
-        day to SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift, perDay, rate)
+        day to SalaryLogic.dayResult(r, salaryStructure)
     }
-    val earned = calcs.sumOf { it.second.total }
+    val moneyUptoToday = SalaryLogic.monthMoney(
+        records, ym, salaryStructure, monthRecord,
+        holidays.first, holidays.second, uptoDay = td)
+    val forecast = SalaryLogic.forecast(
+        records, ym, salaryStructure, monthRecord, holidays.first, holidays.second)
+    // সম্পূর্ণ মাসে reconciled net, নইলে আজ পর্যন্ত অর্জিত (homeView override)
+    val earned = if (forecast.isComplete)
+        SalaryLogic.monthMoney(records, ym, salaryStructure, monthRecord,
+            holidays.first, holidays.second).net
+    else moneyUptoToday.net
     val otH = records.sumOf { it.overtimeHours }
     val wageSum = calcs.sumOf { it.second.wage }
     val otSum = calcs.sumOf { it.second.ot }
@@ -516,6 +533,49 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(6.dp))
             Text("${bn(td)} / ${bn(dim)} দিন পার হয়েছে", color = TextMuted, fontSize = 13.sp)
+        }
+
+        /* ৬খ. মাসিক সম্ভাব্য বেতন (ssForecast) */
+        HomeCard {
+            Text("MONTHLY ESTIMATE", color = Mint, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন", color = TextMain,
+                fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(BnFormat.tk(forecast.total), color = Mint,
+                fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text("আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের " +
+                "অবশিষ্ট কার্যদিবস ধরে হিসাব। দৈনিক ইনপুট বদলালে হিসাবও বদলাবে।",
+                color = TextMuted, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(forecast.progress / 100f).fillMaxHeight()
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(Brush.horizontalGradient(listOf(Mint, Mint2)))
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("ইনপুট সম্পন্ন ${bn(forecast.recorded)} দিন",
+                    color = TextMuted, fontSize = 13.sp)
+                Text("বাকি ${bn(forecast.remaining)} কার্যদিবস", color = TextMain,
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            SalaryRow("মাসিক বেতন ও ভাতা", BnFormat.tk(forecast.base), TextMain)
+            SalaryRow("এখন পর্যন্ত OT", BnFormat.tk(forecast.actualOt), TextMain)
+            SalaryRow("বাকি দিনের সম্ভাব্য OT (${bn(forecast.projectedOtHours)} ঘণ্টা)",
+                BnFormat.tk(forecast.projectedOtHours * rate), TextMain)
+            SalaryRow("নাইট ও টিফিন বিল",
+                BnFormat.tk(forecast.actualBills + forecast.projectedBills), TextMain)
+            SalaryRow("বোনাস",
+                BnFormat.tk(forecast.attendance + forecast.shift + forecast.festival),
+                TextMain)
+            SalaryRow("কর্তন", "− " + BnFormat.tk(forecast.deductions), TextMain)
         }
 
         /* ৭. বেতন হিসাব বাটন */

@@ -2,8 +2,11 @@ package com.ronykhan.smart.salary
 
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.Profile
+import com.ronykhan.smart.salary.data.ProfileStore
 import com.ronykhan.smart.salary.salary.PayslipDetail
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Stage4Test {
@@ -15,6 +18,18 @@ class Stage4Test {
         assertEquals(17000.0, Profile.GRADE_TOTALS[4]!!, 0.001)
         assertEquals(9875.0, Profile.GRADE_TOTALS[5]!!, 0.001)
         assertEquals(19200.0, Profile().monthlyTotal, 0.001) // ডিফল্ট গ্রেড ৩
+    }
+
+    @Test fun accountScopedKeysIsolated() {
+        // account-নির্দিষ্ট: profile/token/offline/recovery/deleted-days
+        for (key in listOf("name", "username", "token_iv", "token_enc",
+                "offline_hash", "rq_h", "deleted_days", "theme",
+                "pending_restore_days", "sess_exp"))
+            assertTrue(key, ProfileStore.isAccountScopedKey(key))
+        // বৈশ্বিক: account তালিকা, সক্রিয় account, snapshot নিজে
+        for (key in listOf("known_accounts", "active_account",
+                "account_snapshot_roni", "taqwa_legacy_claimed_by"))
+            assertFalse(key, ProfileStore.isAccountScopedKey(key))
     }
 
     @Test fun payslipAllDeductions() {

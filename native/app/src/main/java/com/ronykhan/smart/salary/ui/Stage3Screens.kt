@@ -34,6 +34,7 @@ import com.ronykhan.smart.salary.salary.PayslipDetail
 import com.ronykhan.smart.salary.salary.SalaryCalculator
 import com.ronykhan.smart.salary.salary.SalaryLogic
 import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.util.XlsxParser
 import org.json.JSONArray
 import java.io.File
 import java.io.FileOutputStream
@@ -117,7 +118,7 @@ fun LeaveScreen(
     val details = if (detailType == "all") all else all.filter { it.type == detailType }
     val detailTitle = if (detailType == "all") "সর্বমোট ছুটি ও অনুপস্থিতি"
         else SalaryLogic.leaveLabel(detailType)
-    val typeOptions = DayOptions.LEAVE_TYPES + ("other" to "অন্যান্য কারণ")
+    val typeOptions = SalaryLogic.LEAVE_TYPES
 
     SalaryShell(onBack) {
         HeroCard(kicker = "LEAVE & ABSENCE TRACKER", title = "ছুটির হিসাব",
@@ -416,9 +417,25 @@ fun HistoryScreen(
         ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
-            val text = context.contentResolver.openInputStream(uri)
-                ?.bufferedReader()?.readText() ?: ""
+            val bytes = context.contentResolver.openInputStream(uri)
+                ?.readBytes() ?: ByteArray(0)
             var added = 0
+            if (XlsxParser.isXlsx(bytes)) {
+                // .xlsx সরাসরি পড়া (আগে থাকা মাস বদলাবে না)
+                XlsxParser.salaryRows(
+                    XlsxParser.parse(bytes.inputStream())).forEach { r ->
+                    if (monthly.none { it.y == r.year && it.m == r.month }) {
+                        monthly = store.upsertMonthly(MonthlyRecord(
+                            r.year, r.month, pay = r.takeHomePay,
+                            fund = r.providentFund, oh = r.otHours,
+                            tAuto = false))
+                        added++
+                    }
+                }
+                notice = "${bn(added)} মাসের বেতন শীট থেকে সফলভাবে যোগ হয়েছে।"
+                return@runCatching
+            }
+            val text = bytes.toString(Charsets.UTF_8)
             text.lines().drop(1).forEach { line ->
                 val c = line.split(",").map { it.trim().trim('"') }
                 if (c.size >= 3) {
@@ -704,7 +721,7 @@ fun HistoryScreen(
                 modifier = Modifier.fillMaxWidth()) { Text("CSV শীট নির্বাচন করুন") }
             Text("প্রয়োজনীয় কলাম: বছর, মাস, হাতে প্রাপ্ত বেতন। " +
                 "ঐচ্ছিক: ভবিষ্যৎ তহবিল, ওভারটাইম ঘণ্টা। " +
-                "(.xlsx/.xls সরাসরি পড়া এখনো বাকি — CSV হিসেবে সংরক্ষণ করে আমদানি করুন)",
+                "(.xlsx ও CSV সরাসরি পড়া হয়; পুরোনো .xls হলে .xlsx বা CSV হিসেবে সংরক্ষণ করে আমদানি করুন)",
                 color = TextMuted, fontSize = 12.sp)
             Text("Smart Salary JSON ব্যাকআপ", color = TextMain,
                 fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -838,13 +855,15 @@ fun ReportScreen(
                     }
                 }
                 SectionCard("OT ঘণ্টার ধরন") {
-                    listOf(3.0, 5.0, 5.5, 7.0).forEach { h ->
+                    // শুধু ইনপুটে থাকা ঘণ্টার ধরন (dynamic category)
+                    otRows.map { it.first.overtimeHours }.distinct().sorted()
+                        .forEach { h ->
                         val a = otRows.filter { it.first.overtimeHours == h }
                         RowKV("${bn(h)} ঘণ্টা · ${bn(a.size)} দিন",
                             BnFormat.tk(a.sumOf { it.second.ot }))
                     }
-                    RowKV("অন্যান্য OT",
-                        "${bn(otRows.count { it.first.overtimeHours !in listOf(3.0, 5.0, 5.5, 7.0) })} দিন")
+                    if (otRows.isEmpty())
+                        Text("এখনো কোনো ওভারটাইম ইনপুট নেই।", color = TextMuted)
                 }
                 DetailCard("দিনভিত্তিক OT তালিকা")
             }
@@ -979,8 +998,17 @@ fun PayslipScreen(
     val context = LocalContext.current
     val store = remember { SalaryStore(context) }
     val structure = remember(monthlyTotal) { store.structureOrDefault(monthlyTotal) }
-    val monthly = remember { store.loadMonthly() }
+    var monthly by remember { mutableStateOf(store.loadMonthly()) }
     val daily = if (allRecords.isNotEmpty()) allRecords else records
+    // সম্পূর্ণ পুরোনো মাস স্বয়ংক্রিয় চূড়ান্তকরণ (হাতে তৈরি রেকর্ড অক্ষত)
+    LaunchedEffect(daily, structure) {
+        if (daily.isNotEmpty()) {
+            val holidays = store.loadHolidays()
+            val after = SalaryLogic.autoFinalize(
+                daily, monthly, structure, holidays.first, holidays.second)
+            if (after != monthly) { store.saveMonthly(after); monthly = after }
+        }
+    }
     var slipYm by remember { mutableStateOf(ym) }
     var themeKey by remember { mutableStateOf(store.slipTheme) }
     var status by remember { mutableStateOf("") }
@@ -1022,7 +1050,7 @@ fun PayslipScreen(
             it.status !in listOf("অনুপস্থিত", "অনুপস্থিতি", "ছুটি", "সরকারি ছুটি")
     }.map { it.date }.distinct().size
     val presentShown = minOf(cal.workingDays, presentCount)
-    val hours = rec?.oh ?: entries.sumOf { it.overtimeHours }
+    val hours = SalaryLogic.monthOtHours(daily, slipYm, rec)
     val otRate = structure.otRate
     val manualOnly = rec != null && !rec.tAuto && !rec.manualFields
     val fund = max(0.0, rec?.fund ?: structure.fundDed)
@@ -1048,17 +1076,27 @@ fun PayslipScreen(
         else -> 0.0
     }
     val ot = if (manualOnly) 0.0 else hours * otRate
-    val adjustment = if (manualOnly) 0.0
-        else rec?.adjustment?.takeIf { it != 0.0 } ?: structure.adj
+    // সমন্বয় দ্বিগুণ নয়: auto-finalized রেকর্ডে adjustment-এ প্রোফাইল adj
+    // আগেই আছে; sal সংরক্ষিত থাকলে প্রোফাইল adj আবার যোগ হয় না (slip হুবহু)
+    val adjustment = when {
+        manualOnly -> 0.0
+        rec?.autoFinalized == true -> rec.adjustment
+        rec != null && rec.adjustment != 0.0 -> rec.adjustment
+        rec?.adj != null -> rec.adj!!
+        rec != null && rec.sal > 0 -> 0.0
+        else -> structure.adj
+    }
     val qs = rec?.qs ?: 0.0
     val componentSum = structure.basic + structure.house + structure.medical +
         structure.travel + structure.food
     val salaryTotal = if (manualOnly) max(0.0, rec!!.pay) + fund
         else rec?.sal?.takeIf { it > 0 } ?: componentSum
     val ti = if (manualOnly) 0.0 else entries.sumOf {
-        SalaryCalculator.dailyAllowances(it.shift, it.overtimeHours).tiffin }
+        SalaryCalculator.dailyAllowances(
+            it.shift, it.overtimeHours, structure.effectiveRules).tiffin }
     val ni = if (manualOnly) 0.0 else entries.sumOf {
-        SalaryCalculator.dailyAllowances(it.shift, it.overtimeHours).night }
+        SalaryCalculator.dailyAllowances(
+            it.shift, it.overtimeHours, structure.effectiveRules).night }
     val p = SalaryCalculator.payslip(
         salaryTotal = salaryTotal, tiffinNightTotal = ti + ni, arrears = arrears,
         bonus = bonus, shiftBonus = shiftBonus, festival = festival, ot = ot,
@@ -1078,6 +1116,7 @@ fun PayslipScreen(
     )
     val leaveRows = listOf(
         "কার্য দিন" to bn(cal.workingDays), "হাজিরা" to bn(presentShown),
+        "সরকারি ছুটি" to bn(countType("government")),
         "কম্পেনসেটরি ছুটি" to bn(countType("compensatory")),
         "নৈমিত্তিক ছুটি" to bn(countType("leave")),
         "অর্জিত ছুটি" to bn(countType("earned")),
@@ -1085,6 +1124,7 @@ fun PayslipScreen(
         "উমরাহ হজ্জ্ব ছুটি" to bn(countType("umrah")),
         "অসুস্থতা ছুটি" to bn(countType("illness")),
         "স্পেশাল ছুটি" to bn(countType("special")),
+        "অন্যান্য ছুটি" to bn(countType("other")),
         "অনুপস্থিতি" to bn(if (absent > 0) absent else countType("absence")),
         "কিউ এস" to bn(qs), "ওভারটাইম ঘন্টা" to bn(hours),
         "ওভারটাইম/ঘন্টা:" to BnFormat.tk(otRate)
@@ -1207,11 +1247,25 @@ fun PayslipScreen(
                     qsDed = rec?.qsDed ?: 0.0, maternityAdjustment = maternity,
                     advance = rec?.advance ?: 0.0, absenceDed = rec?.absenceDed ?: 0.0,
                     tax = rec?.incomeTax ?: 0.0, stamp = rec?.stamp ?: 0.0,
-                    unpaidDed = rec?.unpaidDed ?: 0.0))
+                    unpaidDed = rec?.unpaidDed ?: 0.0),
+                    rules = structure.effectiveRules)
                 status = PayslipPdf.share(context, employeeName,
                     "${BN_MONTHS[slipYm.monthValue - 1]} ${bnYear(slipYm.year)}", detail)
             }, modifier = Modifier.weight(1f)) { Text("▤ PDF") }
         }
+        OutlinedButton(onClick = {
+            val detail = PayslipDetail.build(entries, salaryTotal, PayslipDetail.Inputs(
+                arrears = arrears, bonus = bonus, shiftBonus = shiftBonus,
+                festival = festival, adjustment = adjustment, fund = fund, bus = bus,
+                relativeDed = rec?.relativeDed ?: 0.0, loan = rec?.loan ?: 0.0,
+                qsDed = rec?.qsDed ?: 0.0, maternityAdjustment = maternity,
+                advance = rec?.advance ?: 0.0, absenceDed = rec?.absenceDed ?: 0.0,
+                tax = rec?.incomeTax ?: 0.0, stamp = rec?.stamp ?: 0.0,
+                unpaidDed = rec?.unpaidDed ?: 0.0),
+                rules = structure.effectiveRules)
+            status = PayslipPdf.print(context, employeeName,
+                "${BN_MONTHS[slipYm.monthValue - 1]} ${bnYear(slipYm.year)}", detail)
+        }, modifier = Modifier.fillMaxWidth()) { Text("▤ প্রিন্ট করুন") }
         Text("সঠিক মাপের জন্য PDF-এ A4 (210 × 297 মিমি), Portrait এবং " +
             "“Fit to page”/পৃষ্ঠা অনুযায়ী ফিট নির্বাচন করুন। " +
             "পে স্লিপ এক পাতায় রাখতে স্কেল সামঞ্জস্য করুন।",

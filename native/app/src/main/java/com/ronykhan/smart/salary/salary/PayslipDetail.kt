@@ -30,8 +30,12 @@ object PayslipDetail {
         val inputs: Inputs
     )
 
-    fun build(records: List<DailyRecord>, monthlyTotal: Double, inputs: Inputs): Detail {
-        val s = MonthSummary.summarize(records, monthlyTotal)
+    fun build(
+        records: List<DailyRecord>, monthlyTotal: Double, inputs: Inputs,
+        rules: List<SalaryCalculator.NightTiffinRule> =
+            SalaryCalculator.DEFAULT_NIGHT_TIFFIN_RULES
+    ): Detail {
+        val s = MonthSummary.summarize(records, monthlyTotal, rules)
         val structure = SalaryCalculator.structureFromTotal(monthlyTotal)
         val p = SalaryCalculator.payslip(
             salaryTotal = monthlyTotal,

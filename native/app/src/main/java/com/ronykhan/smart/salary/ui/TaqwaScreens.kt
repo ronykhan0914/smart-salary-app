@@ -434,16 +434,16 @@ fun TaqwaScreen(db: AppDatabase, store: TaqwaStore, onBack: () -> Unit) {
     fun go(r: String) { if (r != route) stack.add(r) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onBack() }
     when {
-        route == "daily" -> DailyPrayerScreen(db, selectedDate,
+        route == "daily" -> DailyPrayerScreen(db, store.activeAccount, selectedDate,
             { selectedDate = it }, ::go, ::back)
-        route.startsWith("prayer:") -> PrayerDetailScreen(db,
+        route.startsWith("prayer:") -> PrayerDetailScreen(db, store.activeAccount,
             route.removePrefix("prayer:"), selectedDate, ::go, ::back)
-        route == "qada" -> QadaScreen(db, ::back)
-        route == "summary" -> SummaryScreen(db, selectedDate, ::go, ::back)
+        route == "qada" -> QadaScreen(db, store.activeAccount, ::back)
+        route == "summary" -> SummaryScreen(db, store.activeAccount, selectedDate, ::go, ::back)
         route == "reports" -> ReportsScreen(::go, ::back)
-        route in listOf("weekly", "monthly", "yearly") -> ReportScreen(db, route,
+        route in listOf("weekly", "monthly", "yearly") -> ReportScreen(db, store.activeAccount, route,
             selectedDate, { selectedDate = it }, ::back)
-        route == "calendar" -> IslamicCalendarScreen(db, selectedDate,
+        route == "calendar" -> IslamicCalendarScreen(db, store.activeAccount, selectedDate,
             { selectedDate = it; go("daily") }, ::back)
         route == "location" -> LocationScreen(store, ::back)
         route == "timetable" -> TimetableScreen(store, ::go, ::back)
@@ -481,9 +481,9 @@ private fun TaqwaHomeScreen(db: AppDatabase, store: TaqwaStore,
     }
     val tomorrow = remember(today) { store.timings(today.plusDays(1)) }
     val labels = TaqwaCalendar.labels(selectedDate)
-    val records by db.prayerDao().day(selectedDate.toString())
+    val records by db.prayerDao().day(selectedDate.toString(), store.activeAccount)
         .collectAsState(initial = emptyList())
-    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll(store.activeAccount).collectAsState(initial = emptyList())
     val pending = qada.count { it.status != "done" }
     val fard = records.count { it.fard }
     val jamaat = records.count { it.fard && it.method == "jamaat" }
@@ -801,13 +801,13 @@ private fun TaqwaHomeScreen(db: AppDatabase, store: TaqwaStore,
 
 /** দৈনিক নামাজের হিসাব — মূল dailyView() হুবহু। */
 @Composable
-private fun DailyPrayerScreen(db: AppDatabase, selectedDate: LocalDate,
+private fun DailyPrayerScreen(db: AppDatabase, account: String, selectedDate: LocalDate,
                               onDate: (LocalDate) -> Unit,
                               go: (String) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
-    val records by db.prayerDao().day(selectedDate.toString())
+    val records by db.prayerDao().day(selectedDate.toString(), account)
         .collectAsState(initial = emptyList())
-    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll(account).collectAsState(initial = emptyList())
     val pending = qada.count { it.status != "done" }
     val fard = records.count { it.fard }
     val scope = rememberCoroutineScope()
@@ -893,7 +893,7 @@ private fun DailyPrayerScreen(db: AppDatabase, selectedDate: LocalDate,
                     scope.launch {
                         PrayerTimes.PRAYERS.forEach { (id, _) ->
                             db.prayerDao().upsert(
-                                rec(id).copy(fard = true, method = "jamaat"))
+                                rec(id).copy(accountKey = account, fard = true, method = "jamaat"))
                         }
                     }
                     toast(context, "পাঁচ ওয়াক্তের জামাতের তথ্য পূরণ হয়েছে")
@@ -907,7 +907,7 @@ private fun DailyPrayerScreen(db: AppDatabase, selectedDate: LocalDate,
 
 /** ওয়াক্তের বিস্তারিত — মূল prayerView() হুবহু। */
 @Composable
-private fun PrayerDetailScreen(db: AppDatabase, prayerId: String,
+private fun PrayerDetailScreen(db: AppDatabase, account: String, prayerId: String,
                                selectedDate: LocalDate,
                                go: (String) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
@@ -918,13 +918,13 @@ private fun PrayerDetailScreen(db: AppDatabase, prayerId: String,
         }
         return
     }
-    val records by db.prayerDao().day(selectedDate.toString())
+    val records by db.prayerDao().day(selectedDate.toString(), account)
         .collectAsState(initial = emptyList())
-    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll(account).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val x = records.firstOrNull { it.prayerId == prayerId }
-        ?: PrayerRecord(selectedDate.toString(), prayerId)
-    fun save(r: PrayerRecord) { scope.launch { db.prayerDao().upsert(r) } }
+        ?: PrayerRecord(accountKey = account, date = selectedDate.toString(), prayerId = prayerId)
+    fun save(r: PrayerRecord) { scope.launch { db.prayerDao().upsert(r.copy(accountKey = account)) } }
     TaqwaShell("${prayer.second} নামাজ", back) {
         item {
             Text("${TaqwaCalendar.fmtDate(selectedDate)} · ${prayer.second}",
@@ -992,7 +992,7 @@ private fun PrayerDetailScreen(db: AppDatabase, prayerId: String,
                         scope.launch {
                             db.prayerDao().addQada(QadaRecord(
                                 prayerId = prayerId, prayerName = prayer.second,
-                                originalDate = selectedDate.toString()))
+                                originalDate = selectedDate.toString(), accountKey = account))
                         }
                         toast(context, "${prayer.second}-এর কাজা তালিকায় যুক্ত হয়েছে")
                     }
@@ -1016,8 +1016,8 @@ private fun PrayerDetailScreen(db: AppDatabase, prayerId: String,
 
 /** কাজা নামাজ — মূল qadaView() হুবহু। */
 @Composable
-private fun QadaScreen(db: AppDatabase, back: () -> Unit) {
-    val all by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+private fun QadaScreen(db: AppDatabase, account: String, back: () -> Unit) {
+    val all by db.prayerDao().qadaAll(account).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val pending = all.filter { it.status != "done" }
     val done = all.filter { it.status == "done" }
@@ -1084,7 +1084,7 @@ private fun QadaScreen(db: AppDatabase, back: () -> Unit) {
                 TextButton(onClick = {
                     scope.launch {
                         db.prayerDao().completeQada(q.id,
-                            TaqwaCalendar.today().toString())
+                            TaqwaCalendar.today().toString(), account)
                     }
                     confirm = null
                 }) { Text("নিশ্চিত") }
@@ -1095,10 +1095,10 @@ private fun QadaScreen(db: AppDatabase, back: () -> Unit) {
 
 /** সার্বিক সারাংশ — মূল summaryView() হুবহু। */
 @Composable
-private fun SummaryScreen(db: AppDatabase, selectedDate: LocalDate,
+private fun SummaryScreen(db: AppDatabase, account: String, selectedDate: LocalDate,
                           go: (String) -> Unit, back: () -> Unit) {
-    val records by db.prayerDao().all().collectAsState(initial = emptyList())
-    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val records by db.prayerDao().all(account).collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll(account).collectAsState(initial = emptyList())
     val dates = records.map { it.date }.distinct().sorted()
     val from = dates.firstOrNull()?.let { LocalDate.parse(it) } ?: selectedDate
     val to = dates.lastOrNull()?.let { LocalDate.parse(it) } ?: selectedDate
@@ -1167,11 +1167,11 @@ private fun ReportsScreen(go: (String) -> Unit, back: () -> Unit) {
 
 /** সাপ্তাহিক/মাসিক/বার্ষিক রিপোর্ট — মূল reportView() হুবহু। */
 @Composable
-private fun ReportScreen(db: AppDatabase, kind: String, selectedDate: LocalDate,
+private fun ReportScreen(db: AppDatabase, account: String, kind: String, selectedDate: LocalDate,
                          onDate: (LocalDate) -> Unit, back: () -> Unit) {
     val context = LocalContext.current
-    val records by db.prayerDao().all().collectAsState(initial = emptyList())
-    val qada by db.prayerDao().qadaAll().collectAsState(initial = emptyList())
+    val records by db.prayerDao().all(account).collectAsState(initial = emptyList())
+    val qada by db.prayerDao().qadaAll(account).collectAsState(initial = emptyList())
     var reportMonth by remember { mutableStateOf(YearMonth.from(selectedDate)) }
     var reportYear by remember { mutableStateOf(selectedDate.year) }
     var locationFilter by remember { mutableStateOf("all") }
@@ -1331,10 +1331,10 @@ private fun ReportScreen(db: AppDatabase, kind: String, selectedDate: LocalDate,
 
 /** ইসলামিক ক্যালেন্ডার — মূল calendarView() হুবহু (১৭ ইভেন্ট)। */
 @Composable
-private fun IslamicCalendarScreen(db: AppDatabase, selectedDate: LocalDate,
+private fun IslamicCalendarScreen(db: AppDatabase, account: String, selectedDate: LocalDate,
                                   onPick: (LocalDate) -> Unit, back: () -> Unit) {
     var ym by remember { mutableStateOf(YearMonth.from(selectedDate)) }
-    val records by db.prayerDao().all().collectAsState(initial = emptyList())
+    val records by db.prayerDao().all(account).collectAsState(initial = emptyList())
     val fardByDate = records.filter { it.fard }.groupBy { it.date }
         .mapValues { it.value.size }
     val labels = TaqwaCalendar.labels(selectedDate)

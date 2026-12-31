@@ -28,8 +28,13 @@ private val WDAYS_EN = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
 /** totalsCard() হুবহু: ডিউটি ও ওভারটাইম সারাংশ */
 @Composable
-fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: SalaryStructureData) {
-    val s = SalaryLogic.dutySummary(records, structure)
+fun DutySummaryCard(
+    ym: YearMonth, records: List<DailyRecord>, structure: SalaryStructureData,
+    allRecords: List<DailyRecord> = records,
+    officialHolidays: Set<String> = emptySet(), otherHolidays: Set<String> = emptySet()
+) {
+    val s = SalaryLogic.dutySummary(records, structure, ym,
+        officialHolidays, otherHolidays, allRecords)
     SectionCard("ডিউটি ও ওভারটাইম সারাংশ — ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}") {
         val cells = listOf(
             "মোট কাজের দিন" to bn(s.workDays), "A শিফট" to bn(s.shiftA),
@@ -37,9 +42,9 @@ fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: Salary
             "Off / ছুটি" to bn(s.offLeave), "অনুপস্থিত" to bn(s.absent),
             "সাপ্তাহিক ছুটি" to bn(s.weeklyOff),
             "শুক্রবারে ডিউটি/এন্ট্রি" to bn(s.fridayEntries),
-            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours),
-            "৩ ঘণ্টা ওটি-দিন" to bn(s.ot3), "৫.৫ ঘণ্টা ওটি-দিন" to bn(s.ot55),
-            "৫ ঘণ্টা ওটি-দিন" to bn(s.ot5), "অন্যান্য ওটি-দিন" to bn(s.otOther)
+            "মোট কার্যদিবস" to bn(s.workingDays ?: 0),
+            "অবশিষ্ট কার্যদিবস" to bn(s.remainingWorkdays ?: 0),
+            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours)
         )
         cells.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,6 +59,14 @@ fun DutySummaryCard(ym: YearMonth, records: List<DailyRecord>, structure: Salary
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+        Text("ইনপুট দেওয়া ওভারটাইম ঘণ্টার ধরন", color = Mint,
+            fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        if (s.otCategories.isEmpty())
+            Text("এখনো কোনো ওভারটাইম ইনপুট নেই।", color = TextMuted, fontSize = 13.sp)
+        s.otCategories.forEach { cat ->
+            RowKV("${bn(cat.hours)} ঘণ্টা ওভারটাইম · ${bn(cat.days)} দিন",
+                BnFormat.tk(SalaryCalculator.round2(cat.bill)))
         }
         RowKV("মোট মূল মজুরি", BnFormat.tk(SalaryCalculator.round2(s.wage)))
         RowKV("ওভারটাইম হার", "${BnFormat.tk(SalaryCalculator.round2(s.otRate))} / ঘণ্টা")
@@ -108,9 +121,13 @@ fun DailyInputScreen(
         leaveType = e?.leaveType ?: "leave"
     }
 
-    val allowances = SalaryCalculator.dailyAllowances(shift, otHours)
+    val holidays = remember { SalaryStore(context).loadHolidays() }
+    val allowances = SalaryCalculator.dailyAllowances(
+        shift, otHours, structure.effectiveRules)
     val preview = SalaryCalculator.dayCalc(status, selectedDate.dayOfWeek.value == 5,
-        otHours, shift, structure.perDay, structure.otRate)
+        otHours, shift, structure.perDay, structure.otRate, structure.effectiveRules)
+    val monthBonuses = SalaryLogic.autoBonuses(
+        all, ym, structure, holidays.first, holidays.second)
 
     SalaryShell(onBack) {
         HeroCard(kicker = "SMART DAILY TRACKER", title = "দৈনিক ইনপুট",
@@ -134,11 +151,52 @@ fun DailyInputScreen(
                     selectedDay = selectedDay.coerceAtMost(ym.lengthOfMonth())
                 }
                 CalendarGrid(ym, setOf(selectedDay),
-                    entries.map { it.date.substring(8).toInt() }.toSet()) { d ->
+                    entries.map { it.date.substring(8).toInt() }.toSet(),
+                    dayDetail = entries.associate { e ->
+                        val c = SalaryLogic.dayResult(e, structure)
+                        e.date.substring(8).toInt() to
+                            "${if (e.status == "কাজ") "ডিউটি" else e.status}\n" +
+                            "OT ${bn(e.overtimeHours)}ঘ\n" +
+                            BnFormat.tk(SalaryCalculator.round2(c.total))
+                    }) { d ->
                     selectedDay = d
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     Text("● নির্বাচিত তারিখ   ● তথ্য সংরক্ষিত", color = TextMuted, fontSize = 12.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("মোট কার্যদিবস", color = TextMuted, fontSize = 12.sp)
+                        Text("${bn(monthBonuses.workingDays)} দিন", color = TextMain,
+                            fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("অবশিষ্ট কার্যদিবস", color = TextMuted, fontSize = 12.sp)
+                        Text("${bn(monthBonuses.remainingWorkdays)} দিন", color = TextMain,
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
+                // নির্বাচিত দিনের বিস্তারিত (ss-selected-day-details)
+                val sel = selectedEntry
+                if (sel != null) {
+                    val c = SalaryLogic.dayResult(sel, structure)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${bn(selectedDate.dayOfMonth)} " +
+                            "${BN_MONTHS[ym.monthValue - 1]} · ${sel.status}",
+                            color = Mint, fontWeight = FontWeight.Bold)
+                        Text("শিফট: ${sel.shift.ifBlank { "—" }}", color = TextMuted)
+                        Text("ডিউটি মজুরি: " +
+                            BnFormat.tk(SalaryCalculator.round2(c.wage)), color = TextMuted)
+                        Text("OT: ${bn(sel.overtimeHours)} ঘণ্টা · " +
+                            BnFormat.tk(SalaryCalculator.round2(c.ot)), color = TextMuted)
+                        Text("টিফিন: ${BnFormat.tk(c.tiffin)} · নাইট: ${BnFormat.tk(c.night)}",
+                            color = TextMuted)
+                        Text("মোট আয়: " + BnFormat.tk(SalaryCalculator.round2(c.total)),
+                            color = Color(0xFFFFE4A0), fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text("তারিখে চাপ দিলে সেই দিনের আয় ও ডিউটির বিস্তারিত এখানে দেখা যাবে।",
+                        color = TextMuted, fontSize = 13.sp)
                 }
             }
         }
@@ -254,6 +312,6 @@ fun DailyInputScreen(
             }
         }
 
-        DutySummaryCard(ym, entries, structure)
+        DutySummaryCard(ym, entries, structure, all, holidays.first, holidays.second)
     }
 }

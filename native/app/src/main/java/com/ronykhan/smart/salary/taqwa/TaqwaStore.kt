@@ -13,8 +13,85 @@ import java.time.LocalDate
  * SharedPreferences-এ একই কাঠামোতে সংরক্ষণ।)
  * ডিফল্ট অবস্থান ঢাকা (ব্যবহারকারী GPS/তালিকা থেকে বদলাতে পারবেন)।
  */
-class TaqwaStore(context: Context) {
-    private val prefs = context.getSharedPreferences("smart_salary_taqwa", Context.MODE_PRIVATE)
+class TaqwaStore(private val context: Context) {
+    /** সক্রিয় account (Room রেকর্ড আলাদা রাখতে) */
+    val activeAccount: String
+        get() = context.getSharedPreferences(
+            "smart_salary_profile", Context.MODE_PRIVATE)
+            .getString("active_account", "") ?: ""
+
+    /**
+     * Account isolation (মূল namaz_location_<cur> / ss_prayer05_alarm_v1_<cur>
+     * হুবহু ধারণা): সক্রিয় account অনুযায়ী আলাদা prefs ফাইল। account বদলালে
+     * একই instance-ও নতুন account-এর ফাইল পড়ে (getter)। পুরোনো একক ফাইলের
+     * তথ্য প্রথম সক্রিয় account-ই উত্তরাধিকার পায় (legacy claim), অন্য
+     * account-এ তা ছড়ায় না।
+     */
+    private val prefs: android.content.SharedPreferences
+        get() {
+            val active = context.getSharedPreferences(
+                "smart_salary_profile", Context.MODE_PRIVATE)
+                .getString("active_account", "") ?: ""
+            if (active.isBlank())
+                return context.getSharedPreferences(LEGACY_FILE, Context.MODE_PRIVATE)
+            val file = "smart_salary_taqwa_" +
+                active.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
+            val scoped = context.getSharedPreferences(file, Context.MODE_PRIVATE)
+            claimLegacy(active, scoped)
+            return scoped
+        }
+
+    private fun claimLegacy(active: String,
+                            scoped: android.content.SharedPreferences) {
+        synchronized(claimedAccounts) {
+            if (active in claimedAccounts) return
+            claimedAccounts.add(active)
+            val profilePrefs = context.getSharedPreferences(
+                "smart_salary_profile", Context.MODE_PRIVATE)
+            if (profilePrefs.getString("taqwa_legacy_claimed_by", null) != null)
+                return
+            val legacy = context.getSharedPreferences(
+                LEGACY_FILE, Context.MODE_PRIVATE)
+            if (legacy.all.isEmpty() || scoped.all.isNotEmpty()) {
+                profilePrefs.edit()
+                    .putString("taqwa_legacy_claimed_by", active).apply()
+                return
+            }
+            val editor = scoped.edit()
+            for ((key, value) in legacy.all) {
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Set<*> -> editor.putStringSet(key,
+                        value.filterIsInstance<String>().toSet())
+                }
+            }
+            editor.apply()
+            profilePrefs.edit()
+                .putString("taqwa_legacy_claimed_by", active).apply()
+        }
+    }
+
+    companion object {
+        private const val LEGACY_FILE = "smart_salary_taqwa"
+        private val claimedAccounts = mutableSetOf<String>()
+
+        /**
+         * গ্রামের সাজেশন ছাঁকনি (মূল datalist আচরণ): লেখা অংশ মিললে
+         * সাজেশন, হুবহু মিল বাদ, সর্বোচ্চ ৮টি। বিশুদ্ধ function — test হয়।
+         */
+        fun filterVillageSuggestions(names: List<String>,
+                                     query: String): List<String> {
+            val q = query.trim()
+            val distinct = names.map { it.trim() }.filter { it.isNotEmpty() }
+                .distinct()
+            if (q.isEmpty()) return distinct.take(8)
+            return distinct.filter { it != q && it.contains(q) }.take(8)
+        }
+    }
 
     var lat: Double
         get() = prefs.getFloat("lat", 23.8103f).toDouble()
@@ -61,6 +138,34 @@ class TaqwaStore(context: Context) {
         get() = str("loc_union"); set(v) = putStr("loc_union", v)
     var village: String
         get() = str("loc_village"); set(v) = putStr("loc_village", v)
+
+    /**
+     * গ্রামের নামের সাজেশন: মূল অ্যাপে datalist আসে bangladesh-geo.json-এর
+     * selectedUnion.villages (৬৯,৭২৩টি) থেকে; Native BdGeo-তে সেই তালিকা
+     * নেই (BdGeo.kt এই কাজের অনুমোদিত ফাইলের বাইরে)। তাই এখানে ব্যবহারকারীর
+     * নিজের সংরক্ষিত গ্রামগুলো ইউনিয়ন অনুযায়ী মনে রেখে সাজেশন দেওয়া হয় —
+     * পূর্ণ তালিকা নয়, রিপোর্টে উল্লেখ আছে।
+     */
+    fun villageSuggestions(unionName: String, query: String): List<String> {
+        val saved = try {
+            val arr = JSONArray(prefs.getString(
+                "village_history_" + unionName.trim(), "[]") ?: "[]")
+            (0 until arr.length()).map { arr.optString(it) }
+        } catch (e: Exception) { emptyList() }
+        return filterVillageSuggestions(saved + listOf(village), query)
+    }
+
+    fun rememberVillage(unionName: String, villageName: String) {
+        val name = villageName.trim()
+        if (name.isEmpty()) return
+        val key = "village_history_" + unionName.trim()
+        val saved = try {
+            val arr = JSONArray(prefs.getString(key, "[]") ?: "[]")
+            (0 until arr.length()).map { arr.optString(it) }
+        } catch (e: Exception) { emptyList() }
+        val updated = (listOf(name) + saved.filter { it != name }).take(30)
+        prefs.edit().putString(key, JSONArray(updated).toString()).apply()
+    }
     var gpsVerified: Boolean
         get() = prefs.getBoolean("loc_gpsVerified", false)
         set(v) = prefs.edit().putBoolean("loc_gpsVerified", v).apply()
@@ -87,9 +192,9 @@ class TaqwaStore(context: Context) {
         set(v) = prefs.edit().putInt("alarm_delay", v).apply()
 
     fun alarmDelay(prayerId: String): Int =
-        prefs.getInt("alarm_delay_$prayerId", alarmDelayAfter)
+        prefs.getInt("alarm_delay_$prayerId", alarmDelayAfter).coerceIn(0, 15)
     fun setAlarmDelay(prayerId: String, v: Int) =
-        prefs.edit().putInt("alarm_delay_$prayerId", v).apply()
+        prefs.edit().putInt("alarm_delay_$prayerId", v.coerceIn(0, 15)).apply()
     fun alarmManual(prayerId: String): Boolean =
         prayerId != "dhuhr" && prefs.getBoolean("alarm_manual_$prayerId", false)
     fun setAlarmManual(prayerId: String, on: Boolean) =

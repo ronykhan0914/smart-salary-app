@@ -70,7 +70,14 @@ class ProfileStore(context: Context) {
     private fun s(k: String) = prefs.getString(k, "") ?: ""
     private fun d(k: String) = prefs.getFloat(k, 0f).toDouble()
 
-    fun save(p: Profile) = prefs.edit()
+    fun save(p: Profile) {
+        saveProfileFields(p)
+        // সক্রিয় account-এর snapshot হালনাগাদ (switch-এ হুবহু ফেরত আসবে)
+        if (p.username.isNotBlank() && p.username == activeAccount)
+            snapshotCurrent(p.username)
+    }
+
+    private fun saveProfileFields(p: Profile) = prefs.edit()
         .putString("name", p.name).putString("ename", p.ename).putString("desig", p.desig)
         .putString("employeeCode", p.employeeCode).putString("email", p.email)
         .putInt("grade", p.grade).putFloat("monthlyTotal", p.monthlyTotal.toFloat())
@@ -88,7 +95,8 @@ class ProfileStore(context: Context) {
         .putString("festivalMonths", p.festivalMonths).apply()
 
     /** সার্ভার profile JSON (মূল accts profile আকার) → স্থানীয় Profile-এ মিশিয়ে সংরক্ষণ */
-    fun saveFromServerJson(prof: JSONObject, username: String, employeeCode: String): Profile {
+    fun saveFromServerJson(prof: JSONObject, username: String, employeeCode: String,
+                           rememberSession: Boolean = true): Profile {
         val cur = load()
         val e = prof.optJSONObject("e") ?: JSONObject()
         fun str(k: String, old: String) = prof.optString(k, "").ifEmpty { old }
@@ -120,6 +128,12 @@ class ProfileStore(context: Context) {
         )
         val total = merged.structureTotal
         val out = if (total > 0) merged.copy(monthlyTotal = total) else merged
+        // লগইন করা account-ই সক্রিয়; মূল sessSave হুবহু ৩০ দিনের session
+        if (out.username.isNotBlank()) {
+            prefs.edit().putString("active_account", out.username).apply()
+            if (rememberSession) saveSession(out.username)
+            else prefs.edit().remove("sess_exp").apply()
+        }
         save(out)
         rememberAccount(out)
         return out
@@ -175,7 +189,35 @@ class ProfileStore(context: Context) {
         get() = prefs.getString("pending_restore_days", "") ?: ""
         set(v) = prefs.edit().putString("pending_restore_days", v).apply()
 
-    // ===== একাধিক হিসাব (মূল একাউন্ট পরিচালনা শিট) =====
+    // ===== একাধিক হিসাব: password-free local switch (মূল main 01d615e) =====
+    // মূল আচরণ: সংরক্ষিত account-এ চাপ দিলেই সরাসরি প্রবেশ (switchTo ->
+    // sessSave(k) ৩০ দিন + enterApp), তথ্য account অনুযায়ী আলাদা key-তে
+    // (rec_<k>, day_<k>, api_token_<k>, namaz_location_<k> ইত্যাদি)।
+    // Native রূপ: প্রতিটি account-এর profile/token/offline credential/
+    // recovery/settings/deleted-days snapshot আলাদা করে রাখা হয়; switch-এ
+    // বর্তমান snapshot সংরক্ষণ করে লক্ষ্য account-এর snapshot ফেরত বসে।
+    // Taqwa তথ্য TaqwaStore-এ account অনুযায়ী আলাদা ফাইলে থাকে।
+    // সীমা: Room-এর দৈনিক রেকর্ড এখনো account অনুযায়ী আলাদা নয়
+    // (AppDatabase/MainActivity এই কাজের অনুমোদিত ফাইলের বাইরে)।
+
+    val activeAccount: String
+        get() = prefs.getString("active_account", "") ?: ""
+
+    /** মূল sessSave(k): ৩০ দিনের স্থানীয় session (password ছাড়া প্রবেশ) */
+    fun saveSession(username: String, days: Int = 30) {
+        prefs.edit().putString("active_account", username)
+            .putLong("sess_exp",
+                System.currentTimeMillis() + days * 24L * 3600_000).apply()
+    }
+
+    val hasSession: Boolean
+        get() = activeAccount.isNotBlank() &&
+            prefs.getLong("sess_exp", 0L) > System.currentTimeMillis()
+
+    /** মূল logout(): শুধু session মোছে; সংরক্ষিত account/snapshot থাকে */
+    fun clearSession() = prefs.edit().remove("active_account")
+        .remove("sess_exp").apply()
+
     fun knownAccounts(): List<JSONObject> = try {
         val arr = JSONArray(prefs.getString("known_accounts", "[]"))
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
@@ -187,12 +229,105 @@ class ProfileStore(context: Context) {
             JSONObject().put("username", p.username).put("name", p.name)
                 .put("desig", p.desig).put("employeeCode", p.employeeCode)
         prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
+        if (p.username == activeAccount) snapshotCurrent(p.username)
     }
 
+    /** বর্তমান account-এর সব account-নির্দিষ্ট pref snapshot-এ রাখা */
+    fun snapshotCurrent(username: String = activeAccount) {
+        if (username.isBlank()) return
+        val snap = JSONObject()
+        for ((key, value) in prefs.all) {
+            if (!isAccountScopedKey(key)) continue
+            val entry = JSONObject()
+            when (value) {
+                is String -> entry.put("t", "s").put("v", value)
+                is Int -> entry.put("t", "i").put("v", value)
+                is Long -> entry.put("t", "l").put("v", value)
+                is Float -> entry.put("t", "f").put("v", value.toDouble())
+                is Boolean -> entry.put("t", "b").put("v", value)
+                is Set<*> -> entry.put("t", "ss").put("v",
+                    JSONArray(value.filterIsInstance<String>()))
+                else -> continue
+            }
+            snap.put(key, entry)
+        }
+        prefs.edit().putString(snapshotKey(username), snap.toString()).apply()
+    }
+
+    private fun restoreSnapshot(username: String): Boolean {
+        val raw = prefs.getString(snapshotKey(username), null) ?: return false
+        val snap = try { JSONObject(raw) } catch (e: Exception) { return false }
+        val editor = prefs.edit()
+        // আগের account-এর মান যাতে মিশে না যায়: scoped key আগে মোছা
+        for (key in prefs.all.keys) if (isAccountScopedKey(key)) editor.remove(key)
+        val keys = snap.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            if (!isAccountScopedKey(key)) continue
+            val entry = snap.optJSONObject(key) ?: continue
+            when (entry.optString("t")) {
+                "s" -> editor.putString(key, entry.optString("v"))
+                "i" -> editor.putInt(key, entry.optInt("v"))
+                "l" -> editor.putLong(key, entry.optLong("v"))
+                "f" -> editor.putFloat(key, entry.optDouble("v").toFloat())
+                "b" -> editor.putBoolean(key, entry.optBoolean("v"))
+                "ss" -> {
+                    val arr = entry.optJSONArray("v") ?: JSONArray()
+                    editor.putStringSet(key,
+                        (0 until arr.length()).map { arr.optString(it) }.toSet())
+                }
+            }
+        }
+        editor.apply()
+        return true
+    }
+
+    /**
+     * Password-free সরাসরি switch (মূল switchTo হুবহু): সংরক্ষিত account
+     * থাকলেই প্রবেশ, session ৩০ দিন নবায়ন। অজানা account হলে false।
+     */
+    fun switchToAccount(username: String): Boolean {
+        val target = username.trim()
+        if (target.isBlank()) return false
+        val known = knownAccounts().firstOrNull {
+            it.optString("username") == target }
+        if (known == null &&
+            prefs.getString(snapshotKey(target), null) == null) return false
+        val current = activeAccount.ifBlank { load().username }
+        if (current.isNotBlank()) snapshotCurrent(current)
+        if (!restoreSnapshot(target)) {
+            // snapshot নেই (আগের সংস্করণের known account): অন্য account-এর
+            // তথ্য মেশানো যাবে না — scoped মান মুছে শুধু পরিচিতি বসানো
+            val editor = prefs.edit()
+            for (key in prefs.all.keys)
+                if (isAccountScopedKey(key)) editor.remove(key)
+            editor.apply()
+            saveProfileFields(Profile(
+                username = target,
+                name = known?.optString("name") ?: "",
+                desig = known?.optString("desig") ?: "",
+                employeeCode = known?.optString("employeeCode") ?: ""))
+        }
+        saveSession(target)
+        rememberAccount(load().copy(username = target))
+        snapshotCurrent(target)
+        return true
+    }
+
+    /** মূল deletePhoneAccount: শুধু এই ফোন থেকে; সার্ভারের তথ্য অক্ষত */
     fun forgetAccount(username: String) {
         val list = knownAccounts().filter { it.optString("username") != username }
-        prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
+        val editor = prefs.edit()
+            .putString("known_accounts", JSONArray(list).toString())
+            .remove(snapshotKey(username))
+        if (activeAccount == username) {
+            editor.remove("active_account").remove("sess_exp")
+                .remove("token_iv").remove("token_enc")
+        }
+        editor.apply()
     }
+
+    private fun snapshotKey(username: String) = "account_snapshot_$username"
 
     // ===== সিঙ্কের মোছা দিন =====
     fun pendingDeletedDays(): Set<String> =
@@ -217,8 +352,9 @@ class ProfileStore(context: Context) {
     }
 
     fun token(): String? {
-        val exp = prefs.getLong("sess_exp", 0L)
-        if (exp in 1 until System.currentTimeMillis()) return null
+        // session না থাকলে (logout/মেয়াদ শেষ) token ব্যবহার নয়;
+        // snapshot-এ token থাকলেও switch-এ session নবায়নের পরই চলবে
+        if (!hasSession) return null
         return try {
             val iv = Base64.decode(prefs.getString("token_iv", null), Base64.NO_WRAP)
             val enc = Base64.decode(prefs.getString("token_enc", null), Base64.NO_WRAP)
@@ -228,9 +364,14 @@ class ProfileStore(context: Context) {
         } catch (e: Exception) { null }
     }
 
-    fun clearToken() = prefs.edit().remove("token_iv").remove("token_enc")
-        .remove("sess_exp").apply()
-    val isLoggedIn: Boolean get() = token() != null
+    /** Logout-এর পুরোনো ডাক: session মোছে, snapshot-এর token অক্ষত থাকে
+     *  যাতে password-free switch-এ ফেরত আসা যায় (মূল logout হুবহু) */
+    fun clearToken() {
+        if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
+        clearSession()
+    }
+    /** মূল sessGet: বৈধ session থাকলেই প্রবেশ (token সিঙ্কের জন্য আলাদা) */
+    val isLoggedIn: Boolean get() = hasSession || token() != null
 
     // ===== অফলাইন লগইন credential (মূল offline_credential_<key>) =====
     fun saveOfflineCredential(username: String, password: String) {
@@ -241,6 +382,7 @@ class ProfileStore(context: Context) {
             .putString("offline_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString("offline_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
             .putInt("offline_iter", OFFLINE_ITERATIONS).apply()
+        if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
     }
 
     fun verifyOfflineLogin(username: String, password: String): Boolean = try {
@@ -262,6 +404,7 @@ class ProfileStore(context: Context) {
         prefs.edit().putString("rq_q", question)
             .putString("rq_h", sha256(answer.trim().lowercase()))
             .putString("rq_hc", sha256(normCode(code))).apply()
+        if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
     }
 
     val recoveryQuestion: String? get() = prefs.getString("rq_q", null)
@@ -294,6 +437,16 @@ class ProfileStore(context: Context) {
 
     companion object {
         const val OFFLINE_ITERATIONS = 210000
+
+        /**
+         * কোন pref key account-নির্দিষ্ট (snapshot/switch-এ আলাদা থাকবে)।
+         * known_accounts, active_account, snapshot নিজে ও taqwa legacy
+         * claim বৈশ্বিক — এগুলো snapshot-এ যাবে না। বিশুদ্ধ — test হয়।
+         */
+        fun isAccountScopedKey(key: String): Boolean =
+            key !in setOf("known_accounts", "active_account",
+                "taqwa_legacy_claimed_by") &&
+                !key.startsWith("account_snapshot_")
         fun sha256(text: String): String =
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }

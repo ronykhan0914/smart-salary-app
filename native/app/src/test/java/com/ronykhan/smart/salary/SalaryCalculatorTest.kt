@@ -29,3 +29,42 @@ class SalaryCalculatorTest {
         assertEquals(20163.7, SalaryCalculator.round2(p.net), 0.01)
     }
 }
+
+class NightTiffinRulesTest {
+    private fun rule(shift: String, bill: String, op: String, hours: Double,
+                     maxHours: Double = hours, amount: Double) =
+        SalaryCalculator.NightTiffinRule(shift, bill, op, hours, maxHours, amount)
+
+    @Test fun defaultRulesMatchMain() {
+        // General ঠিক ৫ঘ টিফিন ২২, ঠিক ৭ঘ নাইট ১০০; B কমপক্ষে ১ঘ নাইট ৪৫
+        assertEquals(22.0, SalaryCalculator.dailyAllowances("General", 5.0).tiffin, 0.0)
+        assertEquals(100.0, SalaryCalculator.dailyAllowances("General", 7.0).night, 0.0)
+        assertEquals(0.0, SalaryCalculator.dailyAllowances("General", 6.0).night, 0.0)
+        assertEquals(45.0, SalaryCalculator.dailyAllowances("B", 3.0).night, 0.0)
+        assertEquals(0.0, SalaryCalculator.dailyAllowances("B", 0.5).night, 0.0)
+        assertEquals(0.0, SalaryCalculator.dailyAllowances("A", 7.0).night, 0.0)
+    }
+
+    @Test fun customRulesFirstMatchPerBill() {
+        val rules = listOf(
+            rule("A", "tiffin", "min", 2.0, amount = 30.0),
+            rule("A", "tiffin", "eq", 3.0, amount = 99.0), // প্রথমটি মিললে এটি নয়
+            rule("B", "night", "range", 2.0, 4.0, 60.0),
+            rule("General", "night", "gt", 7.0, amount = 120.0)
+        )
+        assertEquals(30.0, SalaryCalculator.dailyAllowances("A", 3.0, rules).tiffin, 0.0)
+        assertEquals(60.0, SalaryCalculator.dailyAllowances("B", 3.0, rules).night, 0.0)
+        assertEquals(0.0, SalaryCalculator.dailyAllowances("B", 5.0, rules).night, 0.0)
+        assertEquals(120.0, SalaryCalculator.dailyAllowances("General", 8.0, rules).night, 0.0)
+        assertEquals(0.0, SalaryCalculator.dailyAllowances("General", 7.0, rules).night, 0.0)
+    }
+
+    @Test fun ruleValidation() {
+        assertEquals(true, SalaryCalculator.isValidRule(
+            rule("A", "tiffin", "eq", 1.0, amount = 10.0)))
+        assertEquals(false, SalaryCalculator.isValidRule(
+            rule("A", "tiffin", "range", 5.0, 2.0, 10.0)))
+        assertEquals(false, SalaryCalculator.isValidRule(
+            rule("X", "tiffin", "eq", 1.0, amount = 10.0)))
+    }
+}

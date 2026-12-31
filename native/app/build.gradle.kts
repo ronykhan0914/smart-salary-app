@@ -13,8 +13,10 @@ android {
         targetSdk = 35
         // Release builds set NATIVE_VERSION_CODE/NATIVE_VERSION_NAME in CI so the
         // signed APK upgrades the installed app, keeping the existing version serial.
-        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2466
-        versionName = System.getenv("NATIVE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.2465"
+        // Default = installed 1.0.2643-এর পরের serial, যাতে CI env ছাড়া build-ও
+        // আপডেট হিসেবে ইনস্টল হয়। Signing identity অপরিবর্তিত (নিচে)।
+        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2645
+        versionName = System.getenv("NATIVE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.2644"
     }
     signingConfigs {
         create("stableRelease") {
@@ -29,7 +31,13 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: material-icons-extended-এর হাজারো অব্যবহৃত আইকন (মাত্র ৮টি
+            // ব্যবহৃত) ও অন্যান্য মৃত কোড বাদ যাবে — APK 11.5MB থেকে অনেক কমবে,
+            // startup/মেমরিও হালকা হবে। shrinkResources অব্যবহৃত res বাদ দেয়
+            // (splash অডিও res/raw/keep.xml দিয়ে রক্ষা করা)।
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (!System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("stableRelease")
             }
