@@ -2246,18 +2246,14 @@ function monthlyAutoBonuses(k,y,m){
 
 /* SS-PAY-01: finalize only after month-end and every working-day entry; net = salary + attendance bonus + shift bonus + OT - transport - fund. */
 function autoFinalizeCompletedMonths(k,now=new Date()){
- const trace=[];window.__ssAutoFinalizeTrace=trace;
- trace.push({phase:'start',key:String(k),keyType:typeof k,now:now instanceof Date?now.toISOString():String(now)});
- if(k===null||k===undefined){trace.push({phase:'skip',reason:'missing-key'});return 0;}
+ if(k===null||k===undefined)return 0;
  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
- trace.push({phase:'groups',entryCount:entries.length,groups:[...groups]});
  let changed=0;
  for(const key of groups){
   const parts=key.split('-'),y=Number(parts[0]),m=Number(parts[1]);
   const monthEnd=new Date(y,m-1,days(y,m),0,0,0,0);
-  if(now<monthEnd){trace.push({phase:'skip',reason:'before-month-end',key,monthEnd:monthEnd.toISOString()});continue;}
+  if(now<monthEnd)continue;
   const bonus=monthlyAutoBonuses(k,y,m);
-  trace.push({phase:'bonus',key,isComplete:bonus.isComplete,workingDays:bonus.workingDays,recordedWorkdays:bonus.recordedWorkdays});
   if(!bonus.isComplete)continue;
   const u=getU(k),rate=ratesOf(u).rate,all=monthEntries(k,y,m);
   const hours=all.reduce((n,e)=>n+Math.max(0,Number(e.oh)||0),0),ot=hours*rate;
@@ -2265,15 +2261,13 @@ function autoFinalizeCompletedMonths(k,now=new Date()){
   const sal=ratesOf(u).sal,attendance=Number(bonus.attendanceBonus)||0,shift=Number(bonus.shiftBonus)||0;
   const dailyBills=all.reduce((n,e)=>{const c=dayCalc(e,0,rate);return n+c.ti+c.ni;},0),additions=attendance+shift+ot+dailyBills;
   const rows=saved(k),idx=rows.findIndex(r=>Number(r.y)===y&&Number(r.m)===m),previous=idx>=0?rows[idx]:{};
-  if(idx>=0&&!previous.autoFinalized){trace.push({phase:'skip',reason:'existing-manual-record',key,idx});continue;}
+  if(idx>=0&&!previous.autoFinalized)continue;
   const extraDeduction=['relativeDed','loan','qsDed','maternityAdjustment','advance','absenceDed','incomeTax','stamp','unpaidDed'].reduce((n,key)=>n+Math.max(0,Number(previous[key])||0),0),adjustment=Number(previous.adjustment??(previous.autoFinalized?0:previous.adj))||0,extraIncome=Math.max(0,Number(previous.arrears)||0)+Math.max(0,adjustment),negativeAdjustment=Math.max(0,-adjustment),deductions=fund+transport+extraDeduction+negativeAdjustment;
   const festival=Number(bonus.festivalBonus)||0;const pay=Math.round((sal+additions+festival+extraIncome-deductions)*100)/100;
   const record={...previous,y,m,v:3,autoFinalized:true,finalizedAt:now.toISOString(),sal,e:{...(u.e||{})},adj:Number(u.adj)||0,bonus:attendance,shift,festival,ot,otRate:rate,oh:hours,ti:all.reduce((n,e)=>n+dayCalc(e,0,rate).ti,0),ni:all.reduce((n,e)=>n+dayCalc(e,0,rate).ni,0),tn:dailyBills,fund,transport,add:additions,ded:deductions,pay};
-  const next=idx>=0?rows.map((r,i)=>i===idx?record:r):[...rows,record],stored=put('rec_'+k,next);
-  trace.push({phase:'write',key,stored,idx,recordCount:next.length,pay,ti:record.ti,ni:record.ni});
-  if(stored)changed++;
+  const next=idx>=0?rows.map((r,i)=>i===idx?record:r):[...rows,record];
+  if(put('rec_'+k,next))changed++;
  }
- trace.push({phase:'end',changed});
  return changed;
 }
 

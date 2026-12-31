@@ -228,7 +228,7 @@ jobs:
           console.log(JSON.stringify({accountSwitch}));
           if(accountSwitch.buttonCount<2||!accountSwitch.noPasswordForm||!accountSwitch.switched||!accountSwitch.returned)failed=true;
           const salaryRegression=await dashboardPage.evaluate(()=>{
-            const key=String(cur),now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=new Date(y,m,0).getDate();
+            const key=cur,now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=new Date(y,m,0).getDate();
             const accounts=JSON.parse(localStorage.getItem('accts')||'{}');
             accounts[key]={...accounts[key],e:{basic:10000,house:5000,medical:500,travel:500,food:1000},adj:0,attB:500,shiftB:300,fundDed:200,busDed:100,festivalBonus:250,festivalMonths:String(m)};
             localStorage.setItem('accts',JSON.stringify(accounts));
@@ -254,7 +254,7 @@ jobs:
             const legacyZeroSlipHtml=slip(u,[{y:y,m:m,e:{basic:0,house:0,medical:0,travel:0,food:0},sal:0,tAuto:true,bonus:0,shift:0,festival:0}]);
             const originalRecs=localStorage.getItem('rec_'+key);
             localStorage.setItem('rec_'+key,'[]');
-            const originalSetItem=Storage.prototype.setItem,originalPut=put,originalBonus=monthlyAutoBonuses;let storageWriteError=null,finalizePutCalls=[],finalizeBonusCalls=[];Storage.prototype.setItem=function(k,v){try{return originalSetItem.call(this,k,v)}catch(e){storageWriteError={key:k,name:e.name,message:e.message};throw e}};put=function(k,v){const ok=originalPut(k,v);finalizePutCalls.push({key:k,ok,stored:localStorage.getItem(k),count:Array.isArray(v)?v.length:null});return ok};monthlyAutoBonuses=function(k,yy,mm){const b=originalBonus(k,yy,mm);finalizeBonusCalls.push({yy,mm,isComplete:b.isComplete,workingDays:b.workingDays,recordedWorkdays:b.recordedWorkdays});return b};const finalizedCount=autoFinalizeCompletedMonths(key,new Date(y,m,1));put=originalPut;monthlyAutoBonuses=originalBonus;Storage.prototype.setItem=originalSetItem;
+            const finalizedCount=autoFinalizeCompletedMonths(key,new Date(y,m,1));
             const finalized=saved(key).find(r=>r.autoFinalized&&Number(r.y)===y&&Number(r.m)===m);
             const expectedBills=rows.reduce((a,r)=>{const c=dayCalc(r,0,ratesOf(u).rate);a.ti+=c.ti;a.ni+=c.ni;return a},{ti:0,ni:0});
             const expectedOt=rows.reduce((a,r)=>a+r.oh,0)*ratesOf(u).rate;
@@ -293,7 +293,6 @@ jobs:
               dailyDraftPayslipAllowances:['বাড়ি ভাড়া','চিকিৎসা ভাতা','যাতায়াত ভাতা','খাদ্য ভাতা'].every(x=>dailyDraftSlipHtml.includes(x))&&dailyDraftSlipHtml.includes(tk(5000))&&dailyDraftSlipHtml.includes(tk(500))&&dailyDraftSlipHtml.includes(tk(1000)),
               legacyZeroPayslipAllowances:legacyZeroSlipHtml.includes(tk(5000))&&legacyZeroSlipHtml.includes(tk(500))&&legacyZeroSlipHtml.includes(tk(ratesOf(u).sal)),
               autoFinalizeReconciled:autoFinalizeReconciled,
-              autoFinalizeDebug:{key,keyType:typeof key,finalizeTrace:window.__ssAutoFinalizeTrace||null,finalizedCount,hasFinalized:!!finalized,finalizedPay:finalized?.pay??null,expectedFinal,finalizedTi:finalized?.ti??null,expectedTi:expectedBills.ti,finalizedNi:finalized?.ni??null,expectedNi:expectedBills.ni,salary:ratesOf(u).sal,expectedOt,bonus:expectedBonus,dayStoreCount:dayStore(key).length,groupKeys:[...new Set(dayStore(key).map(e=>String(e.d||'').slice(0,7)))],storedRec:localStorage.getItem('rec_'+key),monthEnd:new Date(y,m-1,dim,0,0,0,0).toISOString(),finalizeNow:new Date(y,m,1).toISOString(),storageWriteError,finalizePutCalls,finalizeBonusCalls,savedBeforeFinalizeCount:JSON.parse(originalRecs||'[]').length,recBeforeFinalize:originalRecs,storageBytes:Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).reduce((n,k)=>n+String(k||'').length+String(localStorage.getItem(k)||'').length,0)},
               finalizedAdjustmentReconciled:finalizedAdjustmentReconciled,
               extraExpenseReconciled:extraExpenseReconciled,
               overtimeCategories:Object.keys(rows.reduce((a,r)=>(a[r.oh]=1,a),{})).sort().join(','),
