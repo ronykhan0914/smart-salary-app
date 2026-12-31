@@ -259,7 +259,7 @@ jobs:
             const expectedBills=rows.reduce((a,r)=>{const c=dayCalc(r,0,ratesOf(u).rate);a.ti+=c.ti;a.ni+=c.ni;return a},{ti:0,ni:0});
             const expectedOt=rows.reduce((a,r)=>a+r.oh,0)*ratesOf(u).rate;
             const expectedBonus=monthlyAutoBonuses(key,y,m);
-            const expectedFinal=Math.round((Object.values(u.e).reduce((a,v)=>a+Number(v||0),0)+Number(expectedBonus.attendanceBonus||0)+Number(expectedBonus.shiftBonus||0)+Number(expectedBonus.festivalBonus||0)+expectedOt+expectedBills.ti+expectedBills.ni-200-100)*100)/100;
+            const expectedFinal=Math.round((ratesOf(u).sal+Number(expectedBonus.attendanceBonus||0)+Number(expectedBonus.shiftBonus||0)+Number(expectedBonus.festivalBonus||0)+expectedOt+expectedBills.ti+expectedBills.ni-200-100)*100)/100;
             const autoFinalizeReconciled=finalizedCount>0&&!!finalized&&Math.abs(finalized.ti-expectedBills.ti)<0.01&&Math.abs(finalized.ni-expectedBills.ni)<0.01&&Math.abs(finalized.pay-expectedFinal)<0.01;
             const profileWithAdjustment={...getU(key),adj:100};localStorage.setItem('accts',JSON.stringify({...accounts,[key]:profileWithAdjustment}));
             const adjustedBase=ratesOf(profileWithAdjustment).sal;localStorage.setItem('rec_'+key,JSON.stringify([{y:y,m:m,v:3,autoFinalized:true,sal:adjustedBase,e:{...profileWithAdjustment.e},adj:100,bonus:0,shift:0,festival:0,ot:0,add:0,ded:0,pay:adjustedBase}]));
@@ -282,7 +282,7 @@ jobs:
               forecastVisible:home.includes('ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন'),
               dynamicOt:summary.includes('১ ঘণ্টা ওভারটাইম')&&summary.includes('৩ ঘণ্টা ওভারটাইম')&&summary.includes('৫.৫ ঘণ্টা ওভারটাইম')&&!summary.includes('৭ ঘণ্টা ওভারটাইম'),
               calendarDetails:calendar.includes('ss-calendar-detail')&&calendar.includes('মোট কার্যদিবস')&&calendar.includes('অবশিষ্ট কার্যদিবস')&&calendar.includes('ss-selected-day-details'),
-              calendarDetailCount:(calendar.match(/ss-selected-day-details/g)||[]).length,
+              calendarDetailCount:(()=>{const node=document.createElement('div');node.innerHTML=calendar;return node.querySelectorAll('.ss-selected-day-details').length})(),
               calendarPreviews:['বিস্তারিত','সংক্ষিপ্ত','কার্ড'].every(x=>calendar.includes(x)),
               hubHasNightTiffin:hub.includes('নাইট বিল ও টিফিন বিল'),
               structureNoNightTiffin:!structure.includes('ntRuleRows'),
@@ -293,6 +293,7 @@ jobs:
               dailyDraftPayslipAllowances:['বাড়ি ভাড়া','চিকিৎসা ভাতা','যাতায়াত ভাতা','খাদ্য ভাতা'].every(x=>dailyDraftSlipHtml.includes(x))&&dailyDraftSlipHtml.includes(tk(5000))&&dailyDraftSlipHtml.includes(tk(500))&&dailyDraftSlipHtml.includes(tk(1000)),
               legacyZeroPayslipAllowances:legacyZeroSlipHtml.includes(tk(5000))&&legacyZeroSlipHtml.includes(tk(500))&&legacyZeroSlipHtml.includes(tk(ratesOf(u).sal)),
               autoFinalizeReconciled:autoFinalizeReconciled,
+              finalizedAdjustmentReconciled:finalizedAdjustmentReconciled,
               extraExpenseReconciled:extraExpenseReconciled,
               overtimeCategories:Object.keys(rows.reduce((a,r)=>(a[r.oh]=1,a),{})).sort().join(','),
               forecastTotal:forecast.total,netTotal:money.net
