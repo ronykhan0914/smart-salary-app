@@ -2246,7 +2246,7 @@ function monthlyAutoBonuses(k,y,m){
 
 /* SS-PAY-01: finalize only after month-end and every working-day entry; net = salary + attendance bonus + shift bonus + OT - transport - fund. */
 function autoFinalizeCompletedMonths(k,now=new Date()){
- if(!k)return 0;
+ if(k===null||k===undefined||k==='')return 0;
  const entries=dayStore(k),groups=new Set(entries.map(e=>String(e.d||'').slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)));
  let changed=0;
  for(const key of groups){
