@@ -550,7 +550,7 @@ function nmEscapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;
 const NM_QURAN_CACHE_KEY='ss_daily_quran_archive_v1';
 function nmReadQuranCache(){try{const v=JSON.parse(localStorage.getItem(NM_QURAN_CACHE_KEY)||'{}');return v&&typeof v==='object'?v:{}}catch(e){return {}}}
 function nmSaveQuranCache(v){try{const entries=Object.entries(v).sort((a,b)=>a[0].localeCompare(b[0])).slice(-420);localStorage.setItem(NM_QURAN_CACHE_KEY,JSON.stringify(Object.fromEntries(entries)))}catch(e){}}
-function nmRenderDailyQuran(item,offline=false){const loading=document.getElementById('nmDailyAyahLoading'),body=document.getElementById('nmDailyAyahBody');if(!item){if(loading)loading.textContent='এই দিনের আয়াত এখনো পাওয়া যায়নি। ইন্টারনেট সংযোগ পেলে আবার চেষ্টা করুন।';if(body)body.hidden=true;return}if(loading)loading.textContent=offline?'অফলাইনে সংরক্ষিত বাংলা অর্থ':'আজকের আয়াতের বাংলা অর্থ';if(body)body.hidden=false;const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value||''};put('nmDailyAyahMeaning',item.translation);put('nmDailyAyahReference',item.reference);}
+function nmRenderDailyQuran(item,offline=false){const loading=document.getElementById('nmDailyAyahLoading'),body=document.getElementById('nmDailyAyahBody');if(!item){if(loading)loading.textContent='এই দিনের আয়াত এখনো পাওয়া যায়নি। ইন্টারনেট সংযোগ পেলে আবার চেষ্টা করুন।';if(body)body.hidden=true;return}if(loading)loading.textContent='';if(body)body.hidden=false;const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value||''};put('nmDailyAyahMeaning',item.translation);put('nmDailyAyahReference',item.reference);}
 function nmQuranArchiveCard(item){return item?'<div dir="rtl" style="font-family:serif;font-size:1.65rem;line-height:2;text-align:right;color:#ffe5a3">'+nmEscapeHtml(item.arabic)+'</div><p style="color:#e4d8b8;line-height:1.7" >আরবি উচ্চারণ (লাতিন অক্ষরে): '+nmEscapeHtml(item.transliteration||'উৎসে আলাদা উচ্চারণের তথ্য নেই')+'</p><p style="color:#fff;line-height:1.9">'+nmEscapeHtml(item.translation)+'</p>'+(item.footnotes?'<p style="color:#e5d8b7;line-height:1.7;border-right:2px solid #d9bc6b;padding-right:9px">অনুবাদের টীকা: '+nmEscapeHtml(item.footnotes)+'</p>':'')+'<b style="display:block;color:#ffe08a">'+nmEscapeHtml(item.reference)+'</b>':'<p>এই তারিখের আয়াত পাওয়া যায়নি।</p>'}
 async function nmLoadQuranArchive(date){const cache=nmReadQuranCache(),base=String(window.API_BASE||'https://smart-salary-app.onrender.com').replace(/\/$/,'');let offline=false;try{const bundled=await fetch('./daily-quran-offline.json',{cache:'force-cache'});if(bundled.ok){const pack=await bundled.json();(pack.items||[]).forEach(item=>{const key=String(item.content_date||'').slice(0,10);if(key&&!cache[key])cache[key]={...item,content_date:key}});nmSaveQuranCache(cache)}}catch(bundleError){console.warn('Bundled Quran pack unavailable; using saved archive:',bundleError?.message||bundleError)}try{const response=await fetch(base+'/api/daily/quran/archive/45',{cache:'no-store'});if(!response.ok)throw new Error('আর্কাইভ পাওয়া যায়নি');const data=await response.json();(data.items||[]).forEach(item=>{const key=String(item.content_date||'').slice(0,10);if(key)cache[key]={...item,content_date:key}});nmSaveQuranCache(cache)}catch(e){offline=true}const item=cache[date]||cache[localDate()]||Object.keys(cache).sort().reverse().map(k=>cache[k])[0]||null;if(document.getElementById('nmDailyAyahCard'))nmRenderDailyQuran(item,offline);const card=document.getElementById('nmQuranArchiveCard');if(card)card.innerHTML=nmQuranArchiveCard(item);const list=document.getElementById('nmQuranArchiveList');if(list){const keys=Object.keys(cache).filter(key=>key<=localDate()).sort().reverse().slice(0,45);list.innerHTML=keys.map(key=>'<button type="button" onclick="nmChangeQuranDate(\''+key+'\')" style="display:block;width:100%;text-align:right;padding:10px;margin:5px 0;border:1px solid #6d8a70;border-radius:10px;background:#183326;color:#fff;font:inherit">'+nmEscapeHtml(fmtDate(key))+' · '+nmEscapeHtml(cache[key].reference||'কুরআনের আয়াত')+'</button>').join('')||'<p class="nm-hint">এখনো কোনো আয়াত অফলাইনে সংরক্ষিত নেই। ইন্টারনেট সংযোগ হলে ৪৫ দিনের পাঠ সংরক্ষিত হবে।</p>'}return item}
 async function nmLoadDailyQuran(date){return nmLoadQuranArchive(date)}
@@ -664,8 +664,11 @@ async function nmLoadPrayerAlarmPage(id){
  if(!p||!input)return;
  const all=nmReadPrayer05Alarms(),saved=all[id]||{},delay=document.getElementById('nmAlarmDelayAfter'),manual=document.getElementById('nmAlarmWaqtManual');
  if(delay)delay.value=String(saved.delayAfter??5);
- if(manual)manual.checked=!!saved.waqtManual;
- if(saved.waqtManual&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
+ // জোহরের সময় অফিস/ওয়াক্তের কাস্টম সেটিং দিয়ে বদলাবে না: শুক্রবার ১২:৩০, অন্যদিন ১২:৪৫।
+ const dhuhrFriday=id==='dhuhr'&&new Date(localDate()+'T00:00:00+06:00').getDay()===5;
+ if(manual)manual.checked=id==='dhuhr'?false:!!saved.waqtManual;
+ if(id==='dhuhr')input.value=dhuhrFriday?'12:30':'12:45';
+ else if(saved.waqtManual&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(saved.waqtAlarmTime||'')))input.value=saved.waqtAlarmTime;
  nmToggleWaqtClock(!!manual?.checked);
  nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');nmUpdatePrayerAlarmTimeButton('nmAlarmJamaatTime');
  nmSetText('nmAlarmPageStatus','নামাজের সময় যাচাই হচ্ছে; ঘড়ি থেকে সময় নির্বাচন এখনই করা যায়।');
@@ -675,10 +678,11 @@ async function nmLoadPrayerAlarmPage(id){
   if(!m){nmSetText('nmAlarmPageStatus','আজকের ওয়াক্তের সময় পাওয়া যায়নি; প্রয়োজনে ঘড়ি থেকে সময় নির্বাচন করুন।');return}
   const base=String(m[1]).padStart(2,'0')+':'+m[2];input.dataset.baseTime=base;
   const currentManual=!!manual?.checked;
-  if(!currentManual){const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
+  if(id==='dhuhr')input.value=dhuhrFriday?'12:30':'12:45';
+  else if(!currentManual){const at=nmPrayer05AlarmTime(base,Number(delay?.value??5));if(at)input.value=String(at.hour).padStart(2,'0')+':'+String(at.minute).padStart(2,'0')}
   nmToggleWaqtClock(currentManual);
   nmUpdatePrayerAlarmTimeButton('nmAlarmWaqtTime');
-  nmSetText('nmAlarmPageStatus',id==='dhuhr'?'আজকের প্রকৃত যোহর ওয়াক্তের সময় ও নির্বাচিত বিলম্ব বসানো হয়েছে।':'ওয়াক্তের সময় অনুযায়ী অ্যালার্ম প্রস্তুত। সময় বাছাই করতে ঘড়ির ঘরে চাপ দিন।');
+  nmSetText('nmAlarmPageStatus',id==='dhuhr'?'নির্ধারিত যোহর অ্যালার্ম: শুক্রবার ১২:৩০, অন্যদিন ১২:৪৫।':'ওয়াক্তের সময় অনুযায়ী অ্যালার্ম প্রস্তুত। সময় বাছাই করতে ঘড়ির ঘরে চাপ দিন।');
  }catch(e){
   nmToggleWaqtClock(!!manual?.checked);
   nmSetText('nmAlarmPageStatus','অনলাইন সময় পাওয়া যায়নি। সংরক্ষিত সময় ও স্থানীয় ঘড়ি ব্যবহার করা যাচ্ছে।');

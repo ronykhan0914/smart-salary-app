@@ -5,6 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
+    branches: [main]
     paths:
       - 'android-wrapper/**'
       - '**/*.html'
@@ -27,8 +28,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: smart-salary-android-release
-  cancel-in-progress: false
+  group: smart-salary-android-release-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   build-release-apk:
@@ -88,7 +89,7 @@ jobs:
           grep -Fq '/api/sync/operations' server.js
           grep -Fq 'Android Keystore AES-GCM' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'android.permission.USE_FULL_SCREEN_INTENT' android-wrapper/setup-native-plugins.mjs
-          grep -Fq 'smart_salary_prayer_alarm_channel_v2' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'smart_salary_prayer_alarm_channel_v3' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'setVibrationPattern(new long[]{0,650,350,650,900})' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'fullScreenIntentAllowed' android-wrapper/setup-native-plugins.mjs
           grep -Fq 'openFullScreenIntentSettings' android-wrapper/setup-native-plugins.mjs
@@ -102,8 +103,20 @@ jobs:
           grep -Fq 'nmRequestFullScreenIntentAccess' namaz-module.js
           grep -Fq 'waqtManual:!!x.waqtManual' namaz-module.js
           ! grep -Fq 'fixedDhuhr' namaz-module.js
-          ! grep -Fq '12:45' namaz-module.js
           grep -Fq 'String time=(' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'i==1?(friday?' android-wrapper/setup-native-plugins.mjs
+          grep -Fq '12:30' android-wrapper/setup-native-plugins.mjs
+          grep -Fq '12:45' android-wrapper/setup-native-plugins.mjs
+          grep -Fq "dhuhrFriday?'12:30':'12:45'" namaz-module.js
+          grep -Fq "manual.checked=id==='dhuhr'?false" namaz-module.js
+          ! grep -Fq 'আজকের আয়াতের বাংলা অর্থ' namaz-module.js
+          grep -Fq 'festival=Number(bonus.festivalBonus)||0' index.html
+          grep -Fq 'function ssForecast' index.html
+          grep -Fq 'ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন' index.html
+          grep -Fq 'ss-selected-day-details' index.html
+          grep -Fq 'function nightTiffinView' index.html
+          grep -Fq 'remainingWorkdays' index.html
+          grep -Fq 'sessSave(k);enterApp(k,true)' index.html
           grep -Fq "hhmm=nmParsePrayer12h(document.getElementById('nmAlarmWaqtTime')?.value||'')" namaz-module.js
           grep -Fq 'ssSetBackgroundPattern' index.html
           if grep -Eiq 'weather|ss-seasonal-atmosphere|ss-dashboard-weather|ss-season-particle' index.html; then echo '::error::Weather animation code or assets remain in index.html.'; exit 1; fi
