@@ -139,20 +139,24 @@ class TaqwaStore(private val context: Context) {
     var village: String
         get() = str("loc_village"); set(v) = putStr("loc_village", v)
 
+    /** ইউনিয়ন অনুযায়ী ব্যবহারকারীর সংরক্ষিত গ্রাম (আগের আচরণ)। */
+    fun savedVillages(unionName: String): List<String> = try {
+        val arr = JSONArray(prefs.getString(
+            "village_history_" + unionName.trim(), "[]") ?: "[]")
+        (0 until arr.length()).map { arr.optString(it) }
+    } catch (e: Exception) { emptyList() }
+
     /**
      * গ্রামের নামের সাজেশন: মূল অ্যাপে datalist আসে bangladesh-geo.json-এর
-     * selectedUnion.villages (৬৯,৭২৩টি) থেকে; Native BdGeo-তে সেই তালিকা
-     * নেই (BdGeo.kt এই কাজের অনুমোদিত ফাইলের বাইরে)। তাই এখানে ব্যবহারকারীর
-     * নিজের সংরক্ষিত গ্রামগুলো ইউনিয়ন অনুযায়ী মনে রেখে সাজেশন দেওয়া হয় —
-     * পূর্ণ তালিকা নয়, রিপোর্টে উল্লেখ আছে।
+     * selectedUnion.villages (৬৯,৭২৩টি) থেকে; Native-এ সেই পূর্ণ তালিকা
+     * BdVillages asset-এ আছে। fullList দিলে মূল ক্রমে সাজেশন, সঙ্গে
+     * সংরক্ষিত গ্রাম; না দিলে আগের সংরক্ষিত-মাত্র আচরণ।
      */
-    fun villageSuggestions(unionName: String, query: String): List<String> {
-        val saved = try {
-            val arr = JSONArray(prefs.getString(
-                "village_history_" + unionName.trim(), "[]") ?: "[]")
-            (0 until arr.length()).map { arr.optString(it) }
-        } catch (e: Exception) { emptyList() }
-        return filterVillageSuggestions(saved + listOf(village), query)
+    fun villageSuggestions(unionName: String, query: String,
+                           fullList: List<String> = emptyList()): List<String> {
+        val saved = savedVillages(unionName) + listOf(village)
+        return if (fullList.isEmpty()) filterVillageSuggestions(saved, query)
+        else BdVillages.suggestions(fullList, saved, query)
     }
 
     fun rememberVillage(unionName: String, villageName: String) {

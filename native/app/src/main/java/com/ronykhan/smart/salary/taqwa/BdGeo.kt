@@ -3,8 +3,8 @@ package com.ronykhan.smart.salary.taqwa
 /**
  * বাংলাদেশের প্রশাসনিক তালিকা — মূল অ্যাপের bangladesh-geo.json থেকে হুবহু
  * (৮ বিভাগ, ৬৪ জেলা, ৪৯৫ উপজেলা/থানা, ৪৫৪০ ইউনিয়ন/পৌরসভা; নাম ও থাকলে স্থানাঙ্ক)।
- * গ্রামের নামের তালিকা (৬৯,৭২৩টি) এখানে আনা হয়নি — গ্রাম/এলাকা মূল অ্যাপের মতোই
- * হাতে লেখা যায়, শুধু datalist-এর সাজেশন নেই (রিপোর্টে উল্লেখ আছে)।
+ * গ্রামের নামের পূর্ণ তালিকা (৬৯,৭২৩টি) asset-এ (BdVillages) — ইউনিয়নের
+ * ক্রম এখানকার ক্রমের সঙ্গে হুবহু এক, unionIndex() দিয়ে মেলানো হয়।
  * সারির ধরন: D=বিভাগ, Z=জেলা, U=উপজেলা, N=ইউনিয়ন; ক্রম মূল ফাইলের মতোই।
  */
 data class BdUnion(val name: String, val lat: Double?, val lon: Double?)
@@ -17,6 +17,22 @@ data class BdDivision(val name: String, val lat: Double?, val lon: Double?,
 
 object BdGeo {
     val divisions: List<BdDivision> by lazy { parse() }
+
+    /**
+     * বিভাগ/জেলা/উপজেলা/ইউনিয়ন নাম থেকে ইউনিয়নের ক্রমিক index
+     * (BdVillages asset-এর লাইন নম্বর); না মিললে -1।
+     */
+    fun unionIndex(division: String, district: String,
+                   upazila: String, union: String): Int {
+        var index = 0
+        for (div in divisions) for (dist in div.districts)
+            for (upa in dist.upazilas) for (uni in upa.unions) {
+                if (div.name == division && dist.name == district &&
+                    upa.name == upazila && uni.name == union) return index
+                index++
+            }
+        return -1
+    }
 
     private fun parse(): List<BdDivision> {
         val out = mutableListOf<BdDivision>()
