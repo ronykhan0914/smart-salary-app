@@ -1,0 +1,49 @@
+# Dependabot: মাসিক dependency হালনাগাদের প্রস্তাব (PR আকারে)।
+# কোনো PR নিজে থেকে merge হবে না — প্রতিটি PR-এ CI সবুজ ও মালিক/এজেন্ট যাচাই বাধ্যতামূলক।
+# উদ্দেশ্য: Kotlin CVE, পুরোনো actions ও npm প্যাকেজের হালনাগাদ নিয়মিত চোখে পড়া।
+version: 2
+updates:
+  # মূল সার্ভার (Render) dependencies
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+  # Capacitor Android wrapper dependencies
+  - package-ecosystem: "npm"
+    directory: "/android-wrapper"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+  # Native Android (Kotlin/Compose/Room/AGP) dependencies
+  - package-ecosystem: "gradle"
+    directory: "/native"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+  # GitHub Actions সংস্করণ
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(ci)"
