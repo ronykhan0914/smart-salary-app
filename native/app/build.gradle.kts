@@ -11,12 +11,17 @@ android {
         applicationId = "com.ronykhan.smart.salary"
         minSdk = 24
         targetSdk = 35
-        // Release builds set NATIVE_VERSION_CODE/NATIVE_VERSION_NAME in CI so the
-        // signed APK upgrades the installed app, keeping the existing version serial.
-        // Default = installed 1.0.2643-এর পরের serial, যাতে CI env ছাড়া build-ও
-        // আপডেট হিসেবে ইনস্টল হয়। Signing identity অপরিবর্তিত (নিচে)।
-        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2645
-        versionName = System.getenv("NATIVE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.2644"
+        // Unified version serial rule (all Android variants): versionName
+        // 1.0.S, versionCode S+1, S = max(latest reserved/published serial,
+        // 2653) + 1, so the next serial is at least 2654. Release builds set
+        // NATIVE_VERSION_CODE/NATIVE_VERSION_NAME in CI from that rule; the CI
+        // values are authoritative. Default below is only the next serial
+        // after the latest published 1.0.2653 (floor 2653) for builds without
+        // CI env, and it goes stale after the next release: check the latest
+        // published serial before distributing a default build. Signing
+        // identity অপরিবর্তিত (নিচে)।
+        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2655
+        versionName = System.getenv("NATIVE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.2654"
     }
     signingConfigs {
         create("stableRelease") {
