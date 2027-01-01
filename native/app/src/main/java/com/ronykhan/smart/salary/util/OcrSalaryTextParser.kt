@@ -3,10 +3,9 @@ package com.ronykhan.smart.salary.util
 /**
  * অফিস পে-স্লিপ ছবির OCR লেখা থেকে বেতন কাঠামোর মান বের করা।
  *
- * এটি শুধু লেখা-বিশ্লেষণ অংশ (pure Kotlin, unit test চলে)। ছবি থেকে লেখা
- * পড়ার ইঞ্জিন (ML Kit Text Recognition) এখনো যোগ হয়নি — সেটির জন্য
- * app/build.gradle.kts-এ dependency ও SalaryStructureScreen-এ wiring লাগবে
- * (দুটোই এই worker-এর অনুমোদিত সীমার বাইরে)।
+ * এটি শুধু লেখা-বিশ্লেষণ অংশ (pure Kotlin, unit test চলে)। ছবি থেকে
+ * লেখা পড়ে PayslipOcr (ML Kit bundled, অফলাইন); SalaryStructureScreen
+ * বিশ্লেষণের পর পাওয়া ক্ষেত্রগুলো ফর্মে বসায়, সংরক্ষণ ব্যবহারকারীর হাতে।
  *
  * বাংলা ও ইংরেজি দুই ধরনের লেবেলই খোঁজা হয়; বাংলা অঙ্ক ইংরেজিতে বদলে
  * সংখ্যা পড়া হয়। যা পাওয়া যাবে না তা null — ভুল মান বসানো হয় না।
