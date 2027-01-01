@@ -1295,6 +1295,9 @@ if (!manifest.includes('PrayerAlarmActivity')) {
 if (!manifest.includes('PrayerAlarmReceiver')) {
   manifest = manifest.replace(/<\/application>/, '    <receiver android:name=".PrayerAlarmReceiver" android:enabled="true" android:exported="false" />\n    <receiver android:name=".PrayerAlarmBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n</application>');
 }
+if (!manifest.includes('com.google.firebase.messaging.default_notification_channel_id')) {
+  manifest = manifest.replace(/<\/application>/, '    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="daily-islamic" />\n</application>');
+}
 await writeFile(manifestPath, manifest, 'utf8');
 const appGradlePath = resolve('android/app/build.gradle');
 let appGradle = await readFile(appGradlePath, 'utf8');
