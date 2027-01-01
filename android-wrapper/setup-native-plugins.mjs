@@ -124,6 +124,39 @@ public class NativeBackupPlugin extends Plugin {
         } catch (Exception error) { call.reject("Secure offline credential could not be cleared", error); }
     }
 
+    // One-time bridge for the in-place Kotlin migration. The snapshot is written
+    // to app-private storage so the next APK with the same applicationId can
+    // import it without exposing salary or profile data to Downloads/logs.
+    @PluginMethod
+    public void saveMigrationSnapshot(PluginCall call) {
+        String json = call.getString("json", "");
+        if (json == null || json.isEmpty()) {
+            call.reject("Migration snapshot is empty"); return;
+        }
+        if (json.length() > 20 * 1024 * 1024) {
+            call.reject("Migration snapshot exceeds the safe size limit"); return;
+        }
+        File dir = new File(getContext().getFilesDir(), "native-migration");
+        File temp = new File(dir, "snapshot.json.tmp");
+        File target = new File(dir, "snapshot.json");
+        try {
+            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Could not create private migration directory");
+            try (FileOutputStream out = new FileOutputStream(temp, false)) {
+                out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            if (target.exists() && !target.delete()) throw new IllegalStateException("Could not replace previous migration snapshot");
+            if (!temp.renameTo(target)) throw new IllegalStateException("Could not finalize migration snapshot");
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            result.put("bytes", target.length());
+            call.resolve(result);
+        } catch (Exception error) {
+            if (temp.exists()) temp.delete();
+            call.reject("Private migration snapshot could not be saved", error);
+        }
+    }
+
     @PluginMethod
     public void hideKeyboard(PluginCall call) {
         Activity activity = getActivity();
