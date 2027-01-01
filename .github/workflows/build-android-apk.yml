@@ -107,6 +107,12 @@ jobs:
           grep -Fq "dhuhrFriday?'12:30':'12:45'" namaz-module.js
           grep -Fq "manual.checked=id==='dhuhr'?false" namaz-module.js
           ! grep -Fq 'আজকের আয়াতের বাংলা অর্থ' namaz-module.js
+          grep -Fq 'function ssBuildNativeMigrationSnapshot()' index.html
+          grep -Fq "format:'smart-salary-native-migration'" index.html
+          grep -Fq 'queueNativeMigrationSnapshot();return true' index.html
+          grep -Fq 'saveMigrationSnapshot(PluginCall call)' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'native-migration' android-wrapper/setup-native-plugins.mjs
+          grep -Fq 'delete x.pw;delete x.password' index.html
           grep -Fq 'festival=Number(bonus.festivalBonus)||0' index.html
           grep -Fq 'function ssForecast' index.html
           grep -Fq 'ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন' index.html
