@@ -145,8 +145,15 @@ public class NativeBackupPlugin extends Plugin {
                 out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 out.getFD().sync();
             }
-            if (target.exists() && !target.delete()) throw new IllegalStateException("Could not replace previous migration snapshot");
-            if (!temp.renameTo(target)) throw new IllegalStateException("Could not finalize migration snapshot");
+            File previous = new File(dir, "snapshot.json.prev");
+            if (previous.exists() && !previous.delete()) throw new IllegalStateException("Could not clear previous migration snapshot backup");
+            boolean hadTarget = target.exists();
+            if (hadTarget && !target.renameTo(previous)) throw new IllegalStateException("Could not stage previous migration snapshot");
+            if (!temp.renameTo(target)) {
+                if (hadTarget) previous.renameTo(target);
+                throw new IllegalStateException("Could not finalize migration snapshot");
+            }
+            if (previous.exists()) previous.delete();
             JSObject result = new JSObject();
             result.put("saved", true);
             result.put("bytes", target.length());
