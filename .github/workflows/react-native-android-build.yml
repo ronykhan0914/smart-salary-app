@@ -87,7 +87,7 @@ jobs:
           APK_BYTES="$(wc -c < "$APK")"
           echo "Verified APK: com.ronykhan.smart.salary / $RN_VERSION_NAME / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
           sha256sum "$APK"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: smart-salary-react-native-release-apk
           path: react-native/android/app/build/outputs/apk/release/*.apk
