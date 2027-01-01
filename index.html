@@ -261,7 +261,7 @@ function recs(k){
 function otRate(k,r){return r.otRate||getU(k).e.basic/208*2}
 
 /* ===== LOGIN / SETUP ===== */
-async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');let r;try{r=await fetch(base+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}})}catch(e){const x=new Error('সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;throw x}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
+async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');const controller=typeof AbortController!=='undefined'?new AbortController():null;let timedOut=false;const timer=controller?setTimeout(()=>{timedOut=true;controller.abort()},60000):null;if(controller&&opts.signal){if(opts.signal.aborted)controller.abort();else opts.signal.addEventListener('abort',()=>controller.abort(),{once:true})}let r,j;try{r=await fetch(base+path,{...opts,cache:'no-store',signal:controller?controller.signal:opts.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}});j=await r.json().catch(()=>({}))}catch(e){const x=new Error(timedOut?'সার্ভার সাড়া দিতে বেশি সময় নিচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।':'সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;x.timeout=timedOut;throw x}finally{if(timer)clearTimeout(timer)}if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
 async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),calendarHolidays:store('calendar_holidays_'+k)||{},namaz:(()=>{const n=store('namaz_'+k);return n&&typeof n==='object'&&!Array.isArray(n)?n:{days:{},qada:[]}})(),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
@@ -352,7 +352,7 @@ function goLogin(k){
 }
 function openSwitch(){
   const s=$('#sheet');
-  s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>একাউন্ট পরিবর্তন</h4>${allEntries().map(([k,v])=>`<div class="acc" onclick="goLogin('${k}')"><div class="avatar" style="pointer-events:none">${v.ename[0]}</div><div><b>${v.name}</b><div class="muted">${v.desig}</div></div></div>`).join('')}</div>`;
+  s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>একাউন্ট পরিবর্তন</h4>${allEntries().map(([k,v])=>`<div class="acc" onclick="goLogin('${k}')"><div class="avatar" style="pointer-events:none">${ssEscapeHtml(String(v.ename||'?')[0])}</div><div><b>${ssEscapeHtml(v.name)}</b><div class="muted">${ssEscapeHtml(v.desig)}</div></div></div>`).join('')}</div>`;
   s.classList.remove('hidden');
 }
 
@@ -536,17 +536,17 @@ function show(p,restorePosition=false,fromPop=false,popScrollY=0){
   saveResumeState();
 }
 function dash(u,R){if(!R.length)return '<div class="card"><p class="muted">এখনও কোনো মাসের তথ্য নেই। ইতিহাস পেজ থেকে মাসের বেতন ইনপুট করুন।</p></div>';
-  const last=R.at(-1),d=new Date(),left=days(d.getFullYear(),d.getMonth()+1)-d.getDate();
+  const last=R[R.length-1],d=new Date(),left=days(d.getFullYear(),d.getMonth()+1)-d.getDate();
   const bd=last.bonus!==undefined;
   return `
   <div class="card hero">
     <div class="muted">স্বাগতম</div>
-    <div style="font-size:1.25rem;font-weight:800;margin:4px 0">${u.name}</div>
-    <div class="muted">${u.desig} · ID ${u.id}</div>
+    <div style="font-size:1.25rem;font-weight:800;margin:4px 0">${ssEscapeHtml(u.name)}</div>
+    <div class="muted">${ssEscapeHtml(u.desig)} · ID ${ssEscapeHtml(u.id)}</div>
     <div class="big" style="margin-top:16px">${tk(last.pay)}</div>
     <div class="muted">${lab(last)} — ${last.src==='saved'?'সংরক্ষিত':'প্রাপ্য'}</div>
   </div>
-  <div class="card"><span class="chip">মাস শেষ হতে ${bn(left)} দিন</span><span class="chip">গ্রেড ${u.grade}</span><span class="chip">${u.dept}</span><span class="chip">কার্য দিন ${u.days} · হাজিরা ${u.present}</span></div>
+  <div class="card"><span class="chip">মাস শেষ হতে ${bn(left)} দিন</span><span class="chip">গ্রেড ${ssEscapeHtml(u.grade)}</span><span class="chip">${ssEscapeHtml(u.dept)}</span><span class="chip">কার্য দিন ${ssEscapeHtml(u.days)} · হাজিরা ${ssEscapeHtml(u.present)}</span></div>
   ${bd?`<div class="card">
     <h4>মোট বেতন — দুই ভাগে</h4>
     <div class="sub">ভাগ ১ · মোট বেতন</div>
@@ -590,6 +590,10 @@ function ssNormalizeOcrLine(text){
 }
 function ssEscapeHtml(value){
  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function ssSafeImageSrc(value){
+ const src=String(value||'');
+ return /^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(src)?src:'';
 }
 async function analyzePayslipTemplate(){
  const u=getU(cur),imgData=u?.payslipTemplate;if(!imgData){note('আগে অফিসের পে স্লিপের নমুনা ছবি যোগ করুন');return}
@@ -1005,7 +1009,7 @@ async function gRestore(){
 function backupCard(){
   const at=localStorage.getItem('bk_at_'+cur)||'এখনও নেওয়া হয়নি';
   return `<div class="card" id="backup-center"><h4>ব্যাকআপ</h4>
-    <p class="muted" style="margin-bottom:10px">সর্বশেষ ব্যাকআপ: ${at}</p><div class="drive-status">প্রোফাইল ইমেইল: ${String(getU(cur).email||'যোগ করা হয়নি').replaceAll('<','&lt;')}<br>Drive-এ ব্যাকআপ হবে এই ইমেইলের যাচাইকৃত Google অ্যাকাউন্টে।</div>
+    <p class="muted" style="margin-bottom:10px">সর্বশেষ ব্যাকআপ: ${at}</p><div class="drive-status">প্রোফাইল ইমেইল: ${ssEscapeHtml(getU(cur).email||'যোগ করা হয়নি')}<br>Drive-এ ব্যাকআপ হবে এই ইমেইলের যাচাইকৃত Google অ্যাকাউন্টে।</div>
     <div class="grid2">
       <button class="loginbtn" onclick="gBackup()">☁ Google Drive Backup</button>
       <button class="btn2" style="margin-top:0" onclick="gRestore()">↩ Google Drive Restore</button>
@@ -1519,7 +1523,8 @@ function homeView(u,R){
   const wageSum=calcs.reduce((a,c)=>a+c.wage,0),otSum=calcs.reduce((a,c)=>a+c.ot,0),tnSum=calcs.reduce((a,c)=>a+c.ti+c.ni,0);
   const worked=ents.filter(e=>e.st!=='অনুপস্থিত').length,left=dim-td;
   const photo=localStorage.getItem('photo_'+cur);
-  const av=photo?`<img src="${photo}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">`:`<div class="avatar" style="width:76px;height:76px;font-size:1.7rem">${u.ename[0]}</div>`;
+  const safePhoto=ssSafeImageSrc(photo);
+  const av=safePhoto?`<img src="${safePhoto}" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">`:`<div class="avatar" style="width:76px;height:76px;font-size:1.7rem">${ssEscapeHtml(String(u.ename||'?')[0])}</div>`;
   const vals=[],labs=[];
   for(let d=1;d<=dim;d++){const c=calcByDay.get(d);vals.push(c?c.tot:0);labs.push(d%5===1?bn(d):'')}
   const tile=(l,v)=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:14px"><div class="muted">${l}</div><div style="font-size:1.25rem;font-weight:800;margin-top:4px">${v}</div></div>`;
@@ -1535,8 +1540,8 @@ function homeView(u,R){
       ${av.replace('width:76px;height:76px','width:92px;height:92px').replace('font-size:1.7rem','font-size:2rem')}
     </div>
     <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:4px">
-      <strong style="display:block;max-width:100%;font-family:'Noto Serif Bengali','Noto Sans Bengali',serif;font-size:clamp(1.55rem,6.2vw,2.05rem);font-weight:800;line-height:1.55;letter-spacing:.01em;background:linear-gradient(100deg,#cbf6dd 0%,#5de596 48%,#c6f6da 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 22px rgba(92,217,144,.12);overflow-wrap:anywhere">${u.name}</strong>
-      <span style="font-size:.82rem;color:#8bc8a4">${u.desig} · ID ${u.id}</span>
+      <strong style="display:block;max-width:100%;font-family:'Noto Serif Bengali','Noto Sans Bengali',serif;font-size:clamp(1.55rem,6.2vw,2.05rem);font-weight:800;line-height:1.55;letter-spacing:.01em;background:linear-gradient(100deg,#cbf6dd 0%,#5de596 48%,#c6f6da 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 8px 22px rgba(92,217,144,.12);overflow-wrap:anywhere">${ssEscapeHtml(u.name)}</strong>
+      <span style="font-size:.82rem;color:#8bc8a4">${ssEscapeHtml(u.desig)} · ID ${ssEscapeHtml(u.id)}</span>
       <span style="font-size:.76rem;color:#6eb58c;margin-top:2px">প্রোফাইল ও ব্যক্তিগত তথ্য দেখতে স্পর্শ করুন →</span>
     </div>
   </button>
@@ -1698,6 +1703,7 @@ function enterApp(k,freshLogin=false){
   show(page,!!resume,!!freshLogin,0);
   if(freshLogin){try{localStorage.removeItem('resume_'+k)}catch(_){}try{if('scrollRestoration'in history)history.scrollRestoration='manual'}catch(_){}const resetScroll=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}document.documentElement.scrollTop=0;document.body.scrollTop=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0;document.querySelectorAll('#app,#main,.page,.page-wrap,.app-content,[data-scroll-container],#app *').forEach(el=>{if('scrollTop'in el){el.scrollTop=0;el.scrollLeft=0}});const dash=document.getElementById('dash');if(dash)dash.scrollIntoView({block:'start',inline:'nearest',behavior:'auto'})};resetScroll();requestAnimationFrame(resetScroll);setTimeout(resetScroll,80);setTimeout(resetScroll,240);setTimeout(resetScroll,520);setTimeout(resetScroll,1000)}else if(resume&&Number.isFinite(+resume.scrollY))setTimeout(()=>window.scrollTo(0,Math.max(0,+resume.scrollY)),120);
   armExitConfirmation();
+  if(typeof ssRefreshPushRegistration==='function')ssRefreshPushRegistration(k).catch(()=>{});
   if(localStorage.getItem('api_token_'+k))startCloudSync(k);
 }
 function startApp(){
@@ -1753,7 +1759,7 @@ function openSwitch(){
   const s=$('#sheet');
   s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()">
     <h4>একাউন্ট পরিচালনা</h4><p class="muted">ফোনে যোগ করা হিসাব পরিবর্তন বা শুধু এই ফোন থেকে মুছে ফেলুন। সার্ভারের অ্যাকাউন্ট মুছবে না।</p>
-    ${allEntries().map(([k,v])=>`<div class="acc" style="justify-content:space-between;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1" onclick="switchTo('${k}')"><div class="avatar" style="pointer-events:none">${v.ename[0]}</div><div><b>${v.name}</b><div class="muted">${v.desig}</div></div></div><button class="sb d" type="button" onclick="event.stopPropagation();deletePhoneAccount('${k}')">ফোন থেকে ডিলিট</button></div>`).join('')}
+    ${allEntries().map(([k,v])=>`<div class="acc" style="justify-content:space-between;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1" onclick="switchTo('${k}')"><div class="avatar" style="pointer-events:none">${ssEscapeHtml(String(v.ename||'?')[0])}</div><div><b>${ssEscapeHtml(v.name)}</b><div class="muted">${ssEscapeHtml(v.desig)}</div></div></div><button class="sb d" type="button" onclick="event.stopPropagation();deletePhoneAccount('${k}')">ফোন থেকে ডিলিট</button></div>`).join('')}
     <button class="btn2" onclick="addAccount()">+ আরেকটি হিসাব যোগ করুন</button>
     <button class="btn2" onclick="logout()">লগআউট করুন</button>
   </div>`;
@@ -1815,7 +1821,7 @@ function salaryCard(u){
  <h5 class="salary-structure-heading">অফিসের পে স্লিপের নমুনা</h5>
  <div class="card" style="padding:14px;background:rgba(20,72,48,.16);border:1px dashed var(--line)">
   <p class="muted" style="margin-bottom:10px">আপনার অফিসের পে স্লিপের পরিষ্কার ছবি দিন। ক্যামেরা অথবা গ্যালারি থেকে নির্বাচন করতে পারবেন। নমুনাটি শুধু এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
-  ${u.payslipTemplate?`<img src="${u.payslipTemplate}" alt="সংরক্ষিত অফিস পে স্লিপের নমুনা" style="display:block;width:min(100%,220px);max-height:260px;object-fit:contain;margin:0 auto 12px;border-radius:10px;background:#fff">`:`<div style="padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mt);margin-bottom:10px">এখনও কোনো নমুনা যোগ করা হয়নি</div>`}
+  ${ssSafeImageSrc(u.payslipTemplate)?`<img src="${ssSafeImageSrc(u.payslipTemplate)}" alt="সংরক্ষিত অফিস পে স্লিপের নমুনা" style="display:block;width:min(100%,220px);max-height:260px;object-fit:contain;margin:0 auto 12px;border-radius:10px;background:#fff">`:`<div style="padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mt);margin-bottom:10px">এখনও কোনো নমুনা যোগ করা হয়নি</div>`}
   <input id="officeSlipCamera" type="file" accept="image/*" capture="environment" onchange="saveOfficeSlipImage(this)" style="display:none">
   <input id="officeSlipGallery" type="file" accept="image/*" onchange="saveOfficeSlipImage(this)" style="display:none">
   <button class="loginbtn" type="button" style="width:100%;margin-top:4px" onclick="openOfficeSlipPicker()">📷 / 🖼️ নমুনা ছবি যোগ করুন</button>
@@ -2021,6 +2027,56 @@ async function attachNativePushReceivedListener(){
  nativePushReceivedListenerAdded=true;
 }
 
+async function attachNativePushRegistrationListener(){
+ const push=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+ if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||!push||nativePushListenersAdded)return;
+ await push.addListener('registration',async result=>{
+  const status=document.getElementById('pushStatus');
+  try{
+   if(!cur){localStorage.setItem('native_push_token_pending',result.value);return}
+   const token=await ensurePushAuthToken(cur);
+   await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:result.value})},token);
+   localStorage.setItem('native_push_token_'+cur,result.value);
+   localStorage.removeItem('native_push_token_pending');
+   const ready=await apiCall('/api/push/native-status');
+   if(!ready.configured)throw new Error('ফোনের অনুমতি হয়েছে, তবে সার্ভারে Firebase Admin service account এখনো কনফিগার করা হয়নি। দৈনিক Push পাঠাতে এটি প্রয়োজন।');
+   if(status)status.textContent='Native নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';
+  }catch(e){if(status)status.textContent=e.message||'Push নিবন্ধন ব্যর্থ'}
+ });
+ await push.addListener('registrationError',err=>{const status=document.getElementById('pushStatus');if(status)status.textContent='FCM নিবন্ধন ব্যর্থ: '+(err?.error||'অজানা সমস্যা')});
+ nativePushListenersAdded=true;
+}
+// Re-register an already-enabled device on app entry so an FCM token rotation
+// or a renewed Web Push subscription reaches the server without the user
+// pressing the enable button again. Devices that never enabled (or disabled)
+// notifications are left untouched.
+async function ssRefreshPushRegistration(k){
+ try{
+  const cap=window.Capacitor;
+  if(cap&&cap.isNativePlatform&&cap.isNativePlatform()){
+   const push=cap.Plugins&&cap.Plugins.PushNotifications;
+   if(!push||!localStorage.getItem('native_push_token_'+k))return;
+   await attachNativePushRegistrationListener();
+   const state=await push.checkPermissions();
+   if(state.receive==='granted')await push.register();
+   return;
+  }
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return;
+  if(Notification.permission!=='granted')return;
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)return;
+  const keyData=await apiCall('/api/push/public-key');
+  const expected=pushBase64ToBytes(keyData.publicKey);
+  const current=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+  if(!current||current.length!==expected.length||current.some((v,i)=>v!==expected[i])){
+   await sub.unsubscribe();
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected});
+  }
+  const token=await ensurePushAuthToken(k);
+  await apiCall('/api/push/subscribe',{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})},token);
+ }catch(e){console.warn('Push re-registration deferred:',(e&&e.message)||e)}
+}
 async function enableDailyNotifications(){
  const status=document.getElementById('pushStatus');
  try{
@@ -2029,13 +2085,9 @@ async function enableDailyNotifications(){
    const push=cap?.Plugins?.PushNotifications;if(!push)throw new Error('এই APK-তে Native Push plugin পাওয়া যায়নি। নতুন APK আপডেট প্রয়োজন।');
    let state=await push.checkPermissions();if(state.receive!=='granted'){state=await push.requestPermissions();if(state.receive!=='granted')throw new Error('Android নোটিফিকেশন অনুমতি দেওয়া হয়নি। App info → Notifications থেকে Allow করুন।')}
    await push.createChannel?.({id:'daily-islamic',name:'দৈনিক কোরআন ও হাদিস',description:'প্রতিদিনের কোরআন ও সহিহ হাদিস',importance:5,sound:'default',visibility:1});
-   if(!nativePushListenersAdded){
-   await push.addListener('registration',async result=>{try{await apiCall('/api/push/native-subscribe',{method:'POST',body:JSON.stringify({token:result.value})},token);localStorage.setItem('native_push_token_'+cur,result.value);const ready=await apiCall('/api/push/native-status');if(!ready.configured)throw new Error('ফোনের অনুমতি হয়েছে, তবে সার্ভারে Firebase Admin service account এখনো কনফিগার করা হয়নি। দৈনিক Push পাঠাতে এটি প্রয়োজন।');if(status)status.textContent='Native নোটিফিকেশন চালু হয়েছে। সকাল ৯টা ও রাত ৯টার পাঠ পাবেন ইনশাআল্লাহ।';}catch(e){if(status)status.textContent=e.message||'Push নিবন্ধন ব্যর্থ'}});
-   await push.addListener('registrationError',err=>{if(status)status.textContent='FCM নিবন্ধন ব্যর্থ: '+(err?.error||'অজানা সমস্যা')});
+   await attachNativePushRegistrationListener();
    await attachNativePushActionListener();
    await attachNativePushReceivedListener();
-    nativePushListenersAdded=true;
-   }
    await push.register();if(status)status.textContent='Android Native Push নিবন্ধন চলছে…';return;
   }
   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('এই ব্রাউজারে Web Push সমর্থিত নয়।');
@@ -2061,7 +2113,7 @@ function settingsView(u){
  const sw=native?(window.Capacitor?.Plugins?.PushNotifications?'Native FCM plugin':'Native plugin পাওয়া যায়নি'):(('serviceWorker'in navigator&&'PushManager'in window)?'সমর্থিত':'সমর্থিত নয়');
  const bgPattern=(()=>{try{const p=localStorage.getItem('ss_background_pattern_'+String(cur||'guest'))||'emerald';return ['emerald','gold','night','arch'].includes(p)?p:'emerald'}catch(e){return 'emerald'}})();
  const bgPatternNames={emerald:'Emerald Mosque',gold:'Royal Gold',night:'Night Crescent',arch:'Islamic Arch'};
- return `<div class="card hero"><h4>⚙️ অ্যাপ সেটিংস</h4><p class="muted">আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।</p><div class="row"><span>অ্যাকাউন্ট</span><b>${String(u.name||u.ename||'ব্যবহারকারী')}</b></div><div class="row"><span>কর্মী আইডি</span><b>${String(u.id||'—')}</b></div><p class="muted">অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।</p></div>
+ return `<div class="card hero"><h4>⚙️ অ্যাপ সেটিংস</h4><p class="muted">আপনার অ্যাকাউন্ট, নোটিফিকেশন, ব্যাকআপ ও নিরাপত্তার প্রয়োজনীয় সেটিংস এক জায়গায়।</p><div class="row"><span>অ্যাকাউন্ট</span><b>${ssEscapeHtml(u.name||u.ename||'ব্যবহারকারী')}</b></div><div class="row"><span>কর্মী আইডি</span><b>${ssEscapeHtml(u.id||'—')}</b></div><p class="muted">অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।</p></div>
  <div class="card"><h4>🕌 ব্যাকগ্রাউন্ড ডিজাইন</h4><p class="muted">হালকা, স্থির মসজিদ-অনুপ্রাণিত নকশা। ভারী আবহাওয়া অ্যানিমেশন নেই; বর্তমান অ্যাপ থিমের রঙ অনুসরণ করে।</p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn2 ${bgPattern==='emerald'?'theme-selected':''}" data-ss-bg-option="emerald" aria-pressed="${bgPattern==='emerald'?'true':'false'}" onclick="ssSetBackgroundPattern('emerald')">Emerald Mosque</button><button type="button" class="btn2 ${bgPattern==='gold'?'theme-selected':''}" data-ss-bg-option="gold" aria-pressed="${bgPattern==='gold'?'true':'false'}" onclick="ssSetBackgroundPattern('gold')">Royal Gold</button><button type="button" class="btn2 ${bgPattern==='night'?'theme-selected':''}" data-ss-bg-option="night" aria-pressed="${bgPattern==='night'?'true':'false'}" onclick="ssSetBackgroundPattern('night')">Night Crescent</button><button type="button" class="btn2 ${bgPattern==='arch'?'theme-selected':''}" data-ss-bg-option="arch" aria-pressed="${bgPattern==='arch'?'true':'false'}" onclick="ssSetBackgroundPattern('arch')">Islamic Arch</button></div><p id="ssBackgroundPatternStatus" class="muted" role="status">নির্বাচিত ব্যাকগ্রাউন্ড: ${bgPatternNames[bgPattern]}</p></div>
  <div class="card"><h4>⬇️ অ্যাপ ডাউনলোড ও শেয়ার</h4><p class="muted">এই স্থায়ী লিংকটি সবসময় সর্বশেষ প্রকাশিত Smart Salary APK-তে নিয়ে যাবে। অন্যদেরও এই লিংকটি পাঠাতে পারবেন।</p><a class="loginbtn" href="https://github.com/ronykhan0914/smart-salary-app-download/releases/latest/download/Smart-Salary.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:12px">সর্বশেষ APK ডাউনলোড করুন</a><button class="btn2" type="button" onclick="shareApp()">ডাউনলোড লিংক শেয়ার করুন</button></div>
  <div class="card"><h4>🎨 Theme Studio</h4><p class="muted">১১টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।</p><button class="loginbtn" type="button" onclick="show('themes')">থিম নির্বাচন করুন</button></div><div class="card"><h4>🔐 নিরাপত্তা</h4><p class="muted">বর্তমান পাসওয়ার্ড যাচাই করে নতুন পাসওয়ার্ড সেট করুন। কমপক্ষে ৮ অক্ষর ব্যবহার করুন।</p><p class="muted">এই ফোনে লগইন তথ্য সংরক্ষিত থাকতে পারে। অন্যের ফোনে ব্যবহার শেষে লগআউট করুন এবং ফোনটি সুরক্ষিত রাখুন।</p><button class="btn2" type="button" onclick="togglePasswordPanel()">পাসওয়ার্ড পরিবর্তন</button><div id="passwordPanel" class="hidden" style="margin-top:12px"><label class="lbl">বর্তমান পাসওয়ার্ড</label><input class="f" id="cpCurrent" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড লিখুন"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড</label><input class="f" id="cpNew" type="password" autocomplete="new-password" placeholder="কমপক্ষে ৮ অক্ষর"><label class="lbl" style="display:block;margin-top:10px">নতুন পাসওয়ার্ড আবার লিখুন</label><input class="f" id="cpConfirm" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড নিশ্চিত করুন"><button class="loginbtn" style="margin-top:14px" type="button" onclick="changeLoginPassword()">নতুন পাসওয়ার্ড সংরক্ষণ করুন</button><p id="passwordStatus" class="muted" role="status" style="margin-top:10px"></p></div></div>
@@ -2112,7 +2164,7 @@ async function openNotificationSettings(){
  if(typeof Notification!=='undefined')Notification.requestPermission().then(p=>note(p==='granted'?'নোটিফিকেশন অনুমতি চালু হয়েছে।':'অনুমতি দেওয়া হয়নি। ফোনের App Settings থেকে Allow করুন।'));
  else note('Chrome বা Android-এর Apps → Notifications সেটিংসে গিয়ে অনুমতি দিন।');
 }
-function profileView(u){const fields=[['name','নাম'],['ename','ইংরেজি নাম'],['email','ব্যক্তিগত ইমেইল (Google Drive)'],['id','কর্মী আইডি'],['desig','পদবি'],['company','কোম্পানি'],['dept','বিভাগ'],['grade','গ্রেড'],['doj','যোগদানের তারিখ'],['days','মাসিক কার্যদিবস'],['present','উপস্থিতি'],['div','ডিভিশন'],['sec','সেকশন'],['sub','সাব-সেকশন'],['unit','ইউনিট'],['floor','ফ্লোর'],['line','লাইন']];const idcard=localStorage.getItem('idcard_'+cur);return `<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস পেতে অনুমতি দিন।</p><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:8px">নোটিফিকেশন চালু করতে এই বোতামে চাপ দিন।</p></div><div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div><div class="card"><h4>অফিস আইডি কার্ড</h4>${idcard?`<img src="${idcard}" alt="Office ID Card" style="width:100%;max-width:520px;max-height:360px;object-fit:contain;background:#fff;border-radius:14px">`:'<p class="muted">এখনও আইডি কার্ডের ছবি যোগ করা হয়নি।</p>'}<label class="lbl" style="display:block;margin-top:12px">ছবি যোগ / পরিবর্তন</label><input type="file" accept="image/*" onchange="saveIdCard(event)" style="width:100%"></div><div class="card"><h4>ব্যক্তিগত ও চাকরির তথ্য</h4><div class="grid2">${fields.map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" id="pf_${k}" value="${String(u[k]??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}" ${k==='days'||k==='present'?'type="number"':k==='email'?'type="email"':''}></div>`).join('')}</div><h4 style="margin-top:16px">বেতন কাঠামো</h4><div class="grid2">${[['basic','মূল বেতন'],['house','বাড়ি ভাড়া'],['medical','চিকিৎসা'],['travel','যাতায়াত'],['food','খাদ্য'],['adj','সমন্বয়'],['attB','হাজিরা বোনাস'],['shiftB','শিফট ভাতা'],['busDed','বাস ভাড়া কর্তন'],['fundDed','ভবিষ্যৎ তহবিল কর্তন']].map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" type="number" id="pf_${k}" value="${k==='adj'?u.adj:(k in (u.e||{})?((u.e||{})[k]||0):(u[k]||0))}"></div>`).join('')}</div><button class="loginbtn" style="margin-top:14px" onclick="saveProfile()">প্রোফাইল সংরক্ষণ করুন</button></div>`}
+function profileView(u){const fields=[['name','নাম'],['ename','ইংরেজি নাম'],['email','ব্যক্তিগত ইমেইল (Google Drive)'],['id','কর্মী আইডি'],['desig','পদবি'],['company','কোম্পানি'],['dept','বিভাগ'],['grade','গ্রেড'],['doj','যোগদানের তারিখ'],['days','মাসিক কার্যদিবস'],['present','উপস্থিতি'],['div','ডিভিশন'],['sec','সেকশন'],['sub','সাব-সেকশন'],['unit','ইউনিট'],['floor','ফ্লোর'],['line','লাইন']];const idcard=localStorage.getItem('idcard_'+cur);return `<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস পেতে অনুমতি দিন।</p><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:8px">নোটিফিকেশন চালু করতে এই বোতামে চাপ দিন।</p></div><div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div><div class="card"><h4>অফিস আইডি কার্ড</h4>${ssSafeImageSrc(idcard)?`<img src="${ssSafeImageSrc(idcard)}" alt="Office ID Card" style="width:100%;max-width:520px;max-height:360px;object-fit:contain;background:#fff;border-radius:14px">`:'<p class="muted">এখনও আইডি কার্ডের ছবি যোগ করা হয়নি।</p>'}<label class="lbl" style="display:block;margin-top:12px">ছবি যোগ / পরিবর্তন</label><input type="file" accept="image/*" onchange="saveIdCard(event)" style="width:100%"></div><div class="card"><h4>ব্যক্তিগত ও চাকরির তথ্য</h4><div class="grid2">${fields.map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" id="pf_${k}" value="${ssEscapeHtml(u[k]??'')}" ${k==='days'||k==='present'?'type="number"':k==='email'?'type="email"':''}></div>`).join('')}</div><h4 style="margin-top:16px">বেতন কাঠামো</h4><div class="grid2">${[['basic','মূল বেতন'],['house','বাড়ি ভাড়া'],['medical','চিকিৎসা'],['travel','যাতায়াত'],['food','খাদ্য'],['adj','সমন্বয়'],['attB','হাজিরা বোনাস'],['shiftB','শিফট ভাতা'],['busDed','বাস ভাড়া কর্তন'],['fundDed','ভবিষ্যৎ তহবিল কর্তন']].map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" type="number" id="pf_${k}" value="${k==='adj'?u.adj:(k in (u.e||{})?((u.e||{})[k]||0):(u[k]||0))}"></div>`).join('')}</div><button class="loginbtn" style="margin-top:14px" onclick="saveProfile()">প্রোফাইল সংরক্ষণ করুন</button></div>`}
 function saveProfile(){const old=getU(cur),obj={...old};['name','ename','email','id','desig','company','dept','grade','doj','days','present','div','sec','sub','unit','floor','line'].forEach(k=>{const el=$('#pf_'+k);if(el)obj[k]=el.value});obj.days=+obj.days||0;obj.present=+obj.present||0;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(obj.email||'')){note('Google Drive Backup-এর জন্য সঠিক ব্যক্তিগত ইমেইল যোগ করুন');return}obj.email=obj.email.toLowerCase();const e={};['basic','house','medical','travel','food'].forEach(k=>e[k]=+$('#pf_'+k).value||0);const adj=+$('#pf_adj').value||0;const extras={attB:+$('#pf_attB').value||0,shiftB:+$('#pf_shiftB').value||0,busDed:+$('#pf_busDed').value||0,fundDed:+$('#pf_fundDed').value||0};const all=custom(),prevOvr=ovr(cur)||{},preserved={};['nightTiffinRules','payslipOcrConsent','payslipTemplate','payslipLayout'].forEach(key=>{if(prevOvr[key]!==undefined)preserved[key]=prevOvr[key]});if(Array.isArray(preserved.nightTiffinRules))obj.nightTiffinRules=preserved.nightTiffinRules;all[cur]={...all[cur],...obj,e,adj,...extras};if(put('accts',all)){if(Object.keys(preserved).length)put('sal_'+cur,preserved);else localStorage.removeItem('sal_'+cur);note('প্রোফাইল ও বেতন আপডেট হয়েছে');if(window.API_BASE&&localStorage.getItem('api_token_'+cur))apiCall('/api/profile',{method:'PATCH',body:JSON.stringify({profile:{email:obj.email,name:obj.name,ename:obj.ename,desig:obj.desig,employeeCode:obj.id}})},localStorage.getItem('api_token_'+cur)).catch(e=>note('সার্ভারে প্রোফাইল আপডেট হয়নি: '+e.message));cloudSync(cur).catch(()=>{});show('dash')}else note('সংরক্ষণ করা যায়নি')}
 function histAutoTotal(k,y,m,oh,fund,rateOverride){
  const u=getU(k),rt=ratesOf(u),b=monthlyAutoBonuses(k,y,m),base=rt.sal-(b.absentDays||0)*rt.perDay,rate=+rateOverride||rt.rate;
@@ -2222,7 +2274,7 @@ function leaveView(){
   '<div class="card hero input-hero"><div class="input-hero-kicker">LEAVE & ABSENCE TRACKER</div><h4>ছুটির হিসাব</h4><p class="muted">একই ক্যালেন্ডার থেকে একাধিক তারিখ নির্বাচন করে ছুটি সংরক্ষণ করুন।</p><div class="input-month-total"><span>সর্বমোট ছুটি ও অনুপস্থিতি</span><b>'+bn(all.length)+' দিন</b></div></div>'+
   '<div class="card input-form-card"><div class="input-form-heading"><div><small>NEW LEAVE ENTRY</small><h4>ছুটি / অনুপস্থিতি যোগ করুন</h4></div><span class="input-date-state">'+(edit?'সংশোধন':'নতুন এন্ট্রি')+'</span></div>'+
   '<div class="input-field-block"><span class="lbl">ছুটির ধরন</span><select class="f" id="leaveType" onchange="document.getElementById(\'leaveReasonWrap\').classList.toggle(\'hidden\',this.value!==\'other\')">'+LEAVE_TYPES.map(([v,l])=>'<option value="'+v+'" '+((edit?.type||'leave')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
-  '<div id="leaveReasonWrap" class="input-field-block '+(edit?.type==='other'?'':'hidden')+'"><span class="lbl">অন্যান্য কারণ</span><input class="f" id="leaveReason" value="'+String(edit?.reason||'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'" placeholder="কারণ লিখুন"></div>'+
+  '<div id="leaveReasonWrap" class="input-field-block '+(edit?.type==='other'?'':'hidden')+'"><span class="lbl">অন্যান্য কারণ</span><input class="f" id="leaveReason" value="'+ssEscapeHtml(edit?.reason||'')+'" placeholder="কারণ লিখুন"></div>'+
   '<div class="card calendar-card" style="margin:14px 0 0"><div class="input-date-picker-head"><div><span class="lbl">নির্বাচিত তারিখ</span><h4 style="margin-top:4px">'+bn(leaveSelectedDates.length)+' দিন</h4></div><button type="button" onclick="toggleLeaveCalendar()" aria-expanded="'+(leaveCalendarOpen?'true':'false')+'">▦ '+(leaveCalendarOpen?'ক্যালেন্ডার বন্ধ':'ক্যালেন্ডার')+'</button></div><div id="leaveCalendar" style="display:'+(leaveCalendarOpen?'block':'none')+';margin-top:14px">'+(leaveCalendarOpen?leaveCalendarHtml():'')+'</div><p class="muted" style="margin-top:10px;line-height:1.9">'+selectedText+'</p></div>'+
   '<div class="grid2" style="margin-top:14px"><button type="button" class="btn2" onclick="clearLeaveDates()">তারিখ পরিষ্কার</button><button type="button" class="loginbtn" onclick="saveLeave()">'+(edit?'সংশোধন সংরক্ষণ':'ছুটি সংরক্ষণ')+'</button></div>'+
   (edit?'<button type="button" class="btn2" style="width:100%;margin-top:8px" onclick="cancelLeaveEdit()">সম্পাদনা বাতিল</button>':'')+
@@ -2564,7 +2616,7 @@ profileView=function(u){
  const a=html.indexOf('<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4>');
  if(a>=0){const b=html.indexOf('</div>',a);if(b>=0)html=html.slice(0,a)+html.slice(b+6)}
  const photo=localStorage.getItem('photo_'+cur),uName=String(u.name||u.ename||'আমার প্রোফাইল');
- html=html.replace('<div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div>','<div class="card hero identity-profile-hero">'+(photo?'<img src="'+photo+'" alt="প্রোফাইল ছবি" style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:3px solid #83e6ac;box-shadow:0 0 22px #35d07655;margin-bottom:10px">':'<div style="font-size:2.8rem;margin-bottom:8px">👤</div>')+'<h4>'+uName+'</h4><p class="muted">'+String(u.desig||'ব্যক্তিগত ও চাকরির তথ্য')+' · প্রোফাইল</p></div>');
+ html=html.replace('<div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div>','<div class="card hero identity-profile-hero">'+(ssSafeImageSrc(photo)?'<img src="'+ssSafeImageSrc(photo)+'" alt="প্রোফাইল ছবি" style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:3px solid #83e6ac;box-shadow:0 0 22px #35d07655;margin-bottom:10px">':'<div style="font-size:2.8rem;margin-bottom:8px">👤</div>')+'<h4>'+ssEscapeHtml(uName)+'</h4><p class="muted">'+ssEscapeHtml(u.desig||'ব্যক্তিগত ও চাকরির তথ্য')+' · প্রোফাইল</p></div>');
  return html;
 };
 function notificationArchiveKey(){return 'islamic_notification_archive_'+cur}
@@ -2598,7 +2650,7 @@ function notificationArchivePage(type){
  const title=type==='quran'?'কুরআনের আয়াত':'হাদিস';
  const intro=type==='quran'?'প্রতিদিনের আয়াত ও বাংলা অর্থ':'সহিহ বুখারি ও সহিহ মুসলিমের হাদিস';
  return '<div class="card hero"><h4>'+(type==='quran'?'📖 ':'☪️ ')+title+'</h4><p class="muted">'+intro+'</p><p class="muted">এই ডিভাইসে অ্যাপ খোলা থাকা অবস্থায় পাওয়া ও সংরক্ষিত পাঠ এখানে দেখা যাবে।</p></div>'+
- (list.length?list.map(x=>'<article class="card"><small class="muted">'+new Date(x.at).toLocaleString('bn-BD')+'</small>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.3rem;line-height:2;margin:10px 0">'+x.arabic+'</div>':'')+'<p>'+x.body+'</p>'+(x.meaning?'<p class="muted">'+x.meaning+'</p>':'')+(x.source?'<small class="muted">সূত্র: '+x.source+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">এখনো কোনো পাঠ এই ডিভাইসে সংরক্ষিত হয়নি। নোটিফিকেশন সেটিংস থেকে অনুমতি চালু রাখুন। আগে আসা কিন্তু ফোনে দেখানো হয়নি এমন সার্ভার-সংরক্ষিত পাঠ এখানে পাওয়া যাবে—এমন API বর্তমানে অ্যাপে যুক্ত নেই।</p><button class="loginbtn" onclick="show(\'notificationsettings\')">নোটিফিকেশন সেটিংস</button></div>');
+ (list.length?list.map(x=>'<article class="card"><small class="muted">'+new Date(x.at).toLocaleString('bn-BD')+'</small>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.3rem;line-height:2;margin:10px 0">'+ssEscapeHtml(x.arabic)+'</div>':'')+'<p>'+ssEscapeHtml(x.body)+'</p>'+(x.meaning?'<p class="muted">'+ssEscapeHtml(x.meaning)+'</p>':'')+(x.source?'<small class="muted">সূত্র: '+ssEscapeHtml(x.source)+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">এখনো কোনো পাঠ এই ডিভাইসে সংরক্ষিত হয়নি। নোটিফিকেশন সেটিংস থেকে অনুমতি চালু রাখুন। আগে আসা কিন্তু ফোনে দেখানো হয়নি এমন সার্ভার-সংরক্ষিত পাঠ এখানে পাওয়া যাবে—এমন API বর্তমানে অ্যাপে যুক্ত নেই।</p><button class="loginbtn" onclick="show(\'notificationsettings\')">নোটিফিকেশন সেটিংস</button></div>');
 }
 const _showFinal=show;
 
@@ -2638,14 +2690,14 @@ async function loadNotificationInbox(page){
   window.notificationInboxItems=Array.isArray(data.items)?data.items:[];
   const node=$('#main .page');if(node)node.innerHTML=notificationArchivePage(target);
  }catch(e){
-  const node=$('#main .page');if(node)node.innerHTML=notificationArchivePage(target)+'<div class="card"><p class="muted">সার্ভার থেকে পাঠ আনা যায়নি: '+String(e.message||e)+'</p><button class="btn2" onclick="loadNotificationInbox(\''+target+'\')">আবার চেষ্টা করুন</button></div>';
+  const node=$('#main .page');if(node)node.innerHTML=notificationArchivePage(target)+'<div class="card"><p class="muted">সার্ভার থেকে পাঠ আনা যায়নি: '+ssEscapeHtml(e.message||e)+'</p><button class="btn2" onclick="loadNotificationInbox(\''+target+'\')">আবার চেষ্টা করুন</button></div>';
  }
 }
 notificationArchivePage=function(type){
  const list=(window.notificationInboxItems||[]).filter(x=>String(x.kind||'').toLowerCase()===type);
  const title=type==='quran'?'কুরআনের আয়াত':'হাদিস',intro=type==='quran'?'প্রতিদিনের কুরআনের আয়াত ও বাংলা অর্থ':'সহিহ বুখারি ও সহিহ মুসলিমের হাদিস';
  return '<div class="card hero"><h4>'+(type==='quran'?'📖 ':'☪️ ')+title+'</h4><p class="muted">'+intro+'</p><p class="muted">ফোনে নোটিফিকেশন মিস হলেও সার্ভারে সংরক্ষিত পাঠ এখানে পাওয়া যাবে।</p><button class="btn2" onclick="loadNotificationInbox(\''+type+'\')">↻ পাঠ রিফ্রেশ</button></div>'+
- (list.length?list.map(x=>'<article class="card"><small class="muted">'+String(x.content_date||'')+'</small><h4 style="margin-top:7px">'+String(x.title||title)+'</h4>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.35rem;line-height:2;margin:12px 0">'+String(x.arabic)+'</div>':'')+'<p style="line-height:1.9">'+String(x.translation||'')+'</p>'+(x.reference?'<p class="muted">'+String(x.reference)+'</p>':'')+(x.source_name?'<small class="muted">সূত্র: '+String(x.source_name)+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">সার্ভারে এখনো এই ধরনের কোনো পাঠ পাওয়া যায়নি।</p></div>');
+ (list.length?list.map(x=>'<article class="card"><small class="muted">'+ssEscapeHtml(x.content_date||'')+'</small><h4 style="margin-top:7px">'+ssEscapeHtml(x.title||title)+'</h4>'+(x.arabic?'<div lang="ar" dir="rtl" style="font-size:1.35rem;line-height:2;margin:12px 0">'+ssEscapeHtml(x.arabic)+'</div>':'')+'<p style="line-height:1.9">'+ssEscapeHtml(x.translation||'')+'</p>'+(x.reference?'<p class="muted">'+ssEscapeHtml(x.reference)+'</p>':'')+(x.source_name?'<small class="muted">সূত্র: '+ssEscapeHtml(x.source_name)+'</small>':'')+'</article>').join(''):'<div class="card"><p class="muted">সার্ভারে এখনো এই ধরনের কোনো পাঠ পাওয়া যায়নি।</p></div>');
 };
 show=function(p,restorePosition=false,fromPop=false,popScrollY=0){
  const special={notifications:notificationCenterView,notificationsettings:notificationSettingsView,quran:()=>notificationArchivePage('quran'),hadith:()=>notificationArchivePage('hadith')};
@@ -3237,7 +3289,7 @@ function autoMonthStatusHtml(k){
 
 </style>
 <script id="smart-salary-native-notification-navigation">
-function attachNativePushListeners(){attachNativePushActionListener().catch(()=>{});attachNativePushReceivedListener().catch(()=>{})}
+function attachNativePushListeners(){attachNativePushRegistrationListener().catch(()=>{});attachNativePushActionListener().catch(()=>{});attachNativePushReceivedListener().catch(()=>{})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attachNativePushListeners,{once:true});
 else attachNativePushListeners();
 </script>
@@ -3857,6 +3909,7 @@ const enterButton=$('enterSplash');if(enterButton)enterButton.remove();
 const reveal=['splashPortrait','ln2','ln1','ln3','ownerCredit'];
 reveal.forEach(id=>{const el=$(id);if(el)el.classList.add('ss-revealed')});
 let entered=false,fallbackTimer=0;
+root.addEventListener('click',()=>enterApp());
 function enterApp(){
  if(entered)return;
  entered=true;
