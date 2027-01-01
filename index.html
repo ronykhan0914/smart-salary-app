@@ -3,6 +3,90 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script id="ss-webview-fallback-guard">
+/* SS-WEBVIEW-FALLBACK-20270101: ES5-only guard. Runs even when the main
+   script blocks fail to parse on an old Android System WebView / Chrome
+   (optional chaining and nullish coalescing need Chrome 80+). It changes
+   nothing when the app boots normally: it only shows a Bengali message
+   with a reload button if the app never becomes usable, and removes
+   itself automatically if the app boots late. */
+(function () {
+  var startedAt = new Date().getTime();
+  var modernSyntax = null;
+  var syntaxErrorSeen = false;
+  var shown = false;
+  var dismissed = false;
+  try {
+    if (eval('1+1') === 2) {
+      try { modernSyntax = eval('({a:1})?.a??2') === 1; }
+      catch (e) { modernSyntax = false; }
+    }
+  } catch (e) { modernSyntax = null; }
+  if (window.addEventListener) {
+    window.addEventListener('error', function (ev) {
+      try {
+        var msg = (ev && ev.message) || '';
+        if (/SyntaxError|Unexpected token/i.test(msg)) syntaxErrorSeen = true;
+      } catch (e) {}
+    }, true);
+  }
+  function byId(id) { try { return document.getElementById(id); } catch (e) { return null; } }
+  function hasChildren(el) { return !!(el && el.children && el.children.length > 0); }
+  function booted() {
+    if (byId('splash')) return false;
+    return hasChildren(byId('authBox')) || hasChildren(byId('main')) || hasChildren(byId('nav'));
+  }
+  function hide() {
+    var el = byId('ss-webview-fallback');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    shown = false;
+  }
+  function show(oldWebView) {
+    if (shown || dismissed || booted()) return;
+    if (!document.body) { setTimeout(function () { show(oldWebView); }, 300); return; }
+    shown = true;
+    var box = document.createElement('div');
+    box.id = 'ss-webview-fallback';
+    box.setAttribute('role', 'alertdialog');
+    box.setAttribute('aria-label', 'অ্যাপ চালু হতে পারছে না');
+    box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:rgba(4,10,7,0.97);color:#e7fff3;font-family:sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;';
+    var card = document.createElement('div');
+    card.style.cssText = 'max-width:420px;width:100%;text-align:center;background:#0c2418;border:1px solid #8b7438;border-radius:20px;padding:28px 22px;box-sizing:border-box;';
+    var title = document.createElement('div');
+    title.style.cssText = 'font-size:20px;font-weight:bold;margin-bottom:12px;color:#e5c15b;';
+    title.appendChild(document.createTextNode('অ্যাপটি চালু হতে পারছে না'));
+    var body = document.createElement('div');
+    body.style.cssText = 'font-size:15px;line-height:1.7;margin-bottom:20px;';
+    body.appendChild(document.createTextNode(oldWebView
+      ? 'আপনার ফোনের Android System WebView / Chrome পুরোনো হওয়ায় অ্যাপের মূল অংশ চালু হয়নি। Play Store থেকে Android System WebView ও Chrome হালনাগাদ করে আবার চেষ্টা করুন। এতে আপনার সংরক্ষিত তথ্য মুছে যাবে না।'
+      : 'অ্যাপটি চালু হতে স্বাভাবিকের চেয়ে বেশি সময় নিচ্ছে বা মাঝপথে আটকে গেছে। আবার চেষ্টা করুন; সমস্যা থাকলে ফোনের Android System WebView / Chrome হালনাগাদ করুন। আপনার সংরক্ষিত তথ্য মুছে যাবে না।'));
+    var reloadBtn = document.createElement('button');
+    reloadBtn.type = 'button';
+    reloadBtn.style.cssText = 'display:block;width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:12px;background:#21ca67;color:#04140a;font-size:16px;font-weight:bold;cursor:pointer;';
+    reloadBtn.appendChild(document.createTextNode('আবার চেষ্টা করুন'));
+    reloadBtn.onclick = function () { try { window.location.reload(); } catch (e) {} };
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.style.cssText = 'display:block;width:100%;padding:12px;border:1px solid #8b7438;border-radius:12px;background:transparent;color:#e7fff3;font-size:15px;cursor:pointer;';
+    closeBtn.appendChild(document.createTextNode('বন্ধ করুন'));
+    closeBtn.onclick = function () { dismissed = true; hide(); };
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(reloadBtn);
+    card.appendChild(closeBtn);
+    box.appendChild(card);
+    document.body.appendChild(box);
+  }
+  var timer = setInterval(function () {
+    var elapsed = new Date().getTime() - startedAt;
+    if (booted()) { hide(); clearInterval(timer); return; }
+    if (dismissed) { clearInterval(timer); return; }
+    if (modernSyntax === false && elapsed >= 1500) show(true);
+    else if (elapsed >= 20000) show(syntaxErrorSeen);
+    if (elapsed >= 90000 && !shown) clearInterval(timer);
+  }, 500);
+})();
+</script>
 <script src="./performance-lite.js"></script>
 <link rel="stylesheet" href="./performance-lite.css?v=1">
 <script id="ss-low-memory-device-tier">(function(){try{var ua=navigator.userAgent||"";var nativeAndroid=/Android/i.test(ua)&&((window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||/; wv\)/i.test(ua));var ram=Number(navigator.deviceMemory)||0;var cores=Number(navigator.hardwareConcurrency)||0;if(nativeAndroid&&((ram>0&&ram<=3)||(cores>0&&cores<=4)))document.documentElement.classList.add("ss-low-end");}catch(_){}})();</script>

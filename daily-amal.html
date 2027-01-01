@@ -740,7 +740,7 @@ let tt;
 function toast(m){const e=$('#tt');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 
 function act(a,d){
-  const R=()=>(st.d[ui.sel]||={});
+  const R=()=>(st.d[ui.sel]||(st.d[ui.sel]={}));
   switch(a){
     case'go':ui.v=d.v;break;
     case'pick':ui.pick=d.v;break;
