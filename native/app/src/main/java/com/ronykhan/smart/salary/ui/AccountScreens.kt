@@ -246,6 +246,9 @@ fun ColumnScope.NotificationSettingsContent(store: ProfileStore) {
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { granted ->
         permission = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        // অনুমতি পেলেই FCM token নিবন্ধন (লগইন থাকলে সার্ভারেও যাবে)
+        if (granted) com.ronykhan.smart.salary.push.PushNotifications
+            .register(context)
         msg = if (granted) "নোটিফিকেশন অনুমতি চালু হয়েছে।"
             else "অনুমতি দেওয়া হয়নি। ফোনের App Settings থেকে Allow করুন।"
     }
@@ -441,7 +444,7 @@ fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     AcctCard {
         AcctTitle("একাউন্ট পরিচালনা")
-        AcctMuted("এই ডিভাইসে সংরক্ষিত অ্যাকাউন্টে সরাসরি প্রবেশ করুন।")
+        AcctMuted("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।")
         if (accounts.isEmpty())
             AcctMuted("এই ফোনে এখনো কোনো হিসাব যোগ করা হয়নি।")
         accounts.forEach { acc ->

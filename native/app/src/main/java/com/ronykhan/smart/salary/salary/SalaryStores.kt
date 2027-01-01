@@ -96,7 +96,9 @@ class SalaryStore(context: Context) {
                     ti = o.optDouble("ti"), ni = o.optDouble("ni"),
                     add = o.optDouble("add"), ded = o.optDouble("ded"),
                     adj = if (o.has("adj") && !o.isNull("adj")) o.optDouble("adj") else null,
-                    v = o.optInt("v")
+                    v = o.optInt("v"),
+                    calcVersion = o.optInt("calcVersion"),
+                    updatedAt = o.optLong("_ssUpdatedAt")
                 )
             }.filter { it.y > 0 && it.m in 1..12 }
                 .sortedWith(compareBy({ it.y }, { it.m }))
@@ -104,8 +106,21 @@ class SalaryStore(context: Context) {
     }
 
     fun saveMonthly(list: List<MonthlyRecord>) {
+        // সিঙ্ক timestamp (PR #112): বদলে যাওয়া সারিতে _ssUpdatedAt=এখন,
+        // অপরিবর্তিত সারির পুরোনো timestamp অক্ষত।
+        val previous = loadMonthly().associateBy { it.y to it.m }
+        val now = System.currentTimeMillis()
+        val stamped = list.map { r ->
+            val old = previous[r.y to r.m]
+            when {
+                old == null -> if (r.updatedAt > 0) r else r.copy(updatedAt = now)
+                old.copy(updatedAt = r.updatedAt) == r ->
+                    r.copy(updatedAt = old.updatedAt)
+                else -> r.copy(updatedAt = now)
+            }
+        }
         val arr = JSONArray()
-        list.forEach { r ->
+        stamped.forEach { r ->
             val o = JSONObject()
                 .put("y", r.y).put("m", r.m).put("pay", r.pay).put("fund", r.fund)
                 .put("sal", r.sal).put("bonus", r.bonus).put("shift", r.shift)
@@ -120,7 +135,8 @@ class SalaryStore(context: Context) {
                 .put("stamp", r.stamp).put("unpaidDed", r.unpaidDed)
                 .put("autoFinalized", r.autoFinalized)
                 .put("ti", r.ti).put("ni", r.ni).put("add", r.add).put("ded", r.ded)
-                .put("v", r.v)
+                .put("v", r.v).put("calcVersion", r.calcVersion)
+                .put("_ssUpdatedAt", r.updatedAt)
             r.oh?.let { o.put("oh", it) }
             r.otRate?.let { o.put("otRate", it) }
             r.manualPay?.let { o.put("manualPay", it) }
@@ -153,18 +169,31 @@ class SalaryStore(context: Context) {
                     id = o.optString("id"), serial = o.optInt("serial"),
                     type = o.optString("type"),
                     dates = (0 until dates.length()).map { dates.optString(it) },
-                    reason = o.optString("reason")
+                    reason = o.optString("reason"),
+                    updatedAt = o.optLong("_ssUpdatedAt")
                 )
             }
         }.getOrDefault(emptyList())
     }
 
     fun saveLeave(list: List<LeaveRecord>) {
+        // সিঙ্ক timestamp (PR #112): বদলে যাওয়া সারিতে _ssUpdatedAt=এখন
+        val previous = loadLeave().associateBy { it.id }
+        val now = System.currentTimeMillis()
+        val stamped = list.map { r ->
+            val old = previous[r.id]
+            when {
+                old == null -> if (r.updatedAt > 0) r else r.copy(updatedAt = now)
+                old.copy(updatedAt = r.updatedAt) == r ->
+                    r.copy(updatedAt = old.updatedAt)
+                else -> r.copy(updatedAt = now)
+            }
+        }
         val arr = JSONArray()
-        list.forEach { r ->
+        stamped.forEach { r ->
             arr.put(JSONObject().put("id", r.id).put("serial", r.serial)
                 .put("type", r.type).put("dates", JSONArray(r.dates))
-                .put("reason", r.reason))
+                .put("reason", r.reason).put("_ssUpdatedAt", r.updatedAt))
         }
         prefs.edit().putString("leave_records", arr.toString()).apply()
     }

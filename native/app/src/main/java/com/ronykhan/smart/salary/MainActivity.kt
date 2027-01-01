@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -8,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
+import com.ronykhan.smart.salary.push.PushNotifications
+import com.ronykhan.smart.salary.push.SmartSalaryMessagingService
 import com.ronykhan.smart.salary.sync.SyncManager
 import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import com.ronykhan.smart.salary.ui.*
@@ -20,14 +23,31 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
+    // push ব্যানারে ট্যাপ করে এলে নোটিফিকেশন কেন্দ্র খুলবে
+    private var openRoute by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRoute = routeFromPush(intent)
+    }
+
+    private fun routeFromPush(intent: Intent?): String? =
+        if (intent?.hasExtra(SmartSalaryMessagingService.EXTRA_PUSH_KIND) == true)
+            "notifications" else null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openRoute = routeFromPush(intent)
+        // FCM: channel তৈরি + token নিবন্ধন (google-services.json না
+        // থাকলে নিষ্ক্রিয়; লগইন না থাকলে token জমা থাকে)
+        PushNotifications.register(applicationContext)
         val db = Room.databaseBuilder(applicationContext, AppDatabase::class.java, "smart-salary.db")
             .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
         val store = ProfileStore(applicationContext)
         val taqwaStore = TaqwaStore(applicationContext)
         ThemeState.name = store.theme
-        setContent { SmartSalaryTheme { App(db, store, taqwaStore) } }
+        setContent { SmartSalaryTheme { App(db, store, taqwaStore, openRoute) } }
     }
 }
 
@@ -47,8 +67,19 @@ class MainActivity : ComponentActivity() {
  *   notifications — নোটিফিকেশন কেন্দ্র (সেটিংস থেকেও পৌঁছানো যায়)
  */
 @Composable
-fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
-    var screen by remember { mutableStateOf("splash") }
+fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
+        openRoute: String? = null) {
+    var screen by remember {
+        mutableStateOf(
+            if (openRoute == "notifications" && store.isLoggedIn)
+                "notifications" else "splash")
+    }
+    // অ্যাপ খোলা অবস্থায় push ট্যাপ হলে সরাসরি নোটিফিকেশন কেন্দ্রে
+    LaunchedEffect(openRoute) {
+        if (openRoute == "notifications" && store.isLoggedIn)
+            screen = "notifications"
+    }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     var ym by remember { mutableStateOf(YearMonth.now()) }
     val scope = rememberCoroutineScope()
     val monthPrefix = LocalDate.now().toString().substring(0, 7)
@@ -76,6 +107,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
                 val days = SyncManager.parseDayPayload(JSONArray(pending))
                 days.forEach { r ->
                     store.removeDeletedDay(r.date)
+                    store.stampDayUpdated(r.date)
                     db.dailyRecordDao().upsert(r.copy(accountKey = account))
                 }
                 store.pendingRestoreDaysJson = ""
@@ -103,6 +135,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
         "input" -> DailyInputScreen(monthlyTotal,
             onSave = { r ->
                 store.removeDeletedDay(r.date)
+                store.stampDayUpdated(r.date)
                 scope.launch { db.dailyRecordDao().upsert(r.copy(accountKey = account)) }
             },
             onBack = { screen = "home" },
@@ -152,7 +185,11 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
             onOpenHistory = { screen = "history" })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
             { screen = "home" }, allRecords = allRecords)
-        "login" -> LoginScreen(store, onDone = { profile = store.load(); screen = "home" },
+        "login" -> LoginScreen(store, onDone = {
+            profile = store.load(); screen = "home"
+            // লগইনের পর এই ফোনের FCM token এই অ্যাকাউন্টে নিবন্ধন
+            PushNotifications.register(appContext)
+        },
             onBack = { screen = "home" })
         "profile" -> ProfileScreen(store, onSaved = { profile = it },
             onBack = { screen = "home" })
@@ -167,16 +204,41 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
                     val token = store.token()
                     if (token == null) { onResult("আগে লগইন করুন"); return@launch }
                     try {
-                        val downloaded = withContext(Dispatchers.IO) {
+                        // PR #112 conflict preserve: আগে সার্ভারের অবস্থা
+                        // দেখে নতুন সম্পাদনা overwritten না করে আপলোড,
+                        // তারপর preserveLocal নিয়মে ডাউনলোড মেশানো।
+                        val merged = withContext(Dispatchers.IO) {
                             val pendingDeleted = store.pendingDeletedDays()
-                            val res = SyncManager.uploadDays(token, allRecords, pendingDeleted)
+                            val deletedAt = store.deletedDayAt()
+                            val localUpdatedAt = store.dayUpdatedAt()
+                            val local = allRecords.map {
+                                SyncManager.SyncedDay(it, localUpdatedAt[it.date] ?: 0L) }
+                            val remoteBefore = SyncManager.syncedDaysFromState(
+                                com.ronykhan.smart.salary.net.ApiClient
+                                    .syncState(token))
+                            val plan = SyncManager.planDayUpload(
+                                local, remoteBefore, pendingDeleted, deletedAt,
+                                System.currentTimeMillis())
+                            val res = SyncManager.uploadDayPlan(token, plan)
+                            val remote = SyncManager.syncedDaysFromState(res)
+                            val result = SyncManager.mergeDownloadedDays(
+                                local, remote, pendingDeleted, deletedAt,
+                                store.syncSnapshotDayAt())
                             store.clearDeletedDays(pendingDeleted)
-                            SyncManager.daysFromState(res)
+                            store.saveSyncSnapshotDayAt(
+                                remote.associate { it.record.date to it.updatedAt })
+                            store.replaceDayUpdatedAt(result.upsert.associate {
+                                it.record.date to it.updatedAt })
+                            result
                         }
-                        downloaded.forEach { db.dailyRecordDao().upsert(it.copy(accountKey = account)) }
+                        merged.upsert.forEach {
+                            db.dailyRecordDao().upsert(
+                                it.record.copy(accountKey = account)) }
+                        merged.deleteDates.forEach {
+                            db.dailyRecordDao().delete(it, account) }
                         store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
                             .replace("T", " ")
-                        onResult("সিঙ্ক সম্পন্ন: সার্ভার থেকে ${downloaded.size} দিনের রেকর্ড মিশেছে")
+                        onResult("সিঙ্ক সম্পন্ন: সার্ভার থেকে ${merged.upsert.size} দিনের রেকর্ড মিশেছে")
                     } catch (e: Exception) {
                         onResult("সিঙ্ক হয়নি (অফলাইন?): ${e.message} — ফোনের ডাটা অক্ষত আছে")
                     }
@@ -188,6 +250,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
                 scope.launch {
                     days.forEach { r ->
                         store.removeDeletedDay(r.date)
+                        store.stampDayUpdated(r.date)
                         db.dailyRecordDao().upsert(r.copy(accountKey = account))
                     }
                 }

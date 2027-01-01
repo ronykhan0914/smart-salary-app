@@ -34,7 +34,7 @@ object MonthSummary {
             val d = SalaryCalculator.dayCalc(r.status, isFriday, r.overtimeHours, r.shift,
                 perDay, rate, rules)
             wage += d.wage; ot += d.ot; ti += d.tiffin; ni += d.night
-            hours += maxOf(0.0, r.overtimeHours)
+            hours += SalaryCalculator.effectiveOtHours(r.status, r.overtimeHours)
         }
         return Summary(
             presentDays = records.count { it.status == "কাজ" },

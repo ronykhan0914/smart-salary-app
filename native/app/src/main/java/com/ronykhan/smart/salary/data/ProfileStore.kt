@@ -139,8 +139,13 @@ class ProfileStore(context: Context) {
         return out
     }
 
-    /** মূল অ্যাপের profile JSON আকার (পাসওয়ার্ড ছাড়া) — ব্যাকআপ/সিঙ্কের জন্য */
-    fun profileJson(p: Profile = load()): JSONObject = JSONObject()
+    /**
+     * মূল অ্যাপের profile JSON আকার (পাসওয়ার্ড ছাড়া) — ব্যাকআপ/সিঙ্কের জন্য।
+     * nightTiffinRules দিলে profile-এর সঙ্গে যায় (PR #112), যাতে প্রোফাইল
+     * সেভ/sync-এ সূত্র মুছে না যায়।
+     */
+    fun profileJson(p: Profile = load(),
+                    nightTiffinRules: JSONArray? = null): JSONObject = JSONObject()
         .put("name", p.name).put("ename", p.ename).put("email", p.email)
         .put("id", p.employeeCode).put("desig", p.desig).put("company", p.company)
         .put("dept", p.dept).put("grade", p.grade).put("doj", p.doj)
@@ -156,6 +161,8 @@ class ProfileStore(context: Context) {
         .put("festivalMonths", JSONArray(p.festivalMonths.split(",")
             .mapNotNull { it.trim().toIntOrNull() }))
         .put("busDed", p.busDed).put("fundDed", p.fundDed).put("hist", JSONArray())
+        .apply { if (nightTiffinRules != null)
+            put("nightTiffinRules", nightTiffinRules) }
 
     // ===== সেটিংস =====
     var theme: String
@@ -189,10 +196,11 @@ class ProfileStore(context: Context) {
         get() = prefs.getString("pending_restore_days", "") ?: ""
         set(v) = prefs.edit().putString("pending_restore_days", v).apply()
 
-    // ===== একাধিক হিসাব: password-free local switch (মূল main 01d615e) =====
-    // মূল আচরণ: সংরক্ষিত account-এ চাপ দিলেই সরাসরি প্রবেশ (switchTo ->
-    // sessSave(k) ৩০ দিন + enterApp), তথ্য account অনুযায়ী আলাদা key-তে
-    // (rec_<k>, day_<k>, api_token_<k>, namaz_location_<k> ইত্যাদি)।
+    // ===== একাধিক হিসাব (PR #112: বদলাতে পাসওয়ার্ড লাগবে) =====
+    // মূল আচরণ এখন: অন্য account-এ চাপ দিলে session মুছে goLogin(k) —
+    // ওই account-এর পাসওয়ার্ড দিয়ে লগইন করতে হয়; একই account-এ চাপ
+    // দিলে শুধু sheet বন্ধ হয়। switchToAccount শুধু পাসওয়ার্ড যাচাইয়ের
+    // পর (অফলাইন লগইন) snapshot বসাতে ব্যবহৃত হয়।
     // Native রূপ: প্রতিটি account-এর profile/token/offline credential/
     // recovery/settings/deleted-days snapshot আলাদা করে রাখা হয়; switch-এ
     // বর্তমান snapshot সংরক্ষণ করে লক্ষ্য account-এর snapshot ফেরত বসে।
@@ -283,8 +291,9 @@ class ProfileStore(context: Context) {
     }
 
     /**
-     * Password-free সরাসরি switch (মূল switchTo হুবহু): সংরক্ষিত account
-     * থাকলেই প্রবেশ, session ৩০ দিন নবায়ন। অজানা account হলে false।
+     * পাসওয়ার্ড যাচাইয়ের পর লক্ষ্য account-এর snapshot বসিয়ে session
+     * চালু করা। UI থেকে সরাসরি (পাসওয়ার্ড ছাড়া) ডাকা যাবে না —
+     * account বদলাতে আগে লগইন পেজে পাসওয়ার্ড লাগবে (PR #112)।
      */
     fun switchToAccount(username: String): Boolean {
         val target = username.trim()
@@ -329,15 +338,49 @@ class ProfileStore(context: Context) {
 
     private fun snapshotKey(username: String) = "account_snapshot_$username"
 
-    // ===== সিঙ্কের মোছা দিন =====
+    // ===== সিঙ্কের মোছা দিন ও timestamp (PR #112) =====
     fun pendingDeletedDays(): Set<String> =
         prefs.getStringSet("deleted_days", emptySet()) ?: emptySet()
-    fun addDeletedDay(date: String) =
+
+    private fun longMap(key: String): Map<String, Long> = try {
+        val o = JSONObject(prefs.getString(key, "{}") ?: "{}")
+        o.keys().asSequence().associateWith { o.optLong(it) }
+    } catch (e: Exception) { emptyMap() }
+
+    private fun putLongMap(key: String, map: Map<String, Long>) {
+        val o = JSONObject()
+        map.forEach { (k, v) -> o.put(k, v) }
+        prefs.edit().putString(key, o.toString()).apply()
+    }
+
+    /** মোছার সময় (deletedAt): নতুন সার্ভার সম্পাদনা মোছায় overwritten নয় */
+    fun deletedDayAt(): Map<String, Long> = longMap("deleted_days_at")
+    fun addDeletedDay(date: String) {
         prefs.edit().putStringSet("deleted_days", pendingDeletedDays() + date).apply()
-    fun removeDeletedDay(date: String) =
+        putLongMap("deleted_days_at",
+            deletedDayAt() + (date to System.currentTimeMillis()))
+    }
+    fun removeDeletedDay(date: String) {
         prefs.edit().putStringSet("deleted_days", pendingDeletedDays() - date).apply()
-    fun clearDeletedDays(sent: Set<String>) =
+        putLongMap("deleted_days_at", deletedDayAt() - date)
+    }
+    fun clearDeletedDays(sent: Set<String>) {
         prefs.edit().putStringSet("deleted_days", pendingDeletedDays() - sent).apply()
+        putLongMap("deleted_days_at", deletedDayAt() - sent)
+    }
+
+    /** দৈনিক সারির স্থানীয় সম্পাদনার সময় (_ssUpdatedAt) */
+    fun dayUpdatedAt(): Map<String, Long> = longMap("day_updated_at")
+    fun stampDayUpdated(date: String) =
+        putLongMap("day_updated_at",
+            dayUpdatedAt() + (date to System.currentTimeMillis()))
+    fun replaceDayUpdatedAt(map: Map<String, Long>) =
+        putLongMap("day_updated_at", map)
+
+    /** শেষ সফল সিঙ্কে সার্ভারে থাকা দিন -> timestamp (snapshot) */
+    fun syncSnapshotDayAt(): Map<String, Long> = longMap("sync_snapshot_days")
+    fun saveSyncSnapshotDayAt(map: Map<String, Long>) =
+        putLongMap("sync_snapshot_days", map)
 
     // ===== টোকেন ও সেশন (মূল sess: মনে রাখুন = ৩০ দিন) =====
     fun saveToken(token: String, rememberDays: Int = 30) {
@@ -364,8 +407,7 @@ class ProfileStore(context: Context) {
         } catch (e: Exception) { null }
     }
 
-    /** Logout-এর পুরোনো ডাক: session মোছে, snapshot-এর token অক্ষত থাকে
-     *  যাতে password-free switch-এ ফেরত আসা যায় (মূল logout হুবহু) */
+    /** Logout: session মোছে; snapshot থাকে, তবে ফিরতে পাসওয়ার্ড লাগবে */
     fun clearToken() {
         if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
         clearSession()
@@ -383,6 +425,29 @@ class ProfileStore(context: Context) {
             .putString("offline_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
             .putInt("offline_iter", OFFLINE_ITERATIONS).apply()
         if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
+    }
+
+    /**
+     * অন্য সংরক্ষিত account-এর অফলাইন পাসওয়ার্ড যাচাই (account বদলাতে
+     * পাসওয়ার্ড, PR #112): লক্ষ্য account-এর snapshot থেকে credential
+     * পড়ে যাচাই হয়, session বসে না। সফল হলে switchToAccount ডাকতে হয়।
+     */
+    fun verifyOfflineLoginFor(username: String, password: String): Boolean {
+        if (username.lowercase() == activeAccount.lowercase() ||
+            prefs.getString("offline_user", "") == username.lowercase())
+            return verifyOfflineLogin(username, password)
+        return try {
+            val raw = prefs.getString(snapshotKey(username), null) ?: return false
+            val snap = JSONObject(raw)
+            fun str(key: String): String =
+                snap.optJSONObject(key)?.optString("v", "") ?: ""
+            if (str("offline_user") != username.lowercase()) return false
+            val salt = Base64.decode(str("offline_salt"), Base64.NO_WRAP)
+            val expected = Base64.decode(str("offline_hash"), Base64.NO_WRAP)
+            val iter = snap.optJSONObject("offline_iter")?.optInt("v", OFFLINE_ITERATIONS)
+                ?: OFFLINE_ITERATIONS
+            MessageDigest.isEqual(expected, pbkdf2(password, salt, iter))
+        } catch (e: Exception) { false }
     }
 
     fun verifyOfflineLogin(username: String, password: String): Boolean = try {

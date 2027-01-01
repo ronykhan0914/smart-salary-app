@@ -122,8 +122,6 @@ fun DailyInputScreen(
     }
 
     val holidays = remember { SalaryStore(context).loadHolidays() }
-    val allowances = SalaryCalculator.dailyAllowances(
-        shift, otHours, structure.effectiveRules)
     val preview = SalaryCalculator.dayCalc(status, selectedDate.dayOfWeek.value == 5,
         otHours, shift, structure.perDay, structure.otRate, structure.effectiveRules)
     val monthBonuses = SalaryLogic.autoBonuses(
@@ -256,8 +254,9 @@ fun DailyInputScreen(
                     color = Mint, fontWeight = FontWeight.Bold)
             }
             Button(onClick = {
+                // অনুপস্থিত/ছুটিতে টিফিন/নাইট শূন্য (preview dayCalc হুবহু)
                 val rec = DailyRecord(selectedDate.toString(), status, shift, otHours,
-                    allowances.tiffin, allowances.night,
+                    preview.tiffin, preview.night,
                     if (status == "ছুটি") leaveType else null)
                 localSaved = localSaved.filter { it.date != rec.date } + rec
                 localDeleted = localDeleted - rec.date

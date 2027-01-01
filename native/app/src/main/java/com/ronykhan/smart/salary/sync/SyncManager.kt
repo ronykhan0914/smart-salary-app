@@ -2,6 +2,7 @@ package com.ronykhan.smart.salary.sync
 
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.net.ApiClient
+import com.ronykhan.smart.salary.salary.SalaryCalculator
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -14,6 +15,9 @@ import java.util.UUID
  * ধাপ ৬: মোছা রেকর্ডের তারিখ deletedKeys হিসেবে পাঠানো হয়
  * (payload {items, deletedKeys} — সার্ভারের mergeOfflineSyncPayload হুবহু),
  * তাই মোছা রেকর্ড সার্ভার/অন্য ডিভাইস থেকে ফিরে আসে না।
+ * PR #112: প্রতিটি সারিতে _ssUpdatedAt timestamp; পুরোনো ডিভাইসের
+ * দেরিতে আসা লেখা/মোছা নতুন সম্পাদনা overwritten করে না
+ * (planDayUpload/mergeDownloadedDays — বিশুদ্ধ, unit test হয়)।
  */
 object SyncManager {
 
@@ -45,18 +49,144 @@ object SyncManager {
         return out
     }
 
+    /** দৈনিক রেকর্ড + সিঙ্ক timestamp (_ssUpdatedAt, epoch ms) */
+    data class SyncedDay(val record: DailyRecord, val updatedAt: Long = 0L)
+
+    fun syncedDayPayload(days: List<SyncedDay>): JSONArray {
+        val arr = JSONArray()
+        days.forEach { d ->
+            val r = d.record
+            arr.put(JSONObject()
+                .put("d", r.date).put("st", r.status).put("sh", r.shift)
+                .put("oh", r.overtimeHours).put("ti", r.tiffin).put("ni", r.night)
+                .put("_ssUpdatedAt", d.updatedAt)
+                .apply { if (r.leaveType != null) put("leaveType", r.leaveType) })
+        }
+        return arr
+    }
+
+    fun parseSyncedDayPayload(arr: JSONArray): List<SyncedDay> {
+        val out = mutableListOf<SyncedDay>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val d = o.optString("d"); if (d.length != 10) continue
+            out.add(SyncedDay(
+                DailyRecord(
+                    date = d, status = o.optString("st", "কাজ"),
+                    shift = o.optString("sh", "General"),
+                    overtimeHours = o.optDouble("oh", 0.0),
+                    tiffin = o.optDouble("ti", 0.0), night = o.optDouble("ni", 0.0),
+                    leaveType = if (o.has("leaveType") && !o.isNull("leaveType"))
+                        o.optString("leaveType") else null),
+                updatedAt = o.optLong("_ssUpdatedAt")))
+        }
+        return out
+    }
+
+    private fun sameDayContent(a: DailyRecord, b: DailyRecord): Boolean =
+        a.date == b.date && a.status == b.status && a.shift == b.shift &&
+            a.overtimeHours == b.overtimeHours && a.tiffin == b.tiffin &&
+            a.night == b.night && a.leaveType == b.leaveType
+
+    data class DayUploadPlan(
+        val send: List<SyncedDay>, val deletedKeys: List<String>,
+        val deletedAt: Long, val preservedRemote: List<SyncedDay>
+    )
+
+    /**
+     * আপলোড পরিকল্পনা (PR #112 conflict preserve): সার্ভারে নতুন
+     * timestamp-এর সম্পাদনা থাকলে স্থানীয় পুরোনো সারি পাঠানো হয় না;
+     * মোছার চেয়ে নতুন সার্ভার সম্পাদনা থাকলে মোছা বাতিল হয়।
+     * timestamp-হীন পুরোনো সারি আগের আচরণে এখনকার stamp নিয়ে যায়।
+     */
+    fun planDayUpload(local: List<SyncedDay>, remote: List<SyncedDay>,
+                      pendingDeleted: Set<String>,
+                      deletedAtByDate: Map<String, Long>,
+                      now: Long): DayUploadPlan {
+        val remoteByDate = remote.associateBy { it.record.date }
+        val send = mutableListOf<SyncedDay>()
+        val preserved = mutableListOf<SyncedDay>()
+        local.forEach { l ->
+            val r = remoteByDate[l.record.date]
+            when {
+                r == null ->
+                    send.add(if (l.updatedAt > 0) l else l.copy(updatedAt = now))
+                sameDayContent(l.record, r.record) -> Unit // একই: পাঠানোর দরকার নেই
+                r.updatedAt > l.updatedAt -> preserved.add(r)
+                else -> send.add(
+                    if (l.updatedAt > 0) l else l.copy(updatedAt = now))
+            }
+        }
+        val localDates = local.map { it.record.date }.toSet()
+        val deletedKeys = mutableListOf<String>()
+        var deletedAt = 0L
+        deletedKeysToSend(pendingDeleted, localDates).forEach { date ->
+            val at = deletedAtByDate[date] ?: now
+            val r = remoteByDate[date]
+            if (r != null && r.updatedAt > at) preserved.add(r)
+            else { deletedKeys.add(date); if (at > deletedAt) deletedAt = at }
+        }
+        return DayUploadPlan(send, deletedKeys, deletedAt, preserved)
+    }
+
+    data class DayMergeResult(
+        val upsert: List<SyncedDay>, val deleteDates: List<String>
+    )
+
+    /**
+     * ডাউনলোড মেশানো (PR #112 preserveLocal): স্থানীয় নতুন সম্পাদনা
+     * সার্ভারের পুরোনো সারিতে overwritten হয় না; সার্ভারে মোছা
+     * অপরিবর্তিত স্থানীয় সারি মুছে যায়; সিঙ্ক হয়নি এমন স্থানীয়
+     * নতুন/বদলানো সারি অক্ষত থাকে।
+     * snapshot: শেষ সফল সিঙ্কে সার্ভারে থাকা তারিখ -> timestamp।
+     */
+    fun mergeDownloadedDays(local: List<SyncedDay>, remote: List<SyncedDay>,
+                            pendingDeleted: Set<String>,
+                            deletedAtByDate: Map<String, Long>,
+                            snapshot: Map<String, Long>): DayMergeResult {
+        val localByDate = local.associateBy { it.record.date }
+        val remoteDates = remote.map { it.record.date }.toSet()
+        val upsert = mutableListOf<SyncedDay>()
+        val deleteDates = mutableListOf<String>()
+        remote.forEach { r ->
+            val date = r.record.date
+            val deletedAt = deletedAtByDate[date] ?: 0L
+            val l = localByDate[date]
+            when {
+                date in pendingDeleted && deletedAt >= r.updatedAt ->
+                    deleteDates.add(date)
+                l != null && l.updatedAt > r.updatedAt &&
+                    !sameDayContent(l.record, r.record) -> upsert.add(l)
+                else -> upsert.add(r)
+            }
+        }
+        local.forEach { l ->
+            val date = l.record.date
+            if (date in remoteDates) return@forEach
+            when {
+                date in pendingDeleted -> deleteDates.add(date)
+                // সিঙ্কের পর বদলানো/নতুন স্থানীয় সারি অক্ষত
+                l.updatedAt > (snapshot[date] ?: 0L) -> upsert.add(l)
+                // আগে সার্ভারে ছিল, এখন নেই: অন্য ডিভাইসে মোছা হয়েছে
+                date in snapshot -> deleteDates.add(date)
+                // কখনো সিঙ্ক হয়নি (legacy): অক্ষত
+                else -> upsert.add(l)
+            }
+        }
+        return DayMergeResult(upsert, deleteDates.distinct())
+    }
+
     /** পাঠানোর deletedKeys: মোছা তারিখগুলোর মধ্যে যেগুলো আবার যোগ হয়নি */
     fun deletedKeysToSend(pendingDeleted: Set<String>,
                           currentDates: Set<String>): List<String> =
         (pendingDeleted - currentDates).sorted()
 
-    /** আপলোড: 'day' entity, payload {items, deletedKeys}; ফেরত সার্ভারের পূর্ণ state */
-    fun uploadDays(token: String, records: List<DailyRecord>,
-                   pendingDeleted: Set<String> = emptySet()): JSONObject {
+    /** আপলোড: 'day' entity, payload {items, deletedKeys, deletedAt} (PR #112) */
+    fun uploadDayPlan(token: String, plan: DayUploadPlan): JSONObject {
         val payload = JSONObject()
-            .put("items", dayPayload(records))
-            .put("deletedKeys", JSONArray(
-                deletedKeysToSend(pendingDeleted, records.map { it.date }.toSet())))
+            .put("items", syncedDayPayload(plan.send))
+            .put("deletedKeys", JSONArray(plan.deletedKeys))
+            .put("deletedAt", plan.deletedAt)
         val op = JSONObject()
             .put("operationId", UUID.randomUUID().toString())
             .put("entity", "day")
@@ -65,23 +195,58 @@ object SyncManager {
     }
 
     /** state থেকে 'day' রেকর্ড বের করা */
-    fun daysFromState(stateResponse: JSONObject): List<DailyRecord> {
+    fun daysFromState(stateResponse: JSONObject): List<DailyRecord> =
+        syncedDaysFromState(stateResponse).map { it.record }
+
+    /** state থেকে 'day' রেকর্ড timestampসহ বের করা */
+    fun syncedDaysFromState(stateResponse: JSONObject): List<SyncedDay> {
         val state = stateResponse.optJSONArray("state") ?: return emptyList()
         for (i in 0 until state.length()) {
             val row = state.optJSONObject(i) ?: continue
             if (row.optString("storage_key") == "day") {
                 val payload = row.opt("payload")
-                if (payload is JSONArray) return parseDayPayload(payload)
+                if (payload is JSONArray) return parseSyncedDayPayload(payload)
             }
         }
         return emptyList()
+    }
+
+    // ===== নাইট/টিফিন সূত্র sync/backup (PR #112) =====
+    fun nightTiffinRulesJson(
+        rules: List<SalaryCalculator.NightTiffinRule>?): JSONArray? {
+        if (rules == null) return null
+        val arr = JSONArray()
+        rules.forEach { r ->
+            arr.put(JSONObject().put("shift", r.shift).put("bill", r.bill)
+                .put("op", r.op).put("hours", r.hours)
+                .put("maxHours", r.maxHours).put("amount", r.amount)
+                .put("extra", r.extra))
+        }
+        return arr
+    }
+
+    /** profile/backup JSON থেকে বৈধ সূত্র; না থাকলে null (আগের সূত্র অক্ষত) */
+    fun parseNightTiffinRules(
+        arr: JSONArray?): List<SalaryCalculator.NightTiffinRule>? {
+        if (arr == null) return null
+        val rules = (0 until arr.length()).mapNotNull { i ->
+            val r = arr.optJSONObject(i) ?: return@mapNotNull null
+            SalaryCalculator.NightTiffinRule(
+                shift = r.optString("shift"), bill = r.optString("bill"),
+                op = r.optString("op"), hours = r.optDouble("hours"),
+                maxHours = r.optDouble("maxHours", r.optDouble("hours")),
+                amount = r.optDouble("amount"), extra = r.optString("extra"))
+        }
+        return if (rules.all { SalaryCalculator.isValidRule(it) }) rules else null
     }
 
     // ===== ব্যাকআপ ফাইল (মূল bkData/applyBk, v9) =====
     data class BackupData(
         val days: List<DailyRecord>, val profile: JSONObject?,
         val salaryRecordCount: Int, val leaveRecordCount: Int,
-        val rawDayJson: String, val googleEmail: String
+        val rawDayJson: String, val googleEmail: String,
+        /** ব্যাকআপের নাইট/টিফিন সূত্র (profile বা sal থেকে); না থাকলে null */
+        val nightTiffinRules: List<SalaryCalculator.NightTiffinRule>? = null
     )
 
     /** মূল bkData() আকার: {app:'salary',v:9,user,googleEmail,at,rec,day,leave,fund,calendarHolidays,namaz,profile,idCard,photo} */
@@ -101,6 +266,11 @@ object SyncManager {
             .put("namaz", serverPayload?.optJSONObject("namaz")
                 ?: JSONObject().put("days", JSONObject()).put("qada", JSONArray()))
             .put("profile", profile)
+            // sal_ override (PR #112): নাইট/টিফিন সূত্র ব্যাকআপে যায়
+            .put("sal", JSONObject().apply {
+                profile.optJSONArray("nightTiffinRules")?.let {
+                    put("nightTiffinRules", it) }
+            })
             .put("idCard", serverPayload?.opt("idCard") ?: JSONObject.NULL)
             .put("photo", serverPayload?.opt("photo") ?: JSONObject.NULL)
         return obj.toString(2)
@@ -132,7 +302,10 @@ object SyncManager {
             salaryRecordCount = rec.length(),
             leaveRecordCount = b.optJSONArray("leave")?.length() ?: 0,
             rawDayJson = dayArr.toString(),
-            googleEmail = b.optString("googleEmail", ""))
+            googleEmail = b.optString("googleEmail", ""),
+            nightTiffinRules = parseNightTiffinRules(
+                profile?.optJSONArray("nightTiffinRules")
+                    ?: b.optJSONObject("sal")?.optJSONArray("nightTiffinRules")))
     }
 
     /** প্রোফাইল entity সিঙ্ক (মূল cloudPayload-এর profile অংশ) */
