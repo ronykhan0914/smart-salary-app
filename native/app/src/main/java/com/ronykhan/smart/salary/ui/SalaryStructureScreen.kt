@@ -91,7 +91,7 @@ fun SalaryStructureScreen(
         val filled = listOf(f.basic, f.houseRent, f.medical, f.travel, f.food)
             .count { it != null }
         notice = "নমুনা বিশ্লেষণ হয়েছে: ${lines.size} লাইন পড়া হয়েছে, " +
-            "বেতনের $filledটি ক্ষেত্র ফর্মে বসেছে। যাচাই করে " +
+            "বেতনের ${filled}টি ক্ষেত্র ফর্মে বসেছে। যাচাই করে " +
             "“বেতন কাঠামো সংরক্ষণ করুন” চাপুন। পে স্লিপে নমুনার " +
             "লেআউটও দেখানো হবে।" +
             if (filled == 0) " কোনো ক্ষেত্র মেলেনি — বাংলা লেবেলের " +
