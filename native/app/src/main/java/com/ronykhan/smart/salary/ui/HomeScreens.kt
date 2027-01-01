@@ -99,6 +99,8 @@ fun SplashScreen(onEnter: () -> Unit) {
     }
     Column(
         Modifier.fillMaxSize().homeRadialBackground().alpha(alpha)
+            // splash-এ যেকোনো জায়গায় চাপ দিলেই প্রবেশ (tap skip)
+            .clickable { onEnter() }
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -225,7 +227,9 @@ fun HomeScreen(
         SalaryLogic.monthMoney(records, ym, salaryStructure, monthRecord,
             holidays.first, holidays.second).net
     else moneyUptoToday.net
-    val otH = records.sumOf { it.overtimeHours }
+    val otH = records.sumOf {
+        com.ronykhan.smart.salary.salary.SalaryCalculator
+            .effectiveOtHours(it.status, it.overtimeHours) }
     val wageSum = calcs.sumOf { it.second.wage }
     val otSum = calcs.sumOf { it.second.ot }
     val tnSum = calcs.sumOf { it.second.tiffin + it.second.night }

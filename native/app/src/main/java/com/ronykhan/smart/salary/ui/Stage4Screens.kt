@@ -31,6 +31,8 @@ import com.ronykhan.smart.salary.data.Profile
 import com.ronykhan.smart.salary.data.ProfileStore
 import com.ronykhan.smart.salary.net.ApiClient
 import com.ronykhan.smart.salary.net.ApiException
+import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.salary.SalaryStructureData
 import com.ronykhan.smart.salary.sync.SyncManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,15 +63,37 @@ private val RECOVERY_QUESTIONS = listOf(
     "আপনার জন্মস্থান কোথায়?", "আপনার প্রিয় খাবার কী?",
     "আপনার প্রথম কর্মস্থলের নাম কী?")
 
+/** সংরক্ষিত নাইট/টিফিন সূত্র JSON (profile sync/backup-এর জন্য, PR #112) */
+private fun nightTiffinRulesJson(context: android.content.Context): JSONArray? =
+    SyncManager.nightTiffinRulesJson(
+        SalaryStore(context).loadStructure()?.nightTiffinRules)
+
+/**
+ * সার্ভার/backup profile-এর নাইট/টিফিন সূত্র স্থানীয় কাঠামোতে বসানো
+ * (PR #112 restore/sync); সূত্র না থাকলে আগের সূত্র অক্ষত থাকে।
+ */
+private fun applyNightTiffinRules(context: android.content.Context,
+                                 rules: List<com.ronykhan.smart.salary.salary
+                                     .SalaryCalculator.NightTiffinRule>?) {
+    if (rules == null) return
+    val salaryStore = SalaryStore(context)
+    val current = salaryStore.loadStructure()
+        ?: SalaryStructureData.fromTotal(0.0)
+    salaryStore.saveStructure(current.copy(nightTiffinRules = rules))
+}
+
 /**
  * লগইন / নতুন হিসাব খুলুন / পাসওয়ার্ড পুনরুদ্ধার — মূল অ্যাপের ট্যাব ও ধাপ হুবহু
  * (loginForm/regForm/showCreated/showRecover)। সার্ভার লগইন + অফলাইন
  * PBKDF2 যাচাই; মনে রাখুন = ৩০ দিনের সেশন।
  */
 @Composable
-fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit) {
+fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
+                initialUsername: String = "") {
     var tab by remember { mutableStateOf("login") } // login|register|recover|created
-    var username by remember { mutableStateOf(store.load().username) }
+    // account বদলাতে goLogin(k): লক্ষ্য username আগে থেকে বসানো (PR #112)
+    var username by remember {
+        mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
     var notice by remember { mutableStateOf("") }
     AcctShell("SMART SALARY", onBack) {
         if (tab == "login" || tab == "register") {
@@ -133,6 +157,7 @@ fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit) {
 private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                       onUsername: (String) -> Unit, onForgot: () -> Unit,
                       onDone: () -> Unit) {
+    val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(true) }
     var err by remember { mutableStateOf("") }
@@ -162,9 +187,15 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         if (rememberMe) store.saveToken(res.getString("token"))
                         else store.clearToken()
                         val u = res.optJSONObject("user") ?: JSONObject()
-                        store.saveFromServerJson(u.optJSONObject("profile") ?: JSONObject(),
+                        val serverProfile =
+                            u.optJSONObject("profile") ?: JSONObject()
+                        store.saveFromServerJson(serverProfile,
                             u.optString("username", user), u.optString("employeeCode", ""),
                             rememberSession = rememberMe)
+                        // sync থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
+                        applyNightTiffinRules(context,
+                            SyncManager.parseNightTiffinRules(
+                                serverProfile.optJSONArray("nightTiffinRules")))
                         withContext(Dispatchers.IO) {
                             store.saveOfflineCredential(user, password) }
                         onDone()
@@ -173,7 +204,7 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         err = e.message ?: "অনলাইন লগইন ব্যর্থ"
                     } catch (e: Exception) {
                         val offlineOk = withContext(Dispatchers.IO) {
-                            store.verifyOfflineLogin(user, password) }
+                            store.verifyOfflineLoginFor(user, password) }
                         if (offlineOk) {
                             // যাচাই করা অফলাইন লগইনেও মূল sessSave হুবহু session
                             store.switchToAccount(user)
@@ -611,7 +642,8 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                                             .put("employeeCode", p.employeeCode))
                                         try {
                                             SyncManager.uploadProfile(token,
-                                                store.profileJson(p))
+                                                store.profileJson(p,
+                                                    nightTiffinRulesJson(context)))
                                         } catch (e: Exception) { }
                                     }
                                     "প্রোফাইল সংরক্ষিত ও সার্ভারে হালনাগাদ হয়েছে"
@@ -650,23 +682,35 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit) {
             ThemeStudioContent(store)
         }
         "notifications" -> NotificationCenterScreen(store) { page = "main" }
-        // মূল openSwitch শিট: সংরক্ষিত account-এ password-free সরাসরি switch
+        // account বদলাতে পাসওয়ার্ড লাগবে (PR #112): অন্য account-এ চাপ
+        // দিলে session মুছে ওই username নিয়ে লগইন পেজ; একই account-এ
+        // চাপ দিলে শুধু এই পেজ বন্ধ হয়ে সেটিংসে ফেরত।
         "accounts" -> AcctShell("একাউন্ট পরিবর্তন", { page = "main" }) {
             LazyColumn(Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     AccountManageContent(store,
                         onSwitch = { username ->
-                            if (store.switchToAccount(username)) page = "main"
+                            if (username == store.activeAccount) page = "main"
+                            else {
+                                store.snapshotCurrent()
+                                store.clearSession()
+                                page = "login:$username"
+                            }
                         },
                         onAddAccount = { page = "login" },
                         onLogout = { store.clearToken(); page = "main" })
                 }
             }
         }
-        "login" -> LoginScreen(store, onDone = { page = "main" },
-            onBack = { page = "accounts" })
-        else -> SettingsMain(store, onOpenThemes = { page = "themes" },
+        else -> if (page.startsWith("login:")) {
+            LoginScreen(store, onDone = { page = "main" },
+                onBack = { page = "accounts" },
+                initialUsername = page.removePrefix("login:"))
+        } else if (page == "login") {
+            LoginScreen(store, onDone = { page = "main" },
+                onBack = { page = "accounts" })
+        } else SettingsMain(store, onOpenThemes = { page = "themes" },
             onOpenNotifications = { page = "notifications" },
             onOpenAccounts = { page = "accounts" }, onBack = onBack)
     }
@@ -919,7 +963,8 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         } catch (e: Exception) { null }
                     }
                     SyncManager.buildBackupJson(profile.username, profile.email,
-                        store.profileJson(), records, payload)
+                        store.profileJson(store.load(),
+                            nightTiffinRulesJson(context)), records, payload)
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
@@ -1086,6 +1131,8 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         store.saveFromServerJson(prof, profile.username,
                             prof.optString("id", profile.employeeCode))
                     }
+                    // backup থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
+                    applyNightTiffinRules(context, data.nightTiffinRules)
                     if (onRestoreDays != null) {
                         onRestoreDays(data.days)
                         msg = "তথ্য পুনরুদ্ধার হয়েছে।"
