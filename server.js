@@ -358,7 +358,12 @@ const SYNC_ENTITY_KEYS=new Set(['rec','day','leave','fund','calendarHolidays','n
 function mergeSyncRows(existing,incoming,keyFn){
  const map=new Map();
  (Array.isArray(existing)?existing:[]).forEach(row=>map.set(String(keyFn(row)),row));
- (Array.isArray(incoming)?incoming:[]).forEach(row=>map.set(String(keyFn(row)),row));
+ (Array.isArray(incoming)?incoming:[]).forEach(row=>{
+  const key=String(keyFn(row)),prior=map.get(key);
+  // A stale device syncing late must not overwrite a newer edit of the same row.
+  if(prior&&Number(row?._ssUpdatedAt)>0&&Number(prior?._ssUpdatedAt)>Number(row._ssUpdatedAt))return;
+  map.set(key,row);
+ });
  return [...map.values()];
 }
 function mergeOfflineSyncPayload(key,existing,incoming){
@@ -366,8 +371,8 @@ function mergeOfflineSyncPayload(key,existing,incoming){
  if(['rec','day','leave'].includes(key)){
   const rows=Array.isArray(incoming)?incoming:(Array.isArray(incoming?.items)?incoming.items:[]);
   const keyFn=key==='rec'?x=>String(x.y)+'-'+String(x.m):key==='day'?x=>String(x.d):x=>String(x.id);
-  const merged=mergeSyncRows(prior,rows,keyFn),deleted=new Set((Array.isArray(incoming?.deletedKeys)?incoming.deletedKeys:[]).map(String));
-  return merged.filter(row=>!deleted.has(String(keyFn(row))));
+  const merged=mergeSyncRows(prior,rows,keyFn),deleted=new Set((Array.isArray(incoming?.deletedKeys)?incoming.deletedKeys:[]).map(String)),deletedAt=Number(incoming?.deletedAt)||0;
+  return merged.filter(row=>!deleted.has(String(keyFn(row)))||(deletedAt>0&&Number(row?._ssUpdatedAt)>deletedAt));
  }
  if(key==='namaz'){
   const a=asObject(prior),b=asObject(incoming),goalsA=asObject(a.goals),goalsB=asObject(b.goals),ramadanA=asObject(a.ramadanPlan),ramadanB=asObject(b.ramadanPlan);
