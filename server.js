@@ -358,7 +358,12 @@ const SYNC_ENTITY_KEYS=new Set(['rec','day','leave','fund','calendarHolidays','n
 function mergeSyncRows(existing,incoming,keyFn){
  const map=new Map();
  (Array.isArray(existing)?existing:[]).forEach(row=>map.set(String(keyFn(row)),row));
- (Array.isArray(incoming)?incoming:[]).forEach(row=>map.set(String(keyFn(row)),row));
+ (Array.isArray(incoming)?incoming:[]).forEach(row=>{
+  const key=String(keyFn(row)),prior=map.get(key);
+  // A stale device syncing late must not overwrite a newer edit of the same row.
+  if(prior&&Number(row?._ssUpdatedAt)>0&&Number(prior?._ssUpdatedAt)>Number(row._ssUpdatedAt))return;
+  map.set(key,row);
+ });
  return [...map.values()];
 }
 function mergeOfflineSyncPayload(key,existing,incoming){
@@ -366,8 +371,8 @@ function mergeOfflineSyncPayload(key,existing,incoming){
  if(['rec','day','leave'].includes(key)){
   const rows=Array.isArray(incoming)?incoming:(Array.isArray(incoming?.items)?incoming.items:[]);
   const keyFn=key==='rec'?x=>String(x.y)+'-'+String(x.m):key==='day'?x=>String(x.d):x=>String(x.id);
-  const merged=mergeSyncRows(prior,rows,keyFn),deleted=new Set((Array.isArray(incoming?.deletedKeys)?incoming.deletedKeys:[]).map(String));
-  return merged.filter(row=>!deleted.has(String(keyFn(row))));
+  const merged=mergeSyncRows(prior,rows,keyFn),deleted=new Set((Array.isArray(incoming?.deletedKeys)?incoming.deletedKeys:[]).map(String)),deletedAt=Number(incoming?.deletedAt)||0;
+  return merged.filter(row=>!deleted.has(String(keyFn(row)))||(deletedAt>0&&Number(row?._ssUpdatedAt)>deletedAt));
  }
  if(key==='namaz'){
   const a=asObject(prior),b=asObject(incoming),goalsA=asObject(a.goals),goalsB=asObject(b.goals),ramadanA=asObject(a.ramadanPlan),ramadanB=asObject(b.ramadanPlan);
@@ -729,7 +734,7 @@ async function deliverPush(row, payload, ttl = 86400) {
       token,
       notification: { title: String(payload.title || 'Smart Salary App'), body: String(payload.body || '') },
       data,
-      android: { priority: 'high', notification: { channelId: 'daily-islamic', sound: 'default' } }
+      android: { priority: 'high', ttl: Math.min(Math.max(Number(ttl) || 0, 0), 28 * 86400) * 1000, collapseKey: String(payload.tag || payload.kind || 'smart-salary').slice(0, 64), notification: { channelId: 'daily-islamic', sound: 'default' } }
     });
   }
   if (!vapidReady) throw new Error('Web Push is not configured');
@@ -973,12 +978,22 @@ app.post('/api/push/dispatch/update', asyncRoute(async(req,res)=>{
   const apkUrl='https://smart-salary-app.onrender.com/d';
   const payload={title:'Smart Salary App · নতুন আপডেট',body:release?release+' প্রকাশিত হয়েছে। নতুন APK ডাউনলোড করতে ট্যাপ করুন।':'নতুন সংস্করণ প্রকাশিত হয়েছে। APK ডাউনলোড করতে ট্যাপ করুন।',url:apkUrl,kind:'update',tag:'smart-salary-update-'+(release||Date.now())};
   const subs=await pool.query('SELECT endpoint,subscription FROM push_subscriptions');
-  let sent=0,failed=0,expired=0;
+  // Idempotency: claim each (release, endpoint) pair before sending so a
+  // workflow curl retry or re-run cannot push the same update twice.
+  // push_delivery_log cannot be reused (its daily_id references
+  // daily_notifications), so claims live in app_settings under a hashed key;
+  // the endpoint itself is never stored in the key.
+  const claimRelease=release||('unknown-'+dhakaDate());
+  await pool.query("DELETE FROM app_settings WHERE setting_key LIKE 'update_push_claim:%' AND updated_at < NOW() - INTERVAL '90 days'");
+  let sent=0,failed=0,expired=0,skipped=0;
   for(const row of subs.rows){
+    const claimKey='update_push_claim:'+createHash('sha256').update(claimRelease+'\n'+row.endpoint).digest('hex');
+    const claim=await pool.query('INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(setting_key) DO NOTHING RETURNING setting_key',[claimKey,JSON.stringify({release:claimRelease,at:new Date().toISOString()})]);
+    if(!claim.rowCount){skipped++;continue;}
     try{await deliverPush(row,payload,86400);sent++;}
-    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}console.error('UPDATE_PUSH_FAILED:',{endpointPrefix:String(row.endpoint).slice(0,24),code:err.code||null,status:err.statusCode||null,message:err.message});}
+    catch(err){failed++;await pool.query('DELETE FROM app_settings WHERE setting_key=$1',[claimKey]);if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}console.error('UPDATE_PUSH_FAILED:',{endpointPrefix:String(row.endpoint).slice(0,24),code:err.code||null,status:err.statusCode||null,message:err.message});}
   }
-  return res.json({ok:true,kind:'update',release,sent,failed,expired,total:subs.rowCount});
+  return res.json({ok:true,kind:'update',release,sent,failed,expired,skipped,total:subs.rowCount});
 }));
 
 app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
@@ -1027,12 +1042,33 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
   return res.json({ok:true,kind,date,sent,failed,skipped,subscribers:subs.rowCount});
 }));
 
-app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
+// Public daily content: strict date validation, a dedicated rate limit, and
+// content creation only for today (Dhaka). Past/future dates can only read
+// already-stored rows, so anonymous requests cannot force repeated external
+// provider fetches and DB writes for arbitrary dates.
+const dailyPublicLimit=rateLimit({windowMs:15*60*1000,limit:120,standardHeaders:true,legacyHeaders:false});
+function isRealDailyDate(date){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||''));
+  if(!m) return false;
+  const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(Date.UTC(y,mo-1,d));
+  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d) return false;
+  const today=dhakaDate();
+  const diffDays=Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
+  return diffDays<=1&&diffDays>=-366;
+}
+const dailyCreationInFlight=new Map();
+function makeQuranItemOnce(date){
+  if(!dailyCreationInFlight.has(date)){
+    dailyCreationInFlight.set(date,makeQuranItem(date).finally(()=>dailyCreationInFlight.delete(date)));
+  }
+  return dailyCreationInFlight.get(date);
+}
+app.get('/api/daily/:kind/:date',dailyPublicLimit,asyncRoute(async(req,res)=>{
   const {kind,date}=req.params;
-  if(!['quran','hadith'].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
+  if(!['quran','hadith'].includes(kind)||!isRealDailyDate(date)) return res.status(400).json({error:'তারিখ বা ধরন সঠিক নয়'});
   let q=await pool.query('SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
-  if(!q.rowCount&&kind==='quran'){
-    const item=await makeQuranItem(date);
+  if(!q.rowCount&&kind==='quran'&&date===dhakaDate()){
+    const item=await makeQuranItemOnce(date);
     await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,translation,reference,source_url,source_name,transliteration,footnotes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING",
       [item.kind,item.date,item.contentKey,item.title,item.arabic,item.translation,item.reference,item.sourceUrl,item.sourceName,item.transliteration||'',item.footnotes||'']);
     q=await pool.query('SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind=$1 AND content_date=$2',[kind,date]);
@@ -1043,22 +1079,23 @@ app.get('/api/daily/:kind/:date',asyncRoute(async(req,res)=>{
   return res.json(q.rows[0]);
 }));
 
-app.get('/api/daily/quran/archive/:days',asyncRoute(async(req,res)=>{
+app.get('/api/daily/quran/archive/:days',dailyPublicLimit,asyncRoute(async(req,res)=>{
+  if(!/^\d{1,3}$/.test(String(req.params.days||''))) return res.status(400).json({error:'দিনের সংখ্যা সঠিক নয়'});
   const days=Math.max(1,Math.min(90,Number.parseInt(req.params.days,10)||45));
   const today=dhakaDate(),items=[];
   for(let offset=days-1;offset>=0;offset--){
     const d=new Date(today+'T12:00:00+06:00');d.setDate(d.getDate()-offset);
     const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
     let q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
-    if(!q.rowCount){
-      const item=await makeQuranItem(date);
+    if(!q.rowCount&&date===today){
+      const item=await makeQuranItemOnce(date);
       await pool.query("INSERT INTO daily_notifications(kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(kind,content_date) DO NOTHING",
         [item.kind,item.date,item.contentKey,item.title,item.arabic,item.transliteration||'',item.translation,item.footnotes||'',item.reference,item.sourceUrl,item.sourceName]);
       q=await pool.query("SELECT kind,content_date,content_key,title,arabic,transliteration,translation,footnotes,reference,source_url,source_name FROM daily_notifications WHERE kind='quran' AND content_date=$1",[date]);
     }
     if(q.rowCount)items.push(await hydrateQuranRecord(q.rows[0]));
   }
-  res.setHeader('Cache-Control','private, max-age=3600');
+  res.setHeader('Cache-Control','public, max-age=3600, stale-while-revalidate=86400');
   return res.json({ok:true,days,items});
 }));
 
