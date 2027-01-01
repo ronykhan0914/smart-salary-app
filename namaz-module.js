@@ -381,7 +381,7 @@ function startPrayerClock(){
   }finally{busy=false}
  };
  const update=()=>{
-  if(!['home','timetable','ramadan'].includes(window.namazRoute||'home'))return;if(document.visibilityState==='hidden')return;if(!document.getElementById('nmNextPrayerName')&&!document.querySelector('[data-nm-time]'))return;
+  if(!['home','timetable','ramadan'].includes(window.namazRoute||'home'))return;if(!document.getElementById('nmNextPrayerName')&&!document.querySelector('[data-nm-time]'))return;
   const now=new Date(),date=localDate();
   updateRamadanClock(now,date);
   if(!prayerLocation.lat||!prayerLocation.lon){
@@ -449,7 +449,7 @@ function startPrayerClock(){
   nmSyncPrayerAlarmConfig();
  if(prayerClockTimer)clearInterval(prayerClockTimer);let busy=false;
  const update=async()=>{
-  if(!['home','timetable','ramadan'].includes(window.namazRoute||'home'))return;if(document.visibilityState==='hidden')return;if(!document.getElementById('nmNextPrayerName')&&!document.querySelector('[data-nm-time]'))return;
+  if(!['home','timetable','ramadan'].includes(window.namazRoute||'home'))return;if(!document.getElementById('nmNextPrayerName')&&!document.querySelector('[data-nm-time]'))return;
   const now=new Date();updateRamadanClock(now);const dateLabels=calendarLabels(localDate());nmSetText('nmP05EnglishDate',dateLabels.english);nmSetText('nmP05BanglaDate',dateLabels.bangla);nmSetText('nmP05HijriDate',dateLabels.hijri);nmSetText('nmP05SeasonDate',dateLabels.season);
   const nextName=document.getElementById('nmNextPrayerName'),nextTime=document.getElementById('nmNextPrayerTime'),nextCount=document.getElementById('nmNextPrayerCountdown'),sunriseEl=document.getElementById('nmFinalSunrise'),sunsetEl=document.getElementById('nmFinalSunset');
   if(!prayerLocation.lat||!prayerLocation.lon){
