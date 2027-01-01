@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- অনুমোদিত ডেমোর SVG আইকন থেকে হুবহু রূপান্তরিত (আকৃতি/gradient অপরিবর্তিত)। -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M13,58 a19,4 0 1,0 38,0 a19,4 0 1,0 -38,0 Z"
+        android:fillColor="#000"
+        android:fillAlpha=".15" />
+    <path android:pathData="M20,10 h24 a5,5 0 0,1 5,5 v28 a5,5 0 0,1 -5,5 h-24 a5,5 0 0,1 -5,-5 v-28 a5,5 0 0,1 5,-5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="0" android:endX="0" android:endY="64">
+                <item android:offset="0" android:color="#34d399" />
+                <item android:offset="1" android:color="#047857" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M22,14 h20 a3,3 0 0,1 3,3 v24 a3,3 0 0,1 -3,3 h-20 a3,3 0 0,1 -3,-3 v-24 a3,3 0 0,1 3,-3 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#f4c95d"
+        android:strokeWidth="2" />
+    <path android:pathData="M38 24a8 8 0 1 0 4 11 10 10 0 1 1-4-11z"
+        android:fillColor="#f4c95d" />
+    <path android:pathData="M39.8,22 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 Z"
+        android:fillColor="#f4c95d" />
+    <path android:pathData="M20 52l24-6M44 52L20 46"
+        android:fillColor="#00000000"
+        android:strokeColor="#8a5a2b"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+</vector>

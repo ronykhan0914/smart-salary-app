@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- অনুমোদিত ডেমোর SVG আইকন থেকে হুবহু রূপান্তরিত (আকৃতি/gradient অপরিবর্তিত)। -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M14,57 a18,4 0 1,0 36,0 a18,4 0 1,0 -36,0 Z"
+        android:fillColor="#000"
+        android:fillAlpha=".15" />
+    <path android:pathData="M9,32 a23,23 0 1,0 46,0 a23,23 0 1,0 -46,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="0" android:endX="0" android:endY="64">
+                <item android:offset="0" android:color="#5eead4" />
+                <item android:offset="1" android:color="#0d9488" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M14,32 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0 Z"
+        android:fillColor="#f0fdfa" />
+    <path android:pathData="M32 17l5 15-5-3-5 3z"
+        android:fillColor="#e11d48" />
+    <path android:pathData="M32 47l-5-15 5 3 5-3z"
+        android:fillColor="#94a3b8" />
+    <path android:pathData="M29,32 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z"
+        android:fillColor="#0f766e" />
+    <path android:pathData="M27 12h10l-2 5h-6z"
+        android:fillColor="#f4c95d" />
+</vector>

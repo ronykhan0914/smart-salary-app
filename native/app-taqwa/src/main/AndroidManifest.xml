@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- তাকওয়া — সম্পূর্ণ আলাদা অ্যাপ। অনুমতি শুধু দরকারি: নামাজের অ্যালার্ম/নোটিফিকেশন,
+     অবস্থান (নামাজের সময়, কিবলা, মসজিদ), মসজিদে DND। ক্যামেরা অনুমতি নেই
+     (প্রোফাইল ছবি সিস্টেমের ফাইল বাছাই দিয়ে আসে)। -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ঐচ্ছিক অনলাইন সুবিধা: কুরআন archive, মসজিদ খোঁজা, Google লগইন।
+         মূল সুবিধা অফলাইনেই চলে। -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- নামাজের অ্যালার্ম ও দৈনিক আয়াত/হাদিস নোটিফিকেশন -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- অবস্থান: GPS দিয়ে নামাজের সময়/কিবলা; মসজিদ পর্যবেক্ষণে background -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- মসজিদে থাকলে ফোন নীরব (DND) করার জন্য -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- কিবলা কম্পাসের সেন্সর; না থাকলে অ্যাপ চলবে, স্পষ্ট বার্তা দেখাবে -->
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <application
+        android:label="তাকওয়া"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.Taqwa"
+        android:allowBackup="true"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Feature worker-এর ক্লাস (নামাজের অ্যালার্ম): এই খোলসে ঘোষণা মিলিয়ে
+             রাখা হয়েছে, ক্লাসগুলো feature অংশে আসবে। -->
+        <receiver
+            android:name=".feature.PrayerAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".feature.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- মসজিদ পর্যবেক্ষণ foreground service (GPS + DND) -->
+        <service
+            android:name=".feature.MosqueMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+    </application>
+</manifest>
