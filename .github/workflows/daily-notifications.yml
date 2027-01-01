@@ -6,3 +6,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "Duplicate scheduler disabled; daily-islamic-notifications.yml is the active schedule."
+  failure-alert:
+    name: Workflow failure alert (GitHub issue)
+    needs: [disabled]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Create or update failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: daily-notifications.yml
+        run: |
+          set -euo pipefail
+          title="[workflow-alert] $WORKFLOW_FILE ব্যর্থ হচ্ছে"
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          body="$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s\n' \
+            "@ronykhan0914 Smart Salary workflow ব্যর্থ হয়েছে।" \
+            "- Workflow: ${{ github.workflow }} ($WORKFLOW_FILE)" \
+            "- Run: $run_url (attempt ${{ github.run_attempt }})" \
+            "- Event/branch: ${{ github.event_name }} / ${{ github.ref_name }}" \
+            "- Commit: ${{ github.sha }}" \
+            "সমাধান হলে এই issue বন্ধ করুন; আবার ব্যর্থ হলে এখানেই নতুন মন্তব্য যোগ হবে, duplicate issue হবে না।")"
+          existing="$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$title\"" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "${{ github.repository }}" --body "$body"
+            echo "Updated existing failure issue #$existing"
+          else
+            gh issue create --repo "${{ github.repository }}" --title "$title" --body "$body" --assignee ronykhan0914
+          fi

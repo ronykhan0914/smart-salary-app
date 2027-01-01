@@ -4,6 +4,13 @@ on:
     branches: ["main"]
     paths: ["native/**", ".github/workflows/native-android-build.yml"]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  # Manual releases share one serial group across all Android workflows;
+  # push builds never reserve a serial and are not serialized with releases.
+  group: ${{ github.event_name == 'workflow_dispatch' && 'smart-salary-release-serial' || format('smart-salary-native-{0}', github.run_id) }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,11 +24,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          LATEST_SERIAL="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=20" --jq '[.[] | select(.draft == false) | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$").n | tonumber] | max')"
-          SERIAL=$((LATEST_SERIAL + 1))
-          echo "NATIVE_VERSION_NAME=1.0.$SERIAL" >> "$GITHUB_ENV"
-          echo "NATIVE_VERSION_CODE=$((SERIAL + 1))" >> "$GITHUB_ENV"
-          echo "Existing latest serial $LATEST_SERIAL; using versionName 1.0.$SERIAL versionCode $((SERIAL + 1))"
+          # Unified version serial rule (Capacitor + Native + React Native):
+          #   versionName = 1.0.S, versionCode = S + 1,
+          #   S = max(latest reserved/published serial, 2653) + 1  =>  S >= 2654.
+          # Reserved/published serials come from this repository's release tags
+          # AND git tags matching v1.0.<S>-build<run>; draft releases count as
+          # reservations. Floor 2653 is the latest published 1.0.2653, so the
+          # next serial can never reuse or go below it even if a tag is missing.
+          LATEST_RELEASE_SERIAL="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '[.[] | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$")? // empty | .n | tonumber] | max // 0' | sort -n | tail -n 1)"
+          LATEST_TAG_SERIAL="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags?per_page=100" --jq '[.[] | .name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$")? // empty | .n | tonumber] | max // 0' | sort -n | tail -n 1)"
+          for value in "$LATEST_RELEASE_SERIAL" "$LATEST_TAG_SERIAL"; do
+            if ! [[ "$value" =~ ^[0-9]+$ ]]; then
+              echo "::error::Could not read existing version serials (got '$value'). Refusing to guess a serial."
+              exit 1
+            fi
+          done
+          LATEST_SERIAL=$(( LATEST_RELEASE_SERIAL > LATEST_TAG_SERIAL ? LATEST_RELEASE_SERIAL : LATEST_TAG_SERIAL ))
+          SERIAL_FLOOR=2653
+          BASE_SERIAL=$(( LATEST_SERIAL > SERIAL_FLOOR ? LATEST_SERIAL : SERIAL_FLOOR ))
+          VERSION_SERIAL=$((BASE_SERIAL + 1))
+          if [ "$VERSION_SERIAL" -lt 2654 ]; then
+            echo "::error::Computed serial $VERSION_SERIAL is below the 2654 minimum. Refusing to build."
+            exit 1
+          fi
+          echo "VERSION_SERIAL=$VERSION_SERIAL" >> "$GITHUB_ENV"
+          echo "NATIVE_VERSION_NAME=1.0.$VERSION_SERIAL" >> "$GITHUB_ENV"
+          echo "NATIVE_VERSION_CODE=$((VERSION_SERIAL + 1))" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v1.0.$VERSION_SERIAL-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "Existing latest serial $LATEST_SERIAL (floor $SERIAL_FLOOR); using versionName 1.0.$VERSION_SERIAL versionCode $((VERSION_SERIAL + 1))"
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "::warning::Non-manual build: serial $VERSION_SERIAL is NOT reserved and this artifact must not be distributed or installed as an update. Only a manual release reserves a serial."
+          fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -79,7 +112,54 @@ jobs:
           APK_BYTES="$(wc -c < "$APK")"
           echo "Verified APK: com.ronykhan.smart.salary / $NATIVE_VERSION_NAME / versionCode $EXPECTED_VERSION_CODE / $APK_BYTES bytes"
           sha256sum "$APK"
+
+      - name: Reserve version serial (manual release only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Reserve S by creating its release tag in this repository before the
+          # artifact is uploaded. If the tag already exists (another release
+          # took S first), fail closed: the artifact is not uploaded and the
+          # manual build must be re-run to take the next serial.
+          echo "Reserving serial $VERSION_SERIAL as tag $RELEASE_TAG on $GITHUB_SHA"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA"
+          echo "Serial $VERSION_SERIAL reserved. Publishing/distributing this APK is still a separate manual decision; the tag only prevents serial reuse."
       - uses: actions/upload-artifact@v4
         with:
           name: smart-salary-native-release-apk
           path: native/app/build/outputs/apk/release/*.apk
+
+  failure-alert:
+    name: Workflow failure alert (GitHub issue)
+    needs: [build]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Create or update failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: native-android-build.yml
+        run: |
+          set -euo pipefail
+          title="[workflow-alert] $WORKFLOW_FILE ব্যর্থ হচ্ছে"
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          body="$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s\n' \
+            "@ronykhan0914 Smart Salary workflow ব্যর্থ হয়েছে।" \
+            "- Workflow: ${{ github.workflow }} ($WORKFLOW_FILE)" \
+            "- Run: $run_url (attempt ${{ github.run_attempt }})" \
+            "- Event/branch: ${{ github.event_name }} / ${{ github.ref_name }}" \
+            "- Commit: ${{ github.sha }}" \
+            "সমাধান হলে এই issue বন্ধ করুন; আবার ব্যর্থ হলে এখানেই নতুন মন্তব্য যোগ হবে, duplicate issue হবে না।")"
+          existing="$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$title\"" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "${{ github.repository }}" --body "$body"
+            echo "Updated existing failure issue #$existing"
+          else
+            gh issue create --repo "${{ github.repository }}" --title "$title" --body "$body" --assignee ronykhan0914
+          fi

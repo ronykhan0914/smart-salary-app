@@ -24,8 +24,10 @@ permissions:
   actions: read
 
 concurrency:
-  group: smart-salary-android-release-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Manual releases share one serial group across all Android workflows;
+  # PR/push builds keep their per-ref group and never reserve a serial.
+  group: ${{ github.event_name == 'workflow_dispatch' && 'smart-salary-release-serial' || format('smart-salary-android-release-{0}', github.head_ref || github.ref_name) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 
 jobs:
   build-release-apk:
@@ -170,7 +172,10 @@ jobs:
 
       - name: Read canonical app version
         id: app-version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           BASE_VERSION="$(cat VERSION | tr -d '[:space:]')"
           if ! [[ "$BASE_VERSION" =~ ^([0-9]+)[.]([0-9]+)([.][0-9]+)?$ ]]; then
             echo "Invalid base app version: $BASE_VERSION"
@@ -178,12 +183,43 @@ jobs:
           fi
           BASE_MAJOR="${BASH_REMATCH[1]}"
           BASE_MINOR="${BASH_REMATCH[2]}"
-          # Keep Android versionName and versionCode identical while remaining upgrade-compatible.
-          VERSION_NUMBER=$((GITHUB_RUN_NUMBER + 2))
-          APP_VERSION="${BASE_MAJOR}.${BASE_MINOR}.${VERSION_NUMBER}"
+          if [ "$BASE_MAJOR.$BASE_MINOR" != "1.0" ]; then
+            echo "::error::Unified serial rule is defined for 1.0.S but VERSION base is $BASE_MAJOR.$BASE_MINOR. Update the rule before releasing."
+            exit 1
+          fi
+          # Unified version serial rule (Capacitor + Native + React Native):
+          #   versionName = 1.0.S, versionCode = S + 1,
+          #   S = max(latest reserved/published serial, 2653) + 1  =>  S >= 2654.
+          # Reserved/published serials come from this repository's release tags
+          # AND git tags matching v1.0.<S>-build<run>; draft releases count as
+          # reservations. Floor 2653 is the latest published 1.0.2653, so the
+          # next serial can never reuse or go below it even if a tag is missing.
+          LATEST_RELEASE_SERIAL="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '[.[] | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$")? // empty | .n | tonumber] | max // 0' | sort -n | tail -n 1)"
+          LATEST_TAG_SERIAL="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags?per_page=100" --jq '[.[] | .name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$")? // empty | .n | tonumber] | max // 0' | sort -n | tail -n 1)"
+          for value in "$LATEST_RELEASE_SERIAL" "$LATEST_TAG_SERIAL"; do
+            if ! [[ "$value" =~ ^[0-9]+$ ]]; then
+              echo "::error::Could not read existing version serials (got '$value'). Refusing to guess a serial."
+              exit 1
+            fi
+          done
+          LATEST_SERIAL=$(( LATEST_RELEASE_SERIAL > LATEST_TAG_SERIAL ? LATEST_RELEASE_SERIAL : LATEST_TAG_SERIAL ))
+          SERIAL_FLOOR=2653
+          BASE_SERIAL=$(( LATEST_SERIAL > SERIAL_FLOOR ? LATEST_SERIAL : SERIAL_FLOOR ))
+          VERSION_SERIAL=$((BASE_SERIAL + 1))
+          if [ "$VERSION_SERIAL" -lt 2654 ]; then
+            echo "::error::Computed serial $VERSION_SERIAL is below the 2654 minimum. Refusing to build."
+            exit 1
+          fi
+          APP_VERSION="1.0.$VERSION_SERIAL"
+          APP_VERSION_CODE=$((VERSION_SERIAL + 1))
+          echo "APP_SERIAL=$VERSION_SERIAL" >> "$GITHUB_ENV"
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=$APP_VERSION_CODE" >> "$GITHUB_ENV"
           echo "APP_RELEASE_TAG=v${APP_VERSION}-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
+          echo "Building Smart Salary version $APP_VERSION (versionCode $APP_VERSION_CODE, release v${APP_VERSION}-build${GITHUB_RUN_NUMBER}; latest existing serial $LATEST_SERIAL, floor $SERIAL_FLOOR)"
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "::warning::Non-manual build: serial $VERSION_SERIAL is NOT reserved and this artifact must not be distributed or installed as an update. Only a manual release reserves/publishes a serial."
+          fi
 
       - name: Stamp visible app version into frontend files
         run: |
@@ -538,7 +574,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          BUILD_NUMBER: ${{ github.run_number }}
+          APP_VERSION_CODE: ${{ env.APP_VERSION_CODE }}
         run: |
           set -euo pipefail
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
@@ -550,11 +586,11 @@ jobs:
           python - <<'PY'
           import os, re
           from pathlib import Path
-          # Match Android versionCode to versionName; both use the workflow run number plus the upgrade-safe offset.
-          version_code=int(os.environ['BUILD_NUMBER'])+2
+          # Unified serial rule: versionName 1.0.S, versionCode S+1 (computed above).
+          version_code=int(os.environ['APP_VERSION_CODE'])
           version_name=os.environ['APP_VERSION'].strip()
           if not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', version_name): raise SystemExit('APP_VERSION is invalid')
-          if int(version_name.split('.')[-1]) != version_code: raise SystemExit(f'Version mismatch: versionName {version_name}, versionCode {version_code}')
+          if int(version_name.split('.')[-1]) + 1 != version_code: raise SystemExit(f'Version mismatch: versionName {version_name}, versionCode {version_code} (expected serial+1)')
           gradle=f"""apply plugin: 'com.android.application'
 
           android {{
@@ -648,7 +684,7 @@ jobs:
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
-          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
+          EXPECTED_VERSION_CODE="$APP_VERSION_CODE"
           BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | head -n 3
           EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$APP_VERSION'"
@@ -790,6 +826,24 @@ jobs:
             fi
             sleep 30
           done
+
+      - name: Re-check version serial is still unreserved before publishing
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Fail closed on a race: if another manual release reserved or
+          # published this serial (or a higher one) while this build ran,
+          # do not publish. Re-run manually to take the next serial.
+          LATEST_RELEASE_SERIAL="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '[.[] | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$")? // empty | .n | tonumber] | max // 0' | sort -n | tail -n 1)"
+          LATEST_TAG_SERIAL="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags?per_page=100" --jq '[.[] | .name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$")? // empty | .n | tonumber] | max // 0' | sort -n | tail -n 1)"
+          LATEST_SERIAL=$(( LATEST_RELEASE_SERIAL > LATEST_TAG_SERIAL ? LATEST_RELEASE_SERIAL : LATEST_TAG_SERIAL ))
+          echo "Serial re-check: this build S=$APP_SERIAL ($APP_VERSION, code $APP_VERSION_CODE); latest reserved/published serial now $LATEST_SERIAL"
+          if [ "$LATEST_SERIAL" -ge "$APP_SERIAL" ]; then
+            echo "::error::Serial $APP_SERIAL was reserved/published by another release during this build. Nothing will be published; re-run the manual release to take the next serial."
+            exit 1
+          fi
 
       - name: Create private source handover ZIP
         run: git archive --format=zip --output=Smart-Salary-Source.zip HEAD
