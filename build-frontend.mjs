@@ -8,6 +8,8 @@ const files = [
   'daily.html',
   'daily-amal.html',
   'namaz-module.js',
+  'performance-lite.js',
+  'performance-lite.css',
   'api-config.js',
   'manifest.webmanifest',
   'sw.js',
