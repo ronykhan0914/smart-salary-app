@@ -117,14 +117,33 @@ object SalaryCalculator {
         val total get() = wage + ot + tiffin + night
     }
 
-    /** dayCalc(): অনুপস্থিত হলে মজুরি 0, শুক্রবারে perDay; ot = ঘণ্টা * rate */
+    /**
+     * অনুপস্থিত/ছুটি/অন্যান্য ছুটিতে OT, টিফিন ও নাইট বিল শূন্য (PR #112)।
+     * সরকারি/সাপ্তাহিক ছুটিতে কাজ করলে OT আগের মতোই থাকে।
+     */
+    val NO_OT_STATUSES = setOf("অনুপস্থিত", "অনুপস্থিতি", "ছুটি", "অন্যান্য ছুটি")
+    fun isNoOtStatus(status: String): Boolean = status in NO_OT_STATUSES
+    /** কার্যকর OT ঘণ্টা: no-OT অবস্থায় 0, নইলে ঋণাত্মক নয় */
+    fun effectiveOtHours(status: String, overtimeHours: Double): Double =
+        if (isNoOtStatus(status)) 0.0 else max(0.0, overtimeHours)
+    /** অবস্থা অনুযায়ী টিফিন/নাইট: no-OT অবস্থায় দুটোই 0 */
+    fun allowancesForStatus(status: String, shift: String, overtimeHours: Double,
+                            rules: List<NightTiffinRule> = DEFAULT_NIGHT_TIFFIN_RULES): Allowances =
+        if (isNoOtStatus(status)) Allowances(0.0, 0.0)
+        else dailyAllowances(shift, overtimeHours, rules)
+
+    /**
+     * dayCalc() (PR #112): অনুপস্থিত হলে শুক্রবারেও মজুরি 0; ছুটিতে দৈনিক
+     * বেতন আগের মতোই; অনুপস্থিত/ছুটি/অন্যান্য ছুটিতে OT/টিফিন/নাইট 0।
+     */
     fun dayCalc(status: String, isFriday: Boolean, overtimeHours: Double, shift: String,
                 perDay: Double, rate: Double,
                 rules: List<NightTiffinRule> = DEFAULT_NIGHT_TIFFIN_RULES): DayResult {
         val absent = status == "অনুপস্থিত" || status == "অনুপস্থিতি"
-        val wage = if (isFriday) perDay else if (absent) 0.0 else perDay
-        val a = dailyAllowances(shift, overtimeHours, rules)
-        return DayResult(wage, max(0.0, overtimeHours) * rate, a.tiffin, a.night)
+        val wage = if (absent) 0.0 else perDay
+        val a = allowancesForStatus(status, shift, overtimeHours, rules)
+        return DayResult(wage, effectiveOtHours(status, overtimeHours) * rate,
+            a.tiffin, a.night)
     }
 
     /** হাজিরা বোনাস: মাস সম্পূর্ণ + অনুপস্থিত 0 + ছুটি <= 1 হলেই (index.html line 2222) */

@@ -444,7 +444,7 @@ fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     AcctCard {
         AcctTitle("একাউন্ট পরিচালনা")
-        AcctMuted("এই ডিভাইসে সংরক্ষিত অ্যাকাউন্টে সরাসরি প্রবেশ করুন।")
+        AcctMuted("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।")
         if (accounts.isEmpty())
             AcctMuted("এই ফোনে এখনো কোনো হিসাব যোগ করা হয়নি।")
         accounts.forEach { acc ->

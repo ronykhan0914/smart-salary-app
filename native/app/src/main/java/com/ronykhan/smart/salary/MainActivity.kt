@@ -107,6 +107,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                 val days = SyncManager.parseDayPayload(JSONArray(pending))
                 days.forEach { r ->
                     store.removeDeletedDay(r.date)
+                    store.stampDayUpdated(r.date)
                     db.dailyRecordDao().upsert(r.copy(accountKey = account))
                 }
                 store.pendingRestoreDaysJson = ""
@@ -134,6 +135,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         "input" -> DailyInputScreen(monthlyTotal,
             onSave = { r ->
                 store.removeDeletedDay(r.date)
+                store.stampDayUpdated(r.date)
                 scope.launch { db.dailyRecordDao().upsert(r.copy(accountKey = account)) }
             },
             onBack = { screen = "home" },
@@ -202,16 +204,41 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                     val token = store.token()
                     if (token == null) { onResult("আগে লগইন করুন"); return@launch }
                     try {
-                        val downloaded = withContext(Dispatchers.IO) {
+                        // PR #112 conflict preserve: আগে সার্ভারের অবস্থা
+                        // দেখে নতুন সম্পাদনা overwritten না করে আপলোড,
+                        // তারপর preserveLocal নিয়মে ডাউনলোড মেশানো।
+                        val merged = withContext(Dispatchers.IO) {
                             val pendingDeleted = store.pendingDeletedDays()
-                            val res = SyncManager.uploadDays(token, allRecords, pendingDeleted)
+                            val deletedAt = store.deletedDayAt()
+                            val localUpdatedAt = store.dayUpdatedAt()
+                            val local = allRecords.map {
+                                SyncManager.SyncedDay(it, localUpdatedAt[it.date] ?: 0L) }
+                            val remoteBefore = SyncManager.syncedDaysFromState(
+                                com.ronykhan.smart.salary.net.ApiClient
+                                    .syncState(token))
+                            val plan = SyncManager.planDayUpload(
+                                local, remoteBefore, pendingDeleted, deletedAt,
+                                System.currentTimeMillis())
+                            val res = SyncManager.uploadDayPlan(token, plan)
+                            val remote = SyncManager.syncedDaysFromState(res)
+                            val result = SyncManager.mergeDownloadedDays(
+                                local, remote, pendingDeleted, deletedAt,
+                                store.syncSnapshotDayAt())
                             store.clearDeletedDays(pendingDeleted)
-                            SyncManager.daysFromState(res)
+                            store.saveSyncSnapshotDayAt(
+                                remote.associate { it.record.date to it.updatedAt })
+                            store.replaceDayUpdatedAt(result.upsert.associate {
+                                it.record.date to it.updatedAt })
+                            result
                         }
-                        downloaded.forEach { db.dailyRecordDao().upsert(it.copy(accountKey = account)) }
+                        merged.upsert.forEach {
+                            db.dailyRecordDao().upsert(
+                                it.record.copy(accountKey = account)) }
+                        merged.deleteDates.forEach {
+                            db.dailyRecordDao().delete(it, account) }
                         store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
                             .replace("T", " ")
-                        onResult("সিঙ্ক সম্পন্ন: সার্ভার থেকে ${downloaded.size} দিনের রেকর্ড মিশেছে")
+                        onResult("সিঙ্ক সম্পন্ন: সার্ভার থেকে ${merged.upsert.size} দিনের রেকর্ড মিশেছে")
                     } catch (e: Exception) {
                         onResult("সিঙ্ক হয়নি (অফলাইন?): ${e.message} — ফোনের ডাটা অক্ষত আছে")
                     }
@@ -223,6 +250,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                 scope.launch {
                     days.forEach { r ->
                         store.removeDeletedDay(r.date)
+                        store.stampDayUpdated(r.date)
                         db.dailyRecordDao().upsert(r.copy(accountKey = account))
                     }
                 }

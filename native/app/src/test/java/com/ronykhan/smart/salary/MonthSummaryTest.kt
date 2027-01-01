@@ -57,6 +57,8 @@ class ReconciliationForecastTest {
         assertEquals(true, once[0].autoFinalized)
         assertEquals(20390.0, once[0].pay, 0.01)
         assertEquals(200.0, once[0].adjustment, 0.01)
+        assertEquals(2, once[0].calcVersion) // PR #112: adj একবারই, adj=0
+        assertEquals(0.0, once[0].adj ?: -1.0, 0.0)
         // আবার চালালে প্রোফাইল adj দ্বিগুণ হবে না
         val twice = logic.autoFinalize(workingDays(), once, st,
             today = java.time.LocalDate.of(2026, 2, 5))
@@ -71,8 +73,8 @@ class ReconciliationForecastTest {
         val st = structure()
         val logic = com.ronykhan.smart.salary.salary.SalaryLogic
         val previous = com.ronykhan.smart.salary.salary.MonthlyRecord(
-            2026, 1, autoFinalized = true, arrears = 100.0, loan = 50.0,
-            adjustment = 200.0, adj = 200.0)
+            2026, 1, autoFinalized = true, calcVersion = 2,
+            arrears = 100.0, loan = 50.0, adjustment = 200.0, adj = 0.0)
         val out = logic.autoFinalize(workingDays(), listOf(previous), st,
             today = java.time.LocalDate.of(2026, 2, 1))
         assertEquals(20440.0, out[0].pay, 0.01) // 20390 + বকেয়া 100 − ঋণ 50
