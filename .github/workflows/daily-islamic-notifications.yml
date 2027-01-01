@@ -29,14 +29,62 @@ jobs:
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+          KIND: quran
         run: |
-          test -n "$PUSH_CRON_SECRET" || { echo 'PUSH_CRON_SECRET missing'; exit 1; }
-          curl --fail --silent --show-error --retry 2 --retry-delay 5 -X POST "$API_BASE_URL/api/push/dispatch/quran" -H "x-push-secret: $PUSH_CRON_SECRET"
+          test -n "$PUSH_CRON_SECRET" || { echo "::error::PUSH_CRON_SECRET repository secret is missing"; exit 1; }
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            body_file="$(mktemp)"
+            http_code="$(curl --silent --show-error --max-time 300 \
+              -o "$body_file" -w '%{http_code}' \
+              -X POST "$API_BASE_URL/api/push/dispatch/$KIND" \
+              -H "x-push-secret: $PUSH_CRON_SECRET")" || http_code="000"
+            body="$(head -c 1000 "$body_file" | tr '\n' ' ')"
+            rm -f "$body_file"
+            echo "Attempt $attempt: HTTP $http_code"
+            echo "Response: $body"
+            if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+              echo "Daily $KIND notification dispatch succeeded."
+              exit 0
+            fi
+            if [ "$http_code" -lt 500 ] && [ "$http_code" != "000" ]; then
+              echo "::error::Daily $KIND notification failed with HTTP $http_code: $body"
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            [ "$attempt" -le 3 ] && sleep 15
+          done
+          echo "::error::Daily $KIND notification failed after 3 attempts. Last HTTP $http_code: $body"
+          exit 1
       - name: Send Hadith notification at 21:00 Bangladesh time
         if: github.event.schedule == '0 15 * * *' || (github.event_name == 'workflow_dispatch' && inputs.kind == 'hadith') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[push-test-hadith]'))
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+          KIND: hadith
         run: |
-          test -n "$PUSH_CRON_SECRET" || { echo 'PUSH_CRON_SECRET missing'; exit 1; }
-          curl --fail --silent --show-error --retry 2 --retry-delay 5 -X POST "$API_BASE_URL/api/push/dispatch/hadith" -H "x-push-secret: $PUSH_CRON_SECRET"
+          test -n "$PUSH_CRON_SECRET" || { echo "::error::PUSH_CRON_SECRET repository secret is missing"; exit 1; }
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            body_file="$(mktemp)"
+            http_code="$(curl --silent --show-error --max-time 300 \
+              -o "$body_file" -w '%{http_code}' \
+              -X POST "$API_BASE_URL/api/push/dispatch/$KIND" \
+              -H "x-push-secret: $PUSH_CRON_SECRET")" || http_code="000"
+            body="$(head -c 1000 "$body_file" | tr '\n' ' ')"
+            rm -f "$body_file"
+            echo "Attempt $attempt: HTTP $http_code"
+            echo "Response: $body"
+            if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+              echo "Daily $KIND notification dispatch succeeded."
+              exit 0
+            fi
+            if [ "$http_code" -lt 500 ] && [ "$http_code" != "000" ]; then
+              echo "::error::Daily $KIND notification failed with HTTP $http_code: $body"
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            [ "$attempt" -le 3 ] && sleep 15
+          done
+          echo "::error::Daily $KIND notification failed after 3 attempts. Last HTTP $http_code: $body"
+          exit 1
