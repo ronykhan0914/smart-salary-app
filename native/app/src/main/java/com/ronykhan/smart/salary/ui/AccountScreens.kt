@@ -246,6 +246,9 @@ fun ColumnScope.NotificationSettingsContent(store: ProfileStore) {
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { granted ->
         permission = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        // অনুমতি পেলেই FCM token নিবন্ধন (লগইন থাকলে সার্ভারেও যাবে)
+        if (granted) com.ronykhan.smart.salary.push.PushNotifications
+            .register(context)
         msg = if (granted) "নোটিফিকেশন অনুমতি চালু হয়েছে।"
             else "অনুমতি দেওয়া হয়নি। ফোনের App Settings থেকে Allow করুন।"
     }

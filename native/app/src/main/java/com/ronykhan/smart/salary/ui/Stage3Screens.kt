@@ -33,6 +33,7 @@ import com.ronykhan.smart.salary.salary.MonthlyRecord
 import com.ronykhan.smart.salary.salary.PayslipDetail
 import com.ronykhan.smart.salary.salary.SalaryCalculator
 import com.ronykhan.smart.salary.salary.SalaryLogic
+import com.ronykhan.smart.salary.salary.OcrPayslipLayout
 import com.ronykhan.smart.salary.salary.SalaryStore
 import com.ronykhan.smart.salary.util.XlsxParser
 import org.json.JSONArray
@@ -1230,6 +1231,53 @@ fun PayslipScreen(
                     color = theme.accent, fontSize = 12.sp)
                 Text("স্মার্ট স্যালারি অ্যাপ দ্বারা স্বয়ংক্রিয়ভাবে তৈরি",
                     color = theme.fg, fontSize = 12.sp)
+            }
+        }
+
+        // নমুনা OCR লেআউট (মূল ssRenderOcrPayslip): বিশ্লেষণ করা
+        // লাইনের ক্রমে এই মাসের মান; ৪টির কম মিললে দেখানো হয় না
+        val ocrLines = remember {
+            runCatching {
+                val raw = context.getSharedPreferences(
+                    "smart_salary_salary", android.content.Context.MODE_PRIVATE)
+                    .getString("payslip_ocr_lines", "") ?: ""
+                if (raw.isBlank()) emptyList()
+                else JSONArray(raw).let { arr ->
+                    List(arr.length()) { arr.optString(it) } }
+            }.getOrDefault(emptyList())
+        }
+        val ocrRows = OcrPayslipLayout.matchedRows(ocrLines,
+            OcrPayslipLayout.Values(
+                name = employeeName, designation = designation,
+                id = employeeId, company = company,
+                period = "${BN_MONTHS[slipYm.monthValue - 1]} ${bnYear(slipYm.year)}",
+                basic = comp(structure.basic), house = comp(structure.house),
+                medical = comp(structure.medical),
+                travel = comp(structure.travel), food = comp(structure.food),
+                tiffin = BnFormat.tk(ti), night = BnFormat.tk(ni),
+                attendance = bn(presentShown), ot = BnFormat.tk(ot),
+                shift = BnFormat.tk(shiftBonus),
+                festival = BnFormat.tk(festival),
+                bonus = BnFormat.tk(bonus), fund = BnFormat.tk(fund),
+                governmentLeave = bn(countType("government")),
+                otherLeave = bn(countType("other")),
+                casualLeave = bn(countType("leave")),
+                compensatoryLeave = bn(countType("compensatory")),
+                earnedLeave = bn(countType("earned")),
+                unpaidLeave = bn(countType("unpaid")),
+                illnessLeave = bn(countType("illness")),
+                umrahLeave = bn(countType("umrah")),
+                specialLeave = bn(countType("special")),
+                absence = bn(absent),
+                deductions = BnFormat.tk(p.deductions),
+                gross = BnFormat.tk(p.gross), net = BnFormat.tk(p.net)))
+        if (ocrRows.isNotEmpty()) SectionCard("নমুনা পে-স্লিপের লেআউট (OCR)") {
+            ocrRows.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(label, color = TextMain, modifier = Modifier.weight(1f),
+                        fontSize = 14.sp)
+                    Text(value, color = Mint, fontSize = 14.sp)
+                }
             }
         }
 
