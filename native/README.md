@@ -7,29 +7,26 @@
 © আব্দুর রহিম খান
 
 - applicationId: `com.ronykhan.smart.salary` (আগেরটাই)
-- minSdk 24, compileSdk/targetSdk 35, versionName `1.0.0-native-stage6`
+- minSdk 24, compileSdk/targetSdk 35, versionName default `1.0.2654` / versionCode `2655` (একক serial নিয়ম: code = serial + 1; workflow build-এ serial বসায়)
 - Kotlin 2.0.21, AGP 8.7.3, Compose BOM 2024.12.01, Room 2.6.1 (KSP)
 - নতুন dependency যত কম সম্ভব: Compose + Room ছাড়া প্রায় কিছুই নয়;
   নেটওয়ার্ক HttpURLConnection + org.json (built-in)।
 
 ## Build নির্দেশনা
 
-**এই মেশিনে Java/Android SDK নেই বলে local build এখনো চালানো হয়নি
-(Build: NOT RUN)।** build যাচাইয়ের দুটি পথ:
+- **GitHub Actions:** `.github/workflows/native-android-build.yml` —
+  `native/**` বদলালে বা manual (workflow_dispatch) চালালে Java 17 +
+  Gradle 8.9 দিয়ে unit test ও signed release build হয়; signing
+  certificate বর্তমান Capacitor অ্যাপের সঙ্গে মিলিয়ে যাচাই হয়।
+  2027-01-01 পর্যন্ত CI-তে unit test ও signed build সফল হয়েছে
+  (সর্বশেষ জানা: Native Android Build run #8, version 1.0.2644)।
+- **Android Studio:** প্রজেক্ট খুললেই Gradle sync হয়ে build/run করা যাবে
+  (Gradle wrapper নেই; Android Studio নিজের Gradle ব্যবহার করবে, অথবা
+  `gradle wrapper` চালিয়ে wrapper যোগ করা যাবে)।
 
-1. **GitHub Actions (প্রস্তুত):** `.github/workflows/android-build.yml` —
-   `feature/native-*` branch-এ push বা manual (workflow_dispatch) চালালে
-   Java 17 + Gradle 8.9 দিয়ে unit test (`:app:testDebugUnitTest`) ও
-   debug APK (`:app:assembleDebug`) build হয়ে artifact হিসেবে APK পাওয়া
-   যাবে। **push-এর জন্য রনির অনুমোদন লাগবে** (এখনো push হয়নি)।
-   সতর্কতা: workflow ফাইল push করতে GitHub App-এর Workflows permission
-   লাগতে পারে (আগে browser-smoke workflow-তে এই বাধা দেখা গেছে)।
-2. **Android Studio:** প্রজেক্ট খুললেই Gradle sync হয়ে build/run করা যাবে
-   (Gradle wrapper নেই; Android Studio নিজের Gradle ব্যবহার করবে, অথবা
-   `gradle wrapper` চালিয়ে wrapper যোগ করা যাবে)।
-
-Release (signed) APK, Play Store, বাস্তব ফোনে installation/runtime পরীক্ষা
-এখনো হয়নি — build সফল হওয়ার পরের কাজ।
+বাস্তব ফোনে installation, স্ক্রিন মিল ও গতি/হ্যাং পরীক্ষা এখনো রনির
+নিশ্চিতকরণের অপেক্ষায়। মূল অ্যাপের জায়গায় বসানো ও public release
+রনির আলাদা অনুমোদন ছাড়া নয়।
 
 ## ধাপভিত্তিক ফিচার
 
@@ -65,7 +62,7 @@ push পাঠানো, বেতন ক্যালকুলেটর সে�
 admin টোকেন শুধু মেমরিতে থাকে (মেয়াদ ৩০ মিনিট), সংরক্ষণ হয় না;
 সাধারণ ব্যবহারকারীর টোকেনে সার্ভার 403 দেয়।
 
-## Unit test (মোট ১৮টি, এখনো চালানো হয়নি)
+## Unit test (মোট ১৮টি, CI-তে চালানো ও পাস হয়েছে)
 
 - `SalaryCalculatorTest` (৪): বেতন কাঠামো 19200→basic 11166.67/house
   5583.33/OT 107.37, টিফিন-নাইট শর্ত, অনুপস্থিতিতে মজুরি 0,
@@ -78,17 +75,24 @@ admin টোকেন শুধু মেমরিতে থাকে (মেয
 - `Stage6Test` (৩): deletedKeys (আবার যোগ হওয়া দিন বাদ), থিম palette।
 
 হিসাবগুলো Python/মূল JS দিয়ে আলাদাভাবে যাচাই করা (ধাপভিত্তিক রিপোর্টে);
-Kotlin test চালানো build-এর সময় হবে।
+Kotlin test CI build-এ চলে।
 
-## বাকি কাজ ও সীমাবদ্ধতা (স্পষ্ট)
+## বাকি কাজ ও সীমাবদ্ধতা (স্পষ্ট, 2027-01-01 হালনাগাদ)
 
-1. **APK build যাচাই হয়নি** — branch push-এর অনুমোদন লাগবে (উপরে দেখুন)।
-   build-এ compile ত্রুটি বের হলে ঠিক করে পুনরায় চালাতে হবে।
-2. বাস্তব ফোনে installation/runtime, অ্যালার্ম, GPS, কম্পাস, PDF-এ বাংলা
-   হরফ — ডিভাইস পরীক্ষা হয়নি।
-3. তালিমের পাঠের লেখা যাচাই (কারী/আলেম/উৎস) শেষ হলে বসবে; এখন কাঠামো মাত্র।
-4. সার্ভার গ্রেড/মাসিক বেতন সংরক্ষণ করে না — প্রোফাইলের এই অংশ ফোনেই থাকে।
-5. সিঙ্ক এখন দৈনিক রেকর্ড ('day') পর্যন্ত; নামাজ/ছুটি/অন্য entity সিঙ্ক
-   পরের কাজ। একই তারিখে সর্বশেষ পাঠানো রেকর্ড জেতে।
-6. Signed release APK ও মূল অ্যাপের জায়গায় বসানো — রনির আলাদা অনুমোদন
-   ছাড়া নয়।
+1. বাস্তব ফোনে installation/runtime, প্রতিটি স্ক্রিনের মিল, গতি/হ্যাং
+   পরিমাপ — রনির নিশ্চিতকরণ বাকি। Emulator smoke মূল Capacitor
+   অ্যাপের; Native APK-র emulator পরীক্ষা হয়নি।
+2. OCR engine Native-এ নেই (label→মান মেলানোর logic আছে, ছবি থেকে
+   লেখা পড়া নেই)।
+3. Google Drive OAuth ও FCM push নিবন্ধন Native-এ নেই (সার্ভার-ভিত্তিক
+   কেন্দ্রীয় backup ও Capacitor push আলাদাভাবে চলছে)।
+4. Splash-এ মালিকের প্রতিকৃতি ও অনুমোদিত তাকওয়া লোগো আইকন বাকি
+   (splash অডিও ও Noto Bengali ফন্ট এসেছে)।
+5. অ্যাডমিনের বাকি পেজ ওয়েব admin-এ (উপরের সিদ্ধান্ত দেখুন)।
+6. গ্রামের পূর্ণ তালিকা নেই (বিভাগ/জেলা/উপজেলা/ইউনিয়ন আছে; গ্রামের
+   নাম হাতে লেখা যায়)।
+7. হিজরি গণনা ট্যাবুলার — চাঁদ দেখার সঙ্গে ±১ দিন অমিল হতে পারে।
+8. targetSdk 35; Play-তে জমা দিতে API 36 লাগবে (সরাসরি APK-তে আজ
+   বাধা নয়)। Toolchain (Kotlin/AGP/Compose) হালনাগাদ বাকি।
+9. Signed release APK মূল অ্যাপের জায়গায় বসানো — রনির আলাদা
+   অনুমোদন ছাড়া নয়।
