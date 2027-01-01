@@ -20,6 +20,6 @@
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.13.1",
     "web-push": "^3.6.7",
-    "firebase-admin": "^13.5.0"
+    "firebase-admin": "^14.7.0"
   }
 }
