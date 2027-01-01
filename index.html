@@ -980,7 +980,7 @@ function clearDriveSession(){gTok=null;gExp=0;gTokUser=null;gTokEmail=''}
 function bkData(){const k=cur;return{app:'salary',v:9,user:k,googleEmail:gTokEmail||null,at:new Date().toISOString(),rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),calendarHolidays:store('calendar_holidays_'+k)||{},namaz:(()=>{const n=store('namaz_'+k);return n&&typeof n==='object'&&!Array.isArray(n)?n:{days:{},qada:[]}})(),profile:(()=>{const u=getU(k);if(!u)return null;const x={...u};delete x.pw;delete x.password;return x})(),idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
 // Build a private, password-free snapshot of every saved account before
 // the same installed package is upgraded from Capacitor to Native Kotlin.
-let ssNativeMigrationTimer=null,ssNativeMigrationBusy=false,ssNativeMigrationPending=false;
+var ssNativeMigrationTimer=null,ssNativeMigrationBusy=false,ssNativeMigrationPending=false;
 function ssBuildNativeMigrationSnapshot(){
   const previous=cur,accountMap=custom()||{},keys=Object.keys(accountMap);
   if(previous&&!keys.includes(previous))keys.push(previous);
