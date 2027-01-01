@@ -11,6 +11,8 @@ const assets = [
   'daily.html',
   'daily-amal.html',
   'namaz-module.js',
+  'performance-lite.js',
+  'performance-lite.css',
   'daily-quran-offline.json',
   'bangladesh-geo.json',
   'api-config.js',
