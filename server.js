@@ -121,6 +121,23 @@ const sign = (claims, expiresIn = '12h') => jwt.sign(claims, process.env.JWT_SEC
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const asObject = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+// Compared against when an account does not exist, so login timing does not
+// reveal whether a username is registered (audit S2).
+const dummyPasswordHashPromise = bcrypt.hash(randomBytes(24).toString('hex'), 12).catch(() => '');
+async function passwordMatches(password, storedHash) {
+  const hash = storedHash || await dummyPasswordHashPromise;
+  if (!hash) return false;
+  try { return Boolean(storedHash) && await bcrypt.compare(password, hash); } catch { return false; }
+}
+// Dead push endpoints: FCM codes that mean the token itself is unusable.
+// invalid-argument can also mean a bad payload, so it only counts when the
+// message blames the registration token (audit notification M3).
+function isDeadPushError(err) {
+  if ([404, 410].includes(err?.statusCode)) return true;
+  const code = String(err?.code || err?.errorInfo?.code || '');
+  if (/registration-token-not-registered|invalid-registration-token|sender-id-mismatch|mismatched-credential/i.test(code)) return true;
+  return /invalid-argument/i.test(code) && /registration token|invalid[^.]*token|token[^.]*invalid/i.test(String(err?.message || ''));
+}
 
 async function bearer(req, res, next) {
   try {
@@ -134,8 +151,15 @@ async function bearer(req, res, next) {
         return res.status(403).json({ error: 'এই অ্যাকাউন্টটি নিষ্ক্রিয়। Admin-এর সঙ্গে যোগাযোগ করুন।' });
       }
     } else if (req.claims.role === 'admin') {
-      const q = await pool.query('SELECT is_active FROM admin_accounts WHERE id = $1', [req.claims.sub]);
+      const q = await pool.query('SELECT is_active, is_superadmin FROM admin_accounts WHERE id = $1', [req.claims.sub]);
       if (!q.rowCount || !q.rows[0].is_active) return res.status(403).json({ error: 'এই Admin অ্যাকাউন্টটি নিষ্ক্রিয়' });
+      // Super Admin status comes from the database, not only the token claim,
+      // so a demotion takes effect immediately (audit S1).
+      req.claims.superadmin = Boolean(q.rows[0].is_superadmin);
+    } else {
+      // Tokens minted for other purposes (e.g. Drive OAuth state) must not
+      // pass as API credentials (audit S1).
+      return res.status(401).json({ error: 'অনুমোদন প্রয়োজন' });
     }
     return next();
   } catch (err) {
@@ -193,7 +217,7 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT id, user_id, endpoint, subscription FROM push_subscriptions LIMIT 0');
     await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name, transliteration, footnotes FROM daily_notifications LIMIT 0');
     await pool.query('SELECT daily_id, endpoint, sent_at FROM push_delivery_log LIMIT 0');
-    return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready', adminRecoveryConfigured: Boolean(process.env.ADMIN_RECOVERY_CODE && process.env.ADMIN_RECOVERY_CODE.length >= 32) });
+    return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready' });
   } catch (err) {
     logDbError('HEALTH_CHECK_ERROR', err);
     return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
@@ -206,7 +230,30 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
   const username = String(body.username || '').trim().toLowerCase();
   const employeeCode = String(body.employeeCode || '').trim();
   const password = String(body.password || '');
-  const profile = asObject(body.profile);
+  const rawProfile = asObject(body.profile);
+  // Only known profile fields are stored; credential-like or arbitrary keys
+  // sent directly to the API are dropped, and sizes are bounded (audit U2/M3).
+  const profile = {};
+  for (const key of ['name', 'ename', 'email', 'id', 'desig', 'company', 'dept', 'grade', 'doj', 'div', 'sec', 'sub', 'unit', 'floor', 'line']) {
+    if (typeof rawProfile[key] === 'string') profile[key] = rawProfile[key].slice(0, 300);
+  }
+  for (const key of ['days', 'present', 'salaryTotal', 'pfRate', 'pfDed', 'otRate', 'adj', 'attB', 'shiftB', 'busDed', 'fundDed']) {
+    const value = Number(rawProfile[key]);
+    if (Number.isFinite(value) && Math.abs(value) <= 100000000) profile[key] = value;
+  }
+  if (rawProfile.e && typeof rawProfile.e === 'object' && !Array.isArray(rawProfile.e)) {
+    profile.e = {};
+    for (const key of ['basic', 'house', 'medical', 'travel', 'food']) {
+      const value = Number(rawProfile.e[key]);
+      profile.e[key] = Number.isFinite(value) && Math.abs(value) <= 100000000 ? value : 0;
+    }
+  }
+  if (Array.isArray(rawProfile.hist)) {
+    profile.hist = rawProfile.hist.filter(row => row && typeof row === 'object' && !Array.isArray(row)).slice(0, 600);
+  }
+  if (Buffer.byteLength(JSON.stringify(profile), 'utf8') > 262144) {
+    return res.status(400).json({ error: 'প্রোফাইলের তথ্য খুব বড়' });
+  }
   const email = String(body.email || profile.email || '').trim().toLowerCase();
 
   if (body.termsAccepted !== true) {
@@ -277,7 +324,7 @@ app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
   const password = String(body.password || '');
   if (!username || username.length > 80 || !password || password.length > 200) return res.status(400).json({ error: 'সঠিক ইউজারনেম ও পাসওয়ার্ড দিন' });
   const q = await pool.query('SELECT id, username, employee_code, password_hash, profile, is_active FROM app_users WHERE username = $1', [username]);
-  if (!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(password, q.rows[0].password_hash))) {
+  if (!q.rowCount || !q.rows[0].is_active || !(await passwordMatches(password, q.rowCount ? q.rows[0].password_hash : ''))) {
     return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়' });
   }
   const user = q.rows[0];
@@ -357,8 +404,9 @@ app.put('/api/sync', bearer, asyncRoute(async (req, res) => {
 const SYNC_ENTITY_KEYS=new Set(['rec','day','leave','fund','calendarHolidays','namaz','profile','idCard','photo']);
 function mergeSyncRows(existing,incoming,keyFn){
  const map=new Map();
- (Array.isArray(existing)?existing:[]).forEach(row=>map.set(String(keyFn(row)),row));
- (Array.isArray(incoming)?incoming:[]).forEach(row=>{
+ const validRow=row=>row&&typeof row==='object'&&!Array.isArray(row);
+ (Array.isArray(existing)?existing:[]).filter(validRow).forEach(row=>map.set(String(keyFn(row)),row));
+ (Array.isArray(incoming)?incoming:[]).filter(validRow).forEach(row=>{
   const key=String(keyFn(row)),prior=map.get(key);
   // A stale device syncing late must not overwrite a newer edit of the same row.
   if(prior&&Number(row?._ssUpdatedAt)>0&&Number(prior?._ssUpdatedAt)>Number(row._ssUpdatedAt))return;
@@ -418,6 +466,14 @@ app.post('/api/sync/operations',bearer,asyncRoute(async(req,res)=>{
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)||!SYNC_ENTITY_KEYS.has(entity))throw Object.assign(new Error('সিঙ্ক অপারেশনের পরিচয় বা ধরন সঠিক নয়'),{status:400});
    const payload=op.payload;
    if(payload===undefined||(payload===null&&!['idCard','photo'].includes(entity))||(payload!==null&&typeof payload!=='object'&&typeof payload!=='string'))throw Object.assign(new Error('সিঙ্ক ডেটা সঠিক নয়'),{status:400});
+   // Shape-check per entity so one malformed row cannot poison every later
+   // sync with a 500 rollback (audit calculation M9).
+   const badShape=()=>{
+     if(['rec','day','leave'].includes(entity))return !(Array.isArray(payload)||(payload&&typeof payload==='object'&&Array.isArray(payload.items)));
+     if(['fund','calendarHolidays','profile','namaz'].includes(entity))return !(payload&&typeof payload==='object'&&!Array.isArray(payload));
+     return !(payload===null||typeof payload==='string');
+   };
+   if(badShape())throw Object.assign(new Error('সিঙ্ক ডেটার গঠন সঠিক নয়'),{status:400});
    const serialized=JSON.stringify(payload);
    if(!serialized||Buffer.byteLength(serialized,'utf8')>1500000)throw Object.assign(new Error('সিঙ্ক ডেটা ১.৫ MB সীমা অতিক্রম করেছে'),{status:413});
    const claimed=await client.query('INSERT INTO user_sync_operations(user_id,operation_id,storage_key) VALUES($1,$2,$3) ON CONFLICT(user_id,operation_id) DO NOTHING RETURNING id',[req.claims.sub,operationId,entity]);
@@ -469,7 +525,7 @@ app.post('/api/admin/login', authLimit, asyncRoute(async (req, res) => {
   const password = String(body.password || '');
   if (!/^[a-z0-9._@-]{3,80}$/.test(username) || !password || password.length > 200) return res.status(400).json({ error: 'Admin পরিচয় সঠিক নয়' });
   const q = await pool.query('SELECT id,username,password_hash,is_active,is_superadmin FROM admin_accounts WHERE username=$1', [username]);
-  if (!q.rowCount || !q.rows[0].is_active || !(await bcrypt.compare(password, q.rows[0].password_hash))) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
+  if (!q.rowCount || !q.rows[0].is_active || !(await passwordMatches(password, q.rowCount ? q.rows[0].password_hash : ''))) return res.status(401).json({ error: 'Admin পরিচয় সঠিক নয়' });
   const a = q.rows[0];
   return res.json({ token: sign({ sub: a.id, role: 'admin', superadmin: a.is_superadmin }, '30m'), expiresIn: 1800, admin: { id: a.id, username: a.username, isSuperadmin: a.is_superadmin } });
 }));
@@ -485,8 +541,8 @@ app.get('/api/admin/users', bearer, adminOnly, asyncRoute(async (req, res) => {
   const limit = Math.max(1, Math.min(50, Number.parseInt(req.query.limit,10)||20));
   const qtext = String(req.query.q||'').trim().slice(0,100);
   const status = ['active','disabled'].includes(req.query.status) ? req.query.status : 'all';
-  const pattern = '%' + qtext + '%';
-  const where = `WHERE ($1='' OR username ILIKE $2 OR employee_code ILIKE $2 OR COALESCE(email,'') ILIKE $2 OR id::text ILIKE $2) AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
+  const pattern = '%' + qtext.replace(/[\\%_]/g, ch => '\\' + ch) + '%';
+  const where = `WHERE ($1='' OR username ILIKE $2 ESCAPE '\\' OR employee_code ILIKE $2 ESCAPE '\\' OR COALESCE(email,'') ILIKE $2 ESCAPE '\\' OR id::text ILIKE $2 ESCAPE '\\') AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
   const args=[qtext,pattern,status];
   const count=await pool.query(`SELECT COUNT(*)::int AS total FROM app_users ${where}`,args);
   const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
@@ -661,6 +717,7 @@ app.post('/api/admin/users/:id/reset', bearer, adminOnly, asyncRoute(async (req,
   if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ error: 'সঠিক user ID প্রয়োজন' });
   if (req.body?.confirm !== 'RESET_USER_DATA') return res.status(400).json({ error: 'নিশ্চিতকরণ টোকেন মেলেনি' });
   await pool.query('DELETE FROM user_data WHERE user_id = $1', [req.params.id]);
+  await logAdminActivity(req,'user_data_reset','user',req.params.id,{});
   return res.json({ ok: true, message: 'ব্যবহারকারীর সার্ভার ব্যাকআপ মুছে দেওয়া হয়েছে; অ্যাকাউন্ট রাখা হয়েছে' });
 }));
 
@@ -709,7 +766,7 @@ async function notifyAdminsOfNewAccount(user) {
     try { await deliverPush(row, payload, 86400); sent++; }
     catch (err) {
       failed++;
-      if ([404, 410].includes(err.statusCode) || /registration-token-not-registered|invalid-registration-token/i.test(err.code || '')) {
+      if (isDeadPushError(err)) {
         await pool.query('DELETE FROM admin_push_subscriptions WHERE endpoint=$1', [row.endpoint]);
       }
       console.warn('ADMIN_REGISTRATION_PUSH_DELIVERY_FAILED:', {
@@ -748,12 +805,14 @@ app.post('/api/admin/push/subscribe', bearer, adminOnly, asyncRoute(async(req,re
       typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' ||
       keys.p256dh.length > 256 || keys.auth.length > 256)
     return res.status(400).json({error:'Admin Push subscription সঠিক নয়'});
-  await pool.query(
+  const saved = await pool.query(
     `INSERT INTO admin_push_subscriptions(admin_id,endpoint,subscription,updated_at)
      VALUES($1,$2,$3::jsonb,NOW())
-     ON CONFLICT(endpoint) DO UPDATE SET admin_id=EXCLUDED.admin_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
+     ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW()
+     WHERE admin_push_subscriptions.admin_id=EXCLUDED.admin_id RETURNING id`,
     [req.adminId, endpoint, JSON.stringify({endpoint,keys,expirationTime:sub.expirationTime ?? null})]
   );
+  if (!saved.rowCount) return res.status(409).json({error:'এই ডিভাইসের নোটিফিকেশন অন্য অ্যাকাউন্টে চালু আছে'});
   return res.status(201).json({ok:true});
 }));
 app.post('/api/admin/push/native-subscribe', bearer, adminOnly, asyncRoute(async(req,res)=>{
@@ -762,12 +821,14 @@ app.post('/api/admin/push/native-subscribe', bearer, adminOnly, asyncRoute(async
   if (token.length < 20 || token.length > 4096 || !/^[A-Za-z0-9:_-]+$/.test(token))
     return res.status(400).json({error:'FCM token সঠিক নয়'});
   const endpoint = 'fcm:' + token;
-  await pool.query(
+  const saved = await pool.query(
     `INSERT INTO admin_push_subscriptions(admin_id,endpoint,subscription,updated_at)
      VALUES($1,$2,$3::jsonb,NOW())
-     ON CONFLICT(endpoint) DO UPDATE SET admin_id=EXCLUDED.admin_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
+     ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW()
+     WHERE admin_push_subscriptions.admin_id=EXCLUDED.admin_id RETURNING id`,
     [req.adminId, endpoint, JSON.stringify({token})]
   );
+  if (!saved.rowCount) return res.status(409).json({error:'এই ডিভাইসের নোটিফিকেশন অন্য অ্যাকাউন্টে চালু আছে'});
   return res.status(201).json({ok:true});
 }));
 app.delete('/api/admin/push/subscribe', bearer, adminOnly, asyncRoute(async(req,res)=>{
@@ -788,8 +849,9 @@ app.post('/api/push/subscribe', bearer, asyncRoute(async (req, res) => {
   const sub = asObject(req.body?.subscription), keys = asObject(sub.keys), endpoint = String(sub.endpoint || '');
   if (!endpoint.startsWith('https://') || endpoint.length > 2048 || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' || keys.p256dh.length > 256 || keys.auth.length > 256)
     return res.status(400).json({ error: 'Push subscription সঠিক নয়' });
-  await pool.query("INSERT INTO push_subscriptions(user_id,endpoint,subscription,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,updated_at=NOW()",
+  const saved = await pool.query("INSERT INTO push_subscriptions(user_id,endpoint,subscription,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW() WHERE push_subscriptions.user_id=EXCLUDED.user_id RETURNING id",
     [req.claims.sub, endpoint, JSON.stringify({endpoint,keys,expirationTime:sub.expirationTime ?? null})]);
+  if (!saved.rowCount) return res.status(409).json({ error: 'এই ডিভাইসের নোটিফিকেশন অন্য অ্যাকাউন্টে চালু আছে; আগের অ্যাকাউন্ট থেকে বন্ধ করে আবার চেষ্টা করুন' });
   return res.status(201).json({ok:true});
 }));
 
@@ -807,8 +869,9 @@ app.post('/api/push/native-subscribe', bearer, asyncRoute(async(req,res)=>{
   const token=String(req.body?.token||'').trim();
   if(token.length<20||token.length>4096||!/^[A-Za-z0-9:_-]+$/.test(token)) return res.status(400).json({error:'FCM token সঠিক নয়'});
   const endpoint='fcm:'+token;
-  await pool.query("INSERT INTO push_subscriptions(user_id,endpoint,subscription,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,updated_at=NOW()",
+  const saved = await pool.query("INSERT INTO push_subscriptions(user_id,endpoint,subscription,updated_at) VALUES($1,$2,$3::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW() WHERE push_subscriptions.user_id=EXCLUDED.user_id RETURNING id",
     [req.claims.sub,endpoint,JSON.stringify({token,platform:'android'})]);
+  if (!saved.rowCount) return res.status(409).json({error:'এই ডিভাইসের নোটিফিকেশন অন্য অ্যাকাউন্টে চালু আছে; আগের অ্যাকাউন্ট থেকে বন্ধ করে আবার চেষ্টা করুন'});
   return res.status(201).json({ok:true,configured:fcmReady});
 }));
 app.delete('/api/push/native-subscribe', bearer, asyncRoute(async(req,res)=>{
@@ -827,8 +890,9 @@ app.post('/api/admin/push/test',bearer,adminOnly,adminPushTestLimit,asyncRoute(a
   const payload={title:'Smart Salary App · Test Notification',body:'নোটিফিকেশন সংযোগ পরীক্ষা সফল হলে এই বার্তাটি দেখবেন।',url:'/daily.html?kind=quran',kind:'test',tag:'smart-salary-test-'+Date.now()};
   for(const row of subs.rows){
     try{await deliverPush(row,payload,60);sent++;}
-    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
+    catch(err){failed++;if(isDeadPushError(err)){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
   }
+  await logAdminActivity(req,'admin_push_test','push',null,{subscribers:subs.rowCount,sent,failed,expired});
   return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
 }));
 
@@ -845,8 +909,9 @@ app.post('/api/admin/push/send',bearer,adminOnly,adminPushSendLimit,asyncRoute(a
   const payload={title,body,url,kind:'admin',tag:'smart-salary-admin-'+Date.now()};
   for(const row of subs.rows){
     try{await deliverPush(row,payload,60);sent++;}
-    catch(err){failed++;if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
+    catch(err){failed++;if(isDeadPushError(err)){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}}
   }
+  await logAdminActivity(req,'admin_push_send','push',null,{title,subscribers:subs.rowCount,sent,failed,expired});
   return res.json({ok:true,subscribers:subs.rowCount,sent,failed,expired});
 }));
 
@@ -991,7 +1056,7 @@ app.post('/api/push/dispatch/update', asyncRoute(async(req,res)=>{
     const claim=await pool.query('INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(setting_key) DO NOTHING RETURNING setting_key',[claimKey,JSON.stringify({release:claimRelease,at:new Date().toISOString()})]);
     if(!claim.rowCount){skipped++;continue;}
     try{await deliverPush(row,payload,86400);sent++;}
-    catch(err){failed++;await pool.query('DELETE FROM app_settings WHERE setting_key=$1',[claimKey]);if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}console.error('UPDATE_PUSH_FAILED:',{endpointPrefix:String(row.endpoint).slice(0,24),code:err.code||null,status:err.statusCode||null,message:err.message});}
+    catch(err){failed++;await pool.query('DELETE FROM app_settings WHERE setting_key=$1',[claimKey]);if(isDeadPushError(err)){expired++;await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);}console.error('UPDATE_PUSH_FAILED:',{endpointPrefix:String(row.endpoint).slice(0,24),code:err.code||null,status:err.statusCode||null,message:err.message});}
   }
   return res.json({ok:true,kind:'update',release,sent,failed,expired,skipped,total:subs.rowCount});
 }));
@@ -1034,7 +1099,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
     try{await deliverPush(row,payload,86400);sent++;}
     catch(err){
       await pool.query('DELETE FROM push_delivery_log WHERE daily_id=$1 AND endpoint=$2',[item.id,row.endpoint]);
-      if([404,410].includes(err.statusCode)||/registration-token-not-registered|invalid-registration-token/i.test(err.code||'')) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
+      if(isDeadPushError(err)) await pool.query('DELETE FROM push_subscriptions WHERE endpoint=$1',[row.endpoint]);
       console.warn('Push delivery failed:',JSON.stringify({status:err.statusCode||err.httpErrorCode||null,code:err.code||err.errorInfo?.code||null,message:err.message||String(err),details:err.errorInfo?.message||err.response?.data?.error?.message||null}));
       failed++;
     }
@@ -1155,7 +1220,7 @@ async function getOrCreateDriveBackupFolder(token,settings){if(settings.folderId
 function dhakaBackupStamp(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+'-'+v.month+'-'+v.day+'_'+v.hour+'-'+v.minute+'-'+v.second;}
 async function makeDatabaseSnapshot(){const client=await pool.connect();try{await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');const tables=await client.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name");const data={};let totalRows=0;for(const row of tables.rows){const name=String(row.table_name);if(!/^[a-zA-Z0-9_]+$/.test(name))throw new Error('Unexpected database table name');const result=await client.query('SELECT * FROM public."'+name+'"');data[name]=result.rows;totalRows+=result.rowCount;}await client.query('COMMIT');return{format:'smart-salary-postgres-json-v1',createdAt:new Date().toISOString(),timezone:'Asia/Dhaka',tableCount:tables.rowCount,rowCount:totalRows,tables:data};}catch(e){try{await client.query('ROLLBACK')}catch(_){}throw e;}finally{client.release();}}
 async function runAdminDriveBackup(){const settings=await readDriveBackupSettings();if(!settings?.refreshToken)throw new Error('Admin Google Drive এখনো সংযুক্ত হয়নি');const refresh=openBackupBytes(settings.refreshToken,'drive-refresh-token').toString('utf8');const access=await googleDriveAccessToken(refresh),folder=await getOrCreateDriveBackupFolder(access,settings),snapshot=await makeDatabaseSnapshot(),compressed=gzipSync(Buffer.from(JSON.stringify(snapshot)),{level:9}),encrypted=sealBackupBytes(compressed,'database-archive'),archive=Buffer.from(JSON.stringify({format:'smart-salary-encrypted-backup-v1',createdAt:snapshot.createdAt,compression:'gzip',encryption:encrypted})),fileName='Smart-Salary-DB-'+dhakaBackupStamp()+'.ssbak';const form=new FormData();form.append('metadata',new Blob([JSON.stringify({name:fileName,parents:[folder],mimeType:'application/octet-stream',appProperties:{app:'smart-salary',backupFormat:'v1'}})],{type:'application/json'}));form.append('file',new Blob([archive],{type:'application/octet-stream'}),fileName);const uploaded=await driveRequest(access,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,createdTime',{method:'POST',body:form});if(!uploaded.id)throw new Error('Google Drive backup file ID ফেরত দেয়নি');const q=encodeURIComponent("'"+folder+"' in parents and trashed=false"),list=await driveRequest(access,'https://www.googleapis.com/drive/v3/files?q='+q+'&pageSize=100&orderBy=createdTime desc&fields=files(id,name,createdTime)');const cutoff=Date.now()-30*86400000;let deleted=0;for(const file of list.files||[]){if(file.id===uploaded.id)continue;const created=Date.parse(file.createdTime||'');if(Number.isFinite(created)&&created<cutoff){await driveRequest(access,'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id),{method:'DELETE'});deleted++;}}const status={ok:true,fileName,fileId:uploaded.id,createdAt:snapshot.createdAt,tableCount:snapshot.tableCount,rowCount:snapshot.rowCount,archiveBytes:archive.length,retentionDays:30,expiredFilesDeleted:deleted};await pool.query("INSERT INTO app_settings(setting_key,setting_value,updated_at) VALUES('admin_drive_backup_status',$1::jsonb,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(status)]);return status;}
-app.get('/api/admin/drive/connect',bearer,adminOnly,asyncRoute(async(req,res)=>{if(!req.claims.superadmin)return res.status(403).json({error:'শুধু Super Admin Google Drive যুক্ত করতে পারবেন'});if(!DRIVE_CLIENT_SECRET)return res.status(503).json({error:'Render-এ GOOGLE_CLIENT_SECRET কনফিগার করা নেই'});const state=sign({sub:req.adminId,role:'drive-oauth'},'15m');const p=new URLSearchParams({client_id:DRIVE_CLIENT_ID,redirect_uri:DRIVE_REDIRECT_URI,response_type:'code',scope:DRIVE_SCOPE,access_type:'offline',prompt:'consent',include_granted_scopes:'true',state});return res.json({authUrl:'https://accounts.google.com/o/oauth2/v2/auth?'+p.toString()});}));
+app.get('/api/admin/drive/connect',bearer,adminOnly,asyncRoute(async(req,res)=>{if(!req.claims.superadmin)return res.status(403).json({error:'শুধু Super Admin Google Drive যুক্ত করতে পারবেন'});if(!DRIVE_CLIENT_SECRET)return res.status(503).json({error:'Render-এ GOOGLE_CLIENT_SECRET কনফিগার করা নেই'});const state=sign({sub:req.adminId,role:'drive-oauth'},'15m');await logAdminActivity(req,'drive_connect_started','drive',null,{});const p=new URLSearchParams({client_id:DRIVE_CLIENT_ID,redirect_uri:DRIVE_REDIRECT_URI,response_type:'code',scope:DRIVE_SCOPE,access_type:'offline',prompt:'consent',include_granted_scopes:'true',state});return res.json({authUrl:'https://accounts.google.com/o/oauth2/v2/auth?'+p.toString()});}));
 app.get('/api/admin/drive/status',bearer,adminOnly,asyncRoute(async(_req,res)=>{const settings=await readDriveBackupSettings(),q=await pool.query("SELECT setting_value FROM app_settings WHERE setting_key='admin_drive_backup_status' LIMIT 1");return res.json({connected:Boolean(settings?.refreshToken),email:settings?.email||null,lastBackup:q.rowCount?asObject(q.rows[0].setting_value):null,redirectUri:DRIVE_REDIRECT_URI});}));
 app.get('/api/admin/drive/callback',asyncRoute(async(req,res)=>{const fail=message=>res.status(400).type('html').send('<meta charset="utf-8"><title>Smart Salary Backup</title><h2>Google Drive সংযোগ হয়নি</h2><p>'+String(message).replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</p><p>Admin Panel-এ ফিরে আবার চেষ্টা করুন।</p>');if(req.query.error)return fail('Google অনুমতি দেয়নি: '+String(req.query.error).slice(0,100));let state;try{state=jwt.verify(String(req.query.state||''),process.env.JWT_SECRET,{algorithms:['HS256']});}catch(_){return fail('OAuth state মেয়াদোত্তীর্ণ বা সঠিক নয়');}if(state.role!=='drive-oauth'||!state.sub)return fail('OAuth state অনুমোদিত নয়');const admin=await pool.query('SELECT id FROM admin_accounts WHERE id=$1 AND is_active=TRUE AND is_superadmin=TRUE',[state.sub]);if(!admin.rowCount)return fail('Super Admin অনুমোদন যাচাই হয়নি');const code=String(req.query.code||'');if(!code||!DRIVE_CLIENT_SECRET)return fail('Google authorization code বা Client Secret পাওয়া যায়নি');const form=new URLSearchParams({code,client_id:DRIVE_CLIENT_ID,client_secret:DRIVE_CLIENT_SECRET,redirect_uri:DRIVE_REDIRECT_URI,grant_type:'authorization_code'});const tr=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form,signal:AbortSignal.timeout(20000)}),td=await tr.json().catch(()=>({}));if(!tr.ok||!td.refresh_token)return fail('Google refresh token দেয়নি। OAuth consent-এ আবার অনুমতি দিন; প্রয়োজনে আগের অ্যাপ অনুমতি প্রত্যাহার করে পুনরায় সংযোগ করুন।');const ur=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+td.access_token},signal:AbortSignal.timeout(15000)}),identity=await ur.json().catch(()=>({}));if(!ur.ok||!identity.email||identity.email_verified!==true)return fail('Google ইমেইল যাচাই হয়নি');await saveDriveBackupSettings({refreshToken:sealBackupBytes(Buffer.from(td.refresh_token),'drive-refresh-token'),email:String(identity.email).toLowerCase(),folderId:null,connectedAt:new Date().toISOString()});return res.type('html').send('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Salary Backup</title><h2>Google Drive সংযোগ সফল</h2><p>Admin Google Account: '+String(identity.email).replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</p><p>এই পৃষ্ঠা বন্ধ করে Admin Panel-এ Backup Status Refresh করুন।</p>');}));
 app.post('/api/backup/drive/run',asyncRoute(async(req,res)=>{const supplied=Buffer.from(String(req.get('x-backup-secret')||'')),expected=Buffer.from(String(process.env.PUSH_CRON_SECRET||''));if(!expected.length||supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return res.status(401).json({error:'Backup authorization failed'});try{const result=await runAdminDriveBackup();console.log('ADMIN_DRIVE_BACKUP_SUCCESS:',result);return res.json(result);}catch(e){console.error('ADMIN_DRIVE_BACKUP_FAILED:',{message:e.message||String(e)});return res.status(500).json({ok:false,error:e.message||'Google Drive backup failed'});}}));
