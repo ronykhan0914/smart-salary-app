@@ -1,7 +1,7 @@
 name: Native Android Build
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feature/full-native-kotlin-migration"]
     paths: ["native/**", ".github/workflows/native-android-build.yml"]
   workflow_dispatch:
 jobs:
