@@ -158,4 +158,79 @@ object ApiClient {
     /** GET /api/public/signup-salary-allowances → {config:{medical,transport,food}} */
     fun signupAllowances(): JSONObject =
         request("GET", "/api/public/signup-salary-allowances")
+
+    // ===== অ্যাডমিন বাকি পেজ (মূল admin.html হুবহু endpoint) =====
+    /** POST /api/admin/change-password {currentPassword,newPassword} */
+    fun adminChangePassword(token: String, current: String,
+                            new: String): JSONObject =
+        request("POST", "/api/admin/change-password", token,
+            JSONObject().put("currentPassword", current)
+                .put("newPassword", new))
+
+    /** GET /api/admin/admins (Super Admin) → {admins:[{id,username,is_superadmin,is_active}]} */
+    fun adminAdmins(token: String): JSONObject =
+        request("GET", "/api/admin/admins", token)
+
+    /** POST /api/admin/admins {username,password} (Super Admin) */
+    fun adminCreateAdmin(token: String, username: String,
+                         password: String): JSONObject =
+        request("POST", "/api/admin/admins", token,
+            JSONObject().put("username", username).put("password", password))
+
+    /** PATCH /api/admin/admins/:id/status {active} (Super Admin) */
+    fun adminAdminStatus(token: String, id: String,
+                         active: Boolean): JSONObject =
+        request("PATCH", "/api/admin/admins/$id/status", token,
+            JSONObject().put("active", active))
+
+    /** POST /api/admin/admins/:id/password {newPassword} (Super Admin) */
+    fun adminAdminPasswordReset(token: String, id: String,
+                                newPassword: String): JSONObject =
+        request("POST", "/api/admin/admins/$id/password", token,
+            JSONObject().put("newPassword", newPassword))
+
+    /** GET /api/admin/activity?limit=100 → {events:[{changed_at,admin_username,setting_value:{action,targetType,targetId,details}}]} */
+    fun adminActivity(token: String, limit: Int = 100): JSONObject =
+        request("GET", "/api/admin/activity?limit=$limit", token)
+
+    /** GET /api/admin/salary-calculator → {config:{effectiveDate,status,grades,allowances,houseRentRate,otMultiplier,otDivisor,note},history} */
+    fun adminSalaryCalculator(token: String): JSONObject =
+        request("GET", "/api/admin/salary-calculator", token)
+
+    /** PUT /api/admin/salary-calculator {config} */
+    fun adminSaveSalaryCalculator(token: String,
+                                  config: JSONObject): JSONObject =
+        request("PUT", "/api/admin/salary-calculator", token,
+            JSONObject().put("config", config))
+
+    /** GET /api/admin/signup-salary-allowances → {config:{medical,transport,food},updatedAt} */
+    fun adminSignupAllowances(token: String): JSONObject =
+        request("GET", "/api/admin/signup-salary-allowances", token)
+
+    /** PUT /api/admin/signup-salary-allowances {config:{medical,transport,food}} */
+    fun adminSaveSignupAllowances(token: String, medical: Double,
+                                  transport: Double, food: Double): JSONObject =
+        request("PUT", "/api/admin/signup-salary-allowances", token,
+            JSONObject().put("config", JSONObject()
+                .put("medical", medical).put("transport", transport)
+                .put("food", food)))
+
+    /** POST /api/admin/push/test {} → {subscribers,sent,failed,expired} */
+    fun adminPushTest(token: String): JSONObject =
+        request("POST", "/api/admin/push/test", token, JSONObject())
+
+    /** POST /api/admin/push/send {title,body,url} → {subscribers,sent,failed,expired} */
+    fun adminPushSend(token: String, title: String, body: String,
+                      url: String): JSONObject =
+        request("POST", "/api/admin/push/send", token,
+            JSONObject().put("title", title).put("body", body)
+                .put("url", url))
+
+    /** GET /api/admin/drive/status → {connected,email,lastBackup:{createdAt,rowCount,fileName}} */
+    fun adminDriveStatus(token: String): JSONObject =
+        request("GET", "/api/admin/drive/status", token)
+
+    /** GET /api/admin/drive/connect → {authUrl} (Super Admin Google অনুমতি) */
+    fun adminDriveConnect(token: String): JSONObject =
+        request("GET", "/api/admin/drive/connect", token)
 }

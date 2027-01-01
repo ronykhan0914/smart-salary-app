@@ -1,6 +1,8 @@
 package com.ronykhan.smart.salary.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,10 +23,9 @@ import org.json.JSONObject
  * অ্যাডমিন প্যানেল: মূল admin.html-এর লগইন, Recovery, Dashboard Overview ও
  * সকল ব্যবহারকারী (খোঁজ/অবস্থা/পেজিনেশন/বন্ধ-সক্রিয়/পাসওয়ার্ড রিসেট)।
  * টোকেন শুধু মেমরিতে (মূল sessionStorage-এর মতো), মেয়াদ সার্ভারে ৩০ মিনিট।
- * নিরাপত্তা পেজ বিদ্যমান ApiClient.adminMe দিয়ে সেশন তথ্য দেখায়।
- * বাকি পেজ (Admin তালিকা, বেতন সূত্র, Activity, Push, Drive) শর্টকাটে
- * দেখানো হয় কিন্তু Native-এ এখনো নেই — সার্ভারে route থাকলেও
- * ApiClient-এ (net/, অন্য worker) method নেই বলে চাপলে সেটাই বলা হয়।
+ * বাকি পেজ (Admin ব্যবস্থাপনা, বেতন সূত্র, বেতন কাঠামো পরিচালনা,
+ * Activity, নোটিফিকেশন/Push/Drive, নিজের পাসওয়ার্ড পরিবর্তন)
+ * AdminExtraScreens.kt-তে মূল admin.html হুবহু endpoint-এ আছে।
  */
 @Composable
 fun AdminScreen(onBack: () -> Unit) {
@@ -47,6 +48,7 @@ fun AdminScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var resetTarget by remember { mutableStateOf<JSONObject?>(null) }
     var adminMe by remember { mutableStateOf<JSONObject?>(null) }
+    var refreshNonce by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
     fun loadOverview(token: String) {
@@ -161,7 +163,12 @@ fun AdminScreen(onBack: () -> Unit) {
                 Column {
                     Text(when (page) {
                         "users" -> "ব্যবহারকারী ব্যবস্থাপনা"
+                        "admins" -> "Admin ব্যবস্থাপনা"
+                        "salaryformula" -> "বেতন সূত্র সেটিংস"
+                        "signupallowances" -> "বেতন কাঠামো পরিচালনা"
                         "security" -> "নিরাপত্তা ও সেশন"
+                        "activity" -> "Admin Activity / Audit"
+                        "notifications" -> "নোটিফিকেশন পরীক্ষা"
                         else -> "Dashboard Overview"
                     },
                         color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -172,21 +179,34 @@ fun AdminScreen(onBack: () -> Unit) {
                     when (page) {
                         "users" -> loadUsers(token)
                         "security" -> loadSecurity(token)
-                        else -> loadOverview(token)
+                        "overview" -> loadOverview(token)
+                        else -> refreshNonce++ // পেজ নতুন করে লোড হয়
                     }
                 }, enabled = !busy) { Text("↻ Refresh") }
             }
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = page == "overview", onClick = {
-                    page = "overview"; loadOverview(token)
-                }, label = { Text("◈ ড্যাশবোর্ড") })
-                FilterChip(selected = page == "users", onClick = {
-                    page = "users"; loadUsers(token, 1)
-                }, label = { Text("সকল ব্যবহারকারী") })
-                FilterChip(selected = page == "security", onClick = {
-                    page = "security"; loadSecurity(token)
-                }, label = { Text("◇ নিরাপত্তা") })
+            Row(Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val navPages = mutableListOf(
+                    "overview" to "◈ ড্যাশবোর্ড",
+                    "users" to "সকল ব্যবহারকারী")
+                if (isSuper) navPages.add("admins" to "♛ Admin তালিকা")
+                navPages.addAll(listOf(
+                    "salaryformula" to "৳ বেতন সূত্র",
+                    "signupallowances" to "৳ বেতন কাঠামো",
+                    "security" to "◇ নিরাপত্তা",
+                    "activity" to "◷ Admin Activity",
+                    "notifications" to "♧ নোটিফিকেশন"))
+                navPages.forEach { (key, label) ->
+                    FilterChip(selected = page == key, onClick = {
+                        page = key
+                        when (key) {
+                            "overview" -> loadOverview(token)
+                            "users" -> loadUsers(token, 1)
+                            "security" -> loadSecurity(token)
+                        }
+                    }, label = { Text(label) })
+                }
             }
             Spacer(Modifier.height(8.dp))
             if (msg.isNotEmpty()) {
@@ -239,8 +259,10 @@ fun AdminScreen(onBack: () -> Unit) {
                             AcctTitle("প্রশাসনিক শর্টকাট")
                             AcctMuted("SMART CONTROL CENTER")
                             val shortcuts = listOf(
-                                Triple("♙ ব্যবহারকারী", "অ্যাকাউন্ট ও তালিকা", "users"),
-                                Triple("♛ Admin ব্যবস্থাপনা", "নতুন Admin ও নিয়ন্ত্রণ", "admins"),
+                                Triple("♙ ব্যবহারকারী", "অ্যাকাউন্ট ও তালিকা", "users")) +
+                                (if (isSuper) listOf(Triple("♛ Admin ব্যবস্থাপনা",
+                                    "নতুন Admin ও নিয়ন্ত্রণ", "admins"))
+                                else emptyList()) + listOf(
                                 Triple("৳ বেতন সূত্র", "গ্রেড ও হিসাবের নিয়ম", "salaryformula"),
                                 Triple("৳ বেতন কাঠামো পরিচালনা", "মূল মজুরি ও নির্ধারিত ভাতা", "signupallowances"),
                                 Triple("◇ নিরাপত্তা", "Password ও সেশন", "security"),
@@ -253,12 +275,11 @@ fun AdminScreen(onBack: () -> Unit) {
                                             containerColor = Bg),
                                             shape = RoundedCornerShape(14.dp),
                                             modifier = Modifier.weight(1f).clickable {
-                                                if (key == "users") {
-                                                    page = "users"; loadUsers(token, 1)
-                                                } else if (key == "security") {
-                                                    page = "security"; loadSecurity(token)
-                                                } else msg = "“$title” অংশটি এখনো Native অ্যাপে " +
-                                                    "আনা হয়নি; ওয়েব Admin Panel থেকে করতে হবে।"
+                                                page = key
+                                                when (key) {
+                                                    "users" -> loadUsers(token, 1)
+                                                    "security" -> loadSecurity(token)
+                                                }
                                             }) {
                                             Column(Modifier.padding(12.dp)) {
                                                 Text(title, color = TextMain,
@@ -360,6 +381,16 @@ fun AdminScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+            } else if (page == "admins" && isSuper) {
+                key(refreshNonce) { AdminAdminsPage(token, Modifier.weight(1f)) }
+            } else if (page == "salaryformula") {
+                key(refreshNonce) { AdminSalaryFormulaPage(token, Modifier.weight(1f)) }
+            } else if (page == "signupallowances") {
+                key(refreshNonce) { AdminSignupAllowancesPage(token, Modifier.weight(1f)) }
+            } else if (page == "activity") {
+                key(refreshNonce) { AdminActivityPage(token, Modifier.weight(1f)) }
+            } else if (page == "notifications") {
+                key(refreshNonce) { AdminNotificationsPage(token, isSuper, Modifier.weight(1f)) }
             } else {
                 // নিরাপত্তা ও সেশন: ApiClient.adminMe (GET /api/admin/me)
                 LazyColumn(Modifier.weight(1f),
@@ -386,9 +417,23 @@ fun AdminScreen(onBack: () -> Unit) {
                                 "সার্ভারে মেয়াদ ৩০ মিনিট। অ্যাপ বন্ধ করলে আবার " +
                                 "লগইন করতে হবে।")
                             AcctMuted("API SERVER  https://smart-salary-app.onrender.com")
-                            AcctMuted("নিজের Admin পাসওয়ার্ড বদলানো এখনো Native-এ " +
-                                "নেই (সার্ভারে /api/admin/change-password আছে, " +
-                                "ApiClient method বাকি) — ওয়েব Admin Panel থেকে করুন।")
+                        }
+                    }
+                    item {
+                        AdminChangePasswordCard(token) {
+                            adminToken = null; stats = null
+                            users = emptyList(); recent = emptyList()
+                            adminMe = null
+                            msg = "পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড " +
+                                "দিয়ে আবার লগইন করুন।"
+                        }
+                    }
+                    item {
+                        AcctCard {
+                            AcctTitle("সেশন নিরাপত্তা")
+                            AcctMuted("এই ডিভাইস থেকে বের হলে Admin token " +
+                                "মুছে যাবে। অন্য ডিভাইসের সেশন স্বয়ংক্রিয়ভাবে " +
+                                "বাতিল হবে না; Token-এর মেয়াদ ৩০ মিনিট।")
                         }
                     }
                 }

@@ -113,8 +113,9 @@ class Stage5Test {
         assertTrue(first.moonSightingAnchored)
         val last = Hijri.fromGregorian(LocalDate.of(2027, 1, 9))
         assertEquals(30, last.day); assertTrue(last.moonSightingAnchored)
-        // anchor-এর বাইরে গণনাভিত্তিক (চাঁদ-দেখা ঘোষণায় ±১ দিন সম্ভব)
+        // anchor-এর বাইরে উম্মুল কুরা (মূল অ্যাপ হুবহু): ২ শাবান ১৪৪৮
         val outside = Hijri.fromGregorian(LocalDate.of(2027, 1, 10))
         assertFalse(outside.moonSightingAnchored)
+        assertEquals(8, outside.month); assertEquals(2, outside.day)
     }
 }

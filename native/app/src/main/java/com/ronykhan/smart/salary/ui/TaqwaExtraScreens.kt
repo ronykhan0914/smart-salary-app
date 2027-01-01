@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.taqwa.BdGeo
+import com.ronykhan.smart.salary.taqwa.BdVillages
 import com.ronykhan.smart.salary.taqwa.Hijri
 import com.ronykhan.smart.salary.taqwa.MosqueMonitor
 import com.ronykhan.smart.salary.taqwa.PrayerAlarmScheduler
@@ -252,8 +253,16 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                         label = { Text("গ্রাম / এলাকা") },
                         placeholder = { Text("গ্রাম, মহল্লা বা এলাকার নাম") },
                         modifier = Modifier.fillMaxWidth())
-                    // মূল datalist-এর Native রূপ: সংরক্ষিত গ্রামের সাজেশন
-                    store.villageSuggestions(union, village).forEach { suggestion ->
+                    // মূল datalist হুবহু: নির্বাচিত ইউনিয়নের পূর্ণ গ্রাম
+                    // তালিকা (BdVillages asset, ৬৯,৭২৩টি) থেকে সাজেশন,
+                    // সঙ্গে সংরক্ষিত গ্রাম। Asset পড়া শুধু ইউনিয়ন বদলালে।
+                    val unionVillages = remember(division, district, upazila, union) {
+                        if (union.isBlank()) emptyList()
+                        else BdVillages.villagesFor(context,
+                            BdGeo.unionIndex(division, district, upazila, union))
+                    }
+                    store.villageSuggestions(union, village, unionVillages)
+                        .forEach { suggestion ->
                         GoldOutlineButton(suggestion, Modifier.fillMaxWidth()) {
                             village = suggestion
                         }
