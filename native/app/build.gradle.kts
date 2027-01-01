@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+// FCM চালু হতে native/app/google-services.json লাগবে (Firebase console থেকে,
+// package com.ronykhan.smart.salary)। ফাইল বসালেই plugin apply হবে;
+// ফাইল না থাকলে build চলবে, FirebaseApp init হবে না এবং push কোড
+// নিজে থেকে নিষ্ক্রিয় থাকবে (PushNotifications-এ guard আছে)।
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
 android {
     namespace = "com.ronykhan.smart.salary"
     compileSdk = 35
@@ -64,5 +71,15 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+    // পে-স্লিপ OCR: ML Kit Text Recognition v2, bundled model — ছবি
+    // ফোনেই পড়া হয়, ইন্টারনেট লাগে না (মূল Tesseract.js-এর Native রূপ)।
+    // সীমা: ML Kit-এ বাংলা script model নেই (Latin/Chinese/Devanagari/
+    // Japanese/Korean মাত্র) — ইংরেজি লেবেল ও সংখ্যা পড়া যাবে, বাংলা
+    // লেবেলের পে-স্লিপে ক্ষেত্র নাও মিলতে পারে; তখন হাতে বসানো যাবে।
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // FCM push (দৈনিক কুরআন/হাদিস, channel daily-islamic)। BOM 33.7.0
+    // compileSdk 35 / AGP 8.7.3 ধারার সঙ্গে মিলিয়ে বাছাই করা।
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
     testImplementation("junit:junit:4.13.2")
 }
