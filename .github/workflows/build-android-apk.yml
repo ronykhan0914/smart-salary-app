@@ -17,23 +17,20 @@ on:
       - 'bangladesh-prayer-geo.meta.json'
       - 'VERSION'
       - 'package.json'
-      - 'README.md'
-      - 'docs/MASTER-HANDOVER-FINAL-BN.md'
-      - 'docs/SCREENSHOT-CAPTURE-LIST-BN.md'
       - 'Ronykhan_Salaryapp_launcher_*.png'
-      - '.github/workflows/**'
-      - '!.github/workflows/android-emulator-smoke.yml'
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: smart-salary-android-release-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build-release-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -738,11 +735,67 @@ jobs:
           echo "PASS: signed APK payload contains the exact latest prayer module, fresh cache revision, Bengali font, and new calendar/timetable/Ramadan screens."
           cp "$APK" ../../Smart-Salary.apk
 
+
+      - name: Release gate - wait for browser and emulator smoke tests on this commit
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Fail closed: no private/public release and no update push until the
+          # smoke check runs for this exact commit have passed.
+          # browser-ui-smoke runs on every main push. android-emulator-smoke is
+          # required when its check exists or when the last commit touches its
+          # trigger paths; otherwise it is not applicable to this change.
+          changed="$(git diff --name-only HEAD^ HEAD 2>/dev/null || true)"
+          emulator_applicable=0
+          if printf '%s\n' "$changed" | grep -Eq '^(index\.html|admin\.html|daily\.html|namaz-module\.js|api-config\.js|manifest\.webmanifest|sw\.js|android-wrapper/|\.github/workflows/android-emulator-smoke\.yml$)'; then
+            emulator_applicable=1
+          fi
+          echo "Emulator smoke applicable from changed paths: $emulator_applicable"
+          deadline=$(( $(date +%s) + 55 * 60 ))
+          grace_deadline=$(( $(date +%s) + 3 * 60 ))
+          while true; do
+            checks="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "browser-ui-smoke" or .name == "android-emulator-smoke")] | group_by(.name) | map(max_by(.id)) | map({name, status, conclusion})')"
+            echo "Smoke checks for $GITHUB_SHA: $checks"
+            browser_status="$(printf '%s' "$checks" | jq -r '[.[] | select(.name == "browser-ui-smoke")][0].status // "missing"')"
+            browser_conclusion="$(printf '%s' "$checks" | jq -r '[.[] | select(.name == "browser-ui-smoke")][0].conclusion // ""')"
+            emulator_status="$(printf '%s' "$checks" | jq -r '[.[] | select(.name == "android-emulator-smoke")][0].status // "missing"')"
+            emulator_conclusion="$(printf '%s' "$checks" | jq -r '[.[] | select(.name == "android-emulator-smoke")][0].conclusion // ""')"
+            if [ "$emulator_status" != "missing" ]; then emulator_applicable=1; fi
+            for pair in "browser-ui-smoke:$browser_status:$browser_conclusion" "android-emulator-smoke:$emulator_status:$emulator_conclusion"; do
+              name="${pair%%:*}"; rest="${pair#*:}"; status="${rest%%:*}"; conclusion="${rest#*:}"
+              if [ "$name" = "android-emulator-smoke" ] && [ "$emulator_applicable" -eq 0 ]; then continue; fi
+              if [ "$status" = "completed" ] && [ "$conclusion" != "success" ]; then
+                echo "::error::Release gate blocked: $name concluded '$conclusion' for $GITHUB_SHA. No release or update push will happen."
+                exit 1
+              fi
+            done
+            browser_ok=0; emulator_ok=0
+            [ "$browser_status" = "completed" ] && [ "$browser_conclusion" = "success" ] && browser_ok=1
+            if [ "$emulator_applicable" -eq 0 ]; then emulator_ok=1; fi
+            [ "$emulator_status" = "completed" ] && [ "$emulator_conclusion" = "success" ] && emulator_ok=1
+            if [ "$browser_ok" -eq 1 ] && [ "$emulator_ok" -eq 1 ]; then
+              echo "Release gate passed: required smoke tests succeeded for $GITHUB_SHA."
+              break
+            fi
+            now="$(date +%s)"
+            if [ "$browser_status" = "missing" ] && [ "$now" -gt "$grace_deadline" ]; then
+              echo "::error::Release gate blocked: browser-ui-smoke check not found for $GITHUB_SHA. Run the smoke workflows for this commit first; no release or update push will happen."
+              exit 1
+            fi
+            if [ "$now" -gt "$deadline" ]; then
+              echo "::error::Release gate timed out after 55 minutes waiting for smoke tests. No release or update push will happen."
+              exit 1
+            fi
+            sleep 30
+          done
+
       - name: Create private source handover ZIP
         run: git archive --format=zip --output=Smart-Salary-Source.zip HEAD
 
       - name: Publish source ZIP to private repository release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_RELEASE_TAG }}
@@ -752,7 +805,7 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Publish APK to public download repository
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           repository: ronykhan0914/smart-salary-app-download
@@ -765,7 +818,7 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Notify existing app users about the new APK
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         env:
           API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
@@ -791,3 +844,36 @@ jobs:
 # SS-STARTUP-CALENDAR-FIX-20261205: build latest main source after scoped UI/calendar corrections.
 
 # SS-BUILD-REQUEST-20261216: build the approved main source without waiting for Bengali village-name data.
+
+  failure-alert:
+    name: Workflow failure alert (GitHub issue)
+    needs: [build-release-apk]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Create or update failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: build-android-apk.yml
+        run: |
+          set -euo pipefail
+          title="[workflow-alert] $WORKFLOW_FILE ব্যর্থ হচ্ছে"
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          body="$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s\n' \
+            "@ronykhan0914 Smart Salary workflow ব্যর্থ হয়েছে।" \
+            "- Workflow: ${{ github.workflow }} ($WORKFLOW_FILE)" \
+            "- Run: $run_url (attempt ${{ github.run_attempt }})" \
+            "- Event/branch: ${{ github.event_name }} / ${{ github.ref_name }}" \
+            "- Commit: ${{ github.sha }}" \
+            "সমাধান হলে এই issue বন্ধ করুন; আবার ব্যর্থ হলে এখানেই নতুন মন্তব্য যোগ হবে, duplicate issue হবে না।")"
+          existing="$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$title\"" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "${{ github.repository }}" --body "$body"
+            echo "Updated existing failure issue #$existing"
+          else
+            gh issue create --repo "${{ github.repository }}" --title "$title" --body "$body" --assignee ronykhan0914
+          fi

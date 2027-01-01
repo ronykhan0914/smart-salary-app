@@ -219,14 +219,13 @@ jobs:
             localStorage.setItem('accts',JSON.stringify(accounts));
             openSwitch();const buttons=[...document.querySelectorAll('#sheet [data-switch-account]')];
             const second=buttons.find(x=>x.dataset.switchAccount==='smokeSecond');
-            const noPasswordForm=!document.querySelector('#sheet input[type=password]');
             if(second)second.click();
-            const switched=cur==='smokeSecond'&&document.querySelector('#login')?.classList.contains('hidden');
-            openSwitch();const back=[...document.querySelectorAll('#sheet [data-switch-account]')].find(x=>x.dataset.switchAccount===original);if(back)back.click();
-            return{buttonCount:buttons.length,noPasswordForm,switched,returned:cur===original};
+            const passwordRequired=cur!== 'smokeSecond'&&!document.querySelector('#login')?.classList.contains('hidden')&&!!document.querySelector('#lp')&&document.querySelector('#lp').value==='';
+            sessSave(original);enterApp(original,true);
+            return{buttonCount:buttons.length,passwordRequired,returned:cur===original&&document.querySelector('#login')?.classList.contains('hidden')};
           });
           console.log(JSON.stringify({accountSwitch}));
-          if(accountSwitch.buttonCount<2||!accountSwitch.noPasswordForm||!accountSwitch.switched||!accountSwitch.returned)failed=true;
+          if(accountSwitch.buttonCount<2||!accountSwitch.passwordRequired||!accountSwitch.returned)failed=true;
           const salaryRegression=await dashboardPage.evaluate(()=>{
             const key=cur,now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,dim=new Date(y,m,0).getDate();
             const accounts=JSON.parse(localStorage.getItem('accts')||'{}');
@@ -660,3 +659,36 @@ jobs:
           name: smart-salary-browser-ui-results
           path: /tmp/smart-salary-http.log
           retention-days: 14
+
+  failure-alert:
+    name: Workflow failure alert (GitHub issue)
+    needs: [browser-ui-smoke]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Create or update failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: browser-ui-smoke.yml
+        run: |
+          set -euo pipefail
+          title="[workflow-alert] $WORKFLOW_FILE ব্যর্থ হচ্ছে"
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          body="$(printf '%s\n\n%s\n%s\n%s\n%s\n\n%s\n' \
+            "@ronykhan0914 Smart Salary workflow ব্যর্থ হয়েছে।" \
+            "- Workflow: ${{ github.workflow }} ($WORKFLOW_FILE)" \
+            "- Run: $run_url (attempt ${{ github.run_attempt }})" \
+            "- Event/branch: ${{ github.event_name }} / ${{ github.ref_name }}" \
+            "- Commit: ${{ github.sha }}" \
+            "সমাধান হলে এই issue বন্ধ করুন; আবার ব্যর্থ হলে এখানেই নতুন মন্তব্য যোগ হবে, duplicate issue হবে না।")"
+          existing="$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$title\"" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "${{ github.repository }}" --body "$body"
+            echo "Updated existing failure issue #$existing"
+          else
+            gh issue create --repo "${{ github.repository }}" --title "$title" --body "$body" --assignee ronykhan0914
+          fi
