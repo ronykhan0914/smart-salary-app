@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -8,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
+import com.ronykhan.smart.salary.push.PushNotifications
+import com.ronykhan.smart.salary.push.SmartSalaryMessagingService
 import com.ronykhan.smart.salary.sync.SyncManager
 import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import com.ronykhan.smart.salary.ui.*
@@ -20,14 +23,31 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
+    // push ব্যানারে ট্যাপ করে এলে নোটিফিকেশন কেন্দ্র খুলবে
+    private var openRoute by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRoute = routeFromPush(intent)
+    }
+
+    private fun routeFromPush(intent: Intent?): String? =
+        if (intent?.hasExtra(SmartSalaryMessagingService.EXTRA_PUSH_KIND) == true)
+            "notifications" else null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openRoute = routeFromPush(intent)
+        // FCM: channel তৈরি + token নিবন্ধন (google-services.json না
+        // থাকলে নিষ্ক্রিয়; লগইন না থাকলে token জমা থাকে)
+        PushNotifications.register(applicationContext)
         val db = Room.databaseBuilder(applicationContext, AppDatabase::class.java, "smart-salary.db")
             .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
         val store = ProfileStore(applicationContext)
         val taqwaStore = TaqwaStore(applicationContext)
         ThemeState.name = store.theme
-        setContent { SmartSalaryTheme { App(db, store, taqwaStore) } }
+        setContent { SmartSalaryTheme { App(db, store, taqwaStore, openRoute) } }
     }
 }
 
@@ -47,8 +67,19 @@ class MainActivity : ComponentActivity() {
  *   notifications — নোটিফিকেশন কেন্দ্র (সেটিংস থেকেও পৌঁছানো যায়)
  */
 @Composable
-fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
-    var screen by remember { mutableStateOf("splash") }
+fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
+        openRoute: String? = null) {
+    var screen by remember {
+        mutableStateOf(
+            if (openRoute == "notifications" && store.isLoggedIn)
+                "notifications" else "splash")
+    }
+    // অ্যাপ খোলা অবস্থায় push ট্যাপ হলে সরাসরি নোটিফিকেশন কেন্দ্রে
+    LaunchedEffect(openRoute) {
+        if (openRoute == "notifications" && store.isLoggedIn)
+            screen = "notifications"
+    }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     var ym by remember { mutableStateOf(YearMonth.now()) }
     val scope = rememberCoroutineScope()
     val monthPrefix = LocalDate.now().toString().substring(0, 7)
@@ -152,7 +183,11 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore) {
             onOpenHistory = { screen = "history" })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
             { screen = "home" }, allRecords = allRecords)
-        "login" -> LoginScreen(store, onDone = { profile = store.load(); screen = "home" },
+        "login" -> LoginScreen(store, onDone = {
+            profile = store.load(); screen = "home"
+            // লগইনের পর এই ফোনের FCM token এই অ্যাকাউন্টে নিবন্ধন
+            PushNotifications.register(appContext)
+        },
             onBack = { screen = "home" })
         "profile" -> ProfileScreen(store, onSaved = { profile = it },
             onBack = { screen = "home" })

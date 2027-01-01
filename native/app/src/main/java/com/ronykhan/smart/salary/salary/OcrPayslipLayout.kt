@@ -4,12 +4,16 @@ package com.ronykhan.smart.salary.salary
  * অফিস পে-স্লিপ নমুনার OCR লেআউটের বিশুদ্ধ logic — মূল
  * ssNormalizeOcrLine()/ssTemplateValueForLabel()/ssRenderOcrPayslip() হুবহু।
  *
- * সতর্কতা: এটি শুধু লেবেল→মান মেলানোর অংশ। ছবি থেকে লেখা পড়ার OCR
- * engine (মূল অ্যাপে Tesseract.js, ben+eng) Native-এ এখনো নেই —
- * কোনো OCR dependency build.gradle.kts-এ নেই। Engine যোগ না হওয়া পর্যন্ত
- * এই logic দিয়ে নমুনা বিশ্লেষণ সম্পন্ন বলা যাবে না।
+ * ছবি থেকে লেখা পড়ে ML Kit (util/PayslipOcr.kt, bundled model,
+ * অফলাইন)। সীমা: ML Kit-এ বাংলা script model নেই, মূল Tesseract.js
+ * (ben+eng)-এর মতো বাংলা লেবেল পড়া যায় না — ইংরেজি লেবেল ও সংখ্যা
+ * মিললে ক্ষেত্র ভরে, না মিললে হাতে বসাতে হয়।
  */
 object OcrPayslipLayout {
+
+    /** OCR লাইন পরিষ্কার: normalize, ফাঁকা বাদ, ক্রম রেখে সর্বোচ্চ ১২০ লাইন */
+    fun cleanLines(lines: List<String>): List<String> =
+        lines.map { normalizeLine(it) }.filter { it.isNotEmpty() }.take(120)
 
     /** ssNormalizeOcrLine() হুবহু */
     fun normalizeLine(text: String): String =

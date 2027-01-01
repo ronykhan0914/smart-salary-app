@@ -140,6 +140,21 @@ object ApiClient {
         request("POST", "/api/admin/users/$id/password", token,
             JSONObject().put("newPassword", newPassword))
 
+    // ===== FCM native push (server.js native-subscribe হুবহু) =====
+    /** GET /api/push/native-status → {native:true, configured} */
+    fun nativePushStatus(): JSONObject = request("GET", "/api/push/native-status")
+
+    /** POST /api/push/native-subscribe (Bearer) {token} → 201 {ok,configured};
+     *  একই token আবার পাঠালে সার্ভার user_id হালনাগাদ করে (re-register)। */
+    fun nativePushSubscribe(token: String, fcmToken: String): JSONObject =
+        request("POST", "/api/push/native-subscribe", token,
+            JSONObject().put("token", fcmToken))
+
+    /** DELETE /api/push/native-subscribe (Bearer) {token} → {ok} */
+    fun nativePushUnsubscribe(token: String, fcmToken: String): JSONObject =
+        request("DELETE", "/api/push/native-subscribe", token,
+            JSONObject().put("token", fcmToken))
+
     /** GET /api/public/signup-salary-allowances → {config:{medical,transport,food}} */
     fun signupAllowances(): JSONObject =
         request("GET", "/api/public/signup-salary-allowances")

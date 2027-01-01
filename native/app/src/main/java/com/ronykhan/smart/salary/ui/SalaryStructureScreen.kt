@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ronykhan.smart.salary.salary.SalaryStore
 import com.ronykhan.smart.salary.salary.SalaryStructureData
+import com.ronykhan.smart.salary.util.OcrSalaryTextParser
+import com.ronykhan.smart.salary.util.PayslipOcr
+import org.json.JSONArray
 
 private fun numText(v: Double): String =
     if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
@@ -24,7 +27,10 @@ private fun numText(v: Double): String =
 /**
  * বেতন কাঠামো — মূল salaryCard() হুবহু: সম্পাদনাযোগ্য ক্ষেত্র, বোনাস ও কর্তন,
  * অফিস পে স্লিপের নমুনা, সংরক্ষণ ও প্রাথমিক কাঠামো ফিরিয়ে আনা।
- * OCR বিশ্লেষণ এখনো বাকি (নমুনা ছবি সংরক্ষণ হয়, লেআউট তৈরি হয় না)।
+ * নমুনা বিশ্লেষণ: ML Kit OCR (ফোনেই, অফলাইন) লাইন পড়ে লেআউট
+ * সংরক্ষণ করে ও পাওয়া বেতন-ক্ষেত্র ফর্মে বসায়; সংরক্ষণ ব্যবহারকারীর
+ * হাতে (নিচের বাটন)। বাংলা লেবেল ML Kit পড়তে পারে না — ইংরেজি
+ * লেবেল/সংখ্যা মিললেই ক্ষেত্র ভরবে, বাকি হাতে বসানো যাবে।
  */
 @Composable
 fun SalaryStructureScreen(
@@ -61,11 +67,47 @@ fun SalaryStructureScreen(
         nightTiffinRules = initial.nightTiffinRules
     )
 
-    // অফিস পে স্লিপের নমুনা ছবি (URI সংরক্ষণ; OCR লেআউট বাকি)
+    // অফিস পে স্লিপের নমুনা ছবি ও OCR লেআউট (একই prefs)
+    var analyzing by remember { mutableStateOf(false) }
+    var ocrLayoutSaved by remember { mutableStateOf(false) }
+    fun applyOcr(lines: List<String>, error: String?, fromCamera: Boolean) {
+        analyzing = false
+        if (error != null) { notice = error; return }
+        if (lines.isEmpty()) {
+            notice = "ছবি থেকে লেখা পড়া যায়নি। পরিষ্কার, সোজা ছবি দিন।"
+            return
+        }
+        val prefs = context.getSharedPreferences(
+            "smart_salary_salary", Context.MODE_PRIVATE)
+        prefs.edit().putString("payslip_ocr_lines",
+            JSONArray(lines).toString()).apply()
+        ocrLayoutSaved = true
+        val f = OcrSalaryTextParser.parse(lines.joinToString("\n"))
+        f.basic?.let { basic = numText(it) }
+        f.houseRent?.let { house = numText(it) }
+        f.medical?.let { medical = numText(it) }
+        f.travel?.let { travel = numText(it) }
+        f.food?.let { food = numText(it) }
+        val filled = listOf(f.basic, f.houseRent, f.medical, f.travel, f.food)
+            .count { it != null }
+        notice = "নমুনা বিশ্লেষণ হয়েছে: ${lines.size} লাইন পড়া হয়েছে, " +
+            "বেতনের $filledটি ক্ষেত্র ফর্মে বসেছে। যাচাই করে " +
+            "“বেতন কাঠামো সংরক্ষণ করুন” চাপুন। পে স্লিপে নমুনার " +
+            "লেআউটও দেখানো হবে।" +
+            if (filled == 0) " কোনো ক্ষেত্র মেলেনি — বাংলা লেবেলের " +
+                "পে-স্লিপে এমন হতে পারে; মান হাতে বসান।" else "" +
+            if (fromCamera) " ক্যামেরার ছবি স্থায়ী সংরক্ষণ হয়নি; " +
+                "লেআউট সংরক্ষিত আছে।" else ""
+    }
     val samplePrefs = remember {
         context.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
     }
     var sampleUri by remember { mutableStateOf(samplePrefs.getString("payslip_sample", "") ?: "") }
+    // আগের বিশ্লেষণের লেআউট থাকলে তা জানানো (মূল "✓ লেআউট সংরক্ষিত")
+    LaunchedEffect(Unit) {
+        ocrLayoutSaved = !samplePrefs.getString("payslip_ocr_lines", "")
+            .isNullOrBlank()
+    }
     var pickerOpen by remember { mutableStateOf(false) }
     val gallery = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -81,9 +123,22 @@ fun SalaryStructureScreen(
     }
     val camera = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        notice = if (bitmap != null)
-            "ছবি তোলা হয়েছে; স্থায়ী সংরক্ষণের জন্য গ্যালারি থেকে নির্বাচন করুন"
-        else "ছবি তোলা হয়নি"
+        if (bitmap != null) {
+            analyzing = true
+            notice = "ছবি তোলা হয়েছে; বিশ্লেষণ চলছে…"
+            PayslipOcr.recognize(bitmap) { lines, error ->
+                applyOcr(lines, error, fromCamera = true)
+            }
+        } else notice = "ছবি তোলা হয়নি"
+    }
+    fun analyzeSample() {
+        val uriText = sampleUri
+        if (uriText.isBlank() || analyzing) return
+        analyzing = true
+        notice = "নমুনা বিশ্লেষণ চলছে…"
+        PayslipOcr.recognize(context, Uri.parse(uriText)) { lines, error ->
+            applyOcr(lines, error, fromCamera = false)
+        }
     }
 
     SalaryShell(onBack) {
@@ -145,17 +200,22 @@ fun SalaryStructureScreen(
                 Button(onClick = { pickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("📷 / 🖼️ নমুনা ছবি যোগ করুন")
                 }
+                if (ocrLayoutSaved)
+                    Text("✓ নমুনার OCR লেআউট সংরক্ষিত। পে স্লিপে এই " +
+                        "লেআউটে হিসাব দেখানো হবে।", color = Mint)
                 if (sampleUri.isNotBlank()) {
-                    OutlinedButton(onClick = {
-                        notice = "OCR বিশ্লেষণ এখনো বাকি — নমুনা ছবি সংরক্ষিত আছে, " +
-                            "পে স্লিপে অফিস ফরম্যাটই দেখানো হবে"
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("✨ নমুনা বিশ্লেষণ ও পে-স্লিপ লেআউট তৈরি")
+                    OutlinedButton(onClick = { analyzeSample() },
+                        enabled = !analyzing,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(if (analyzing) "বিশ্লেষণ চলছে…"
+                            else "✨ নমুনা বিশ্লেষণ ও পে-স্লিপ লেআউট তৈরি")
                     }
                     OutlinedButton(onClick = {
                         sampleUri = ""
-                        samplePrefs.edit().remove("payslip_sample").apply()
-                        notice = "নমুনা ছবি সরানো হয়েছে"
+                        ocrLayoutSaved = false
+                        samplePrefs.edit().remove("payslip_sample")
+                            .remove("payslip_ocr_lines").apply()
+                        notice = "নমুনা ছবি ও OCR লেআউট সরানো হয়েছে"
                     }, modifier = Modifier.fillMaxWidth()) { Text("নমুনা ছবি সরান") }
                 }
             }
