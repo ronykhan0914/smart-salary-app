@@ -4,14 +4,13 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import kotlin.math.ceil
 
 /**
  * তাকওয়া তারিখ/সময় সহায়ক — মূল namaz-module.js-এর bn(), fmtDate(),
  * calendarLabels(), bangladeshSeason(), ramadanCountdown(), isRamadanDate(),
  * islamicEventsForYear() ও nmUpdatePrayerInfo()-এর নফল/নিষিদ্ধ সময় হুবহু।
- * সংখ্যা সর্বত্র বাংলা অঙ্কে। হিজরি গণনা ট্যাবুলার (মূল অ্যাপে উম্মুল কুরা);
- * বাংলাদেশি anchor (২০২৬-১২-১১ = ১ রজব ১৪৪৮, ৩০ দিন) মূলের মতোই।
+ * সংখ্যা সর্বত্র বাংলা অঙ্কে। হিজরি গণনা মূলের মতোই উম্মুল কুরা
+ * (Hijri.fromGregorian) + বাংলাদেশি anchor (২০২৬-১২-১১ = ১ রজব ১৪৪৮)।
  */
 object TaqwaCalendar {
     val DHAKA: ZoneId = ZoneId.of("Asia/Dhaka")
@@ -76,16 +75,15 @@ object TaqwaCalendar {
         return "${bn(dayNo + 1)} ${BANGLA_MONTHS[mi]} ${bn(by)}"
     }
 
-    /** মূল calendarLabels().hijri: anchor-এর ৩০ দিন বাংলাদেশি ঘোষণাভিত্তিক,
-     *  নইলে গণনাভিত্তিক সম্ভাব্য তারিখ। */
+    /** মূল calendarLabels().hijri: anchor-এর ৩০ দিন বাংলাদেশি
+     *  ঘোষণাভিত্তিক, নইলে উম্মুল কুরা গণনাভিত্তিক সম্ভাব্য তারিখ। */
     fun hijriLabel(date: LocalDate): String {
-        val anchor = LocalDate.of(2026, 12, 11)
-        if (!date.isBefore(anchor) && date.isBefore(anchor.plusDays(30))) {
-            val day = (date.toEpochDay() - anchor.toEpochDay()).toInt() + 1
-            return "${bn(day)} রজব ১৪৪৮ হিজরি · বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক"
-        }
         val h = Hijri.fromGregorian(date)
-        return "${bn(h.day)} ${h.monthName} ${bn(h.year)} হিজরি · গণনাভিত্তিক সম্ভাব্য তারিখ"
+        return if (h.moonSightingAnchored)
+            "${bn(h.day)} ${h.monthName} ${bn(h.year)} হিজরি · " +
+                "বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক"
+        else "${bn(h.day)} ${h.monthName} ${bn(h.year)} হিজরি · " +
+            "গণনাভিত্তিক সম্ভাব্য তারিখ"
     }
 
     data class Labels(val english: String, val bangla: String,
@@ -94,24 +92,10 @@ object TaqwaCalendar {
     fun labels(date: LocalDate): Labels =
         Labels(englishDate(date), banglaDate(date), hijriLabel(date), season(date))
 
-    /** হিজরি (ট্যাবুলার) -> গ্রেগরিয়ান; Hijri.fromGregorian-এর বিপরীত। */
-    fun gregorianFromHijri(year: Int, month: Int, day: Int): LocalDate {
-        val days = (year - 1) * 354 + (3 + 11 * year) / 30 +
-            ceil(29.5 * (month - 1)).toInt() + (day - 1)
-        val jdn = days + 1948440
-        // JDN -> গ্রেগরিয়ান (Fliegel-Van Flandern)
-        val l = jdn + 68569
-        val n = 4 * l / 146097
-        val l2 = l - (146097 * n + 3) / 4
-        val i = 4000 * (l2 + 1) / 1461001
-        val l3 = l2 - 1461 * i / 4 + 31
-        val j = 80 * l3 / 2447
-        val d = l3 - 2447 * j / 80
-        val l4 = j / 11
-        val m = j + 2 - 12 * l4
-        val y = 100 * (n - 49) + i + l4
-        return LocalDate.of(y, m, d)
-    }
+    /** হিজরি -> গ্রেগরিয়ান: Hijri.toGregorian (anchor মাসে
+     *  বাংলাদেশি, নইলে উম্মুল কুরা — মূল islamicEventsForYear-এর মতো)। */
+    fun gregorianFromHijri(year: Int, month: Int, day: Int): LocalDate =
+        Hijri.toGregorian(year, month, day)
 
     data class IslamicEvent(val date: LocalDate, val hijri: String,
                             val title: String, val icon: String)

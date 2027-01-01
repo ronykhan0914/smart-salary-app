@@ -192,11 +192,15 @@ object PrayerAlarmRules {
     }
 }
 
-/** হিজরি তারিখ — ট্যাবুলার (গণনাভিত্তিক) পদ্ধতি; বাংলাদেশে চাঁদ দেখা ঘোষণায়
- *  এক দিন পার্থক্য হতে পারে। মূল অ্যাপ islamic-umalqura ব্যবহার করে এবং
- *  2026-12-11 = ১ রজব ১৪৪৮ বাংলাদেশি anchor ৩০ দিনের জন্য প্রাধান্য দেয়;
- *  সেই anchor এখানেও হুবহু আছে। anchor-এর বাইরে ট্যাবুলার বনাম
- *  Umm al-Qura/চাঁদ-দেখা ঘোষণায় ±১ দিন পার্থক্য সম্ভব — নিশ্চিত নয়। */
+/** হিজরি তারিখ — মূল অ্যাপের calendarLabels() হুবহু: Intl
+ *  islamic-umalqura (Umm al-Qura) গণনা, তার উপর বাংলাদেশি চাঁদ-দেখা
+ *  anchor 2026-12-11 = ১ রজব ১৪৪৮ (৩০ দিন) প্রাধান্য পায়।
+ *  Native-এ Umm al-Qura আসে java.time HijrahChronology থেকে (একই
+ *  KACST তথ্য); আগে ট্যাবুলার গণনায় মূল অ্যাপের সঙ্গে প্রায় অর্ধেক
+ *  দিনে ±১ দিন পার্থক্য হতো, এখন anchor-এর বাইরেও মূলের সঙ্গে মিল।
+ *  বাংলাদেশে চাঁদ দেখা ঘোষণায় তবু ±১ দিন হতে পারে — তাই লেবেলে
+ *  "গণনাভিত্তিক সম্ভাব্য তারিখ" থাকে (মূল অ্যাপের মতোই)।
+ *  HijrahChronology না পেলে (পুরোনো Android) ট্যাবুলার fallback। */
 data class Hijri(val year: Int, val month: Int, val day: Int,
                  val moonSightingAnchored: Boolean = false) {
     val monthName: String get() = MONTHS[month - 1]
@@ -207,14 +211,49 @@ data class Hijri(val year: Int, val month: Int, val day: Int,
     companion object {
         val MONTHS = listOf("মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জমাদিউল আউয়াল",
             "জমাদিউস সানি","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ")
+
+        /** বাংলাদেশি anchor: 2026-12-11 = ১ রজব ১৪৪৮, ৩০ দিন। */
+        val ANCHOR_START: LocalDate = LocalDate.of(2026, 12, 11)
+        const val ANCHOR_YEAR = 1448
+        const val ANCHOR_MONTH = 7
+        const val ANCHOR_DAYS = 30
+
         fun fromGregorian(date: LocalDate): Hijri {
-            // মূল calendarLabels() anchor হুবহু: 2026-12-11 থেকে ৩০ দিন
-            // ১–৩০ রজব ১৪৪৮ (বাংলাদেশি চাঁদ-দেখা ঘোষণাভিত্তিক)
-            val anchor = LocalDate.of(2026, 12, 11)
             val anchorDay = java.time.temporal.ChronoUnit.DAYS
-                .between(anchor, date).toInt()
-            if (anchorDay in 0 until 30)
-                return Hijri(1448, 7, anchorDay + 1, moonSightingAnchored = true)
+                .between(ANCHOR_START, date).toInt()
+            if (anchorDay in 0 until ANCHOR_DAYS)
+                return Hijri(ANCHOR_YEAR, ANCHOR_MONTH, anchorDay + 1,
+                    moonSightingAnchored = true)
+            return ummAlQura(date) ?: tabular(date)
+        }
+
+        /** Umm al-Qura (মূল Intl islamic-umalqura-র সমতুল্য)। */
+        private fun ummAlQura(date: LocalDate): Hijri? = try {
+            val h = java.time.chrono.HijrahChronology.INSTANCE.date(date)
+            Hijri(h.get(java.time.temporal.ChronoField.YEAR),
+                h.get(java.time.temporal.ChronoField.MONTH_OF_YEAR),
+                h.get(java.time.temporal.ChronoField.DAY_OF_MONTH))
+        } catch (e: Throwable) {
+            null
+        }
+
+        /** হিজরি -> গ্রেগরিয়ান: anchor মাসে বাংলাদেশি তারিখ, নইলে
+         *  Umm al-Qura (মূল islamicEventsForYear-এর মতো), fallback ট্যাবুলার। */
+        fun toGregorian(year: Int, month: Int, day: Int): LocalDate {
+            if (year == ANCHOR_YEAR && month == ANCHOR_MONTH &&
+                day in 1..ANCHOR_DAYS)
+                return ANCHOR_START.plusDays((day - 1).toLong())
+            try {
+                val h = java.time.chrono.HijrahChronology.INSTANCE
+                    .date(year, month, day)
+                return LocalDate.from(h)
+            } catch (e: Throwable) {
+                // নিচে ট্যাবুলার fallback
+            }
+            return tabularToGregorian(year, month, day)
+        }
+
+        private fun tabular(date: LocalDate): Hijri {
             val a = (14 - date.monthValue) / 12
             val yy = date.year + 4800 - a; val mm = date.monthValue + 12 * a - 3
             val jdn = date.dayOfMonth + (153 * mm + 2) / 5 + 365 * yy +
@@ -226,6 +265,24 @@ data class Hijri(val year: Int, val month: Int, val day: Int,
             val month = minOf(12, (2 * doy) / 59 + 1)
             val monthStart = ceil(29.5 * (month - 1)).toInt()
             return Hijri(year, month, doy - monthStart + 1)
+        }
+
+        private fun tabularToGregorian(year: Int, month: Int, day: Int): LocalDate {
+            val days = (year - 1) * 354 + (3 + 11 * year) / 30 +
+                ceil(29.5 * (month - 1)).toInt() + (day - 1)
+            val jdn = days + 1948440
+            // JDN -> গ্রেগরিয়ান (Fliegel-Van Flandern)
+            val l = jdn + 68569
+            val n = 4 * l / 146097
+            val l2 = l - (146097 * n + 3) / 4
+            val i = 4000 * (l2 + 1) / 1461001
+            val l3 = l2 - 1461 * i / 4 + 31
+            val j = 80 * l3 / 2447
+            val d = l3 - 2447 * j / 80
+            val l4 = j / 11
+            val m = j + 2 - 12 * l4
+            val y = 100 * (n - 49) + i + l4
+            return LocalDate.of(y, m, d)
         }
     }
 }
