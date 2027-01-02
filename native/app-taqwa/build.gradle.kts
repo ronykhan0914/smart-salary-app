@@ -177,6 +177,9 @@ dependencies {
     // Play services না থাকলে একই engine LocationManager-এ fallback করে,
     // তাই সব ফোনেই চলে। সংস্করণ pinned।
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // ঐচ্ছিক অ্যাপ লক (ডিফল্ট বন্ধ): সিস্টেমের BiometricPrompt।
+    // PIN hash/বিলম্ব নিজস্ব কোডে (feature/applock), ভারী SDK নয়।
+    implementation("androidx.biometric:biometric:1.1.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     testImplementation("junit:junit:4.13.2")
 }

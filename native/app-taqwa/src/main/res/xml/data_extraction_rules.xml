@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ঐচ্ছিক অ্যাপ লকের তথ্য (PIN hash/salt) cloud backup / device
+     transfer-এ যাবে না। -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="taqwa_app_lock.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="taqwa_app_lock.xml" />
+    </device-transfer>
+</data-extraction-rules>

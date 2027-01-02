@@ -26,6 +26,10 @@
     <!-- কিবলা কম্পাসের সেন্সর; না থাকলে অ্যাপ চলবে, স্পষ্ট বার্তা দেখাবে -->
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- ঐচ্ছিক অ্যাপ লক: ফিঙ্গারপ্রিন্ট/মুখ শনাক্তকরণ (সেন্সর না থাকলেও
+         অ্যাপ চলবে, PIN-ই বিকল্প)। লক ডিফল্ট বন্ধ। -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
 
     <application
         android:label="তাকওয়া"
@@ -33,6 +37,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Taqwa"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true">
 
         <activity
