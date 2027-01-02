@@ -409,92 +409,91 @@ fun HomeScreen(
 
         /* চলতি মাসের live summary (মূল home-live-summary ক্রম):
            অর্জিত + চোখে লুকানো, duty %, ৩ দিন-বাক্স, OT কার্ড */
-        run {
-            var salaryHidden by remember { mutableStateOf(false) }
-            val enteredDays = records.map { it.date }.distinct().size
-            val dutyProgress = if (dim > 0)
-                minOf(100, Math.round(enteredDays * 100.0 / dim).toInt()) else 0
-            val workingDays = SalaryLogic.workCalendar(
-                records, ym, holidays.first, holidays.second).workingDays
-            val remainingDays = maxOf(0, dim - enteredDays)
-            val otTotal = records.sumOf { it.overtimeHours }
-            Column(Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(
-                    Color(0xFF173E28), Color(0xFF102519), Color(0xFF0B1B11))))
-                .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.42f),
-                    RoundedCornerShape(20.dp))
-                .padding(17.dp)) {
-                Row(Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("আজ পর্যন্ত মোট অর্জিত বেতন", color = Color(0xFFC8F5D8),
-                        fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(if (salaryHidden) "◉" else "👁",
-                        color = Color(0xFFC8F5D8), fontSize = 18.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .clickable { salaryHidden = !salaryHidden }
-                            .padding(horizontal = 10.dp, vertical = 6.dp))
-                }
-                Text(if (salaryHidden) "••••••" else BnFormat.tk(earned),
-                    color = Color(0xFFA7F3C4), fontSize = 36.sp,
-                    fontWeight = FontWeight.ExtraBold)
-                Row(Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("সম্পন্ন ডিউটির হিসাব", color = Color(0xFFA4CBB1),
-                        fontSize = 11.sp)
-                    Text("${bn(dutyProgress)}%", color = Color(0xFFA4CBB1),
-                        fontSize = 11.sp)
-                }
-                Spacer(Modifier.height(7.dp))
-                Box(Modifier.fillMaxWidth().height(7.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color.White.copy(alpha = 0.12f))) {
-                    Box(Modifier.fillMaxWidth(dutyProgress / 100f).fillMaxHeight()
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Brush.horizontalGradient(listOf(
-                            Color(0xFF38C978), Color(0xFFB0F5C9)))))
-                }
-            }
+        // live summary অবস্থা
+        var salaryHidden by remember { mutableStateOf(false) }
+        val enteredDays = records.map { it.date }.distinct().size
+        val dutyProgress = if (dim > 0)
+            minOf(100, Math.round(enteredDays * 100.0 / dim).toInt()) else 0
+        val workingDays = SalaryLogic.workCalendar(
+            records, ym, holidays.first, holidays.second).workingDays
+        val remainingDays = maxOf(0, dim - enteredDays)
+        val otTotal = records.sumOf { it.overtimeHours }
+        Column(Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(
+                Color(0xFF173E28), Color(0xFF102519), Color(0xFF0B1B11))))
+            .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.42f),
+                RoundedCornerShape(20.dp))
+            .padding(17.dp)) {
             Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(dim to "মাসের মোট দিন", workingDays to "মোট কার্যদিবস",
-                    remainingDays to "অবশিষ্ট দিন").forEach { (value, label) ->
-                    Column(Modifier.weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Brush.linearGradient(listOf(
-                            Color(0xFF35D076).copy(alpha = 0.11f),
-                            Color.White.copy(alpha = 0.025f))))
-                        .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.22f),
-                            RoundedCornerShape(16.dp))
-                        .padding(vertical = 13.dp, horizontal = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(bn(value), color = Color(0xFFA7F3C4),
-                            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(label, color = TextMuted, fontSize = 11.sp,
-                            textAlign = TextAlign.Center)
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Brush.linearGradient(listOf(
-                    Color(0xFF35D076).copy(alpha = 0.11f),
-                    Color.White.copy(alpha = 0.025f))))
-                .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.22f),
-                    RoundedCornerShape(16.dp))
-                .padding(horizontal = 15.dp, vertical = 13.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("এখন পর্যন্ত মোট ওভারটাইম", color = TextMuted,
-                        fontSize = 12.sp)
-                    Text("${bn(otTotal)} ঘণ্টা", color = Color(0xFFA7F3C4),
-                        fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Text("⏱", fontSize = 22.sp)
+                Text("আজ পর্যন্ত মোট অর্জিত বেতন", color = Color(0xFFC8F5D8),
+                    fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (salaryHidden) "◉" else "👁",
+                    color = Color(0xFFC8F5D8), fontSize = 18.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .clickable { salaryHidden = !salaryHidden }
+                        .padding(horizontal = 10.dp, vertical = 6.dp))
             }
+            Text(if (salaryHidden) "••••••" else BnFormat.tk(earned),
+                color = Color(0xFFA7F3C4), fontSize = 36.sp,
+                fontWeight = FontWeight.ExtraBold)
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("সম্পন্ন ডিউটির হিসাব", color = Color(0xFFA4CBB1),
+                    fontSize = 11.sp)
+                Text("${bn(dutyProgress)}%", color = Color(0xFFA4CBB1),
+                    fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(7.dp))
+            Box(Modifier.fillMaxWidth().height(7.dp)
+                .clip(RoundedCornerShape(99.dp))
+                .background(Color.White.copy(alpha = 0.12f))) {
+                Box(Modifier.fillMaxWidth(dutyProgress / 100f).fillMaxHeight()
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Brush.horizontalGradient(listOf(
+                        Color(0xFF38C978), Color(0xFFB0F5C9)))))
+            }
+        }
+        Row(Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(dim to "মাসের মোট দিন", workingDays to "মোট কার্যদিবস",
+                remainingDays to "অবশিষ্ট দিন").forEach { (value, label) ->
+                Column(Modifier.weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.linearGradient(listOf(
+                        Color(0xFF35D076).copy(alpha = 0.11f),
+                        Color.White.copy(alpha = 0.025f))))
+                    .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.22f),
+                        RoundedCornerShape(16.dp))
+                    .padding(vertical = 13.dp, horizontal = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(bn(value), color = Color(0xFFA7F3C4),
+                        fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(label, color = TextMuted, fontSize = 11.sp,
+                        textAlign = TextAlign.Center)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(listOf(
+                Color(0xFF35D076).copy(alpha = 0.11f),
+                Color.White.copy(alpha = 0.025f))))
+            .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.22f),
+                RoundedCornerShape(16.dp))
+            .padding(horizontal = 15.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("এখন পর্যন্ত মোট ওভারটাইম", color = TextMuted,
+                    fontSize = 12.sp)
+                Text("${bn(otTotal)} ঘণ্টা", color = Color(0xFFA7F3C4),
+                    fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text("⏱", fontSize = 22.sp)
         }
 
         /* মাসিক সম্ভাব্য বেতন (ssForecast, OT কার্ডের পরে) */
