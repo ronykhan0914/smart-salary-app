@@ -188,8 +188,9 @@ jobs:
           VERSION_NUMBER=$((GITHUB_RUN_NUMBER + 2))
           APP_VERSION="${BASE_MAJOR}.${BASE_MINOR}.${VERSION_NUMBER}"
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-          echo "APP_RELEASE_TAG=v${APP_VERSION}-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
+          echo "APP_RELEASE_TAG=v${APP_VERSION}-build${VERSION_NUMBER}" >> "$GITHUB_ENV"
+          if [ "${APP_RELEASE_TAG#*-build}" != "${APP_VERSION##*.}" ]; then echo "::error::Release tag build serial does not match Android versionCode/versionName serial."; exit 1; fi
+          echo "Building Smart Salary version $APP_VERSION (versionCode ${APP_VERSION##*.}; release $APP_RELEASE_TAG; Actions run $GITHUB_RUN_NUMBER)"
 
       - name: Stamp visible app version into frontend files
         run: |
