@@ -17,7 +17,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          LATEST_SERIAL="$(gh api "repos/ronykhan0914/smart-salary-app-download/releases?per_page=50" --jq '[.[] | select(.draft == false) | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$").n | tonumber] | max')"
+          LATEST_SERIAL="$(gh api "repos/ronykhan0914/smart-salary-app-download/releases?per_page=50" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$").n | tonumber] | max')"
           SERIAL=$((LATEST_SERIAL + 1))
           echo "NATIVE_VERSION_NAME=1.0.$SERIAL" >> "$GITHUB_ENV"
           echo "NATIVE_VERSION_CODE=$SERIAL" >> "$GITHUB_ENV"
