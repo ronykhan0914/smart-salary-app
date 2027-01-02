@@ -7,6 +7,7 @@ import com.ronykhan.smart.salary.data.ProfileStore
 import com.ronykhan.smart.salary.data.PrayerRecord
 import com.ronykhan.smart.salary.data.QadaRecord
 import com.ronykhan.smart.salary.sync.SyncManager
+import com.ronykhan.smart.salary.salary.SalaryStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -177,8 +178,14 @@ object MigrationImporter {
         editor.putString("monthly_records", (item.optJSONArray("rec") ?: JSONArray()).toString())
         editor.putString("leave_records", (item.optJSONArray("leave") ?: JSONArray()).toString())
         editor.putString("slip_theme", item.optString("slipTheme").ifBlank { "emerald" })
-        // ছুটির ক্যালেন্ডারের মূল JSON-ও account snapshot-এ অক্ষত থাকে।
-        editor.putString("legacy_calendar_holidays", item.optJSONObject("calendarHolidays")?.toString() ?: "{}")
+        // মূল calendar JSON অক্ষত রাখার পাশাপাশি Native leave/payroll-এর
+        // flat date-set-এও রূপান্তর; account switch-এ এই account-এর তালিকা বসে।
+        val legacyHolidays = item.optJSONObject("calendarHolidays") ?: JSONObject()
+        val (officialHolidays, otherHolidays) =
+            SalaryStore.parseLegacyCalendarHolidays(legacyHolidays)
+        editor.putString("legacy_calendar_holidays", legacyHolidays.toString())
+            .putString("official_holidays", JSONArray(officialHolidays.sorted()).toString())
+            .putString("other_holidays", JSONArray(otherHolidays.sorted()).toString())
         check(editor.commit()) { "Legacy salary data could not be restored for $username" }
     }
 
