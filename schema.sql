@@ -3,12 +3,21 @@
 
 CREATE TABLE IF NOT EXISTS app_users (
   id BIGSERIAL PRIMARY KEY,
-  username VARCHAR(80) NOT NULL UNIQUE,
-  employee_code VARCHAR(80) NOT NULL UNIQUE,
+  -- ইমেইলই নতুন হিসাবের লগইন পরিচয় (2027-01-02); username শুধু
+  -- বিদ্যমান হিসাবের পুরোনো লগইনের জন্য থাকে, নতুন হিসাবে NULL।
+  username VARCHAR(80) UNIQUE,
+  -- কর্মী/কার্ড নম্বর প্রোফাইলের তথ্য মাত্র: একই নম্বর অন্য
+  -- প্রতিষ্ঠানের আরেকজনেরও থাকতে পারে, তাই UNIQUE নয়।
+  employee_code VARCHAR(80),
   password_hash TEXT NOT NULL,
   profile JSONB NOT NULL DEFAULT '{}'::jsonb,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   email VARCHAR(254),
+  recovery_question TEXT,
+  recovery_answer_hash TEXT,
+  recovery_code_hash TEXT,
+  recovery_fail_count INTEGER NOT NULL DEFAULT 0,
+  recovery_locked_until TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -27,6 +36,19 @@ WHERE email IS NULL AND profile ? 'email'
 
 CREATE UNIQUE INDEX IF NOT EXISTS app_users_email_unique_idx
   ON app_users (email) WHERE email IS NOT NULL;
+
+-- ইমেইলভিত্তিক হিসাবের additive migration (2027-01-02): বিদ্যমান
+-- হিসাব/ডেটা অক্ষত থাকে; শুধু username/কর্মী কোডের বাধ্যতামূলক ও
+-- কর্মী কোডের UNIQUE শর্ত ওঠে, পুনরুদ্ধারের কলাম যোগ হয়।
+ALTER TABLE app_users ALTER COLUMN username DROP NOT NULL;
+ALTER TABLE app_users ALTER COLUMN employee_code DROP NOT NULL;
+ALTER TABLE app_users DROP CONSTRAINT IF EXISTS app_users_employee_code_key;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS recovery_question TEXT;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS recovery_answer_hash TEXT;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS recovery_code_hash TEXT;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS recovery_fail_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS recovery_locked_until TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS app_users_employee_code_idx ON app_users (employee_code);
 CREATE INDEX IF NOT EXISTS app_users_created_at_idx ON app_users (created_at DESC);
 
 CREATE TABLE IF NOT EXISTS user_data (
