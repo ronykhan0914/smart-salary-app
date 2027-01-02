@@ -993,6 +993,17 @@ function ssBuildNativeMigrationSnapshot(){
       data.salarySettings=ovr(key)||{};
       data.slipTheme=localStorage.getItem('slip_theme_'+key)||'';
       data.backgroundPattern=localStorage.getItem('ss_background_pattern_'+key)||'';
+      const scoped=encodeURIComponent(String(key));
+      const readJson=(storageKey,fallback)=>{try{const raw=localStorage.getItem(storageKey);return raw?JSON.parse(raw):fallback}catch(_){return fallback}};
+      data.taqwaSettings={
+        location:readJson('namaz_location_'+scoped,{}),
+        calculation:readJson('ss_prayer05_calc_v1_'+scoped,{}),
+        alarms:readJson('ss_prayer05_alarm_v1_'+scoped,{}),
+        mosques:readJson('namaz_mosques_'+scoped,[]),
+        talimHistory:readJson('ss_talim_history_v1_'+scoped,{}),
+        talimReadState:readJson('ss_talim_read_state_v1_'+scoped,{}),
+        quranArchive:readJson('ss_daily_quran_archive_v1',{})
+      };
       accounts.push(data);
     }
   }finally{cur=previous;}
