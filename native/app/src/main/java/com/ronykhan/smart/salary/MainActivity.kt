@@ -315,12 +315,23 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
 
     // Android ব্যাক: history stack ধরে আগের পেজে; হোমে exit
     // নিশ্চিতকরণ; login থেকে unauthenticated home কখনো নয়।
+    // আগের নিয়ম বহাল: ব্যাক = একধাপ পিছনে (NavHistory.pop);
+    // হোমে ব্যাক = বের হওয়ার সতর্কবার্তা। সতর্কবার্তা খোলা থাকলে
+    // ব্যাক = "না" (অ্যাপে বহাল)।
     BackHandler(enabled = screen != "splash") {
         when {
-            // মূল অ্যাপ-বন্ধ স্ক্রিনে ব্যাক আরেকবার = সত্যিই বন্ধ
+            // বন্ধ স্ক্রিনে ব্যাক = সঙ্গে সঙ্গে বন্ধ
             showClosing -> (appContext as? android.app.Activity)?.finish()
             showExitDialog -> showExitDialog = false
             else -> goBack()
+        }
+    }
+    // "হ্যাঁ" দিলে বের করবে: বন্ধ স্ক্রিন দেখিয়ে নিজে থেকে বন্ধ হয়
+    // (এর মধ্যে "অ্যাপে ফিরে যান" চাপলে বহাল থাকে)।
+    LaunchedEffect(showClosing) {
+        if (showClosing) {
+            delay(1500)
+            (appContext as? android.app.Activity)?.finish()
         }
     }
     if (showExitDialog) {
@@ -329,8 +340,9 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             text = { Text("আপনি কি অ্যাপ থেকে বের হতে চান?") },
             confirmButton = {
                 TextButton(onClick = {
-                    // মূল confirmAppExit: ১০ মিনিট grace session রেখে
-                    // অ্যাপ-বন্ধ স্ক্রিন (showClosingScreen)
+                    // রনির নিয়ম: "হ্যাঁ" দিলে বের করবে — ১০ মিনিট
+                    // grace session রেখে বন্ধ স্ক্রিন হয়ে অ্যাপ বন্ধ।
+                    // "না" দিলে অ্যাপে বহাল (নিচে dismiss)।
                     store.saveExitGraceSession()
                     showExitDialog = false
                     showClosing = true

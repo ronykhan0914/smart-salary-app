@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary
 
+import com.ronykhan.smart.salary.ui.NavHistory
 import com.ronykhan.smart.salary.ui.ParityUiLogic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,11 +77,30 @@ class Parity2UiTest {
         assertTrue(home.contains("contentDescription"))
     }
 
+    @Test fun backOneStepPreviousRule() {
+        // একধাপ পিছনে: nested পেজ থেকে ঠিক আগের পেজে
+        val stack = listOf("home", "hub", "salary")
+        assertEquals(NavHistory.BackAction.POP,
+            NavHistory.backAction(stack, loggedIn = true))
+        assertEquals(listOf("home", "hub"), NavHistory.pop(stack))
+        assertEquals(listOf("home"),
+            NavHistory.pop(NavHistory.pop(stack)))
+        // হোমে ব্যাক = বের হওয়ার সতর্কবার্তা, সরাসরি বন্ধ নয়
+        assertEquals(NavHistory.BackAction.EXIT_DIALOG,
+            NavHistory.backAction(listOf("home"), loggedIn = true))
+        assertEquals(NavHistory.BackAction.EXIT_DIALOG,
+            NavHistory.backAction(listOf("login"), loggedIn = false))
+    }
+
     @Test fun exitGraceClosingAndAccountSheet() {
         val main = src("MainActivity.kt")
         assertTrue(main.contains("saveExitGraceSession"))
+        // রনির নিয়ম: হ্যাঁ = বের করবে (finish), না = অ্যাপে বহাল
+        assertTrue(main.contains("আপনি কি অ্যাপ থেকে বের হতে চান?"))
+        assertTrue(main.contains("?.finish()"))
+        assertTrue(main.contains("Text(\"হ্যাঁ\")"))
+        assertTrue(main.contains("Text(\"না\")"))
         assertTrue(main.contains("অ্যাপ বন্ধ করা হচ্ছে"))
-        assertTrue(main.contains("অ্যাপ বন্ধ করতে ফোনের ব্যাক বাটন আরেকবার চাপুন।"))
         assertTrue(main.contains("অ্যাপে ফিরে যান"))
         assertTrue(main.contains("ModalBottomSheet"))
         assertTrue(main.contains("ReleaseNoticeScreen"))
