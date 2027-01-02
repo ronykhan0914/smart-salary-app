@@ -126,9 +126,9 @@ class TaqwaStore(private val context: Context) {
     } catch (e: Exception) { emptyList() }
 
     /**
-     * গ্রামের নামের সাজেশন: মূল অ্যাপে datalist আসে bangladesh-geo.json-এর
-     * selectedUnion.villages (৬৯,৭২৩টি) থেকে; Native-এ সেই পূর্ণ তালিকা
-     * BdVillages asset-এ আছে। fullList দিলে মূল ক্রমে সাজেশন, সঙ্গে
+     * গ্রামের নামের সাজেশন: পূর্ণ তালিকা (৯০,০৪৯ গ্রাম, ৬৩,২৩৮ মৌজা,
+     * পৌর/সিটি এলাকাসহ ১,৬৮,৪৪০ স্থান) BdVillages asset-এ আছে
+     * (Bangladesh Geo, CC BY 4.0)। fullList দিলে তালিকার ক্রমে সাজেশন, সঙ্গে
      * সংরক্ষিত গ্রাম; না দিলে আগের সংরক্ষিত-মাত্র আচরণ।
      */
     fun villageSuggestions(unionName: String, query: String,

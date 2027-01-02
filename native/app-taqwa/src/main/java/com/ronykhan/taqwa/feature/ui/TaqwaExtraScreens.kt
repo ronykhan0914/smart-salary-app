@@ -80,9 +80,11 @@ import kotlin.math.sin
  * GPS অবস্থান সংরক্ষণ — একমাত্র shared engine (PreciseLocation):
  * একাধিক পাঠ থেকে সেরা, gate (≤৫০ ভালো, ৫০–১০০ সতর্কতাসহ, >১০০
  * স্থায়ী নয়, অজানা নির্ভুলতা বাতিল), live ±মিটার [onProgress]-এ।
- * সফল হলে পুরোনো এলাকার নাম মুছে fix বসে, তারপর Nominatim reverse
- * geocode-এর নাম BdGeo hierarchy-র সঙ্গে হুবহু মিললেই বসে — ভুল
- * এলাকার নাম দেখায় না। gpsTimestamp = fix-এর নিজের সময়।
+ * সফল হলে পুরোনো এলাকার নাম মুছে fix বসে, তারপর অফলাইন নিকটতম
+ * গ্রাম/এলাকা (BdVillages.nearest, ২৫ কিমি-র মধ্যে হলে পূর্ণ পথসহ);
+ * না পেলে Nominatim reverse geocode-এর নাম BdGeo hierarchy-র সঙ্গে
+ * হুবহু মিললেই বসে — ভুল এলাকার নাম দেখায় না।
+ * gpsTimestamp = fix-এর নিজের সময়।
  */
 internal suspend fun saveGpsLocation(
     context: Context,
@@ -99,7 +101,20 @@ internal suspend fun saveGpsLocation(
     val fix = success.fix
     store.applyPreciseGpsFix(fix)
     PrayerAlarmScheduler.scheduleAll(context)
-    withContext(Dispatchers.IO) {
+    val nearest = withContext(Dispatchers.IO) {
+        BdVillages.nearest(context, fix.latitude, fix.longitude)
+    }
+    if (nearest != null &&
+        (nearest.distanceKm ?: Double.MAX_VALUE) <= 25.0
+    ) {
+        store.country = "বাংলাদেশ"; store.countryCode = "BD"
+        store.division = nearest.division
+        store.district = nearest.district
+        store.upazila = nearest.upazila
+        store.union = nearest.union
+        store.village = nearest.village
+        store.placeName = nearest.name
+    } else withContext(Dispatchers.IO) {
         try {
             val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2" +
                 "&lat=${fix.latitude}&lon=${fix.longitude}&zoom=10&accept-language=bn"
@@ -119,7 +134,7 @@ internal suspend fun saveGpsLocation(
                     country.contains("Bangladesh", true)
                 ) {
                     store.country = "বাংলাদেশ"; store.countryCode = "BD"
-                    val division = BdGeo.divisions.firstOrNull {
+                    val division = BdGeo.divisions(context).firstOrNull {
                         it.name == clean(a.optString("state",
                             a.optString("region")))
                     }
@@ -194,7 +209,7 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
     var lonText by remember { mutableStateOf(store.lon.toString()) }
     // BdGeo তালিকা main thread-এ নয়: IO-তে parse হয়ে আসে।
     val divisions by produceState<List<BdDivision>>(emptyList()) {
-        value = withContext(Dispatchers.IO) { BdGeo.divisions }
+        value = withContext(Dispatchers.IO) { BdGeo.divisions(context) }
     }
     val selDiv = divisions.firstOrNull { it.name == division }
     val selDist = selDiv?.districts?.firstOrNull { it.name == district }
@@ -282,24 +297,28 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                         label = { Text("গ্রাম / এলাকা") },
                         placeholder = { Text("গ্রাম, মহল্লা বা এলাকার নাম") },
                         modifier = Modifier.fillMaxWidth())
-                    // মূল datalist হুবহু: নির্বাচিত ইউনিয়নের পূর্ণ গ্রাম
-                    // তালিকা (BdVillages asset, ৬৯,৭২৩টি) থেকে সাজেশন,
-                    // সঙ্গে সংরক্ষিত গ্রাম। Asset পড়া শুধু ইউনিয়ন বদলালে।
-                    // Asset পড়া ও সাজেশন ছাঁকনি main thread-এ নয়।
-                    val unionVillages by produceState<List<String>>(
-                        emptyList(), division, district, upazila, union
-                    ) {
-                        value = withContext(Dispatchers.IO) {
-                            if (union.isBlank()) emptyList()
-                            else BdVillages.villagesFor(context,
-                                BdGeo.unionIndex(division, district, upazila, union))
-                        }
-                    }
+                    // নির্বাচিত ইউনিয়ন/পৌরসভার পূর্ণ গ্রাম/মৌজা/এলাকা
+                    // তালিকা (BdVillages) থেকে সাজেশন, বাংলা/ইংরেজি
+                    // দুই নামেই; সঙ্গে সংরক্ষিত গ্রাম। Asset পড়া ও
+                    // সাজেশন ছাঁকনি main thread-এ নয়।
                     val villageSuggestions by produceState<List<String>>(
-                        emptyList(), union, village, unionVillages
+                        emptyList(), division, district, upazila, union, village
                     ) {
                         value = withContext(Dispatchers.IO) {
-                            store.villageSuggestions(union, village, unionVillages)
+                            if (union.isBlank()) {
+                                store.villageSuggestions(union, village)
+                            } else {
+                                BdVillages.suggestionsFor(
+                                    context,
+                                    BdGeo.unionIndex(
+                                        context, division, district,
+                                        upazila, union
+                                    ),
+                                    store.savedVillages(union) +
+                                        listOf(store.village),
+                                    village
+                                )
+                            }
                         }
                     }
                     villageSuggestions.forEach { suggestion ->

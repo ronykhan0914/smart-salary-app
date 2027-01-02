@@ -116,7 +116,7 @@ fun LocationSheet(
 
     // BdGeo তালিকা (বড়) main thread-এ নয়: IO-তে parse হয়ে আসে।
     val divisions by produceState<List<BdDivision>>(emptyList()) {
-        value = withContext(Dispatchers.IO) { BdGeo.divisions }
+        value = withContext(Dispatchers.IO) { BdGeo.divisions(context) }
     }
     var divisionName by remember { mutableStateOf(store.division) }
     var districtName by remember { mutableStateOf(store.district) }
@@ -345,33 +345,16 @@ fun LocationSheet(
 
             if (union != null && division != null && district != null && upazila != null) {
                 Spacer(Modifier.height(12.dp))
-                // গ্রাম তালিকা asset পড়া main thread-এ নয়।
-                val allVillages by produceState<List<String>>(
-                    emptyList(), divisionName, districtName, upazilaName, unionName
-                ) {
-                    value = withContext(Dispatchers.IO) {
-                        val unionIndex = BdGeo.unionIndex(
-                            divisionName, districtName, upazilaName, unionName
-                        )
-                        if (unionIndex >= 0) BdVillages.villagesFor(context, unionIndex)
-                        else emptyList()
-                    }
-                }
-                OutlinedTextField(
-                    value = village,
-                    onValueChange = { village = it },
-                    label = { Text("গ্রাম (লিখুন বা নিচে থেকে বেছে নিন)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                // গ্রাম/মৌজা/এলাকা তালিকা ও সাজেশন main thread-এ নয়;
+                // বাংলা/ইংরেজি দুই নামেই খোঁজা যায় (BdVillages)।
+                val unionIndex = union.index
                 val suggestions by produceState<List<String>>(
-                    emptyList(), village, allVillages, unionName
+                    emptyList(), village, unionIndex, unionName
                 ) {
                     value = withContext(Dispatchers.IO) {
-                        BdVillages.suggestions(
-                            allVillages,
-                            store.savedVillages(unionName),
-                            village
+                        BdVillages.suggestionsFor(
+                            context, unionIndex,
+                            store.savedVillages(unionName), village
                         )
                     }
                 }
@@ -474,94 +457,45 @@ private fun GeoDropdown(
     }
 }
 
-/** দ্রুত খোঁজা: বিভাগ/জেলা/উপজেলা/ইউনিয়ন + গ্রাম (BdGeo/BdVillages)। */
-private fun searchGeo(context: Context, query: String): List<GeoHit> {
-    val hits = mutableListOf<GeoHit>()
-    for (div in BdGeo.divisions) {
-        if (div.name.contains(query)) {
-            hits.add(GeoHit(div.name, "বিভাগ", div.lat, div.lon, division = div.name))
-        }
-        for (dist in div.districts) {
-            if (dist.name.contains(query)) {
-                hits.add(
-                    GeoHit(
-                        dist.name, "${div.name} বিভাগ", dist.lat ?: div.lat,
-                        dist.lon ?: div.lon, division = div.name, district = dist.name
-                    )
-                )
-            }
-            for (upa in dist.upazilas) {
-                if (upa.name.contains(query)) {
-                    hits.add(
-                        GeoHit(
-                            upa.name, "${dist.name}, ${div.name}",
-                            upa.lat ?: dist.lat ?: div.lat,
-                            upa.lon ?: dist.lon ?: div.lon,
-                            division = div.name, district = dist.name, upazila = upa.name
-                        )
-                    )
-                }
-                for (uni in upa.unions) {
-                    if (uni.name.contains(query)) {
-                        hits.add(
-                            GeoHit(
-                                uni.name, "${upa.name}, ${dist.name}",
-                                uni.lat ?: upa.lat ?: dist.lat ?: div.lat,
-                                uni.lon ?: upa.lon ?: dist.lon ?: div.lon,
-                                division = div.name, district = dist.name,
-                                upazila = upa.name, union = uni.name
-                            )
-                        )
-                    }
-                }
-            }
-        }
-        if (hits.size >= 12) return hits.take(12)
+/**
+ * দ্রুত খোঁজা: বিভাগ/জেলা/উপজেলা/সিটি কর্পোরেশন/ইউনিয়ন/পৌরসভা/থানা +
+ * সব গ্রাম/মৌজা/পৌর এলাকা/সিটি এলাকা — বাংলা ও ইংরেজি, বানান-ভিন্নতা
+ * সহ্য করে, একই নামে উপজেলা-জেলাসহ আলাদা (BdVillages.search, অফলাইন)।
+ */
+private fun searchGeo(context: Context, query: String): List<GeoHit> =
+    BdVillages.search(context, query, limit = 12).map { hit ->
+        GeoHit(
+            label = hit.name, sub = hit.sub,
+            lat = hit.lat, lon = hit.lon,
+            division = hit.division, district = hit.district,
+            upazila = hit.upazila, union = hit.union, village = hit.village
+        )
     }
-    if (hits.size < 12) {
-        // গ্রাম খোঁজা: ইউনিয়নের ক্রম ধরে লাইন পড়া
-        val lines = BdVillages.loadLines(context)
-        var index = 0
-        outer@ for (div in BdGeo.divisions) {
-            for (dist in div.districts) {
-                for (upa in dist.upazilas) {
-                    for (uni in upa.unions) {
-                        val villages = BdVillages.villagesAt(lines, index)
-                        for (v in villages) {
-                            if (v.contains(query)) {
-                                hits.add(
-                                    GeoHit(
-                                        v, "${uni.name}, ${upa.name}, ${dist.name}",
-                                        uni.lat ?: upa.lat ?: dist.lat ?: div.lat,
-                                        uni.lon ?: upa.lon ?: dist.lon ?: div.lon,
-                                        division = div.name, district = dist.name,
-                                        upazila = upa.name, union = uni.name, village = v
-                                    )
-                                )
-                                if (hits.size >= 12) break@outer
-                            }
-                        }
-                        index++
-                    }
-                }
-            }
-        }
-    }
-    return hits.take(12)
-}
 
 /**
- * GPS স্থানাঙ্ক থেকে এলাকার নাম + hierarchy মেলানো: Geocoder-এর নাম
- * BdGeo তালিকার সঙ্গে হুবহু মিললেই বিভাগ/জেলা/উপজেলা বসে; না মিললে
- * ওই ধাপ খালি থাকে (আগেই মোছা হয়েছে), তাই ভুল এলাকার নাম দেখায় না।
- * ফেরত: দেখানোর মতো তাজা নাম, না পেলে খালি।
+ * GPS স্থানাঙ্ক থেকে এলাকার নাম + hierarchy: প্রথমে অফলাইন নিকটতম
+ * গ্রাম/এলাকা (BdVillages.nearest, ২৫ কিমি-র মধ্যে হলে পূর্ণ পথসহ);
+ * না পেলে Geocoder-এর নাম BdGeo তালিকার সঙ্গে হুবহু মিললেই
+ * বিভাগ/জেলা/উপজেলা বসে। ফেরত: দেখানোর মতো তাজা নাম, না পেলে খালি।
  */
 private suspend fun reverseGeocodeHierarchy(
     context: Context,
     store: TaqwaStore,
     fix: PreciseFix
 ): String = withContext(Dispatchers.IO) {
-    runCatching {
+    val nearest = BdVillages.nearest(context, fix.latitude, fix.longitude)
+    if (nearest != null &&
+        (nearest.distanceKm ?: Double.MAX_VALUE) <= 25.0
+    ) {
+        store.country = "বাংলাদেশ"; store.countryCode = "BD"
+        store.division = nearest.division
+        store.district = nearest.district
+        store.upazila = nearest.upazila
+        store.union = nearest.union
+        store.village = nearest.village
+        store.placeName = nearest.name
+        nearest.name
+    } else runCatching {
         @Suppress("DEPRECATION")
         val addresses = Geocoder(context, Locale("bn", "BD"))
             .getFromLocation(fix.latitude, fix.longitude, 1)
@@ -575,7 +509,7 @@ private suspend fun reverseGeocodeHierarchy(
         val countryCode = a.countryCode?.uppercase(Locale.US) ?: ""
         if (countryCode == "BD") {
             store.country = "বাংলাদেশ"; store.countryCode = "BD"
-            val division = BdGeo.divisions.firstOrNull {
+            val division = BdGeo.divisions(context).firstOrNull {
                 it.name == clean(a.adminArea)
             }
             val district = division?.districts?.firstOrNull {
