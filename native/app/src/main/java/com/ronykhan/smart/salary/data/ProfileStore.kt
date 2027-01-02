@@ -181,8 +181,19 @@ class ProfileStore(context: Context) {
         get() = prefs.getString("bk_at", "") ?: ""
         set(v) = prefs.edit().putString("bk_at", v).apply()
     var backgroundPattern: String
-        get() = prefs.getString("ss_background_pattern", "emerald") ?: "emerald"
-        set(v) = prefs.edit().putString("ss_background_pattern", v).apply()
+        // মূল ss_background_pattern_<account>; পুরোনো global চাবি fallback
+        get() {
+            val acct = activeAccount
+            if (acct.isNotBlank())
+                prefs.getString("ss_background_pattern_$acct", null)?.let { return it }
+            return prefs.getString("ss_background_pattern", "emerald") ?: "emerald"
+        }
+        set(v) {
+            val acct = activeAccount
+            val e = prefs.edit().putString("ss_background_pattern", v)
+            if (acct.isNotBlank()) e.putString("ss_background_pattern_$acct", v)
+            e.apply()
+        }
     var backgroundDesign: String
         get() = prefs.getString("ss-bg-design", "emerald") ?: "emerald"
         set(v) = prefs.edit().putString("ss-bg-design", v).apply()

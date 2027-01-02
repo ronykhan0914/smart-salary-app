@@ -156,3 +156,89 @@ fun Modifier.homeRadialBackground(): Modifier = drawBehind {
         )
     )
 }
+
+/** ব্যাকগ্রাউন্ড pattern/design পছন্দ (মূল ss_background_pattern_<account>
+ *  + ss-bg-design)। Settings বদলালে ThemeState বদলায়, ফলে appBackground
+ *  সঙ্গে সঙ্গে নতুন নকশায় recompose হয় — শুধু সংরক্ষণ নয়, রেন্ডারেও প্রয়োগ। */
+object BackgroundState {
+    var pattern by mutableStateOf("emerald")
+    var design by mutableStateOf("emerald")
+}
+
+val BG_PATTERNS = listOf("emerald", "gold", "night", "arch")
+val BG_DESIGNS = listOf("emerald", "gold", "night", "teal", "violet")
+
+fun validBgPattern(v: String): String = if (v in BG_PATTERNS) v else "emerald"
+fun validBgDesign(v: String): String = if (v in BG_DESIGNS) v else "emerald"
+
+/**
+ * মূল body[data-ss-bg-pattern] + body[data-bg-design] রেন্ডার:
+ * pattern অনুযায়ী radial glow (emerald/gold/arch) বা তারার বিন্দু (night),
+ * design অনুযায়ী নিচের mosque glow রঙ। থিমের bg/card রঙ অনুসরণ করে।
+ */
+fun Modifier.appBackground(): Modifier = drawBehind {
+    val p = paletteFor(ThemeState.name)
+    drawRect(Brush.linearGradient(listOf(p.bg, p.card, p.bg)))
+    val glow = when (validBgDesign(BackgroundState.design)) {
+        "gold" -> Color(0xFFD4AF37)
+        "night" -> Color(0xFF3B82F6)
+        "teal" -> Color(0xFF14B8A6)
+        "violet" -> Color(0xFFA855F7)
+        else -> Color(0xFF22C55E)
+    }
+    // design: নিচে হালকা mosque glow (মূল ::before, opacity ~.12-.16)
+    drawRect(
+        Brush.verticalGradient(
+            listOf(Color.Transparent, glow.copy(alpha = 0.16f)),
+            startY = size.height * 0.68f, endY = size.height))
+    when (validBgPattern(BackgroundState.pattern)) {
+        "gold" -> drawCircle(
+            Brush.radialGradient(
+                listOf(Color(0xFFD6AD54).copy(alpha = 0.20f), Color.Transparent),
+                center = Offset(size.width * 0.5f, size.height),
+                radius = size.width * 0.9f),
+            radius = size.width * 0.9f,
+            center = Offset(size.width * 0.5f, size.height))
+        "night" -> {
+            // মূল night pattern: দুই তারা-বিন্দু + গাঢ় আভা
+            drawCircle(Color(0xFFD6AD54).copy(alpha = 0.55f), 2.2f,
+                Offset(size.width * 0.15f, size.height * 0.15f))
+            drawCircle(p.mint.copy(alpha = 0.45f), 2.2f,
+                Offset(size.width * 0.78f, size.height * 0.30f))
+            drawCircle(Color.White.copy(alpha = 0.35f), 1.6f,
+                Offset(size.width * 0.55f, size.height * 0.08f))
+            drawCircle(Color.White.copy(alpha = 0.30f), 1.6f,
+                Offset(size.width * 0.32f, size.height * 0.42f))
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFF1D4C83).copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, 0f),
+                    radius = size.width),
+                radius = size.width, center = Offset(size.width * 0.5f, 0f))
+        }
+        "arch" -> {
+            // মূল arch: নিচে gold + উপরে mint ellipse আভা
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFD6AD54).copy(alpha = 0.16f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 1.15f),
+                    radius = size.width),
+                radius = size.width,
+                center = Offset(size.width * 0.5f, size.height * 1.15f))
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(p.mint.copy(alpha = 0.13f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, -size.height * 0.15f),
+                    radius = size.width),
+                radius = size.width,
+                center = Offset(size.width * 0.5f, -size.height * 0.15f))
+        }
+        else -> drawCircle(
+            Brush.radialGradient(
+                listOf(p.mint.copy(alpha = 0.16f), Color.Transparent),
+                center = Offset(size.width * 0.5f, size.height),
+                radius = size.width * 0.9f),
+            radius = size.width * 0.9f,
+            center = Offset(size.width * 0.5f, size.height))
+    }
+}

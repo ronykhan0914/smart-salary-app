@@ -21,7 +21,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 /**
- * পে-স্লিপ PDF তৈরি (Android PdfDocument, কোনো বাড়তি লাইব্রেরি নয়),
+ * পে স্লিপ PDF তৈরি (Android PdfDocument, কোনো বাড়তি লাইব্রেরি নয়),
  * share intent ও সরাসরি প্রিন্ট (PrintManager)।
  * বাংলা নামের জন্য res/font-এর Noto Sans Bengali ব্যবহার হয়।
  * সংখ্যা ইংরেজি অঙ্কে ছাপা হয় যাতে হিসাব স্পষ্ট থাকে।
@@ -36,10 +36,10 @@ object PayslipPdf {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "পে-স্লিপ — $monthLabel")
+                putExtra(Intent.EXTRA_SUBJECT, "পে স্লিপ — $monthLabel")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, "পে-স্লিপ শেয়ার করুন"))
+            context.startActivity(Intent.createChooser(intent, "পে স্লিপ শেয়ার করুন"))
             "PDF তৈরি হয়েছে, শেয়ার করার অপশন খুলেছে"
         } catch (e: Exception) {
             "PDF তৈরি হয়নি: ${e.message}"
