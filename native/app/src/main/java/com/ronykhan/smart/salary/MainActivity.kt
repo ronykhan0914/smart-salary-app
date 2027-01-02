@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
+import com.ronykhan.smart.salary.migration.MigrationImporter
 import com.ronykhan.smart.salary.push.PushNotifications
 import com.ronykhan.smart.salary.push.SmartSalaryMessagingService
 import com.ronykhan.smart.salary.sync.SyncManager
@@ -16,6 +17,7 @@ import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import com.ronykhan.smart.salary.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.time.LocalDate
@@ -46,8 +48,16 @@ class MainActivity : ComponentActivity() {
             .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
         val store = ProfileStore(applicationContext)
         val taqwaStore = TaqwaStore(applicationContext)
-        ThemeState.name = store.theme
-        setContent { SmartSalaryTheme { App(db, store, taqwaStore, openRoute) } }
+        lifecycleScope.launch {
+            // একই applicationId-তে পুরোনো Capacitor APK-এর private snapshot
+            // থাকলে UI খোলার আগে একবার Native Room/Profile-এ import হয়।
+            runCatching {
+                MigrationImporter.importBeforeFirstNativeLaunch(
+                    applicationContext, db, store)
+            }
+            ThemeState.name = store.theme
+            setContent { SmartSalaryTheme { App(db, store, taqwaStore, openRoute) } }
+        }
     }
 }
 
