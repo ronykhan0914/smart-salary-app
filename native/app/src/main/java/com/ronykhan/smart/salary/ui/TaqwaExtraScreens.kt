@@ -948,27 +948,6 @@ internal fun AlarmScreen(store: TaqwaStore, prayerId: String, back: () -> Unit) 
                         status = "ফোনের Clock অ্যাপ খোলা যায়নি"
                     }
                 }
-                GoldOutlineButton("আজান অডিও অ্যালার্ম সুর হিসেবে বসান",
-                    Modifier.fillMaxWidth()) {
-                    // মূল allahu-akbar.mp3 (res/raw/allahu_akbar) অ্যালার্ম
-                    // রিংটোন হিসেবে — channel hash বদলে নতুন channel-এ বাজবে
-                    store.alarmRingtoneUri = "android.resource://" +
-                        context.packageName + "/raw/allahu_akbar"
-                    PrayerAlarmScheduler.scheduleAll(context)
-                    status = "আজান অডিও (Allahu Akbar) অ্যালার্ম সুর হিসেবে " +
-                        "বসানো হয়েছে"
-                    toast(context, status)
-                }
-                GoldOutlineButton("ডিফল্ট ঘড়ি অ্যাপে অ্যালার্ম তালিকা খুলুন",
-                    Modifier.fillMaxWidth()) {
-                    // মূল nmOpenDefaultAlarm/List-এর Native রূপ
-                    try {
-                        context.startActivity(
-                            Intent(AlarmClock.ACTION_SHOW_ALARMS))
-                    } catch (e: Exception) {
-                        status = "ফোনের Clock অ্যাপ খোলা যায়নি"
-                    }
-                }
                 GoldOutlineButton("নির্ভুল সময়ে অ্যালার্মের অনুমতি",
                     Modifier.fillMaxWidth()) {
                     if (Build.VERSION.SDK_INT >= 31) {
@@ -1152,11 +1131,8 @@ internal fun QiblaScreen(store: TaqwaStore, go: (String) -> Unit, back: () -> Un
     var lon by remember { mutableStateOf(store.lon) }
     val qibla = PrayerTimes.qiblaBearing(lat, lon)
     var heading by remember { mutableStateOf<Double?>(null) }
-    var accuracy by remember { mutableStateOf<Int?>(null) }
-    var sensorMissing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(
-        "সঠিক কিবলা নির্ণয়ে GPS অবস্থান ও ফোনের orientation sensor প্রয়োজন। " +
-            "ধাতব বস্তু/চুম্বক থেকে দূরে, ফোন সমতল রেখে ব্যবহার করুন।") }
+        "সঠিক কিবলা নির্ণয়ে GPS অবস্থান ও ফোনের orientation sensor প্রয়োজন।") }
     DisposableEffect(Unit) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
@@ -1170,16 +1146,10 @@ internal fun QiblaScreen(store: TaqwaStore, go: (String) -> Unit, back: () -> Un
                 if (deg < 0) deg += 360
                 heading = deg
             }
-            override fun onAccuracyChanged(s: Sensor?, acc: Int) { accuracy = acc }
+            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) { }
         }
         if (sensor != null) {
             sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        } else {
-            // সেন্সরহীন ফোনে স্পষ্ট বার্তা (মূলের status লেখার সমতুল্য)
-            sensorMissing = true
-            status = "এই ফোনে কম্পাস সেন্সর (rotation vector) নেই — লাইভ দিক " +
-                "দেখানো যাবে না। উপরের কিবলার ডিগ্রি অনুযায়ী অন্য কম্পাস/মানচিত্র " +
-                "দিয়ে দিক মিলিয়ে নিন।"
         }
         onDispose { sm.unregisterListener(listener) }
     }
@@ -1228,23 +1198,6 @@ internal fun QiblaScreen(store: TaqwaStore, go: (String) -> Unit, back: () -> Un
                     }
                 }
                 Text(status, color = TMuted, fontSize = 12.sp)
-                if (sensorMissing) {
-                    Text("⚠ কম্পাস সেন্সর পাওয়া যায়নি", color = TGold,
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                } else if (accuracy != null &&
-                    accuracy!! <= SensorManager.SENSOR_STATUS_ACCURACY_LOW) {
-                    Text("⚠ কম্পাসের নির্ভুলতা কম — ক্যালিব্রেশন করুন: ফোনটি " +
-                        "বাতাসে ইংরেজি ৮ (figure-8) আকৃতিতে কয়েকবার ঘোরান, " +
-                        "ধাতব বস্তু, চুম্বক ও স্পিকার থেকে দূরে রাখুন এবং ফোন " +
-                        "সমতল ধরুন।", color = TGold, fontSize = 12.sp)
-                } else if (accuracy != null) {
-                    Text("কম্পাস নির্ভুলতা: " + when (accuracy) {
-                        SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> "উচ্চ"
-                        SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> "মাঝারি"
-                        else -> "যাচাই হচ্ছে"
-                    } + " · ধাতব বস্তু থেকে দূরে, সমতল রেখে ধরুন।",
-                        color = TMuted, fontSize = 12.sp)
-                }
                 GoldOutlineButton("অবস্থান/GPS সেটিংস", Modifier.fillMaxWidth()) {
                     go("location")
                 }
