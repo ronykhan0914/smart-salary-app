@@ -53,6 +53,7 @@ import com.ronykhan.taqwa.feature.TaqwaStore
 import com.ronykhan.taqwa.feature.data.TaqwaDatabase
 import com.ronykhan.taqwa.feature.ui.AlarmScreen
 import com.ronykhan.taqwa.feature.ui.FeaturePanelScreen
+import com.ronykhan.taqwa.feature.ui.GoalsScreen
 import com.ronykhan.taqwa.feature.ui.MosquesScreen
 import com.ronykhan.taqwa.feature.ui.NaflScreen
 import com.ronykhan.taqwa.feature.ui.PrayerCalendarScreen
@@ -64,6 +65,7 @@ import com.ronykhan.taqwa.feature.ui.TaqwaScreen
 import com.ronykhan.taqwa.feature.ui.TimetableScreen
 import com.ronykhan.taqwa.feature.ui.WarningsScreen
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 /**
  * খোলসের navigation কাঠামো।
@@ -79,7 +81,8 @@ import kotlinx.coroutines.delay
  * Feature composable মিল: talim→TalimScreen, quran→QuranScreen,
  * ramadan→RamadanScreen, mosque→MosquesScreen, alarm→TimetableScreen
  * (সেখান থেকে alarm:<ওয়াক্ত>→AlarmScreen), qibla→খোলসের QiblaScreen,
- * settings→"আমি" ট্যাব। namaz/amal/qada/calendar/report টাইল
+ * settings→PrayerSettingsScreen (মূল নামাজ সময় ও হিসাব সেটিংস)।
+ * namaz/amal/qada/calendar/report টাইল
  * TaqwaScreen(db, store, initialRoute, onBack)-এর initialRoute দিয়ে
  * সরাসরি নিজ নিজ পেজে যায় (namaz/amal→daily, qada→qada,
  * calendar→calendar, report→summary); মাঝখানে feature home আসে না।
@@ -135,10 +138,9 @@ fun TaqwaShell(
         stack.add("tab:$tab")
     }
     fun onTile(routeId: String) {
-        when (routeId) {
-            "settings" -> goTab("profile")
-            else -> go("tile:$routeId")
-        }
+        // সেটিংস টাইল মূল অ্যাপের নামাজ সময় ও হিসাব সেটিংসেই যায়;
+        // "আমি" ট্যাব আলাদা (প্রোফাইল/ব্যাকআপ/থিম)।
+        go("tile:$routeId")
     }
     fun onFeatureRoute(route: String) {
         when {
@@ -149,7 +151,7 @@ fun TaqwaShell(
             route == "calendar" -> go("tile:calendar")
             route == "summary" || route == "reports" -> go("tile:report")
             route == "goals" -> goTab("goal")
-            route == "settings" -> goTab("profile")
+            route == "settings" -> go("tile:settings")
             else -> go("sub:$route")
         }
     }
@@ -174,9 +176,21 @@ fun TaqwaShell(
                                 onAvatar = { goTab("profile") },
                                 onLocation = { showLocation = true }
                             )
-                            destination == "tab:goal" -> GoalScreen(
-                                state = state, showMessage = ::showMessage
-                            )
+                            destination == "tab:goal" -> {
+                                // লক্ষ্য: মূল অ্যাপের লক্ষ্য নির্ধারণই
+                                // (featureView('goals')) — খোলসের আলাদা
+                                // নিজের লক্ষ্য-কাজ সরানো হয়েছে।
+                                var goalDate by remember {
+                                    mutableStateOf(LocalDate.now())
+                                }
+                                GoalsScreen(
+                                    db = db, store = store,
+                                    selectedDate = goalDate,
+                                    onDate = { goalDate = it },
+                                    go = ::onFeatureRoute,
+                                    back = { goTab("home") }
+                                )
+                            }
                             destination == "tab:profile" -> ProfileScreen(
                                 state = state, store = store, db = db,
                                 onTile = ::onTile,
@@ -347,6 +361,7 @@ private fun FeatureTileScreen(
         "mosque" -> MosquesScreen(store, back)
         "qibla" -> QiblaScreen(store, back, onLocation)
         "alarm" -> TimetableScreen(store, onFeatureRoute, back)
+        "settings" -> PrayerSettingsScreen(store, onFeatureRoute, back)
         // namaz / amal / qada / calendar / report — initialRoute দিয়ে
         // সরাসরি নিজ পেজে (শুধু route; নামাজ মেনুতে নতুন কাজ নয়)
         "namaz", "amal" -> TaqwaScreen(db, store, "daily", back)

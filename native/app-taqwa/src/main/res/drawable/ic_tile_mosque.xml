@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- অনুমোদিত ডেমোর SVG আইকন থেকে হুবহু রূপান্তরিত (আকৃতি/gradient অপরিবর্তিত)। -->
+<!-- অনুমোদিত ডেমোর আইকন: মডেল/অবস্থান/আকার হুবহু, পেশাদার মানের জন্য
+     কিনারা (সূক্ষ্ম stroke), গোল জোড় ও হালকা gloss উন্নত; ব্যাকগ্রাউন্ড নেই। -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="64dp" android:height="64dp"
     android:viewportWidth="64" android:viewportHeight="64">
     <path android:pathData="M17,58 a15,4 0 1,0 30,0 a15,4 0 1,0 -30,0 Z"
         android:fillColor="#000"
-        android:fillAlpha=".15" />
-    <path android:pathData="M32 56S14 40 14 27a18 18 0 0 1 36 0c0 13-18 29-18 29z">
+        android:fillAlpha=".18" />
+    <path android:pathData="M32 56S14 40 14 27a18 18 0 0 1 36 0c0 13-18 29-18 29z" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
                 android:startX="0" android:startY="0" android:endX="0" android:endY="64">
@@ -17,9 +18,11 @@
         </aapt:attr>
     </path>
     <path android:pathData="M21,27 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 Z"
-        android:fillColor="#eff6ff" />
+        android:fillColor="#eff6ff" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round" />
     <path android:pathData="M32 19c3 3 5 4.6 5 8H27c0-3.4 2-5 5-8z"
-        android:fillColor="#0e7a45" />
+        android:fillColor="#0e7a45" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round" />
     <path android:pathData="M26,27 h12 v7 h-12 Z"
-        android:fillColor="#0e7a45" />
+        android:fillColor="#0e7a45" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round" />
+    <path android:pathData="M19,15 a11,4.5 0 1,0 22,0 a11,4.5 0 1,0 -22,0 Z"
+        android:fillColor="#ffffff" android:fillAlpha=".10" />
 </vector>

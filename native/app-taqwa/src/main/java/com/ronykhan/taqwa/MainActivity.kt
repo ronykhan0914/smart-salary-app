@@ -3,13 +3,10 @@ package com.ronykhan.taqwa
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import com.ronykhan.taqwa.data.ShellState
 import com.ronykhan.taqwa.feature.PrayerAlarmScheduler
 import com.ronykhan.taqwa.feature.TaqwaStore
@@ -45,27 +42,17 @@ class MainActivity : ComponentActivity() {
                         onFinished = { showStart = false }
                     )
                 } else {
-                    // ব্যবহারকারীর লেখার আকার (৯০–১২০%)
-                    val density = LocalDensity.current
-                    CompositionLocalProvider(
-                        LocalDensity provides Density(
-                            density = density.density,
-                            fontScale = density.fontScale *
-                                shellState.fontScalePercent / 100f
+                    androidx.compose.runtime.key(resetKey) {
+                        TaqwaShell(
+                            state = shellState,
+                            store = store,
+                            db = db,
+                            onResetAll = {
+                                shellState.clearAll()
+                                resetKey++
+                                showStart = true
+                            }
                         )
-                    ) {
-                        androidx.compose.runtime.key(resetKey) {
-                            TaqwaShell(
-                                state = shellState,
-                                store = store,
-                                db = db,
-                                onResetAll = {
-                                    shellState.clearAll()
-                                    resetKey++
-                                    showStart = true
-                                }
-                            )
-                        }
                     }
                 }
             }

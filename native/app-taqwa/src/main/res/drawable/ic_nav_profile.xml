@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- অনুমোদিত ডেমোর SVG আইকন থেকে হুবহু রূপান্তরিত (আকৃতি/gradient অপরিবর্তিত)। -->
+<!-- অনুমোদিত ডেমোর আইকন: মডেল/অবস্থান/আকার হুবহু, পেশাদার মানের জন্য
+     কিনারা (সূক্ষ্ম stroke), গোল জোড় ও হালকা gloss উন্নত; ব্যাকগ্রাউন্ড নেই। -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp" android:height="24dp"
@@ -7,9 +8,13 @@
     <path android:pathData="M8,8 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z"
         android:fillColor="#00000000"
         android:strokeColor="#000000"
-        android:strokeWidth="2" />
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <path android:pathData="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"
         android:fillColor="#00000000"
         android:strokeColor="#000000"
-        android:strokeWidth="2" />
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

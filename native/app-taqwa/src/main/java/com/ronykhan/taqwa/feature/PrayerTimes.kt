@@ -133,6 +133,17 @@ object PrayerTimes {
         val deg = atan2(sin(dl), cos(phi) * tan(kaabaLat) - sin(phi) * cos(dl)) * 180 / Math.PI
         return (deg + 360) % 360
     }
+
+    /** মক্কা (কাবা) পর্যন্ত সরলরেখার দূরত্ব কিলোমিটারে — haversine।
+     *  যাচাই: ঢাকা থেকে প্রায় ৫,১৭২ কিমি। */
+    fun makkahDistanceKm(lat: Double, lon: Double): Double {
+        fun rad(x: Double) = x * Math.PI / 180
+        val dLat = rad(21.4225 - lat)
+        val dLon = rad(39.8262 - lon)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(rad(lat)) * cos(rad(21.4225)) * sin(dLon / 2) * sin(dLon / 2)
+        return 6371.0 * 2 * atan2(sqrt(a), sqrt(1 - a))
+    }
 }
 
 /**

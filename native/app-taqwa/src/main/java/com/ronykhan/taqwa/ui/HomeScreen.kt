@@ -80,20 +80,20 @@ val MENU_SECTIONS: List<Pair<String, List<MenuTile>>> = listOf(
     "নামাজ ও আমল" to listOf(
         MenuTile("namaz", "নামাজের হিসাব", R.drawable.ic_tile_namaz),
         MenuTile("amal", "দৈনিক আমল", R.drawable.ic_tile_amal),
-        MenuTile("qada", "কাজা হিসাব", R.drawable.ic_tile_qada)
+        MenuTile("qada", "কাজা নামাজ", R.drawable.ic_tile_qada)
     ),
     "কুরআন ও শিক্ষা" to listOf(
-        MenuTile("talim", "তালিম ৬৫ পাঠ", R.drawable.ic_tile_talim),
-        MenuTile("quran", "কুরআন ও হাদিস", R.drawable.ic_tile_quran),
+        MenuTile("talim", "তালিম", R.drawable.ic_tile_talim),
+        MenuTile("quran", "প্রতিদিনের কুরআন", R.drawable.ic_tile_quran),
         MenuTile("calendar", "ইসলামিক ক্যালেন্ডার", R.drawable.ic_tile_calendar)
     ),
     "আরও সুবিধা" to listOf(
-        MenuTile("ramadan", "রমজান ও সেহরি-ইফতার", R.drawable.ic_tile_ramadan),
+        MenuTile("ramadan", "রমজান", R.drawable.ic_tile_ramadan),
         MenuTile("qibla", "কিবলা কম্পাস", R.drawable.ic_tile_qibla),
-        MenuTile("mosque", "মসজিদ খুঁজুন", R.drawable.ic_tile_mosque),
-        MenuTile("report", "রিপোর্ট ও অগ্রগতি", R.drawable.ic_tile_report),
+        MenuTile("mosque", "মসজিদে অবস্থান", R.drawable.ic_tile_mosque),
+        MenuTile("report", "রিপোর্ট", R.drawable.ic_tile_report),
         MenuTile("alarm", "নামাজের অ্যালার্ম", R.drawable.ic_tile_alarm),
-        MenuTile("settings", "সেটিংস ও ব্যাকআপ", R.drawable.ic_tile_settings)
+        MenuTile("settings", "সেটিংস", R.drawable.ic_tile_settings)
     )
 )
 
@@ -360,10 +360,10 @@ fun HomeScreen(
                         .offset(x = sunX - 15.dp, y = sunY - 15.dp)
                         .size(30.dp)
                         .alpha(if (sunDim) 0.35f else 1f)
-                        .shadow(10.dp, CircleShape, ambientColor = Color(0xFFFFC440),
+                        .shadow(12.dp, CircleShape, ambientColor = Color(0xFFFFC440),
                             spotColor = Color(0xFFFFA028))
                         .clip(CircleShape)
-                        .border(1.5.dp, Color(0xF2FFE9A8), CircleShape),
+                        .border(2.dp, Color(0xFFFFF3C4), CircleShape),
                     contentScale = ContentScale.Crop
                 )
                 // বর্তমান সময়
@@ -611,16 +611,16 @@ fun HomeScreen(
         ) {
             MiniCard(
                 modifier = Modifier.weight(1f),
-                title = "আজকের আমল",
+                title = "আজকের অগ্রগতি",
                 big = "${bnNum(amalPercent)}%",
-                sub = "${bnNum(fardDone)}/${bnNum(5)}টি আমল সম্পন্ন",
+                sub = "${bnNum(fardDone)}/${bnNum(5)} ফরজ আদায়",
                 fraction = fardDone / 5f
             ) { onTile("amal") }
             MiniCard(
                 modifier = Modifier.weight(1f),
-                title = "কাজা হিসাব",
+                title = "কাজা বাকি",
                 big = "${bnNum(qadaPending)}টি",
-                sub = "বাকি নামাজ আদায় করুন",
+                sub = "ফরজ ওয়াক্ত",
                 fraction = if (qada.isEmpty()) 0f
                 else qadaDone.toFloat() / qada.size
             ) { onTile("qada") }

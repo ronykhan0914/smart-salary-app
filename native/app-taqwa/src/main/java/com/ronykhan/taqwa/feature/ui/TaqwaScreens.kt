@@ -552,7 +552,7 @@ private fun TaqwaHomeScreen(db: TaqwaDatabase, store: TaqwaStore,
                         containerColor = TPanel, contentColor = Color(0xFFFFE28A)),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp, Color(0xFFD8B95D))) {
-                    Text("‹ বেতন হিসাব", fontWeight = FontWeight.Bold)
+                    Text("‹ পিছনে", fontWeight = FontWeight.Bold)
                 }
             }
             item {
@@ -714,20 +714,6 @@ private fun TaqwaHomeScreen(db: TaqwaDatabase, store: TaqwaStore,
                             Text("আদায় করুন ▶", color = TGoldSoft, fontSize = 11.sp)
                         }
                     }
-                    Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("নামাজ আদায়ের পরিসংখ্যান", color = TMuted, fontSize = 12.sp)
-                        Text("${bn(percent)}%", color = TGold, fontWeight = FontWeight.Bold)
-                    }
-                    LinearProgressIndicator(progress = { percent / 100f },
-                        modifier = Modifier.fillMaxWidth().height(8.dp),
-                        color = TGoldDeep, trackColor = Color(0xFF245B39))
-                    Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("আদায় ${bn(fard)}", color = TMuted, fontSize = 12.sp)
-                        Text("বাকি ${bn(5 - fard)}", color = TMuted, fontSize = 12.sp)
-                        Text("মোট ৫", color = TMuted, fontSize = 12.sp)
-                    }
                 }
             }
             item {
@@ -769,21 +755,6 @@ private fun TaqwaHomeScreen(db: TaqwaDatabase, store: TaqwaStore,
                                     }
                                 }
                         }
-                    }
-                }
-            }
-            item {
-                GoldCard {
-                    Text("🌅 সূর্যোদয় ও সূর্যাস্তের সময়", color = TGold,
-                        fontWeight = FontWeight.Bold)
-                    Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("🌄 সূর্যোদয়", color = TText)
-                        Text(TaqwaCalendar.clock(timings.sunrise), color = TGold,
-                            fontWeight = FontWeight.Bold)
-                        Text("🌇 সূর্যাস্ত", color = TText)
-                        Text(TaqwaCalendar.clock(timings.sunset), color = TGold,
-                            fontWeight = FontWeight.Bold)
                     }
                 }
             }

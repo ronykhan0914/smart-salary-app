@@ -17,7 +17,7 @@ plugins {
 val taqwaAssetHashes = mapOf(
     "drawable-nodpi/taqwa_logo.png" to "0bd00ea55d9943c46a47a1037b5429e8db71d0218b704b0108680984911c1ffe",
     "drawable-nodpi/mosque_bg.jpg" to "239e1df691d4132ba393791763b4916a327b8f55ffdadc371cabed0ade031294",
-    "drawable-nodpi/nasa_sun.webp" to "07c97922f46ff51278fc2b0794f353c3c9159ef99b92bb255b02a92cde0b546e",
+    "drawable-nodpi/nasa_sun.webp" to "6e0ded014da9d8260fea0b0e390a1f31279a84503ca8eeaeff1c421b8057bbe3",
     "drawable-nodpi/editor_roni.jpg" to "cf8ef89517499ebdf7f4af543094a63bca3e56f52cc40ad752060ea9ac845c8b",
     "drawable/ic_launcher_foreground.png" to "c9e403fdb367718391c139ef47bb467fd9df0ecac55731aaf699d6bdf807761a",
     "raw/subhanallah.mp3" to "e01c4b84bc4a661d7fbf93b98b86114ed3ce2f79a3a4eb38d3ece32dfec70a64",

@@ -8,6 +8,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.GeomagneticField
 import android.location.Geocoder
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -555,6 +556,8 @@ fun QiblaScreen(
     var heading by remember { mutableStateOf<Float?>(null) }
     var sensorMissing by remember { mutableStateOf(false) }
     var sensorName by remember { mutableStateOf("") }
+    // সেন্সরের নির্ভুলতা (SensorManager.SENSOR_STATUS_*); -1 = এখনো জানা নেই
+    var sensorAccuracy by remember { mutableStateOf(-1) }
 
     DisposableEffect(Unit) {
         val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -575,8 +578,17 @@ fun QiblaScreen(
         var geomagnetic: FloatArray? = null
         var smoothed: Float? = null
 
+        // চৌম্বক উত্তর থেকে প্রকৃত উত্তরে সংশোধন (অবস্থান জানা থাকলে)
+        val declination = runCatching {
+            GeomagneticField(
+                store.lat.toFloat(), store.lon.toFloat(), 0f,
+                System.currentTimeMillis()
+            ).declination
+        }.getOrDefault(0f)
+
         fun publish(azimuthDeg: Float) {
-            val normalized = ((azimuthDeg % 360f) + 360f) % 360f
+            val normalized =
+                ((azimuthDeg + declination) % 360f + 360f) % 360f
             val prev = smoothed
             smoothed = if (prev == null) {
                 normalized
@@ -622,7 +634,9 @@ fun QiblaScreen(
                 }
             }
 
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+                sensorAccuracy = accuracy
+            }
         }
 
         if (rotation != null) {
@@ -636,6 +650,9 @@ fun QiblaScreen(
 
     val qibla = remember(store.lat, store.lon) {
         PrayerTimes.qiblaBearing(store.lat, store.lon)
+    }
+    val makkahKm = remember(store.lat, store.lon) {
+        PrayerTimes.makkahDistanceKm(store.lat, store.lon)
     }
     val head = heading
     val needleAngle = if (head != null) (qibla - head).toFloat() else 0f
@@ -678,15 +695,20 @@ fun QiblaScreen(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "কিবলার দিক: ${bnNum(qibla.toInt())}° (উত্তর থেকে)",
+            "কিবলার দিক: ${bnNum(qibla.toInt())}° (উত্তর থেকে, ${cardinalBn(qibla.toFloat())})",
             color = palette.active, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "মক্কার দূরত্ব: প্রায় ${bnNum(makkahKm.toInt())} কিলোমিটার",
+            color = palette.mut, fontSize = 14.sp
         )
         Spacer(Modifier.height(20.dp))
 
         if (sensorMissing) {
             ShellCard {
                 Text(
-                    "এই ফোনে কম্পাস সেন্সর পাওয়া যায়নি, তাই ঘূর্ণায়মান কম্পাস চলবে না।",
+                    "এই ফোনে কম্পাস সেন্সর নেই (rotation vector-ও নেই, accelerometer + magnetometer-ও নেই), তাই ঘূর্ণায়মান কম্পাস চলবে না।",
                     color = palette.ink, fontSize = 15.sp, lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -704,19 +726,30 @@ fun QiblaScreen(
                     .size(300.dp)
                     .clip(CircleShape)
                     .background(
-                        Brush.radialGradient(listOf(palette.card, palette.chip))
+                        Brush.radialGradient(
+                            listOf(Color(0xFF0B4A34), Color(0xFF06301F))
+                        )
                     )
-                    .border(2.dp, palette.gold.copy(alpha = 0.6f), CircleShape),
+                    .border(
+                        if (aligned) 3.dp else 2.dp,
+                        if (aligned) Color(0xFF34D399) else palette.gold,
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val center = Offset(size.width / 2, size.height / 2)
                     val radius = size.minDimension / 2 - 18.dp.toPx()
-                    for (deg in 0 until 360 step 15) {
+                    for (deg in 0 until 360 step 5) {
                         val rad = Math.toRadians((deg - 90).toDouble())
-                        val inner = radius - if (deg % 90 == 0) 16.dp.toPx() else 9.dp.toPx()
+                        val inner = radius - when {
+                            deg % 90 == 0 -> 18.dp.toPx()
+                            deg % 30 == 0 -> 12.dp.toPx()
+                            else -> 7.dp.toPx()
+                        }
                         drawLine(
-                            color = palette.mut.copy(alpha = 0.55f),
+                            color = if (deg % 90 == 0) Color(0xFFF3D97B)
+                                else Color.White.copy(alpha = 0.45f),
                             start = Offset(
                                 center.x + (inner * cos(rad)).toFloat(),
                                 center.y + (inner * sin(rad)).toFloat()
@@ -725,24 +758,32 @@ fun QiblaScreen(
                                 center.x + (radius * cos(rad)).toFloat(),
                                 center.y + (radius * sin(rad)).toFloat()
                             ),
-                            strokeWidth = if (deg % 90 == 0) 2.5.dp.toPx() else 1.5.dp.toPx()
+                            strokeWidth = if (deg % 90 == 0) 3.dp.toPx() else 1.2.dp.toPx()
                         )
                     }
                 }
-                // উত্তর চিহ্ন (ফোন ঘুরলে সরে)
+                // দিকের অক্ষর (ফোন ঘুরলে সরে): উ/পূ/দ/প
                 if (head != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .rotate(-head),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        Text(
-                            "উ",
-                            color = Color(0xFFE11D48), fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(top = 26.dp)
-                        )
+                    listOf(
+                        "উ" to 0f, "পূ" to 90f, "দ" to 180f, "প" to 270f
+                    ).forEach { (label, deg) ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .rotate(deg - head),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            Text(
+                                label,
+                                color = if (label == "উ") Color(0xFFFDA4AF)
+                                    else Color(0xFFF3D97B),
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .rotate(head - deg)
+                                    .padding(top = 24.dp)
+                            )
+                        }
                     }
                 }
                 // কিবলা সূচক
@@ -788,10 +829,42 @@ fun QiblaScreen(
             )
             if (head != null) {
                 Spacer(Modifier.height(6.dp))
+                val turn = ((qibla.toFloat() - head + 540f) % 360f) - 180f
                 Text(
-                    "ফোনের দিক: ${bnNum(head.toInt())}°",
+                    "ফোনের দিক: ${bnNum(head.toInt())}° (${cardinalBn(head)})" +
+                        if (aligned) ""
+                        else if (turn > 0) " · আরও ${bnNum(turn.toInt())}° ডানে ঘুরুন"
+                        else " · আরও ${bnNum((-turn).toInt())}° বাঁয়ে ঘুরুন",
                     color = palette.mut, fontSize = 13.5.sp
                 )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    when (sensorAccuracy) {
+                        SensorManager.SENSOR_STATUS_ACCURACY_HIGH ->
+                            "কম্পাসের নির্ভুলতা: উচ্চ"
+                        SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM ->
+                            "কম্পাসের নির্ভুলতা: মাঝারি"
+                        SensorManager.SENSOR_STATUS_ACCURACY_LOW,
+                        SensorManager.SENSOR_STATUS_UNRELIABLE ->
+                            "কম্পাসের নির্ভুলতা: কম — ক্যালিব্রেশন দরকার"
+                        else -> "কম্পাসের নির্ভুলতা যাচাই হচ্ছে…"
+                    },
+                    color = if (sensorAccuracy in 0..1) Color(0xFFB45309)
+                        else palette.mut,
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold
+                )
+                if (sensorAccuracy in 0..1) {
+                    Spacer(Modifier.height(8.dp))
+                    ShellCard {
+                        Text(
+                            "ক্যালিব্রেশন: ফোনটি হাতে নিয়ে ৮-আকৃতিতে কয়েকবার " +
+                                "নাড়ান, তারপর সমতল ধরে আবার দেখুন। লোহা, চুম্বক, " +
+                                "স্পিকার ও বৈদ্যুতিক তারের কাছে দিক ভুল হতে পারে।",
+                            color = palette.ink, fontSize = 13.5.sp,
+                            lineHeight = 20.sp
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text(
@@ -825,4 +898,14 @@ private fun angularDiff(a: Float, b: Float): Float {
     if (diff > 180f) diff -= 360f
     if (diff < -180f) diff += 360f
     return kotlin.math.abs(diff)
+}
+
+/** ডিগ্রি থেকে বাংলা দিকের নাম। */
+private fun cardinalBn(deg: Float): String {
+    val names = listOf(
+        "উত্তর", "উত্তর-পূর্ব", "পূর্ব", "দক্ষিণ-পূর্ব",
+        "দক্ষিণ", "দক্ষিণ-পশ্চিম", "পশ্চিম", "উত্তর-পশ্চিম"
+    )
+    val idx = (((deg % 360f) + 360f) % 360f / 45f + 0.5f).toInt() % 8
+    return names[idx]
 }

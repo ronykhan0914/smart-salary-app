@@ -18,6 +18,12 @@ class QiblaTest {
     }
 
     @Test
+    fun `makkah distance from dhaka is about 5172 km`() {
+        val km = PrayerTimes.makkahDistanceKm(23.8103, 90.4125)
+        assertEquals(5172.0, km, 30.0)
+    }
+
+    @Test
     fun `bearing is always normalized to 0 until 360`() {
         val places = listOf(
             23.8103 to 90.4125,   // ঢাকা
