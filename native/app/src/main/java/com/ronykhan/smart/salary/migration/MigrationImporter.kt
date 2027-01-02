@@ -129,7 +129,7 @@ object MigrationImporter {
                 prayerId = q.optString("prayerId"), prayerName = q.optString("prayerName"),
                 originalDate = q.optString("originalDate"),
                 status = q.optString("status", "pending"),
-                completed = q.optString("completed").ifEmpty { null }, accountKey = username
+                completed = q.optString("completed").takeIf { it.isNotBlank() }, accountKey = username
             ))
         }
         prefs.edit().putBoolean(importedKey(username), true).commit()
