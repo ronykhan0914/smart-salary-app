@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- হালকা স্বচ্ছ চিপ (পটভূমি নয়): রঙ @color থেকে, লাইট/ডার্কে
+     values / values-night অনুযায়ী নিজে বদলায়। -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#26F3D97B" />
-    <corners android:radius="12dp" />
-    <stroke android:width="1dp" android:color="#40F3D97B" />
+    <solid android:color="@color/widget_banner_bg" />
+    <corners android:radius="10dp" />
+    <stroke android:width="1dp" android:color="@color/widget_banner_stroke" />
 </shape>

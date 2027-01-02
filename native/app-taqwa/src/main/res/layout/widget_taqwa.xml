@@ -1,80 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- তাকওয়া হোম স্ক্রিন উইজেট (RemoteViews): হালকা একটাই layout,
-     সব ফোনে চলবে। লেখাগুলো নমুনা (preview-তে দেখায়), আসল তথ্য
-     TaqwaWidgetControl প্রতি মিনিটে বসায়। পুরো উইজেটে চাপ দিলে
-     তাকওয়া অ্যাপ খোলে। -->
+<!-- তাকওয়া হোম স্ক্রিন উইজেট (RemoteViews): পটভূমি-বিহীন ও সম্পূর্ণ
+     স্বচ্ছ — ওয়ালপেপারের উপরেই লেখা, ফোনের নিজের উইজেটের মতো মিশে
+     যায় (মালিকের নির্দেশ 2027-01-02)। রঙ লাইট/ডার্ক অনুযায়ী
+     @color/widget_* (values / values-night) থেকে বদলায়; অ্যাপে জোর
+     করে থিম বাছলে TaqwaWidgetControl একই রঙ বসায়। অল্প জায়গায় ঘন
+     তথ্য: অবস্থান, তিন তারিখ ও বার, ঋতু, সূর্যোদয়-সূর্যাস্ত ও দিনের
+     দৈর্ঘ্য, চলমান ওয়াক্তের বাকি সময়, পাঁচ ওয়াক্ত, নফল ও নিষিদ্ধ সময়।
+     লেখাগুলো নমুনা (preview-তে দেখায়), আসল তথ্য প্রতি মিনিটে বসে।
+     পুরো উইজেটে চাপ দিলে তাকওয়া অ্যাপ খোলে। -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="8dp">
 
-    <!-- শিরোনাম: তারিখসমূহ + উপরের কর্নারে তাকওয়া লোগো -->
+    <!-- শিরোনাম: লোগো + নাম + অবস্থান -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="top"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/widget_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="তাকওয়া"
-                android:textColor="#F3D97B"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:id="@+id/widget_dates"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/widget_hijri"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="১৩ রজব ১৪৪৮ হিজরি"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/widget_bangla"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="বাংলা: ১৯ পৌষ ১৪৩৩ বঙ্গাব্দ · শীতকাল"
-                    android:textColor="#D7E8DE"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/widget_english"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:text="ইংরেজি: ২ জানুয়ারি ২০২৭"
-                    android:textColor="#D7E8DE"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
 
         <ImageView
             android:id="@+id/widget_logo"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:contentDescription="তাকওয়া লোগো"
             android:src="@drawable/taqwa_logo" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
+            android:shadowColor="@color/widget_shadow"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:text="তাকওয়া"
+            android:textColor="@color/widget_gold"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_location"
+            style="@style/WidgetSmallText"
+            android:layout_width="0dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="ঢাকা (ডিফল্ট)" />
     </LinearLayout>
 
     <!-- বন্ধ থাকলে বার্তা (সেটিংস থেকে বন্ধ করলে) -->
@@ -82,11 +60,15 @@
         android:id="@+id/widget_disabled"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:gravity="center"
+        android:shadowColor="@color/widget_shadow"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3"
         android:text="উইজেট বন্ধ আছে।"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
+        android:textColor="@color/widget_ink"
+        android:textSize="13sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -95,122 +77,164 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- সূর্যোদয়–সূর্যাস্ত -->
+        <LinearLayout
+            android:id="@+id/widget_dates"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_hijri"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:shadowColor="@color/widget_shadow"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:text="১৩ রজব ১৪৪৮ হিজরি"
+                android:textColor="@color/widget_ink"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_bangla"
+                style="@style/WidgetSmallText"
+                android:text="বাংলা: ১৯ পৌষ ১৪৩৩ বঙ্গাব্দ · শীতকাল"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:id="@+id/widget_english"
+                style="@style/WidgetSmallText"
+                android:text="শনিবার · ইংরেজি: ২ জানুয়ারি ২০২৭"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <!-- সূর্যোদয়, সূর্যাস্ত, দিনের দৈর্ঘ্য -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="5dp"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:id="@+id/widget_icon_sunrise"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:contentDescription="সূর্যোদয়"
                 android:src="@drawable/ic_widget_fajr" />
 
             <TextView
                 android:id="@+id/widget_sunrise"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:maxLines="1"
+                style="@style/WidgetSmallText"
+                android:layout_marginStart="3dp"
                 android:text="সূর্যোদয় ৬:৪১ AM"
-                android:textColor="#FFFFFF"
-                android:textSize="12.5sp" />
+                android:textColor="@color/widget_ink"
+                android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:id="@+id/widget_icon_sunset"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="10dp"
                 android:contentDescription="সূর্যাস্ত"
                 android:src="@drawable/ic_widget_maghrib" />
 
             <TextView
                 android:id="@+id/widget_sunset"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:maxLines="1"
+                style="@style/WidgetSmallText"
+                android:layout_marginStart="3dp"
                 android:text="সূর্যাস্ত ৫:২৫ PM"
-                android:textColor="#FFFFFF"
-                android:textSize="12.5sp" />
+                android:textColor="@color/widget_ink"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_daylength"
+                style="@style/WidgetSmallText"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:text="দিন ১০ ঘণ্টা ৪৪ মিনিট" />
         </LinearLayout>
 
-        <!-- চলমান ওয়াক্তের বাকি সময় -->
+        <!-- চলমান ওয়াক্তের বাকি সময়: হালকা স্বচ্ছ চিপ -->
         <TextView
             android:id="@+id/widget_remaining"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="5dp"
             android:background="@drawable/widget_banner"
             android:gravity="center"
             android:maxLines="1"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:shadowColor="@color/widget_shadow"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
             android:text="আসর চলমান · শেষ হতে বাকি ১ ঘণ্টা ২৩ মিনিট"
-            android:textColor="#F3D97B"
-            android:textSize="13.5sp"
+            android:textColor="@color/widget_accent"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
-        <!-- পাঁচ ওয়াক্ত: আইকন, নাম, সময়ের পরিসর -->
-        <LinearLayout
-            android:id="@+id/widget_row_fajr"
-            style="@style/WidgetWaqtRow">
-            <ImageView style="@style/WidgetWaqtIcon"
-                android:contentDescription="ফজর"
-                android:src="@drawable/ic_widget_fajr" />
+        <LinearLayout android:id="@+id/widget_row_fajr" style="@style/WidgetWaqtRow">
+            <ImageView android:id="@+id/widget_icon_fajr" style="@style/WidgetWaqtIcon"
+                android:contentDescription="ফজর" android:src="@drawable/ic_widget_fajr" />
             <TextView android:id="@+id/widget_name_fajr"
                 style="@style/WidgetWaqtName" android:text="ফজর" />
             <TextView android:id="@+id/widget_range_fajr"
                 style="@style/WidgetWaqtRange" android:text="৫:২০ AM – ৬:৪১ AM" />
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_row_dhuhr"
-            style="@style/WidgetWaqtRow">
-            <ImageView style="@style/WidgetWaqtIcon"
-                android:contentDescription="যোহর"
-                android:src="@drawable/ic_widget_dhuhr" />
+        <LinearLayout android:id="@+id/widget_row_dhuhr" style="@style/WidgetWaqtRow">
+            <ImageView android:id="@+id/widget_icon_dhuhr" style="@style/WidgetWaqtIcon"
+                android:contentDescription="যোহর" android:src="@drawable/ic_widget_dhuhr" />
             <TextView android:id="@+id/widget_name_dhuhr"
                 style="@style/WidgetWaqtName" android:text="যোহর" />
             <TextView android:id="@+id/widget_range_dhuhr"
                 style="@style/WidgetWaqtRange" android:text="১২:০৫ PM – ৩:৪২ PM" />
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_row_asr"
-            style="@style/WidgetWaqtRow">
-            <ImageView style="@style/WidgetWaqtIcon"
-                android:contentDescription="আসর"
-                android:src="@drawable/ic_widget_asr" />
+        <LinearLayout android:id="@+id/widget_row_asr" style="@style/WidgetWaqtRow">
+            <ImageView android:id="@+id/widget_icon_asr" style="@style/WidgetWaqtIcon"
+                android:contentDescription="আসর" android:src="@drawable/ic_widget_asr" />
             <TextView android:id="@+id/widget_name_asr"
-                style="@style/WidgetWaqtName" android:text="আসর (চলমান)" />
+                style="@style/WidgetWaqtName" android:text="আসর" />
             <TextView android:id="@+id/widget_range_asr"
                 style="@style/WidgetWaqtRange" android:text="৩:৪২ PM – ৫:২৫ PM" />
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_row_maghrib"
-            style="@style/WidgetWaqtRow">
-            <ImageView style="@style/WidgetWaqtIcon"
-                android:contentDescription="মাগরিব"
-                android:src="@drawable/ic_widget_maghrib" />
+        <LinearLayout android:id="@+id/widget_row_maghrib" style="@style/WidgetWaqtRow">
+            <ImageView android:id="@+id/widget_icon_maghrib" style="@style/WidgetWaqtIcon"
+                android:contentDescription="মাগরিব" android:src="@drawable/ic_widget_maghrib" />
             <TextView android:id="@+id/widget_name_maghrib"
                 style="@style/WidgetWaqtName" android:text="মাগরিব" />
             <TextView android:id="@+id/widget_range_maghrib"
                 style="@style/WidgetWaqtRange" android:text="৫:২৫ PM – ৬:৪৬ PM" />
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_row_isha"
-            style="@style/WidgetWaqtRow">
-            <ImageView style="@style/WidgetWaqtIcon"
-                android:contentDescription="এশা"
-                android:src="@drawable/ic_widget_isha" />
+        <LinearLayout android:id="@+id/widget_row_isha" style="@style/WidgetWaqtRow">
+            <ImageView android:id="@+id/widget_icon_isha" style="@style/WidgetWaqtIcon"
+                android:contentDescription="এশা" android:src="@drawable/ic_widget_isha" />
             <TextView android:id="@+id/widget_name_isha"
                 style="@style/WidgetWaqtName" android:text="এশা" />
             <TextView android:id="@+id/widget_range_isha"
                 style="@style/WidgetWaqtRange" android:text="৬:৪৬ PM – ৫:২০ AM" />
         </LinearLayout>
+
+        <!-- নফল ও নিষিদ্ধ সময় (ঘন তথ্য, ছোট লেখা) -->
+        <TextView
+            android:id="@+id/widget_nafl"
+            style="@style/WidgetSmallText"
+            android:maxLines="2"
+            android:layout_width="match_parent"
+            android:layout_marginTop="5dp"
+            android:text="নফল: তাহাজ্জুদ ৩:৫০ AM – ৫:০৫ AM · ইশরাক ৬:৫৬ AM থেকে · আওয়াবিন ৫:৩৫ PM – ৬:৪৬ PM"
+            android:textSize="10.5sp" />
+
+        <TextView
+            android:id="@+id/widget_forbidden"
+            style="@style/WidgetSmallText"
+            android:maxLines="2"
+            android:layout_width="match_parent"
+            android:text="নিষিদ্ধ: সূর্যোদয় ৬:৪১ AM – ৬:৫৬ AM · দ্বিপ্রহর ১১:৫৫ AM – ১২:০৫ PM · সূর্যাস্তের মুহূর্ত ৫:২৫ PM"
+            android:textSize="10.5sp" />
     </LinearLayout>
 </LinearLayout>

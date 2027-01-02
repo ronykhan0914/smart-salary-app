@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- সাধারণ ওয়াক্তের সারি: সম্পূর্ণ স্বচ্ছ, কোনো পটভূমি নয়। -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#14FFFFFF" />
+    <solid android:color="@color/widget_row_normal_bg" />
     <corners android:radius="10dp" />
 </shape>

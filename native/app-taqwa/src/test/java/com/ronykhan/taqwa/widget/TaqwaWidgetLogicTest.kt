@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class TaqwaWidgetLogicTest {
@@ -97,5 +98,17 @@ class TaqwaWidgetLogicTest {
             LocalDateTime.of(2027, 1, 2, 10, 30, 0)
         )
         assertTrue(onBoundary in 60_000L..61_000L)
+    }
+
+    @Test
+    fun `weekday and day length are exact`() {
+        // 2027-01-02 শনিবার।
+        assertEquals("শনিবার",
+            TaqwaWidgetLogic.weekdayBn(LocalDate.of(2027, 1, 2)))
+        assertEquals("রবিবার",
+            TaqwaWidgetLogic.weekdayBn(LocalDate.of(2027, 1, 3)))
+        // সূর্যোদয় ০৬:৪১ থেকে সূর্যাস্ত ১৭:২৫ = ১০ ঘণ্টা ৪৪ মিনিট।
+        assertEquals("১০ ঘণ্টা ৪৪ মিনিট",
+            TaqwaWidgetLogic.dayLength("06:41", "17:25"))
     }
 }

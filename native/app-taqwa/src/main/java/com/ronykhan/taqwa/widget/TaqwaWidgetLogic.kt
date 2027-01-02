@@ -2,6 +2,7 @@ package com.ronykhan.taqwa.widget
 
 import com.ronykhan.taqwa.feature.PrayerTimings
 import com.ronykhan.taqwa.feature.TaqwaCalendar
+import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.ceil
 
@@ -108,5 +109,17 @@ object TaqwaWidgetLogic {
     fun millisUntilNextMinute(now: LocalDateTime): Long {
         val intoMinute = now.second * 1000L + now.nano / 1_000_000L
         return (60_000L - intoMinute) + 1_000L
+    }
+
+    /** সপ্তাহের বার বাংলায় (সোমবার…রবিবার)। */
+    fun weekdayBn(date: LocalDate): String = when (date.dayOfWeek.value) {
+        1 -> "সোমবার"; 2 -> "মঙ্গলবার"; 3 -> "বুধবার"; 4 -> "বৃহস্পতিবার"
+        5 -> "শুক্রবার"; 6 -> "শনিবার"; else -> "রবিবার"
+    }
+
+    /** দিনের দৈর্ঘ্য (সূর্যোদয় থেকে সূর্যাস্ত), বাংলা অঙ্কে। */
+    fun dayLength(sunrise: String, sunset: String): String {
+        val mins = PrayerTimings.minutes(sunset) - PrayerTimings.minutes(sunrise)
+        return formatRemaining(maxOf(1, mins))
     }
 }

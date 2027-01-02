@@ -1,37 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- উইজেটের ওয়াক্ত-সারির সাধারণ style (RemoteViews layout ছোট রাখতে)। -->
+<!-- উইজেটের ওয়াক্ত-সারির সাধারণ style: অল্প জায়গায় ঘন কিন্তু পরিষ্কার।
+     রঙ @color/widget_* থেকে (লাইট/ডার্ক নিজে বদলায়), লেখায় হালকা
+     ছায়া যাতে স্বচ্ছ পটভূমিতে ওয়ালপেপারের উপরেও পড়া যায়। -->
 <resources>
     <style name="WidgetWaqtRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginTop">2dp</item>
         <item name="android:background">@drawable/widget_row_normal</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">8dp</item>
-        <item name="android:paddingTop">5dp</item>
-        <item name="android:paddingEnd">8dp</item>
-        <item name="android:paddingBottom">5dp</item>
+        <item name="android:paddingStart">7dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingEnd">7dp</item>
+        <item name="android:paddingBottom">3dp</item>
     </style>
     <style name="WidgetWaqtIcon">
-        <item name="android:layout_width">20dp</item>
-        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_width">17dp</item>
+        <item name="android:layout_height">17dp</item>
     </style>
     <style name="WidgetWaqtName">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginStart">5dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:maxLines">1</item>
-        <item name="android:textColor">#FFFFFF</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:textSize">12.5sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">@color/widget_shadow</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">3</item>
     </style>
     <style name="WidgetWaqtRange">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:maxLines">1</item>
-        <item name="android:textColor">#D7E8DE</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_muted</item>
+        <item name="android:textSize">11.5sp</item>
+        <item name="android:shadowColor">@color/widget_shadow</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">3</item>
+    </style>
+    <style name="WidgetSmallText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/widget_muted</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:shadowColor">@color/widget_shadow</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">3</item>
     </style>
 </resources>
