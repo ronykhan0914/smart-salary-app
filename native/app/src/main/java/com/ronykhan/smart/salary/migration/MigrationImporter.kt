@@ -40,6 +40,8 @@ object MigrationImporter {
             names.add(username)
         }
         if (names.isEmpty()) return@withContext false
+        profileStore.theme = root.optString("theme", "emerald").ifBlank { "emerald" }
+        profileStore.backgroundDesign = root.optString("backgroundDesign", "emerald").ifBlank { "emerald" }
         val requested = root.optString("activeAccount").trim()
         val active = requested.takeIf { it in names } ?: names.first()
         prefs.edit().putString("imported_account_names", JSONArray(names).toString())
@@ -60,6 +62,8 @@ object MigrationImporter {
         restoreLegacySalaryPayload(context, username, item)
         if (prefs.getBoolean(importedKey(username), false)) return@withContext true
 
+        profileStore.photoUri = item.optString("photo")
+        profileStore.idCardUri = item.optString("idCard")
         val p = item.optJSONObject("profile")
         if (p != null) {
             val earnings = p.optJSONObject("e") ?: JSONObject()
