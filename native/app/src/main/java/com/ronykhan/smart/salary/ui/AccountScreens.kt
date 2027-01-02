@@ -48,11 +48,7 @@ fun acctBn(value: Any): String {
 }
 
 /** টাকা বাংলা অঙ্কে (মূল tk()) */
-fun acctTk(v: Double): String {
-    val text = if (v == v.toLong().toDouble()) v.toLong().toString()
-        else "%.2f".format(v)
-    return "৳" + acctBn(text)
-}
+fun acctTk(v: Double): String = BnFormat.tk(v)
 
 
 /** নিজস্ব শেল (মূল সাব-পেজের ‹ পেছনে ফিরুন বাটনসহ); LazyColumn-এর জায়গা নির্দিষ্ট */
