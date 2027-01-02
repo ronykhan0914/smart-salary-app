@@ -53,6 +53,13 @@ class SalaryStore(context: Context) {
                 festivalBonus = o.optDouble("festivalBonus"),
                 festivalMonths = o.optString("festivalMonths"),
                 fundDed = o.optDouble("fundDed"), busDed = o.optDouble("busDed"),
+                arrears = o.optDouble("arrears"),
+                relativeDed = o.optDouble("relativeDed"), loan = o.optDouble("loan"),
+                qsDed = o.optDouble("qsDed"),
+                maternityAdjustment = o.optDouble("maternityAdjustment"),
+                advance = o.optDouble("advance"),
+                incomeTax = o.optDouble("incomeTax"), stamp = o.optDouble("stamp"),
+                unpaidDed = o.optDouble("unpaidDed"),
                 nightTiffinRules = o.optJSONArray("nightTiffinRules")?.let { arr ->
                     (0 until arr.length()).map { i ->
                         val r = arr.getJSONObject(i)
@@ -78,6 +85,11 @@ class SalaryStore(context: Context) {
             .put("attB", s.attB).put("shiftB", s.shiftB)
             .put("festivalBonus", s.festivalBonus).put("festivalMonths", s.festivalMonths)
             .put("fundDed", s.fundDed).put("busDed", s.busDed)
+            .put("arrears", s.arrears).put("relativeDed", s.relativeDed)
+            .put("loan", s.loan).put("qsDed", s.qsDed)
+            .put("maternityAdjustment", s.maternityAdjustment)
+            .put("advance", s.advance).put("incomeTax", s.incomeTax)
+            .put("stamp", s.stamp).put("unpaidDed", s.unpaidDed)
         s.nightTiffinRules?.let { rules ->
             val arr = JSONArray()
             rules.forEach { r ->
@@ -139,7 +151,13 @@ class SalaryStore(context: Context) {
                 val o = arr.getJSONObject(i)
                 MonthlyRecord(
                     y = o.optInt("y"), m = o.optInt("m"),
-                    pay = o.optDouble("pay"), fund = o.optDouble("fund"),
+                    pay = o.optDouble("pay"),
+                    fund = when {
+                        o.has("fund") && !o.isNull("fund") -> o.optDouble("fund")
+                        o.has("futureFundDeduction") ->
+                            o.optDouble("futureFundDeduction")
+                        else -> o.optDouble("fundDeposit")
+                    },
                     oh = if (o.has("oh") && !o.isNull("oh")) o.optDouble("oh") else null,
                     otRate = if (o.has("otRate") && !o.isNull("otRate")) o.optDouble("otRate") else null,
                     sal = o.optDouble("sal"), bonus = o.optDouble("bonus"),
@@ -155,8 +173,23 @@ class SalaryStore(context: Context) {
                     advance = o.optDouble("advance"), absenceDed = o.optDouble("absenceDed"),
                     incomeTax = o.optDouble("incomeTax"), stamp = o.optDouble("stamp"),
                     unpaidDed = o.optDouble("unpaidDed"),
-                    manualPay = if (o.has("manualPay") && !o.isNull("manualPay"))
+                    manualPay = if (o.has("manualPay") && !o.isNull("manualPay") &&
+                        o.opt("manualPay") is Number)
                         o.optDouble("manualPay") else null,
+                    manualPayTrue = o.optBoolean("manualPay", false),
+                    compactHistory = o.optBoolean("compactHistory", false),
+                    e = o.optJSONObject("e")?.let { eo ->
+                        eo.keys().asSequence()
+                            .associateWith { eo.optDouble(it) }
+                    } ?: emptyMap(),
+                    finalizedAt = o.optString("finalizedAt").ifEmpty { null },
+                    hasBonus = o.has("bonus") && !o.isNull("bonus"),
+                    hasPay = o.has("pay") && !o.isNull("pay"),
+                    hasAdjustment = o.has("adjustment") && !o.isNull("adjustment"),
+                    hasFund = listOf("fund", "futureFundDeduction", "fundDeposit")
+                        .any { o.has(it) && !o.isNull(it) },
+                    hasTransport = o.has("transport") && !o.isNull("transport"),
+                    hasOt = o.has("ot") && !o.isNull("ot"),
                     autoFinalized = o.optBoolean("autoFinalized", false),
                     ti = o.optDouble("ti"), ni = o.optDouble("ni"),
                     add = o.optDouble("add"), ded = o.optDouble("ded"),
@@ -187,12 +220,22 @@ class SalaryStore(context: Context) {
         val arr = JSONArray()
         stamped.forEach { r ->
             val o = JSONObject()
-                .put("y", r.y).put("m", r.m).put("pay", r.pay).put("fund", r.fund)
-                .put("sal", r.sal).put("bonus", r.bonus).put("shift", r.shift)
-                .put("festival", r.festival).put("tn", r.tn).put("ot", r.ot)
-                .put("transport", r.transport).put("tAuto", r.tAuto)
+                .put("y", r.y).put("m", r.m)
+                .put("sal", r.sal).put("shift", r.shift)
+                .put("festival", r.festival).put("tn", r.tn)
+                .put("tAuto", r.tAuto)
                 .put("manualFields", r.manualFields).put("arrears", r.arrears)
-                .put("adjustment", r.adjustment)
+            // undefined ক্ষেত্র undefined-ই থাকে (calcR/monthMoney শর্তের জন্য)
+            if (r.hasPay) o.put("pay", r.pay)
+            if (r.hasFund) o.put("fund", r.fund)
+            if (r.hasBonus) o.put("bonus", r.bonus)
+            if (r.hasOt) o.put("ot", r.ot)
+            if (r.hasTransport) o.put("transport", r.transport)
+            if (r.hasAdjustment) o.put("adjustment", r.adjustment)
+            if (r.compactHistory) o.put("compactHistory", true)
+            if (r.e.isNotEmpty()) o.put("e", JSONObject(r.e))
+            r.finalizedAt?.let { o.put("finalizedAt", it) }
+            o
                 .put("maternityAdjustment", r.maternityAdjustment)
                 .put("relativeDed", r.relativeDed).put("loan", r.loan)
                 .put("qs", r.qs).put("qsDed", r.qsDed).put("advance", r.advance)
@@ -204,7 +247,8 @@ class SalaryStore(context: Context) {
                 .put("_ssUpdatedAt", r.updatedAt)
             r.oh?.let { o.put("oh", it) }
             r.otRate?.let { o.put("otRate", it) }
-            r.manualPay?.let { o.put("manualPay", it) }
+            if (r.manualPayTrue) o.put("manualPay", true)
+            else r.manualPay?.let { o.put("manualPay", it) }
             r.adj?.let { o.put("adj", it) }
             arr.put(o)
         }

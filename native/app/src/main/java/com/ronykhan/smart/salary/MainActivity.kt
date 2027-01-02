@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
@@ -79,15 +82,30 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         openRoute: String? = null) {
-    var screen by remember {
+    // Back navigation history stack: nested পেজ থেকে আগের পেজে ফেরত
+    var stack by remember {
         mutableStateOf(
             if (openRoute == "notifications" && store.isLoggedIn)
-                "notifications" else "splash")
+                listOf("home", "notifications") else listOf("splash"))
+    }
+    val screen = stack.last()
+    fun navigate(route: String) { stack = NavHistory.push(stack, route) }
+    fun resetTo(route: String) { stack = listOf(route) }
+    var showExitDialog by remember { mutableStateOf(false) }
+    fun goBack() {
+        when (NavHistory.backAction(stack, store.isLoggedIn)) {
+            NavHistory.BackAction.POP -> stack = NavHistory.pop(stack)
+            NavHistory.BackAction.EXIT_DIALOG -> showExitDialog = true
+            NavHistory.BackAction.TO_LOGIN -> resetTo("login")
+            NavHistory.BackAction.TO_HOME -> resetTo("home")
+            NavHistory.BackAction.SYSTEM_EXIT -> showExitDialog = true
+        }
     }
     // অ্যাপ খোলা অবস্থায় push ট্যাপ হলে সরাসরি নোটিফিকেশন কেন্দ্রে
     LaunchedEffect(openRoute) {
-        if (openRoute == "notifications" && store.isLoggedIn)
-            screen = "notifications"
+        if (openRoute == "notifications" && store.isLoggedIn &&
+            stack.lastOrNull() != "notifications")
+            stack = listOf("home", "notifications")
     }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var ym by remember { mutableStateOf(YearMonth.now()) }
@@ -136,12 +154,32 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         }
     }
 
-    // Android ব্যাক: সাব-স্ক্রিন থেকে হোমে (মূল history আচরণের সরল রূপ)
-    BackHandler(enabled = screen != "home" && screen != "splash") { screen = "home" }
+    // Android ব্যাক: history stack ধরে আগের পেজে; হোমে exit
+    // নিশ্চিতকরণ; login থেকে unauthenticated home কখনো নয়।
+    BackHandler(enabled = screen != "splash") {
+        if (showExitDialog) showExitDialog = false else goBack()
+    }
+    if (showExitDialog) {
+        val activity = appContext as? android.app.Activity
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            text = { Text("আপনি কি অ্যাপ থেকে বের হতে চান?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false; activity?.finish()
+                }) { Text("হ্যাঁ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) {
+                    Text("না")
+                }
+            }
+        )
+    }
 
     when (screen) {
         "splash" -> SplashScreen(
-            onEnter = { screen = if (store.isLoggedIn) "home" else "login" }
+            onEnter = { resetTo(if (store.isLoggedIn) "home" else "login") }
         )
         // সংরক্ষণে স্ক্রিন বদল নয় — মূল inputView-এর মতো একই পেজে থাকে,
         // records flow হালনাগাদ হয়ে ক্যালেন্ডার/সারাংশ সঙ্গে সঙ্গে বদলায়।
@@ -151,7 +189,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                 store.stampDayUpdated(r.date)
                 scope.launch { db.dailyRecordDao().upsert(r.copy(accountKey = account)) }
             },
-            onBack = { screen = "home" },
+            onBack = { goBack() },
             records = allRecords,
             onDelete = { d ->
                 store.addDeletedDay(d)
@@ -167,21 +205,21 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             grade = profile.grade,
             doj = profile.doj,
             onStructureSaved = { onStructureSaved(it) },
-            onBack = { screen = "home" })
+            onBack = { goBack() })
         "salary" -> SalaryStructureScreen(monthlyTotal,
             onSaved = { onStructureSaved(it) },
-            onBack = { screen = "home" })
-        "calculator" -> SalaryCalculatorScreen { screen = "home" }
+            onBack = { goBack() })
+        "calculator" -> SalaryCalculatorScreen { goBack() }
         "month" -> MonthSummaryScreen(records, monthlyTotal,
             onDelete = { d -> store.addDeletedDay(d); scope.launch { db.dailyRecordDao().delete(d, account) } },
-            onBack = { screen = "home" })
-        "leave" -> LeaveScreen(ymRecords, ym, { ym = it }, { screen = "home" },
+            onBack = { goBack() })
+        "leave" -> LeaveScreen(ymRecords, ym, { ym = it }, { goBack() },
             allRecords = allRecords)
         "history" -> HistoryScreen(allRecords, monthlyTotal,
-            onOpenMonth = { ym = it; screen = "report" }, onBack = { screen = "home" })
+            onOpenMonth = { ym = it; navigate("report") }, onBack = { goBack() })
         "payslip" -> PayslipScreen(ymRecords, monthlyTotal, ym, { ym = it },
             employeeName = profile.name.ifEmpty { profile.ename },
-            onBack = { screen = "home" },
+            onBack = { goBack() },
             allRecords = allRecords,
             designation = profile.desig,
             employeeId = profile.employeeCode,
@@ -194,23 +232,24 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             unitFloor = listOf(profile.unit, profile.floor)
                 .filter { it.isNotBlank() }.joinToString(" / "),
             line = profile.line,
-            onOpenInput = { screen = "input" },
-            onOpenHistory = { screen = "history" })
+            onOpenInput = { navigate("input") },
+            onOpenHistory = { navigate("history") })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
-            { screen = "home" }, allRecords = allRecords)
+            { goBack() }, allRecords = allRecords)
         "login" -> LoginScreen(store, onDone = {
-            profile = store.load(); screen = "home"
+            profile = store.load(); resetTo("home")
             // লগইনের পর এই ফোনের FCM token এই অ্যাকাউন্টে নিবন্ধন
             PushNotifications.register(appContext)
         },
-            onBack = { screen = "home" })
+            onBack = { goBack() })
         "profile" -> ProfileScreen(store, onSaved = { profile = it },
-            onBack = { screen = "home" })
-        "settings" -> SettingsScreen(store) { screen = "home" }
-        "notifications" -> NotificationCenterScreen(store) { screen = "home" }
-        "taqwa" -> TaqwaScreen(db, taqwaStore) { screen = "home" }
-        "admin" -> AdminScreen { screen = "home" }
-        "guide" -> GuideScreen { screen = "home" }
+            onBack = { goBack() })
+        "settings" -> SettingsScreen(store, onBack = { goBack() },
+            onLogout = { resetTo("login") })
+        "notifications" -> NotificationCenterScreen(store) { goBack() }
+        "taqwa" -> TaqwaScreen(db, taqwaStore) { goBack() }
+        "admin" -> AdminScreen { goBack() }
+        "guide" -> GuideScreen { goBack() }
         "backup" -> BackupScreen(store, allRecords.size,
             onSync = { onResult ->
                 scope.launch {
@@ -257,7 +296,8 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                     }
                 }
             },
-            onLogin = { screen = "login" }, onBack = { screen = "home" },
+            onLogin = { navigate("login") },
+            onLogout = { resetTo("login") }, onBack = { goBack() },
             records = allRecords,
             onRestoreDays = { days ->
                 scope.launch {
@@ -272,7 +312,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             profile = profile,
             records = records,
             monthlyTotal = monthlyTotal,
-            onNavigate = { route -> screen = route }
+            onNavigate = { route -> navigate(route) }
         )
     }
 }

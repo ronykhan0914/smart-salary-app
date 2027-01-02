@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary.ui
 
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -357,6 +358,7 @@ fun SalaryHubScreen(
     val context = LocalContext.current
     val store = remember { SalaryStore(context) }
     var page by remember { mutableStateOf("hub") }
+    BackHandler(enabled = page != "hub") { page = "hub" }
     var structure by remember { mutableStateOf(store.structureOrDefault(monthlyTotal)) }
     // মাস শেষে সম্পূর্ণ মাসের স্বয়ংক্রিয় চূড়ান্তকরণ (autoFinalizeCompletedMonths)
     LaunchedEffect(allRecords, structure) {

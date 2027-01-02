@@ -80,8 +80,11 @@ class BatchATest {
     @Test fun autoFinalizeCalcVersion2AdjOnceAbsenceDed() {
         val st = structure()
         val records = workingDays(absentDate = "2026-01-01")
+        // পরের মাসের ১ তারিখের আগে তৈরি নয়
+        assertEquals(0, SalaryLogic.autoFinalize(records, emptyList(), st,
+            today = LocalDate.of(2026, 1, 31)).size)
         val once = SalaryLogic.autoFinalize(records, emptyList(), st,
-            today = LocalDate.of(2026, 1, 31))
+            today = LocalDate.of(2026, 2, 1))
         assertEquals(1, once.size)
         assertEquals(2, once[0].calcVersion)
         assertEquals(0.0, once[0].adj ?: -1.0, 0.0)

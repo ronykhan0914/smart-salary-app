@@ -2,6 +2,7 @@ package com.ronykhan.smart.salary.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -238,11 +239,6 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
         item {
             TextButton(onForgot, Modifier.fillMaxWidth()) {
                 Text("ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?")
-            }
-        }
-        item {
-            OutlinedButton(onDone, Modifier.fillMaxWidth()) {
-                Text("অফলাইনে চালিয়ে যান")
             }
         }
     }
@@ -694,51 +690,64 @@ fun acctBnToEn(text: String): String {
  * (মূল হেডারের 🔔-এর বদলে এখান থেকে পৌঁছানো যায়)।
  */
 @Composable
-fun SettingsScreen(store: ProfileStore, onBack: () -> Unit) {
-    var page by remember { mutableStateOf("main") }
+fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
+                   onLogout: () -> Unit = {}) {
+    // সেটিংসের ভিতরের nested পেজেও history stack
+    var pageStack by remember { mutableStateOf(listOf("main")) }
+    val page = pageStack.last()
+    fun openPage(p: String) { pageStack = NavHistory.push(pageStack, p) }
+    fun backPage() {
+        if ((page == "login" || page.startsWith("login:")) &&
+            !store.isLoggedIn) onLogout()
+        else if (pageStack.size > 1) pageStack = NavHistory.pop(pageStack)
+        else onBack()
+    }
+    BackHandler(enabled = page != "main") { backPage() }
     when (page) {
-        "themes" -> AcctShell("Theme Studio", { page = "main" }) {
+        "themes" -> AcctShell("Theme Studio", { backPage() }) {
             ThemeStudioContent(store)
         }
-        "notifications" -> NotificationCenterScreen(store) { page = "main" }
+        "notifications" -> NotificationCenterScreen(store) { backPage() }
         // account বদলাতে পাসওয়ার্ড লাগবে (PR #112): অন্য account-এ চাপ
         // দিলে session মুছে ওই username নিয়ে লগইন পেজ; একই account-এ
         // চাপ দিলে শুধু এই পেজ বন্ধ হয়ে সেটিংসে ফেরত।
-        "accounts" -> AcctShell("একাউন্ট পরিবর্তন", { page = "main" }) {
+        "accounts" -> AcctShell("একাউন্ট পরিবর্তন", { backPage() }) {
             LazyColumn(Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     AccountManageContent(store,
                         onSwitch = { username ->
-                            if (username == store.activeAccount) page = "main"
+                            if (username == store.activeAccount) backPage()
                             else {
                                 store.snapshotCurrent()
                                 store.clearSession()
-                                page = "login:$username"
+                                openPage("login:$username")
                             }
                         },
-                        onAddAccount = { page = "login" },
-                        onLogout = { store.clearToken(); page = "main" })
+                        onAddAccount = { openPage("login") },
+                        onLogout = { store.clearToken(); onLogout() })
                 }
             }
         }
         else -> if (page.startsWith("login:")) {
-            LoginScreen(store, onDone = { page = "main" },
-                onBack = { page = "accounts" },
+            LoginScreen(store, onDone = { pageStack = listOf("main") },
+                onBack = { backPage() },
                 initialUsername = page.removePrefix("login:"))
         } else if (page == "login") {
-            LoginScreen(store, onDone = { page = "main" },
-                onBack = { page = "accounts" })
-        } else SettingsMain(store, onOpenThemes = { page = "themes" },
-            onOpenNotifications = { page = "notifications" },
-            onOpenAccounts = { page = "accounts" }, onBack = onBack)
+            LoginScreen(store, onDone = { pageStack = listOf("main") },
+                onBack = { backPage() })
+        } else SettingsMain(store, onOpenThemes = { openPage("themes") },
+            onOpenNotifications = { openPage("notifications") },
+            onOpenAccounts = { openPage("accounts") }, onBack = onBack,
+            onLogout = onLogout)
     }
 }
 
 @Composable
 private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                          onOpenNotifications: () -> Unit,
-                         onOpenAccounts: () -> Unit, onBack: () -> Unit) {
+                         onOpenAccounts: () -> Unit, onBack: () -> Unit,
+                         onLogout: () -> Unit = {}) {
     val profile = remember { store.load() }
     var bgPattern by remember { mutableStateOf(store.backgroundPattern) }
     var bgDesign by remember { mutableStateOf(store.backgroundDesign) }
@@ -916,7 +925,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
             }
             item {
                 OutlinedButton(onClick = {
-                    store.clearToken(); pwStatus = "লগআউট হয়েছে"
+                    store.clearToken(); onLogout()
                 }, modifier = Modifier.fillMaxWidth()) { Text("লগআউট করুন") }
             }
         }
@@ -935,6 +944,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
 fun BackupScreen(store: ProfileStore, recordCount: Int,
                  onSync: (onResult: (String) -> Unit) -> Unit,
                  onLogin: () -> Unit, onBack: () -> Unit,
+                 onLogout: () -> Unit = onLogin,
                  records: List<DailyRecord> = emptyList(),
                  salaryRecordCount: Int = 0, leaveRecordCount: Int = 0,
                  onRestoreDays: ((List<DailyRecord>) -> Unit)? = null) {
@@ -1112,7 +1122,7 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         }
                         AcctMuted("শেষ সিঙ্ক: ${store.lastSyncAt.ifEmpty { "কখনো নয়" }}")
                         OutlinedButton(onClick = {
-                            store.clearToken(); msg = "লগআউট হয়েছে"
+                            store.clearToken(); onLogout()
                         }, Modifier.fillMaxWidth()) { Text("লগআউট") }
                     }
                     if (msg.isNotEmpty()) Text(msg, color = Mint, fontSize = 13.sp)

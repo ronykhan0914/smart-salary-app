@@ -21,6 +21,12 @@ data class SalaryStructureData(
     val attB: Double = 0.0, val shiftB: Double = 0.0,
     val festivalBonus: Double = 0.0, val festivalMonths: String = "",
     val fundDed: Double = 0.0, val busDed: Double = 0.0,
+    /** প্রোফাইলের বকেয়া/কর্তন (মূল u.arrears/u.relativeDed/…): auto-finalize-এ যায় */
+    val arrears: Double = 0.0, val relativeDed: Double = 0.0,
+    val loan: Double = 0.0, val qsDed: Double = 0.0,
+    val maternityAdjustment: Double = 0.0, val advance: Double = 0.0,
+    val incomeTax: Double = 0.0, val stamp: Double = 0.0,
+    val unpaidDed: Double = 0.0,
     /** অ্যাকাউন্টের নাইট/টিফিন নিয়ম; null = ডিফল্ট নিয়ম (nightTiffinRulesFor) */
     val nightTiffinRules: List<SalaryCalculator.NightTiffinRule>? = null
 ) {
@@ -80,6 +86,18 @@ data class MonthlyRecord(
      * রেকর্ড পুনঃহিসাবে বদলায় না।
      */
     val calcVersion: Int = 0,
+    /** মূল r.compactHistory: calcR-এর প্রথম শাখা */
+    val compactHistory: Boolean = false,
+    /** মূল r.e snapshot (auto-finalize-এ কাঠামোর উপাদান) */
+    val e: Map<String, Double> = emptyMap(),
+    /** মূল r.finalizedAt (ISO instant) */
+    val finalizedAt: String? = null,
+    /** ক্ষেত্রটি মূল JSON-এ ছিল কি না (calcR/monthMoney-র undefined শর্ত) */
+    val hasBonus: Boolean = true, val hasPay: Boolean = true,
+    val hasAdjustment: Boolean = true, val hasFund: Boolean = true,
+    val hasTransport: Boolean = true, val hasOt: Boolean = true,
+    /** মূল r.manualPay === true (হাতে প্রাপ্ত মোডের চিহ্ন; সংখ্যা নয়) */
+    val manualPayTrue: Boolean = false,
     /** সিঙ্কের _ssUpdatedAt (epoch ms); 0 = এখনো stamp হয়নি */
     val updatedAt: Long = 0L
 ) {
@@ -112,12 +130,15 @@ object SalaryLogic {
         SalaryCalculator.dayCalc(r.status, isFriday(r.date), r.overtimeHours, r.shift,
             st.perDay, st.otRate, st.effectiveRules)
 
-    /** মাসের ওভারটাইম ঘণ্টা: দৈনিক ইনপুট থাকলে তা-ই, নইলে সংরক্ষিত oh (monthOtHours) */
+    /**
+     * মাসের ওভারটাইম ঘণ্টা (monthOtHours): সংরক্ষিত r.oh থাকলে তা-ই
+     * অগ্রাধিকার (০ হলেও); না থাকলে দৈনিক ইনপুটের যোগ
+     * (অনুপস্থিত/ছুটি/অন্যান্য ছুটিতে ০)।
+     */
     fun monthOtHours(all: List<DailyRecord>, ym: YearMonth, rec: MonthlyRecord? = null): Double {
-        val daily = monthRecords(all, ym).sumOf {
+        rec?.oh?.let { if (it.isFinite()) return max(0.0, it) }
+        return monthRecords(all, ym).sumOf {
             SalaryCalculator.effectiveOtHours(it.status, it.overtimeHours) }
-        if (daily > 0) return daily
-        return max(0.0, rec?.oh ?: 0.0)
     }
 
     // ---------- monthWorkCalendar() হুবহু ----------
@@ -134,38 +155,33 @@ object SalaryLogic {
         all: List<DailyRecord>, ym: YearMonth,
         officialHolidays: Set<String> = emptySet(), otherHolidays: Set<String> = emptySet()
     ): WorkCalendar {
-        val entries = monthRecords(all, ym)
-        val byDate = entries.associateBy { it.date }
+        // চূড়ান্ত override (index.html:4177-4192): কার্যদিবস = শুক্রবার বাদে
+        // সব দিন, শুধু calendar_holidays (official/other) বাদ। দৈনিক status
+        // (ছুটি/সরকারি ছুটি/সাপ্তাহিক ছুটি) কার্যদিবস বদলায় না; শুক্রবারে
+        // OT থাকলেও তা কার্যদিবস নয়। শুক্রবারে পড়া ছুটি দ্বিতীয়বার বাদ নয়।
         val dim = ym.lengthOfMonth()
-        val working = mutableListOf<String>()
-        var fridays = 0; var official = 0; var other = 0; var weekly = 0
-        for (d in 1..dim) {
-            val date = ym.atDay(d).toString()
-            val friday = ym.atDay(d).dayOfWeek.value == 5
-            val entry = byDate[date]; val status = entry?.status ?: ""
-            if (friday) fridays++
-            if (status == "সরকারি ছুটি") { official++; continue }
-            if (status == "সাপ্তাহিক ছুটি") { weekly++; continue }
-            if (status == "ছুটি" || status == "অন্যান্য ছুটি") { other++; continue }
-            if (friday) {
-                if (entry != null && status == "কাজ" && entry.overtimeHours > 0) working.add(date)
-                continue
-            }
-            working.add(date)
+        fun valid(date: String): Boolean {
+            val d = runCatching { LocalDate.parse(date) }.getOrNull() ?: return false
+            return YearMonth.from(d) == ym
         }
-        // সরকারি/অন্যান্য ছুটির ক্যালেন্ডার (calendar_holidays) যোগ হলে কার্যদিবস থেকে বাদ;
-        // শুক্রবারে পড়া ছুটি গণনায় আসে না (মূল override হুবহু)।
-        val officialSet = officialHolidays.filter { it.startsWith(ym.toString()) }.toSet() +
-            entries.filter { it.status == "সরকারি ছুটি" }.map { it.date }
-        val otherSet = otherHolidays.filter { it.startsWith(ym.toString()) && it !in officialSet }.toSet()
-        val countable = { s: Set<String> -> s.count { !isFriday(it) } }
+        val officialSet = officialHolidays.filter { valid(it) }.toSet()
+        val otherSet = otherHolidays.filter { valid(it) && it !in officialSet }.toSet()
         val holidays = officialSet + otherSet
+        var fridays = 0
+        val working = mutableListOf<String>()
+        for (d in 1..dim) {
+            val date = ym.atDay(d)
+            if (date.dayOfWeek.value == 5) { fridays++; continue }
+            if (date.toString() in holidays) continue
+            working.add(date.toString())
+        }
+        val officialCount = officialSet.count { !isFriday(it) }
+        val otherCount = otherSet.count { !isFriday(it) }
         return WorkCalendar(
-            calendarDays = dim, fridays = fridays,
-            workingDates = working.filter { it !in holidays },
-            officialHolidayDays = official, otherHolidayDays = other, weeklyOffDays = weekly,
-            officialHolidayCount = countable(officialSet),
-            otherHolidayCount = countable(otherSet)
+            calendarDays = dim, fridays = fridays, workingDates = working,
+            officialHolidayDays = officialCount, otherHolidayDays = otherCount,
+            weeklyOffDays = 0,
+            officialHolidayCount = officialCount, otherHolidayCount = otherCount
         )
     }
 
@@ -240,15 +256,28 @@ object SalaryLogic {
             b.attendanceBonus, b.shiftBonus, b.festivalBonus, b, round(total * 100) / 100)
     }
 
-    /** calcR() হুবহু (autoFinalized/manualFields ও সাধারণ শাখা) */
+    /**
+     * calcR() সব শাখা হুবহু, মূল ক্রমে:
+     * compactHistory → autoFinalized → manualFields → v:2 →
+     * bonus undefined (শুধু pay) → সাধারণ।
+     */
     fun calcMonthly(r: MonthlyRecord, st: SalaryStructureData): MonthlyRecord {
-        // calcR: autoFinalized হলে সংরক্ষিত pay/add/ded-ই চূড়ান্ত, পুনঃযোগ নয়
-        if (r.autoFinalized) return r
+        if (r.compactHistory) {
+            val sal = r.sal
+            val oh = r.oh ?: 0.0
+            val ot = if (r.hasOt) r.ot
+                else oh * (r.otRate?.takeIf { it != 0.0 } ?: st.otRate)
+            val fund = r.fund
+            return r.copy(sal = sal, ot = ot, hasOt = true,
+                add = ot, ded = fund, pay = sal + ot - fund)
+        }
+        // autoFinalized হলে সংরক্ষিত sal/add/ded/pay-ই চূড়ান্ত, পুনঃযোগ নয়
+        if (r.autoFinalized && r.pay.isFinite()) return r
         if (r.manualFields) {
             val sal = r.sal
             val ot = (r.oh ?: 0.0) * st.otRate
             val fund = max(0.0, r.fund)
-            val adjustment = if (r.adjustment != 0.0) r.adjustment else (r.adj ?: 0.0)
+            val adjustment = if (r.hasAdjustment) r.adjustment else (r.adj ?: 0.0)
             val extraAdd = r.arrears + max(0.0, adjustment)
             val extraDed = r.relativeDed + r.loan + r.qsDed + r.maternityAdjustment +
                 r.advance + r.absenceDed + r.incomeTax + r.stamp + r.unpaidDed +
@@ -256,10 +285,26 @@ object SalaryLogic {
             val add = r.bonus + r.shift + r.festival + ot + extraAdd
             val ded = fund + r.transport + extraDed
             val formulaPay = sal + add - ded
-            return r.copy(ot = ot, pay = r.manualPay ?: formulaPay)
+            return r.copy(ot = ot, hasOt = true, add = add, ded = ded,
+                pay = r.manualPay ?: formulaPay)
         }
-        if (!r.tAuto) return r // হাতে প্রাপ্ত মোড: pay যেমন লেখা তেমনই
-        return r
+        if (r.v == 2) return r // সংরক্ষিত sal/add/ded/pay হুবহু
+        if (!r.hasBonus) return r // শুধু pay
+        // সাধারণ শাখা: sal = প্রোফাইলের উপাদান যোগ + প্রোফাইল adj;
+        // fund/transport রেকর্ডে না থাকলে প্রোফাইলের fundDed/busDed।
+        val sal = st.componentSum + st.adj
+        val fund = max(0.0, if (r.hasFund) r.fund else st.fundDed)
+        val transport = if (r.hasTransport) r.transport else st.busDed
+        val adjustment = if (r.hasAdjustment) r.adjustment else (r.adj ?: 0.0)
+        val extraAdd = r.arrears + max(0.0, adjustment)
+        val extraDed = r.relativeDed + r.loan + r.qsDed + r.maternityAdjustment +
+            r.advance + r.absenceDed + r.incomeTax + r.stamp + r.unpaidDed +
+            max(0.0, -adjustment)
+        val add = r.bonus + r.ot + r.shift + r.festival + extraAdd
+        val ded = fund + transport + extraDed
+        return r.copy(sal = sal, fund = fund, hasFund = true,
+            transport = transport, hasTransport = true,
+            add = add, ded = ded, pay = sal + add - ded)
     }
 
     // ---------- ssMonthMoney() / ssForecast() / autoFinalize হুবহু ----------
@@ -276,7 +321,7 @@ object SalaryLogic {
      */
     fun recordAdjustment(r: MonthlyRecord?): Double = when {
         r == null -> 0.0
-        r.adjustment != 0.0 -> r.adjustment
+        r.hasAdjustment -> r.adjustment
         r.autoFinalized -> 0.0
         else -> r.adj ?: 0.0
     }
@@ -323,13 +368,22 @@ object SalaryLogic {
         val deductions = if (complete)
             max(0.0, st.fundDed) + max(0.0, st.busDed) else 0.0
         val extra = extraDeductions(record)
+        // ssMonthMoney: autoFinalized রেকর্ডের adjustment আবার যোগ/কাটা নয়
+        // (তা সংরক্ষিত pay-র ভিতরেই আছে); বকেয়া তবু extraIncome-এ থাকে।
         val adjustment = recordAdjustment(record)
-        val extraIncome = max(0.0, record?.arrears ?: 0.0) + max(0.0, adjustment)
-        val negativeAdjustment = max(0.0, -adjustment)
+        val effectiveAdjustment =
+            if (record?.autoFinalized == true) 0.0 else adjustment
+        val extraIncome = if (record == null) 0.0
+            else max(0.0, record.arrears) + max(0.0, effectiveAdjustment)
+        val negativeAdjustment = max(0.0, -effectiveAdjustment)
         var net = gross - deductions + extraIncome - extra - negativeAdjustment
-        if (complete && record != null && record.autoFinalized) {
+        if (complete && record != null && record.autoFinalized && record.pay.isFinite()) {
             net = record.pay
-        } else if (complete && record != null && !record.tAuto && !record.manualFields) {
+        } else if (complete && record != null && (record.manualPayTrue ||
+                (!record.tAuto && !record.manualFields) ||
+                (!record.hasBonus && !record.manualFields &&
+                    record.v != 2 && record.hasPay))) {
+            // হাতে প্রাপ্ত মোড: net = pay − অতিরিক্ত কর্তন − ঋণাত্মক সমন্বয়
             net = record.pay - extra - negativeAdjustment
         } else if (record != null && record.manualFields) {
             net = calcMonthly(record, st).pay
@@ -401,35 +455,30 @@ object SalaryLogic {
     }
 
     /**
-     * autoFinalizeCompletedMonths() (PR #112 হুবহু): মাসের শেষ দিনে/পরে
-     * ও সব কার্যদিবসের ইনপুট সম্পূর্ণ হলে স্বয়ংক্রিয় চূড়ান্ত রেকর্ড।
-     * - নতুন রেকর্ডে calcVersion=2, adj=0, adjustment=প্রোফাইল adj একবারই;
-     *   অনুপস্থিত দিনের কর্তন absenceDed=(sal+adjustment)/30 প্রতি দিন।
-     * - calcVersion=2 রেকর্ড পুনঃহিসাবে adjustment সংরক্ষিতটাই থাকে
-     *   (প্রোফাইল adj আবার যোগ নয়), বকেয়া/অতিরিক্ত কর্তন অক্ষত,
-     *   absenceDed নতুন করে হিসাব হয়।
-     * - calcVersion ছাড়া পুরোনো auto-finalized ও হাতে তৈরি রেকর্ড
-     *   কখনো বদলায় না।
-     * - অনুপস্থিত/ছুটি/অন্যান্য ছুটিতে OT/টিফিন/নাইট শূন্য।
+     * autoFinalizeCompletedMonths() চূড়ান্ত রূপ হুবহু:
+     * - পরের মাসের ১ তারিখের আগে তৈরি নয় (মাসের শেষ দিনেও নয়);
+     * - সব কার্যদিবসের ইনপুট সম্পূর্ণ (isComplete) হতে হবে;
+     * - ওই মাসের যেকোনো সংরক্ষিত রেকর্ড থাকলে তৈরি/বদল নয়;
+     * - বকেয়া ও অতিরিক্ত কর্তন প্রোফাইল থেকে (u.arrears/u.relativeDed/…),
+     *   absenceDed = অনুপস্থিত দিন × (উপাদান যোগ + adjustment)/30;
+     * - e snapshot ও finalizedAt সংরক্ষিত থাকে, adj=0, adjustment=প্রোফাইল adj।
      * ফেরত: হালনাগাদ তালিকা (পরিবর্তন না হলে আগের তালিকাই)।
      */
     fun autoFinalize(
         all: List<DailyRecord>, monthly: List<MonthlyRecord>, st: SalaryStructureData,
         officialHolidays: Set<String> = emptySet(), otherHolidays: Set<String> = emptySet(),
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = LocalDate.now(),
+        nowIso: String = java.time.Instant.now().toString()
     ): List<MonthlyRecord> {
         val months = all.mapNotNull {
             runCatching { YearMonth.parse(it.date.substring(0, 7)) }.getOrNull()
         }.distinct().sorted()
         var result = monthly
         for (ym in months) {
-            if (today.isBefore(ym.atEndOfMonth())) continue
+            if (today.isBefore(ym.plusMonths(1).atDay(1))) continue
+            if (result.any { it.y == ym.year && it.m == ym.monthValue }) continue
             val bonus = autoBonuses(all, ym, st, officialHolidays, otherHolidays)
             if (!bonus.isComplete) continue
-            val previous = result.firstOrNull { it.y == ym.year && it.m == ym.monthValue }
-            // হাতে তৈরি বা পুরোনো (calcVersion ছাড়া) রেকর্ড অপরিবর্তিত
-            if (previous != null &&
-                (!previous.autoFinalized || previous.calcVersion != 2)) continue
             val entries = monthRecords(all, ym)
             val hours = entries.sumOf {
                 SalaryCalculator.effectiveOtHours(it.status, it.overtimeHours) }
@@ -442,31 +491,42 @@ object SalaryLogic {
             }
             val fund = max(0.0, st.fundDed)
             val transport = max(0.0, st.busDed)
-            // নতুন রেকর্ডে প্রোফাইল adj একবারই; পুনঃহিসাবে সংরক্ষিত adjustment
-            val adjustment = previous?.adjustment ?: st.adj
-            val arrears = max(0.0, previous?.arrears ?: 0.0)
+            val adjustment = st.adj
+            val arrears = max(0.0, st.arrears)
             val absenceDed = round(
                 bonus.absentDays * (st.componentSum + adjustment) / 30.0 * 100) / 100
-            // অতিরিক্ত কর্তন: আগের রেকর্ডেরগুলো অক্ষত, absenceDed নতুন হিসাব
-            val otherExtra = if (previous == null) 0.0 else
-                extraDeductions(previous) - max(0.0, previous.absenceDed)
-            val additions = bonus.attendanceBonus + bonus.shiftBonus + bonus.festivalBonus +
-                ot + ti + ni + arrears + max(0.0, adjustment)
-            val deductions = fund + transport + otherExtra + absenceDed +
+            val extraDeduction = max(0.0, st.relativeDed) + max(0.0, st.loan) +
+                max(0.0, st.qsDed) + max(0.0, st.maternityAdjustment) +
+                max(0.0, st.advance) + absenceDed + max(0.0, st.incomeTax) +
+                max(0.0, st.stamp) + max(0.0, st.unpaidDed)
+            val additions = bonus.attendanceBonus + bonus.shiftBonus +
+                bonus.festivalBonus + ot + ti + ni + arrears +
+                max(0.0, adjustment)
+            val deductions = fund + transport + extraDeduction +
                 max(0.0, -adjustment)
             val pay = round((st.componentSum + additions - deductions) * 100) / 100
-            val record = (previous ?: MonthlyRecord(ym.year, ym.monthValue)).copy(
+            val record = MonthlyRecord(
                 y = ym.year, m = ym.monthValue, v = 3, calcVersion = 2,
-                autoFinalized = true,
+                autoFinalized = true, finalizedAt = nowIso,
+                e = mapOf(
+                    "basic" to st.basic, "house" to st.house,
+                    "medical" to st.medical, "travel" to st.travel,
+                    "food" to st.food),
                 sal = st.componentSum, adj = 0.0, adjustment = adjustment,
-                absenceDed = absenceDed,
+                arrears = arrears,
+                relativeDed = max(0.0, st.relativeDed),
+                loan = max(0.0, st.loan), qsDed = max(0.0, st.qsDed),
+                maternityAdjustment = max(0.0, st.maternityAdjustment),
+                advance = max(0.0, st.advance), absenceDed = absenceDed,
+                incomeTax = max(0.0, st.incomeTax),
+                stamp = max(0.0, st.stamp), unpaidDed = max(0.0, st.unpaidDed),
                 bonus = bonus.attendanceBonus, shift = bonus.shiftBonus,
-                festival = bonus.festivalBonus, ot = ot, otRate = st.otRate, oh = hours,
-                ti = ti, ni = ni, tn = ti + ni, fund = fund, transport = transport,
+                festival = bonus.festivalBonus, ot = ot, otRate = st.otRate,
+                oh = hours, ti = ti, ni = ni, tn = ti + ni,
+                fund = fund, transport = transport,
                 add = additions, ded = deductions, pay = pay, tAuto = true
             )
-            result = if (previous == null) result + record
-                else result.map { if (it.y == ym.year && it.m == ym.monthValue) record else it }
+            result = result + record
         }
         return result.sortedWith(compareBy({ it.y }, { it.m }))
     }
