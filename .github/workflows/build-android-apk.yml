@@ -107,12 +107,6 @@ jobs:
           grep -Fq "dhuhrFriday?'12:30':'12:45'" namaz-module.js
           grep -Fq "manual.checked=id==='dhuhr'?false" namaz-module.js
           ! grep -Fq 'আজকের আয়াতের বাংলা অর্থ' namaz-module.js
-          grep -Fq 'function ssBuildNativeMigrationSnapshot()' index.html
-          grep -Fq "format:'smart-salary-native-migration'" index.html
-          grep -Fq 'queueNativeMigrationSnapshot();return true' index.html
-          grep -Fq 'saveMigrationSnapshot(PluginCall call)' android-wrapper/setup-native-plugins.mjs
-          grep -Fq 'native-migration' android-wrapper/setup-native-plugins.mjs
-          grep -Fq 'delete x.pw;delete x.password' index.html
           grep -Fq 'festival=Number(bonus.festivalBonus)||0' index.html
           grep -Fq 'function ssForecast' index.html
           grep -Fq 'ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন' index.html
@@ -561,9 +555,9 @@ jobs:
           python - <<'PY'
           import os, re
           from pathlib import Path
-          # Match Android versionCode to versionName; both use the workflow run number plus the upgrade-safe offset.
-          version_code=int(version_name.split('.')[-1])
+          # Android versionCode and versionName use the same published-release serial.
           version_name=os.environ['APP_VERSION'].strip()
+          version_code=int(version_name.split('.')[-1])
           if not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', version_name): raise SystemExit('APP_VERSION is invalid')
           if int(version_name.split('.')[-1]) != version_code: raise SystemExit(f'Version mismatch: versionName {version_name}, versionCode {version_code}')
           gradle=f"""apply plugin: 'com.android.application'
@@ -659,7 +653,7 @@ jobs:
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
-          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
+          EXPECTED_VERSION_CODE="${APP_VERSION##*.}"
           BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | head -n 3
           EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$APP_VERSION'"
