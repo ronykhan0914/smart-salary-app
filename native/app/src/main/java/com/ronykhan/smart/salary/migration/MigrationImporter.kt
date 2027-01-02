@@ -8,6 +8,7 @@ import com.ronykhan.smart.salary.data.PrayerRecord
 import com.ronykhan.smart.salary.data.QadaRecord
 import com.ronykhan.smart.salary.sync.SyncManager
 import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -100,6 +101,12 @@ object MigrationImporter {
         SyncManager.parseDayPayload(dayArray).forEach { record ->
             db.dailyRecordDao().upsert(record.copy(accountKey = username))
         }
+
+        // পুরোনো account-এর তাকওয়া settings, goals, Ramadan, mosque,
+        // Talim ও Quran archive Native account preferences-এ স্থানান্তর।
+        TaqwaStore.importLegacySnapshot(
+            context, username, item.optJSONObject("taqwaSettings") ?: JSONObject(),
+            namaz, item.optString("at"))
 
         // Preserve every remaining legacy payload privately until its native UI mapping is verified.
         val safeName = username.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
