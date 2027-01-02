@@ -42,6 +42,11 @@ val taqwaAssetHashes = mapOf(
     "raw/allahu_akbar.mp3" to "6c12f9b1734328e3ed84ab77aa34ab4fd2eacc39bf5c113c7dcfd52fe95cc973"
 )
 
+val decodeTaqwaAssets by tasks.registering {
+    inputs.dir(taqwaAssetsSrcDir)
+    outputs.dir(taqwaGeneratedResDir)
+}
+
 android {
     namespace = "com.ronykhan.taqwa"
     compileSdk = 35
