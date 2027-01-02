@@ -59,8 +59,8 @@ object ApiClient {
     /** GET /api/health → {ok, service, database, notifications} */
     fun health(): JSONObject = request("GET", "/api/health")
 
-    /** POST /api/auth/login {username,password,remember} →
-     *  {token, refreshToken (remember=false হলে null), user:{...}} */
+    /** POST /api/auth/login {username,password} — username ক্ষেত্রে ইমেইল
+     *  অথবা পুরোনো ইউজারনেম দুটোই চলে → {token, user:{id,username,employeeCode,email,profile}} */
     fun login(username: String, password: String,
               remember: Boolean = true): JSONObject =
         request("POST", "/api/auth/login",
@@ -78,13 +78,31 @@ object ApiClient {
         request("POST", "/api/auth/logout",
             body = JSONObject().put("refreshToken", refreshToken))
 
-    /** POST /api/auth/register {username,employeeCode,password,email,profile,termsAccepted:true} → 201 {token,user} */
-    fun register(username: String, employeeCode: String, password: String,
-                 email: String, profile: JSONObject): JSONObject =
+    /** POST /api/auth/register — নতুন হিসাব ইমেইল + পাসওয়ার্ডে; আলাদা
+     *  ইউজারনেম লাগে না, কর্মী নম্বর প্রোফাইলের তথ্য মাত্র।
+     *  → 201 {token, user, recoveryCode} */
+    fun register(employeeCode: String, password: String,
+                 email: String, profile: JSONObject,
+                 recoveryQuestion: String, recoveryAnswer: String): JSONObject =
         request("POST", "/api/auth/register", body = JSONObject()
-            .put("username", username).put("employeeCode", employeeCode)
+            .put("employeeCode", employeeCode)
             .put("password", password).put("email", email)
-            .put("profile", profile).put("termsAccepted", true))
+            .put("profile", profile).put("termsAccepted", true)
+            .put("recoveryQuestion", recoveryQuestion)
+            .put("recoveryAnswer", recoveryAnswer))
+
+    /** POST /api/auth/recovery-question {username} → {question|null} */
+    fun recoveryQuestion(identifier: String): JSONObject =
+        request("POST", "/api/auth/recovery-question",
+            body = JSONObject().put("username", identifier))
+
+    /** POST /api/auth/recover {username,answerOrCode,newPassword}
+     *  → {token, user, recoveryCode} */
+    fun recover(identifier: String, answerOrCode: String,
+                newPassword: String): JSONObject =
+        request("POST", "/api/auth/recover", body = JSONObject()
+            .put("username", identifier).put("answerOrCode", answerOrCode)
+            .put("newPassword", newPassword))
 
     /** GET /api/me (Bearer) → {id, username, employee_code, profile, email, created_at} */
     fun me(token: String): JSONObject = request("GET", "/api/me", token)

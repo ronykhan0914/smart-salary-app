@@ -14,6 +14,10 @@ import { timingSafeEqual, createCipheriv, createDecipheriv, createHash, randomBy
 import { gzipSync } from 'node:zlib';
 import { loginIdentifier, registerTaqwaAuth } from './taqwa-auth.js';
 import {
+  validateSmartRegistration, publicSmartUser, registerSmartRecovery,
+  generateRecoveryCode, normalizeRecoveryCode
+} from './smart-salary-auth.js';
+import {
   issueRefreshToken, rotateRefreshToken, revokeRefreshToken,
   revokeAllRefreshTokens
 } from './auth-refresh.js';
@@ -220,7 +224,7 @@ function logDbError(label, err) {
   });
 }
 function dbErrorResponse(res, err, fallback) {
-  if (err.code === '23505') return res.status(409).json({ error: 'ইউজারনেম, কর্মী কোড বা ইমেইল আগে থেকেই ব্যবহৃত হচ্ছে' });
+  if (err.code === '23505') return res.status(409).json({ error: 'এই ইমেইল বা ইউজারনেম আগে থেকেই ব্যবহৃত হচ্ছে' });
   if (err.code === '23503') return res.status(400).json({ error: 'সংশ্লিষ্ট অ্যাকাউন্ট পাওয়া যায়নি' });
   if (err.code === '42P01' || err.code === '42703') return res.status(503).json({ error: 'ডাটাবেসের Schema প্রস্তুত নেই। schema.sql প্রয়োগ করতে হবে।' });
   return res.status(500).json({ error: fallback });
@@ -229,7 +233,7 @@ function dbErrorResponse(res, err, fallback) {
 app.get('/api/health', asyncRoute(async (_req, res) => {
   try {
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
-    await pool.query('SELECT id, username, employee_code, password_hash, profile, email, is_active, created_at, updated_at FROM app_users LIMIT 0');
+    await pool.query('SELECT id, username, employee_code, password_hash, profile, email, recovery_question, recovery_answer_hash, recovery_code_hash, is_active, created_at, updated_at FROM app_users LIMIT 0');
     await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
     await pool.query('SELECT id, email, name, password_hash, is_active FROM taqwa_users LIMIT 0');
     await pool.query('SELECT user_id, payload, updated_at FROM taqwa_user_data LIMIT 0');
@@ -247,12 +251,13 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
   }
 }));
 
-// Registration is atomic: either both account and empty backup row are saved, or neither is.
+// নতুন হিসাব ইমেইল + পাসওয়ার্ডে (2027-01-02): ইমেইলই লগইন পরিচয়,
+// আলাদা ইউজারনেম লাগে না; কর্মী/কার্ড নম্বর প্রোফাইলের তথ্য মাত্র।
+// পুরোনো অ্যাপ username পাঠালে তা সংরক্ষিত হয়, যাতে বিদ্যমান
+// ইউজারনেম লগইন না ভাঙে। Registration is atomic: either both
+// account and empty backup row are saved, or neither is.
 app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
   const body = asObject(req.body);
-  const username = String(body.username || '').trim().toLowerCase();
-  const employeeCode = String(body.employeeCode || '').trim();
-  const password = String(body.password || '');
   const rawProfile = asObject(body.profile);
   // Only known profile fields are stored; credential-like or arbitrary keys
   // sent directly to the API are dropped, and sizes are bounded (audit U2/M3).
@@ -277,58 +282,75 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
   if (Buffer.byteLength(JSON.stringify(profile), 'utf8') > 262144) {
     return res.status(400).json({ error: 'প্রোফাইলের তথ্য খুব বড়' });
   }
-  const email = String(body.email || profile.email || '').trim().toLowerCase();
-
-  if (body.termsAccepted !== true) {
-    return res.status(400).json({ error: 'Terms of Service ও Privacy Policy মেনে নেওয়া বাধ্যতামূলক।' });
-  }
+  const checked = validateSmartRegistration(body, profile.email);
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const { email, username, employeeCode, password, recoveryQuestion, recoveryAnswer } = checked;
   profile.termsAcceptedAt = new Date().toISOString();
   profile.termsVersion = '2026-12-19';
-
-  if ((email && (!isEmail(email) || email.length > 254)) || !/^[a-z0-9._-]{3,80}$/.test(username) ||
-      !employeeCode || employeeCode.length > 80 || password.length < 8 || password.length > 200 || Buffer.byteLength(password, 'utf8') > 72) {
-    return res.status(400).json({ error: 'সঠিক ইমেইল (ঐচ্ছিক), ৩–৮০ অক্ষরের ইউজারনেম, সর্বোচ্চ ৮০ অক্ষরের কর্মী কোড ও ৮–৭২ বাইটের পাসওয়ার্ড দিন' });
-  }
+  // পুনরুদ্ধার প্রশ্ন দিলে কোড তৈরি হয় ও একবার ফেরত যায়; পুরোনো
+  // অ্যাপ প্রশ্ন পাঠায় না, তাদের ফোনের স্থানীয় কোডই আগের মতো থাকে।
+  const recoveryCode = recoveryQuestion ? generateRecoveryCode() : null;
 
   let client;
   try {
-    const passwordHash = await bcrypt.hash(password, 12);
+    const [passwordHash, answerHash, codeHash] = await Promise.all([
+      bcrypt.hash(password, 12),
+      recoveryAnswer ? bcrypt.hash(recoveryAnswer, 12) : Promise.resolve(null),
+      recoveryCode ? bcrypt.hash(normalizeRecoveryCode(recoveryCode), 12) : Promise.resolve(null)
+    ]);
     client = await pool.connect();
     await client.query('BEGIN');
     const inserted = await client.query(
-      `INSERT INTO app_users (username, employee_code, password_hash, profile, email)
-       VALUES ($1, $2, $3, $4::jsonb, $5)
-       RETURNING id, username, employee_code, profile`,
-      [username, employeeCode, passwordHash, JSON.stringify({ ...profile, email: email || null }), email || null]
+      `INSERT INTO app_users (username, employee_code, password_hash, profile, email,
+                              recovery_question, recovery_answer_hash, recovery_code_hash)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8)
+       RETURNING id, username, employee_code, email, profile`,
+      [username, employeeCode, passwordHash,
+       JSON.stringify({ ...profile, email }), email,
+       recoveryQuestion || null, answerHash, codeHash]
     );
     const user = inserted.rows[0];
     await client.query('INSERT INTO user_data (user_id, payload) VALUES ($1, $2::jsonb)', [user.id, '{}']);
     await client.query('COMMIT');
     notifyAdminsOfNewAccount(user).catch(err => console.warn('ADMIN_NEW_ACCOUNT_PUSH_ERROR:', err.message || String(err)));
     return res.status(201).json({
-      token: sign({ sub: user.id, role: 'user' }),
-      user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile }
+      token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }),
+      user: publicSmartUser(user),
+      ...(recoveryCode ? { recoveryCode } : {})
     });
   } catch (err) {
     if (client) { try { await client.query('ROLLBACK'); } catch (_) {} }
     // Idempotent retry protection: if the first request committed but its response
-    // was lost (mobile network/app closed), a retry with the same username,
-    // employee code and password returns the already-created account instead
-    // of making the user believe registration failed or creating duplicates.
+    // was lost (mobile network/app closed), a retry with the same email and
+    // password returns the already-created account instead of making the user
+    // believe registration failed or creating duplicates. নতুন পুনরুদ্ধার
+    // কোড দেওয়া হয় না, কারণ আগেরটাই কার্যকর আছে।
     if (err.code === '23505') {
       try {
         const existing = await pool.query(
-          'SELECT id, username, employee_code, password_hash, profile, is_active FROM app_users WHERE username = $1',
-          [username]
+          'SELECT id, username, employee_code, email, password_hash, profile, is_active FROM app_users WHERE email = $1',
+          [email]
         );
-        if (existing.rowCount && existing.rows[0].employee_code === employeeCode &&
-            existing.rows[0].is_active && await bcrypt.compare(password, existing.rows[0].password_hash)) {
+        if (existing.rowCount && existing.rows[0].is_active &&
+            await bcrypt.compare(password, existing.rows[0].password_hash)) {
           const user = existing.rows[0];
           return res.status(200).json({
             recovered: true,
-            token: sign({ sub: user.id, role: 'user' }),
-            user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile }
+            token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }),
+            user: publicSmartUser(user)
           });
+        }
+        if (existing.rowCount) {
+          return res.status(409).json({
+            error: 'এই ইমেইল দিয়ে আগেই হিসাব আছে। লগইন করুন, অথবা পাসওয়ার্ড ভুলে গেলে পুনরুদ্ধার করুন।'
+          });
+        }
+        if (username) {
+          const byUsername = await pool.query(
+            'SELECT id FROM app_users WHERE username = $1', [username]);
+          if (byUsername.rowCount) {
+            return res.status(409).json({ error: 'এই ইউজারনেম আগে থেকেই ব্যবহৃত হচ্ছে' });
+          }
         }
       } catch (recoveryError) {
         logDbError('REGISTER_RETRY_RECOVERY_ERROR', recoveryError);
@@ -360,7 +382,7 @@ app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
   // ১২ ঘণ্টা মেয়াদ শেষ হলেই আবার লগইন লাগবে (মূল session নিয়ম)।
   const refreshToken = body.remember === false
     ? null : await issueRefreshToken(pool, user.id);
-  return res.json({ token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }), refreshToken, user: { id: user.id, username: user.username, employeeCode: user.employee_code, email: user.email || null, profile: user.profile } });
+  return res.json({ token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }), refreshToken, user: publicSmartUser(user) });
 }));
 
 // Access JWT (১২ ঘণ্টা) মেয়াদ শেষ হলে refresh token (৩০ দিন, rotation)
@@ -375,7 +397,11 @@ app.post('/api/auth/refresh', authLimit, asyncRoute(async (req, res) => {
   return res.json({
     token: sign({ sub: rotated.userId, role: 'user', app: 'smart-salary' }),
     refreshToken: rotated.refreshToken,
-    user: rotated.user
+    user: publicSmartUser({
+      id: rotated.user.id, username: rotated.user.username,
+      employee_code: rotated.user.employeeCode,
+      email: rotated.user.email, profile: rotated.user.profile
+    })
   });
 }));
 
@@ -411,6 +437,13 @@ app.post('/api/auth/change-password', bearer, authLimit, asyncRoute(async (req, 
   });
 }));
 
+// Smart Salary পাসওয়ার্ড পুনরুদ্ধার: ইমেইল/ইউজারনেম + প্রশ্নের উত্তর
+// অথবা পুনরুদ্ধার কোড (smart-salary-auth.js)।
+registerSmartRecovery(app, {
+  pool, bcrypt, sign, bearer, authLimit, asyncRoute, loginIdentifier,
+  revokeAllRefreshTokens
+});
+
 // তাকওয়া (আলাদা অ্যাপ) মেইল লগইন/নিবন্ধন/পুনরুদ্ধার ও নিজস্ব ডেটা —
 // taqwa-auth.js-এ; হিসাব ও ডেটা Smart Salary থেকে সম্পূর্ণ আলাদা টেবিলে।
 registerTaqwaAuth(app, {
@@ -419,7 +452,7 @@ registerTaqwaAuth(app, {
 
 app.get('/api/me', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
-  const q = await pool.query('SELECT id, username, employee_code, profile, email, created_at FROM app_users WHERE id = $1', [req.claims.sub]);
+  const q = await pool.query('SELECT id, COALESCE(username, email) AS username, COALESCE(employee_code, profile->>\'id\', \'\') AS employee_code, profile, email, created_at FROM app_users WHERE id = $1', [req.claims.sub]);
   if (!q.rowCount) return res.status(404).json({ error: 'হিসাব পাওয়া যায়নি' });
   return res.json(q.rows[0]);
 }));
@@ -613,7 +646,7 @@ app.get('/api/admin/users', bearer, adminOnly, asyncRoute(async (req, res) => {
   const where = `WHERE ($1='' OR username ILIKE $2 ESCAPE '\\' OR employee_code ILIKE $2 ESCAPE '\\' OR COALESCE(email,'') ILIKE $2 ESCAPE '\\' OR id::text ILIKE $2 ESCAPE '\\') AND ($3='all' OR ($3='active' AND is_active=TRUE) OR ($3='disabled' AND is_active=FALSE))`;
   const args=[qtext,pattern,status];
   const count=await pool.query(`SELECT COUNT(*)::int AS total FROM app_users ${where}`,args);
-  const rows=await pool.query(`SELECT id,username,employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
+  const rows=await pool.query(`SELECT id,COALESCE(username,email) AS username,COALESCE(employee_code,profile->>'id','') AS employee_code,email,is_active,created_at FROM app_users ${where} ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5`,[...args,limit,(page-1)*limit]);
   return res.json({users:rows.rows,total:count.rows[0].total,page,limit,totalPages:Math.max(1,Math.ceil(count.rows[0].total/limit))});
 }));
 
@@ -755,7 +788,7 @@ app.get('/api/admin/stats', bearer, adminOnly, asyncRoute(async (_req, res) => {
       COUNT(*) FILTER (WHERE created_at >= date_trunc('month', NOW()))::int AS this_month
      FROM app_users`
   );
-  const recent = await pool.query('SELECT id, username, employee_code, email, is_active, created_at FROM app_users ORDER BY created_at DESC LIMIT 100');
+  const recent = await pool.query('SELECT id, COALESCE(username, email) AS username, COALESCE(employee_code, profile->>\'id\', \'\') AS employee_code, email, is_active, created_at FROM app_users ORDER BY created_at DESC LIMIT 100');
   return res.json({ counts: counts.rows[0], recentUsers: recent.rows });
 }));
 
@@ -820,7 +853,7 @@ async function notifyAdminsOfNewAccount(user) {
      WHERE aa.is_active = TRUE`
   );
   const profile = asObject(user.profile);
-  const displayName = String(profile.name || profile.ename || user.username).slice(0, 80);
+  const displayName = String(profile.name || profile.ename || user.username || user.email || '').slice(0, 80);
   const employeeCode = String(user.employee_code || '').slice(0, 80);
   const payload = {
     title: 'Smart Salary · নতুন হিসাব খোলা হয়েছে',
