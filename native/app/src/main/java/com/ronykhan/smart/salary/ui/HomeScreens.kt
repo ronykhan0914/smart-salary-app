@@ -20,16 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,9 +33,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -189,19 +181,114 @@ private fun GradientButton(text: String, onClick: () -> Unit) {
 
 /* ================= হোম ================= */
 
-private data class HomeTile(val title: String, val route: String, val icon: ImageVector)
+private data class HomeTile(val title: String, val route: String)
 
-// মূল ৮ টাইল হুবহু ক্রমে (homeView-এর home-menu-grid)
+// মূল ৮ টাইল হুবহু ক্রমে (homeView-এর home-menu-grid)। আইকন মূল ওয়েব
+// অ্যাপের outline SVG হুবহু (index.html home-menu-tile, stroke 1.7,
+// round cap/join, 27px) — Native-এ বদলে দেওয়া Material filled আইকন
+// রনির সংশোধনে (2027-01-02) সরিয়ে মূল আইকন ফিরিয়ে দেওয়া হলো।
 private val HOME_TILES = listOf(
-    HomeTile("দৈনিক ইনপুট", "input", Icons.Filled.DateRange),
-    HomeTile("বেতন ব্যবস্থাপনা", "hub", Icons.Filled.AccountBalanceWallet),
-    HomeTile("ছুটির হিসাব", "leave", Icons.Filled.EventAvailable),
-    HomeTile("রিপোর্ট", "report", Icons.Filled.BarChart),
-    HomeTile("ব্যাকআপ", "backup", Icons.Filled.Backup),
-    HomeTile("সেটিংস", "settings", Icons.Filled.Settings),
-    HomeTile("অ্যাডমিন প্যানেল", "admin", Icons.Filled.AdminPanelSettings),
-    HomeTile("অ্যাপ ব্যবহার নির্দেশিকা", "guide", Icons.Filled.MenuBook)
+    HomeTile("দৈনিক ইনপুট", "input"),
+    HomeTile("বেতন ব্যবস্থাপনা", "hub"),
+    HomeTile("ছুটির হিসাব", "leave"),
+    HomeTile("রিপোর্ট", "report"),
+    HomeTile("ব্যাকআপ", "backup"),
+    HomeTile("সেটিংস", "settings"),
+    HomeTile("অ্যাডমিন প্যানেল", "admin"),
+    HomeTile("অ্যাপ ব্যবহার নির্দেশিকা", "guide")
 )
+
+/** মূল SVG path (viewBox 24) হুবহু আঁকা হোম মেনু আইকন। */
+@Composable
+private fun OriginalHomeIcon(route: String) {
+    Canvas(Modifier.size(27.dp)) {
+        val scale = size.minDimension / 24f
+        withTransform({ scale(scale, scale, Offset.Zero) }) {
+            val stroke = Stroke(width = 1.7f, cap = StrokeCap.Round,
+                join = StrokeJoin.Round)
+            fun path(block: Path.() -> Unit) {
+                drawPath(Path().apply(block), TileIconGreen, style = stroke)
+            }
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+                drawLine(TileIconGreen, Offset(x1, y1), Offset(x2, y2),
+                    strokeWidth = 1.7f, cap = StrokeCap.Round)
+            fun rrect(x: Float, y: Float, w: Float, h: Float) =
+                drawRoundRect(TileIconGreen, Offset(x, y), Size(w, h),
+                    CornerRadius(2f, 2f), style = stroke)
+            when (route) {
+                "input" -> { // rect 4,5,16,15 + M8 3v4m8-4v4M4 10h16m-11 4h3
+                    rrect(4f, 5f, 16f, 15f)
+                    line(8f, 3f, 8f, 7f); line(16f, 3f, 16f, 7f)
+                    line(4f, 10f, 20f, 10f); line(9f, 14f, 12f, 14f)
+                }
+                "hub" -> { // rect 3,6,18,13 + M3 10h18m-13 5h4
+                    rrect(3f, 6f, 18f, 13f)
+                    line(3f, 10f, 21f, 10f); line(8f, 15f, 12f, 15f)
+                }
+                "leave" -> { // rect 4,5,16,15 + ক্যালেন্ডার + টিক চিহ্ন
+                    rrect(4f, 5f, 16f, 15f)
+                    line(8f, 3f, 8f, 7f); line(16f, 3f, 16f, 7f)
+                    line(4f, 10f, 20f, 10f)
+                    path { moveTo(19f, 15f); lineTo(21f, 17f); lineTo(24f, 14f) }
+                }
+                "report" -> { // M4 20V5m0 15h17M8 16v-4m5 4V8m5 8V4
+                    line(4f, 20f, 4f, 5f); line(4f, 20f, 21f, 20f)
+                    line(8f, 16f, 8f, 12f); line(13f, 16f, 13f, 8f)
+                    line(18f, 16f, 18f, 4f)
+                }
+                "backup" -> { // মেঘ + নিচের তীর (মূল cloud path)
+                    path {
+                        moveTo(4f, 16.5f)
+                        cubicTo(2.4f, 13f, 3f, 9.4f, 5.5f, 8f)
+                        cubicTo(8f, 3.6f, 16f, 4.4f, 18.1f, 9.2f)
+                        cubicTo(20.6f, 11f, 20.8f, 14.4f, 19f, 16.5f)
+                        lineTo(14f, 16.5f)
+                    }
+                    line(12f, 9.5f, 12f, 20.5f)
+                    path { moveTo(8f, 16.5f); lineTo(12f, 20.5f); lineTo(16f, 16.5f) }
+                }
+                "settings" -> { // গিয়ার বহুভুজ + মাঝের বৃত্ত r3
+                    val pts = listOf(
+                        12f to 3f, 13.5f to 4f, 15.5f to 3.9f, 16.5f to 5.7f,
+                        18.3f to 6.5f, 18.4f to 8.5f, 19.6f to 10f, 18.9f to 11.8f,
+                        19.6f to 13.6f, 18.4f to 15.1f, 18.3f to 17.1f,
+                        16.5f to 17.9f, 15.5f to 19.7f, 13.5f to 19.6f,
+                        12f to 21f, 10.5f to 20f, 8.5f to 20.1f, 7.5f to 18.3f,
+                        5.7f to 17.5f, 5.6f to 15.5f, 4.4f to 14f, 5.1f to 12.2f,
+                        4.4f to 10.4f, 5.6f to 8.9f, 5.7f to 6.9f, 7.5f to 6.1f,
+                        8.5f to 4.3f, 10.5f to 4.4f)
+                    path {
+                        moveTo(pts[0].first, pts[0].second)
+                        pts.drop(1).forEach { lineTo(it.first, it.second) }
+                        close()
+                    }
+                    drawCircle(TileIconGreen, radius = 3f,
+                        center = Offset(12f, 12f), style = stroke)
+                }
+                "admin" -> { // ঢাল + টিক (M12 3 20 6v5c0 5-3.5 8-8 10…)
+                    path {
+                        moveTo(12f, 3f); lineTo(20f, 6f); lineTo(20f, 11f)
+                        cubicTo(20f, 16f, 16.5f, 19f, 12f, 21f)
+                        cubicTo(7.5f, 19f, 4f, 16f, 4f, 11f)
+                        lineTo(4f, 6f); close()
+                    }
+                    path { moveTo(9f, 12f); lineTo(11f, 14f); lineTo(15f, 10f) }
+                }
+                else -> { // guide: বই (M5 4.5A3.5…H20v16H8.5…V4.5Z) + লাইন
+                    path {
+                        moveTo(5f, 4.5f)
+                        quadraticBezierTo(5f, 4f, 8.5f, 4f)
+                        lineTo(20f, 4f); lineTo(20f, 20f); lineTo(8.5f, 20f)
+                        quadraticBezierTo(5f, 20f, 5f, 21f)
+                        close()
+                    }
+                    line(5f, 5f, 5f, 21f)
+                    line(9f, 9f, 16f, 9f); line(9f, 13f, 16f, 13f)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun HomeScreen(
@@ -496,7 +583,8 @@ fun HomeScreen(
             Text("⏱", fontSize = 22.sp)
         }
 
-        /* মাসিক সম্ভাব্য বেতন (ssForecast, OT কার্ডের পরে) */
+        /* মাসিক সম্ভাব্য বেতন: রনির সংশোধন (2027-01-02) — শুধু
+           বেতনটাই দেখাবে, বিস্তারিত (ব্যাখ্যা/progress/ভাঙা হিসাব) নেই। */
         HomeCard {
             Text("MONTHLY ESTIMATE", color = Mint, fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
@@ -505,38 +593,6 @@ fun HomeScreen(
             Spacer(Modifier.height(8.dp))
             Text(BnFormat.tk(forecast.total), color = Mint,
                 fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-            Text("আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের " +
-                "অবশিষ্ট কার্যদিবস ধরে হিসাব। দৈনিক ইনপুট বদলালে হিসাবও বদলাবে।",
-                color = TextMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            Box(
-                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(forecast.progress / 100f).fillMaxHeight()
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Brush.horizontalGradient(listOf(Mint, Mint2)))
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("ইনপুট সম্পন্ন ${bn(forecast.recorded)} দিন",
-                    color = TextMuted, fontSize = 13.sp)
-                Text("বাকি ${bn(forecast.remaining)} কার্যদিবস", color = TextMain,
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            SalaryRow("মাসিক বেতন ও ভাতা", BnFormat.tk(forecast.base), TextMain)
-            SalaryRow("এখন পর্যন্ত OT", BnFormat.tk(forecast.actualOt), TextMain)
-            SalaryRow("বাকি দিনের সম্ভাব্য OT (${bn(forecast.projectedOtHours)} ঘণ্টা)",
-                BnFormat.tk(forecast.projectedOtHours * rate), TextMain)
-            SalaryRow("নাইট ও টিফিন বিল",
-                BnFormat.tk(forecast.actualBills + forecast.projectedBills), TextMain)
-            SalaryRow("বোনাস",
-                BnFormat.tk(forecast.attendance + forecast.shift + forecast.festival),
-                TextMain)
-            SalaryRow("কর্তন", "− " + BnFormat.tk(forecast.deductions), TextMain)
         }
 
 
@@ -587,10 +643,7 @@ fun HomeScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                tile.icon, contentDescription = tile.title,
-                                tint = TileIconGreen, modifier = Modifier.size(26.dp)
-                            )
+                            OriginalHomeIcon(tile.route)
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
