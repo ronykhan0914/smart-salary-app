@@ -51,6 +51,7 @@ val decodeTaqwaAssets by tasks.registering {
     val hashes = taqwaAssetHashes
     doLast {
         val allFiles = srcDir.listFiles()
+        val seen = java.util.ArrayList<String>()
         if (allFiles != null) {
             for (f in allFiles) {
                 if (f.isFile && f.name.endsWith(".b64")) {
@@ -61,8 +62,14 @@ val decodeTaqwaAssets by tasks.registering {
                     if (expected == null) {
                         throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
                     }
+                    seen.add(rel)
                     println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
                 }
+            }
+        }
+        for (key in hashes.keys) {
+            if (!seen.contains(key)) {
+                throw IllegalStateException("Missing asset in assets-src: " + key)
             }
         }
     }
