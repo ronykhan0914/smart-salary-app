@@ -95,6 +95,7 @@ fun ProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var legalDoc by remember { mutableStateOf<String?>(null) }
+    var showAppLock by remember { mutableStateOf(false) }
     var nameDraft by remember(state.userName) { mutableStateOf(state.userName) }
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -306,6 +307,10 @@ fun ProfileScreen(
             QuickRow("⚙ নামাজ সময় ও হিসাব সেটিংস") { onTile("settings") }
             GoalDivider()
             QuickRow("📍 নামাজের স্থান নির্বাচন") { onLocation() }
+            GoalDivider()
+            // ঐচ্ছিক অ্যাপ লক (মালিকের নির্দেশ 2027-01-02): বাধ্যতামূলক
+            // নয়, ডিফল্ট বন্ধ — ব্যবহারকারী চাইলে নিজে চালু করবেন।
+            QuickRow("🔒 অ্যাপ লক (ঐচ্ছিক)") { showAppLock = true }
         }
 
         // দ্রুত সুবিধা
@@ -348,6 +353,13 @@ fun ProfileScreen(
 
 
     legalDoc?.let { LegalDialog(assetName = it, onClose = { legalDoc = null }) }
+
+    if (showAppLock) {
+        AppLockSettingsScreen(
+            onClose = { showAppLock = false },
+            showMessage = showMessage
+        )
+    }
 }
 
 // ------------------------------------------------------------ সাধারণ উপাদান
