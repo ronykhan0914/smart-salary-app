@@ -6,24 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.room.Room
 import com.ronykhan.smart.salary.data.AppDatabase
 import com.ronykhan.smart.salary.data.ProfileStore
@@ -34,7 +19,6 @@ import com.ronykhan.smart.salary.sync.SyncManager
 import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import com.ronykhan.smart.salary.ui.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.withContext
@@ -75,8 +59,6 @@ class MainActivity : ComponentActivity() {
                     applicationContext, db, store)
             }
             ThemeState.name = store.theme
-            BackgroundState.pattern = validBgPattern(store.backgroundPattern)
-            BackgroundState.design = validBgDesign(store.backgroundDesign)
             setContent { SmartSalaryTheme { App(db, store, taqwaStore, openRoute) } }
         }
     }
@@ -172,138 +154,6 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         }
     }
 
-
-    // ===== পূর্ণ sync (Batch 3): rec/leave/calendarHolidays/photo/idCard/
-    // fund/profile + day, আপলোড+ডাউনলোড merge (মূল cloudSync হুবহু entity) =====
-    var syncBusy by remember { mutableStateOf(false) }
-    suspend fun fullSync(): String {
-        val token = store.token() ?: return "আগে লগইন করুন"
-        if (syncBusy) return "সিঙ্ক চলছে…"
-        syncBusy = true
-        try {
-            val salaryStore = com.ronykhan.smart.salary.salary.SalaryStore(appContext)
-            val merged = withContext(Dispatchers.IO) {
-                val remoteState = com.ronykhan.smart.salary.net.ApiClient
-                    .syncState(token)
-                fun remote(entity: String) =
-                    SyncManager.entityFromState(remoteState, entity)
-                // ডাউনলোড merge: স্থানীয় অফলাইন সম্পাদনা হারায় না
-                val recMerged = SyncManager.mergeRec(
-                    salaryStore.exportMonthlyJson(), remote("rec"))
-                val leaveMerged = SyncManager.mergeLeave(
-                    salaryStore.exportLeaveJson(), remote("leave"))
-                val calMerged = SyncManager.mergeCalendarHolidays(
-                    salaryStore.exportCalendarHolidaysJson(),
-                    remote("calendarHolidays") as? org.json.JSONObject)
-                val fundMerged = SyncManager.mergeFund(
-                    salaryStore.exportFundJson(),
-                    remote("fund") as? org.json.JSONObject)
-                val photoMerged = SyncManager.mergeMedia(
-                    store.photoUri.takeIf { it.startsWith("data:") },
-                    remote("photo"))
-                val idCardMerged = SyncManager.mergeMedia(
-                    store.idCardUri.takeIf { it.startsWith("data:") },
-                    remote("idCard"))
-                // day: বিদ্যমান conflict-preserve পরিকল্পনা
-                val pendingDeleted = store.pendingDeletedDays()
-                val deletedAt = store.deletedDayAt()
-                val localUpdatedAt = store.dayUpdatedAt()
-                val localDays = allRecords.map {
-                    SyncManager.SyncedDay(it, localUpdatedAt[it.date] ?: 0L) }
-                val remoteDays = SyncManager.syncedDaysFromState(remoteState)
-                val plan = SyncManager.planDayUpload(
-                    localDays, remoteDays, pendingDeleted, deletedAt,
-                    System.currentTimeMillis())
-                // আপলোড: core entity ৩টি করে, media আলাদা (মূল cloudSync ক্রম)
-                val profileJson = store.profileJson(store.load(),
-                    SyncManager.nightTiffinRulesJson(
-                        salaryStore.loadStructure()?.nightTiffinRules))
-                val core = mutableListOf<org.json.JSONObject>()
-                core.add(SyncManager.operation("rec", recMerged))
-                core.add(SyncManager.operation("leave", leaveMerged))
-                core.add(SyncManager.operation("calendarHolidays", calMerged))
-                core.add(SyncManager.operation("fund", fundMerged))
-                core.add(SyncManager.operation("profile", profileJson))
-                val dayPayload = org.json.JSONObject()
-                    .put("items", SyncManager.syncedDayPayload(plan.send))
-                    .put("deletedKeys", JSONArray(plan.deletedKeys))
-                    .put("deletedAt", plan.deletedAt)
-                core.add(SyncManager.operation("day", dayPayload))
-                var result: org.json.JSONObject? = null
-                core.chunked(3).forEach { batch ->
-                    val ops = JSONArray(); batch.forEach { ops.put(it) }
-                    result = com.ronykhan.smart.salary.net.ApiClient
-                        .syncOperations(token, ops)
-                }
-                listOf("photo" to photoMerged, "idCard" to idCardMerged)
-                    .forEach { (entity, value) ->
-                        if (value != null) {
-                            result = com.ronykhan.smart.salary.net.ApiClient
-                                .syncOperations(token, JSONArray().put(
-                                    SyncManager.operation(entity, value)))
-                        }
-                    }
-                // সার্ভারের চূড়ান্ত state আবার merge করে স্থানীয়তে প্রয়োগ
-                val finalState = result ?: remoteState
-                val dayResult = SyncManager.mergeDownloadedDays(
-                    localDays, SyncManager.syncedDaysFromState(finalState),
-                    pendingDeleted, deletedAt, store.syncSnapshotDayAt())
-                store.clearDeletedDays(pendingDeleted)
-                store.saveSyncSnapshotDayAt(
-                    SyncManager.syncedDaysFromState(finalState)
-                        .associate { it.record.date to it.updatedAt })
-                store.replaceDayUpdatedAt(dayResult.upsert.associate {
-                    it.record.date to it.updatedAt })
-                // সব entity স্থানীয়তে প্রয়োগ (restore-এর মতোই)
-                salaryStore.restoreMonthlyJson(
-                    SyncManager.mergeRec(recMerged,
-                        SyncManager.entityFromState(finalState, "rec")).toString())
-                salaryStore.restoreLeaveJson(
-                    SyncManager.mergeLeave(leaveMerged,
-                        SyncManager.entityFromState(finalState, "leave")).toString())
-                salaryStore.restoreCalendarHolidaysJson(
-                    SyncManager.mergeCalendarHolidays(calMerged,
-                        SyncManager.entityFromState(finalState, "calendarHolidays")
-                            as? org.json.JSONObject).toString())
-                salaryStore.restoreFundJson(fundMerged.toString())
-                if (photoMerged != null && store.photoUri.isBlank())
-                    store.photoUri = photoMerged
-                if (idCardMerged != null && store.idCardUri.isBlank())
-                    store.idCardUri = idCardMerged
-                dayResult
-            }
-            merged.upsert.forEach {
-                db.dailyRecordDao().upsert(it.record.copy(accountKey = account)) }
-            merged.deleteDates.forEach {
-                db.dailyRecordDao().delete(it, account) }
-            store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
-                .replace("T", " ")
-            return "সিঙ্ক সম্পন্ন: সব তথ্য (বেতন, ছুটি, ছুটির ক্যালেন্ডার, " +
-                "ছবি, আইডি কার্ড) মিশেছে"
-        } catch (e: Exception) {
-            return "সিঙ্ক হয়নি (অফলাইন?): ${e.message} — ফোনের ডাটা অক্ষত আছে"
-        } finally {
-            syncBusy = false
-        }
-    }
-
-    // পরিবর্তনে auto sync (debounce ৩ সেকেন্ড): রেকর্ড/প্রোফাইল বদলালে বা
-    // পেজ বদলালে; লগইন না থাকলে নয়। একই signature বারবার পাঠানো হয় না।
-    LaunchedEffect(allRecords, profile, screen, account) {
-        if (!store.isLoggedIn || account.isBlank() ||
-            screen == "splash" || screen == "login") return@LaunchedEffect
-        delay(3000)
-        val signature = (allRecords.size.toString() + ":" +
-            allRecords.sumOf { it.overtimeHours } + ":" +
-            profile.monthlyTotal + ":" + account)
-        val prefs = appContext.getSharedPreferences(
-            "smart_salary_profile", android.content.Context.MODE_PRIVATE)
-        if (prefs.getString("last_auto_sync_sig", "") == signature &&
-            screen != "backup") return@LaunchedEffect
-        fullSync()
-        prefs.edit().putString("last_auto_sync_sig", signature).apply()
-    }
-
     // Android ব্যাক: history stack ধরে আগের পেজে; হোমে exit
     // নিশ্চিতকরণ; login থেকে unauthenticated home কখনো নয়।
     BackHandler(enabled = screen != "splash") {
@@ -327,37 +177,6 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         )
     }
 
-    Box(Modifier.fillMaxSize().appBackground()) {
-        // মূল body[data-bg-design]::after — হালকা মসজিদ চিহ্ন নিচে
-        Text("🕌", fontSize = 180.sp,
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .alpha(0.07f).padding(bottom = 8.dp))
-        Column(Modifier.fillMaxSize()) {
-            if (screen != "splash" && screen != "login") {
-                GlobalHeader(store, profile,
-                    onNotifications = { navigate("notifications") },
-                    onSwitchAccount = { username ->
-                        if (username != store.activeAccount) {
-                            store.snapshotCurrent(); store.clearSession()
-                            resetTo("login")
-                        }
-                    },
-                    onAddAccount = {
-                        store.snapshotCurrent(); store.clearSession()
-                        resetTo("login")
-                    },
-                    onLogout = {
-                        store.snapshotCurrent(); store.clearToken()
-                        resetTo("login")
-                    })
-                if (screen != "home" && screen != "taqwa") {
-                    OutlinedButton(onClick = { goBack() },
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)) {
-                        Text("‹ পেছনে ফিরুন")
-                    }
-                }
-            }
-            Box(Modifier.weight(1f)) {
     when (screen) {
         "splash" -> SplashScreen(
             onEnter = { resetTo(if (store.isLoggedIn) "home" else "login") }
@@ -433,7 +252,49 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         "guide" -> GuideScreen { goBack() }
         "backup" -> BackupScreen(store, allRecords.size,
             onSync = { onResult ->
-                scope.launch { onResult(fullSync()) }
+                scope.launch {
+                    val token = store.token()
+                    if (token == null) { onResult("আগে লগইন করুন"); return@launch }
+                    try {
+                        // PR #112 conflict preserve: আগে সার্ভারের অবস্থা
+                        // দেখে নতুন সম্পাদনা overwritten না করে আপলোড,
+                        // তারপর preserveLocal নিয়মে ডাউনলোড মেশানো।
+                        val merged = withContext(Dispatchers.IO) {
+                            val pendingDeleted = store.pendingDeletedDays()
+                            val deletedAt = store.deletedDayAt()
+                            val localUpdatedAt = store.dayUpdatedAt()
+                            val local = allRecords.map {
+                                SyncManager.SyncedDay(it, localUpdatedAt[it.date] ?: 0L) }
+                            val remoteBefore = SyncManager.syncedDaysFromState(
+                                com.ronykhan.smart.salary.net.ApiClient
+                                    .syncState(token))
+                            val plan = SyncManager.planDayUpload(
+                                local, remoteBefore, pendingDeleted, deletedAt,
+                                System.currentTimeMillis())
+                            val res = SyncManager.uploadDayPlan(token, plan)
+                            val remote = SyncManager.syncedDaysFromState(res)
+                            val result = SyncManager.mergeDownloadedDays(
+                                local, remote, pendingDeleted, deletedAt,
+                                store.syncSnapshotDayAt())
+                            store.clearDeletedDays(pendingDeleted)
+                            store.saveSyncSnapshotDayAt(
+                                remote.associate { it.record.date to it.updatedAt })
+                            store.replaceDayUpdatedAt(result.upsert.associate {
+                                it.record.date to it.updatedAt })
+                            result
+                        }
+                        merged.upsert.forEach {
+                            db.dailyRecordDao().upsert(
+                                it.record.copy(accountKey = account)) }
+                        merged.deleteDates.forEach {
+                            db.dailyRecordDao().delete(it, account) }
+                        store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
+                            .replace("T", " ")
+                        onResult("সিঙ্ক সম্পন্ন: সার্ভার থেকে ${merged.upsert.size} দিনের রেকর্ড মিশেছে")
+                    } catch (e: Exception) {
+                        onResult("সিঙ্ক হয়নি (অফলাইন?): ${e.message} — ফোনের ডাটা অক্ষত আছে")
+                    }
+                }
             },
             onLogin = { navigate("login") },
             onLogout = { resetTo("login") }, onBack = { goBack() },
@@ -453,123 +314,5 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             monthlyTotal = monthlyTotal,
             onNavigate = { route -> navigate(route) }
         )
-    }
-            }
-        }
-    }
-}
-
-/**
- * গ্লোবাল হেডার (মূল index.html header হুবহু): বামে স্মার্ট স্যালারি +
- * আপনার ব্যক্তিগত বেতন ব্যবস্থাপনা, ডানে 🔔 নোটিফিকেশন, শেয়ার,
- * avatar (চাপ দিলে অ্যাকাউন্ট শিট)।
- */
-@Composable
-fun GlobalHeader(store: ProfileStore,
-                 profile: com.ronykhan.smart.salary.data.Profile,
-                 onNotifications: () -> Unit,
-                 onSwitchAccount: (String) -> Unit,
-                 onAddAccount: () -> Unit,
-                 onLogout: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var showAccounts by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("স্মার্ট স্যালারি", color = TextMain, fontSize = 17.sp,
-                fontWeight = FontWeight.ExtraBold)
-            Text("আপনার ব্যক্তিগত বেতন ব্যবস্থাপনা", color = TextMuted,
-                fontSize = 12.sp)
-        }
-        Text("🔔", fontSize = 20.sp,
-            modifier = Modifier.clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Mint, Mint2)))
-                .clickable { onNotifications() }
-                .padding(horizontal = 10.dp, vertical = 8.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("শেয়ার", color = Color(0xFF07130B), fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.clip(RoundedCornerShape(99.dp))
-                .background(Brush.linearGradient(listOf(Mint, Mint2)))
-                .clickable {
-                    val url = "https://github.com/ronykhan0914/" +
-                        "smart-salary-app-download/releases/latest/download/" +
-                        "Smart-Salary.apk"
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "স্মার্ট স্যালারি অ্যাপ ডাউনলোড")
-                        putExtra(Intent.EXTRA_TEXT,
-                            "Smart Salary App — সহজে বেতন ও হিসাব ব্যবস্থাপনা। " +
-                                "সর্বশেষ APK ডাউনলোড করুন।\n" + url)
-                    }
-                    runCatching {
-                        context.startActivity(
-                            Intent.createChooser(intent, "অ্যাপ শেয়ার করুন"))
-                    }
-                }
-                .padding(horizontal = 13.dp, vertical = 9.dp))
-        Spacer(Modifier.width(8.dp))
-        val letter = profile.ename.firstOrNull()?.uppercase()
-            ?: profile.name.firstOrNull()?.toString() ?: "স"
-        Box(Modifier.size(46.dp).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(Mint, Mint2)))
-            .clickable { showAccounts = true },
-            contentAlignment = Alignment.Center) {
-            Text(letter, color = Color(0xFF07130B), fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold)
-        }
-    }
-    if (showAccounts) {
-        val accounts = store.knownAccounts()
-        AlertDialog(
-            onDismissRequest = { showAccounts = false },
-            title = { Text("অ্যাকাউন্ট পরিবর্তন") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে " +
-                        "লগইন করতে হবে।", color = TextMuted, fontSize = 13.sp)
-                    if (accounts.isEmpty())
-                        Text(profile.name.ifEmpty { profile.username },
-                            color = TextMain, fontWeight = FontWeight.Bold)
-                    accounts.forEach { acct ->
-                        val username = acct.optString("username")
-                        Row(Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Card)
-                            .clickable {
-                                showAccounts = false
-                                onSwitchAccount(username)
-                            }.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(40.dp).clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(Mint, Mint2))),
-                                contentAlignment = Alignment.Center) {
-                                Text(acct.optString("name").firstOrNull()
-                                    ?.toString() ?: "স",
-                                    color = Color(0xFF07130B),
-                                    fontWeight = FontWeight.ExtraBold)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(acct.optString("name").ifEmpty { username },
-                                    color = TextMain,
-                                    fontWeight = FontWeight.Bold)
-                                Text(acct.optString("desig"), color = TextMuted,
-                                    fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showAccounts = false; onAddAccount()
-                }) { Text("+ আরেকটি হিসাব যোগ করুন") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showAccounts = false; onLogout()
-                }) { Text("লগআউট করুন") }
-            })
     }
 }
