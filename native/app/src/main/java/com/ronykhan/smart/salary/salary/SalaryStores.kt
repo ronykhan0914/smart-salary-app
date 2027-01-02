@@ -123,7 +123,7 @@ class SalaryStore(context: Context) {
         for (i in 0 until arr.length()) {
             val row = arr.optJSONObject(i)
                 ?: throw IllegalArgumentException("ছুটির রেকর্ডের গঠন সঠিক নয়")
-            require(row.optString("id").isNotBlank() && row.optJSONArray("dates") != null) {
+            require(row.optJSONArray("dates") != null) {
                 "ছুটির রেকর্ডের গঠন সঠিক নয়"
             }
         }
