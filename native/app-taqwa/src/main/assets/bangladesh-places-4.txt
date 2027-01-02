@@ -1,3 +1,7 @@
+V	4059	ভবানীপুর	Bhabanipur	1goz3	592dx
+V	4059	রূপনগর	Rupnagar	1gp5c	591gf
+V	4059	সতেররশিয়া চোমা	Saterarashia Choma	1gpcv	592qe
+V	4059	সুন্দরনগর	Sundarnagar	1gpd7	592bl
 M	4059		Ghorapakhia Debottar
 M	4059	ঘোড়াপাখিয়া ইউনিয়ন	Ghorapakhia (Part)
 V	4060	আখিরা	Akhira	1gz74	595zx
@@ -31840,83 +31844,46 @@ M	4769	বুধিগাই হাওর	Budhigai Haor
 M	4769	রাউতগাম	Rautgram
 M	4769	লামা সাতাইন	Lama Satain
 M	4769	লামা সাতাইন হাওর	Lama Satain Haor
-V	4770	আমবাড়ি	Ambari	1hv2b	5h1vc
 V	4770	আমবাড়ি হাওর	Ambari Haor	1hvww	5h14v
 V	4770	ইসলামাবাদ	Islamabad
 V	4770	উত্তর প্রতাপপুর	Uttar Pratappur
-V	4770	কর্ণী	Karni	1htpa	5h46j
-V	4770	কালাইউরা	Kalaiura	1huix	5h1ph
-V	4770	কালিজুড়ী	Kalijuri	1hvzz	5h3o0
 V	4770	খুরি	Khuri
-V	4770	গহড়া	Gahara	1hua3	5h4pw
-V	4770	গোয়াইন	Gowain	1hs8e	5h51d
 V	4770	চম্পকনগর	Champaknagar
 V	4770	চম্পকনগর	Champaknagar
-V	4770	ছাতারগ্রাম	Chhatargram	1hudy	5h3p7
-V	4770	ছোটখেল	Chhotakhel	1huac	5h5rj
 V	4770	জয়নগর	Joynagar
 V	4770	ঠাকুরবাড়ি	Thakurbari
 V	4770	তারুখাল	Tarukhal
 V	4770	তিতারাই	Titarai	1hsqx	5h5qw
 V	4770	দক্ষিণ পান্তুমাই	Dakkhin Pantumai
 V	4770	দক্ষিণ প্রতাপপুর	Dakkhin Pratappur
-V	4770	দেওয়ারগাম	Dewargam	1htvt	5h2r5
 V	4770	দেরীখাই বাগাবন্দ	Derikhai Bagaband
-V	4770	দ্বারিখেল	Dwarikhel	1hv08	5h47n
 V	4770	পন্নগ্রাম	Pannagram
-V	4770	পশ্চিম আলীরগ্রাম	Pashchim Alirgram	1htpn	5h3na
 V	4770	পান্তুমাই	Pantumai
-V	4770	পিরিজপুর	Pirijpur	1hsun	5h4m7
 V	4770	প্রতাপপুর হাওর	Pratappur Hoar
-V	4770	ফেনাইকোনা	Penaikona	1hvfb	5h2du
 V	4770	বুগইলকান্দি	Bugailkandi
 V	4770	ভাদেশ্বর	Vadeshwar
 V	4770	ভাদেশ্বর ভাঙ্গা	Vadeshwor Bhanga
 V	4770	মনাইকান্দি	Manaikandi
 V	4770	রাজনগর	Rajnagar
-V	4770	লাটি	Lati	1hw4r	5h36p
-V	4770	লাবু	Labu	1husg	5h2vw
-V	4770	লুনী	Luni	1hvpv	5h4k5
-V	4770	শিমইলতলা	Simailtala	1htgk	5h5b9
 V	4770	সুলতানপুর	Sultanpur
-V	4770	হাইডর	Haidar	1htye	5h20u
 V	4770	হাতিরখাল	Hatirkhal
 V	4770	হাতিরখাল	Hatirkhal
-V	4770	হোঁয়াউরা	Hoanura	1htcf	5h72a
 M	4770		Aharkandi
-M	4770		Fenaikona
-M	4770		Hoaura
 M	4770		Muramurir Khal
 M	4770		Nangalakhal
-M	4770	আমবাড়ি	Ambari
 M	4770	আমবাড়ি হাওর	Ambari Haor
 M	4770	উত্তর প্রতাপপুর	Uttar Pratappur
-M	4770	কর্ণী	Karni
-M	4770	কালাইউরা	Kalaiura
 M	4770	খুরি	Khuri
-M	4770	গহড়া	Gahara
-M	4770	গোয়াইন	Gowain
-M	4770	ছাতারগ্রাম	Chhatargram
-M	4770	ছোটখেল	Chhotakhel
 M	4770	ঠাকুরবাড়ি	Thakurbari
 M	4770	তারুখাল	Tarukhal
 M	4770	তিতারাই	Titarai
 M	4770	দক্ষিণ প্রতাপপুর	Dakkhin Pratappur
-M	4770	দেওয়ারগাম	Dewargam
 M	4770	দেরীখাই বাগাবন্দ	Derikhai Bagaband
-M	4770	দ্বারিখেল	Dwarikhel
 M	4770	পন্নগ্রাম	Pannagram
-M	4770	পশ্চিম আলীরগ্রাম	Pashchim Alirgram
-M	4770	পিরিজপুর	Pirijpur
 M	4770	প্রতাপপুর হাওর	Pratappur Hoar
 M	4770	বুগইলকান্দি	Bugailkandi
 M	4770	মনাইকান্দি	Manaikandi
-M	4770	লাটি	Lati
-M	4770	লাবু	Labu
-M	4770	লুনী	Luni
-M	4770	শিমইলতলা	Simailtala
 M	4770	সুলতানপুর	Sultanpur
-M	4770	হাইডর	Haidar
 V	4771		Khagra Haor 1st Khanda	1hn3b	5hb5g
 V	4771	উজুহাত	Ujuhat	1hsi1	5hct3
 V	4771	উত্তর নয়াগ্রাম	Uttar Nayagram	1hrs5	5hbly
@@ -31988,12 +31955,7 @@ M	4771	লামা কুটাপাড়া	Lama Kutapara
 M	4771	সাকরপুর	Sakarpur
 M	4771	হাজরাই	Hazrai
 M	4771	হুদপুর	Hudpur
-V	4772		Alamnagar Purbapar	1hvoy	5h6fn
 V	4772		Babuler Jum
-V	4772		Baurbhag Haor Pashchimpar	1huv8	5h8gg
-V	4772		Baurbhag Haor Purbapar	1huge	5h88m
-V	4772		Baurbhag Pashchimpar	1hvyq	5h7r9
-V	4772		Baurbhag Purbapar	1hvh5	5h7tx
 V	4772		Kaikandipar Uttarpara
 V	4772		Khasia Haor
 V	4772		Mamar Dokan
@@ -32001,36 +31963,24 @@ V	4772		Mohammadpur Pashchimpara
 V	4772		Sankibhanga Haor Dakkhinpara
 V	4772		Sankibhanga Haor Pashchimpara
 V	4772	আমস্বপ্ন	Amswapna
-V	4772	আলমনগর	Alamnagar	1hvcu	5h60p
 V	4772	আসামপাড়া	Asampara
 V	4772	আসামপাড়া হাওর	Asampara Haor
-V	4772	ইসলামপুর	Islampur	1hw2d	5h6cs
 V	4772	কান্দু বস্তি	Kandu Basti
-V	4772	কাপাউরা	Kapaura	1hvi7	5h71h
 V	4772	কালিনগর	Kalinagar
 V	4772	কৈকান্দিপাড়	Kaikandipar
 V	4772	গুচ্ছগ্রাম	Guchchhagram
-V	4772	চাউরাখেল	Chaurakhel	1hwwc	5h6uv
 V	4772	চৈলাখেল	Chailakhel 7th Khanda
 V	4772	চৈলাখেল	Chailakhel 8th Khanda
 V	4772	চৈলাখেল	Chailakhel 9th Khanda
 V	4772	জাফলং বস্তি	Jaflong Basti
 V	4772	তামাবিল	Tamabil
 V	4772	ত্রিপুরা বস্তি	Tripura Basti	1hvpe	5h5wf
-V	4772	দুভাগ	Dubhag	1hvp7	5h64d
-V	4772	নকশিয়া পুঞ্জি	Nakshia Punji	1hydc	5h6i4
-V	4772	নয়া গাঙ্গেরপার	Naya Gangerpar	1hvyd	5h89u
 V	4772	নয়া বস্তি	Naya Basti
 V	4772	নলজুরি	Naljuri
 V	4772	পশ্চিম লাখেরপার	Pashchim Lakherpar
-V	4772	পাঁচ হাতীখেল	Panch Hatikhel	1hw3t	5h5ci
 V	4772	পাথরটিলা	Pathartila
 V	4772	পূর্ব লাখেরপার	Purba Lakherpar
-V	4772	বড়বন্দ	Baraband	1huv4	5h68s
-V	4772	বড়বন্দ হাওর	Baraband Haor	1hu5v	5h6is
 V	4772	বল্লা পুঞ্জি	Balla Punji
-V	4772	ভিত্রিখেল	Bhitrikhel	1hvw1	5h75e
-V	4772	ভিত্রিখেল হাওর	Bhitrikhel Haor	1huko	5h78z
 V	4772	মজিবনগর	Majibnagar
 V	4772	মমিনপুর	Maminpur
 V	4772	মাথিউরা	Mathiura	1hvxm	5h642
@@ -32038,14 +31988,10 @@ V	4772	মুসলিমনগর	Muslimnagar
 V	4772	মোহাম্মদপুর	Mohammadpur
 V	4772	রসুলপুর	Rasulpur
 V	4772	রহমতপুর	Rahmatpur
-V	4772	রাধানগর বাজার গাংপার	Radhanagar Bazar Gangpar	1hw0w	5h6mt
 V	4772	লামা পুঞ্জি	Lama Punji	1hy77	5h5ui
 V	4772	শান্তিনগর	Shantinagar
-V	4772	সংগ্রাম বস্তি লন্ডনীবাজার	Sanggram Basti Londonibazar	1hz0e	5h7ja
-V	4772	সংগ্রামপুঞ্জি	Sanggrampunji	1hyol	5h6vt
 V	4772	সানকীভাঙ্গা	Sankibhanga
 V	4772	সোনাটিলা	Sonatila
-M	4772		Baurbhag Haor
 M	4772		Chailakhel 1St Khanda
 M	4772		Chailakhel 2Nd Khanda
 M	4772		Chailakhel 3Rd Khanda
@@ -32056,15 +32002,9 @@ M	4772		Sankibhanga Haor
 M	4772	আসামপাড়া	Asampara
 M	4772	আসামপাড়া হাওর	Asampara Haor
 M	4772	কালিবাড়ি	Kalibari
-M	4772	চাউরাখেল	Chaurakhel
 M	4772	চৈলাখেল	Chailakhel 7Th Khanda
 M	4772	চৈলাখেল	Chailakhel 8Th Khanda
 M	4772	চৈলাখেল	Chailakhel 9Th Khanda
-M	4772	পাঁচ হাতীখেল	Panch Hatikhel
-M	4772	বড়বন্দ	Baraband
-M	4772	বাউরভাগ	Baurbhag
-M	4772	ভিত্রিখেল	Bhitrikhel
-M	4772	ভিত্রিখেল হাওর	Bhitrikhel Haor
 V	4773	খাদিমনগর রিজার্ভ ফরেস্ট	Khadimnagar Reserve Forest	1hhek	5h2s3
 V	4773	গুলনী	Gulni	1hjnv	5h2is
 V	4773	গুলনী চা বাগিচা	Gulni Cha Bagicha	1hil5	5h2pk
@@ -32107,7 +32047,6 @@ M	4773	বাগবাড়ি	Bagbari
 M	4773	বিন্নাকান্দি	Binnakandi
 M	4773	রাতারগুল	Ratargul
 M	4773	রামনগর	Ramnagar
-V	4774		Kulum Chharpar
 V	4774	ইটাচকিরকান্দি	Itachakirkandi	1hub1	5gy38
 V	4774	ইস্তি	Isti	1htn8	5gxts
 V	4774	উপরগ্রাম	Upargram
@@ -32119,13 +32058,9 @@ V	4774	কুরিখলা	Kurikhala	1hs57	5gxyb
 V	4774	খলামাধব	Khalamadhab	1httr	5gzdm
 V	4774	খাইরাইজুতিরগ্রাম	Khairaijuthirgram	1hsbg	5gz9s
 V	4774	গুজারকান্দি	Gujarkandi	1htnu	5gvy2
-V	4774	গোরাগ্রাম	Goragram
-V	4774	ঝারিখাল কান্দি	Jharikhal Kandi
 V	4774	টেঙ্গনাগুল	Tenganagul	1husy	5gzp7
 V	4774	তুকইর	Tukair	1ht6u	5h013
-V	4774	দমদমা হাওর	Damdama Haor
 V	4774	দিঘিরপার	Dighirpar
-V	4774	নতুন ভাঙ্গা হাওর	Natun Bhanga Haor
 V	4774	নয়াপাড়া	Nayapara	1htv7	5gzzd
 V	4774	নয়াপাড়া বীরমঙ্গল হাওর	Nayapara Birmangal Haor	1hv0e	5h0qu
 V	4774	নিজধরগ্রাম	Nijdhargram	1ht2f	5h1ft
@@ -32133,19 +32068,14 @@ V	4774	নিজধরগ্রাম হাওর	Nijdhargram Haor	1htw2	5h17u
 V	4774	পশ্চিম বড়ঘোষা	Pashchim Baraghosha	1hssq	5gxy2
 V	4774	পাতনী	Patni	1hth2	5gynt
 V	4774	পাতলীকোনা	Patlikona
-V	4774	বগাইয়া	Bagaiya
-V	4774	বগাইয়া হাওর	Bagaiya Haor
 V	4774	বড়ঘোষা	Baraghosha	1hsto	5gz6d
-V	4774	বিছনাকান্দি	Bisnakandi
 V	4774	বীরমঙ্গল	Birmangal	1htu9	5h0dl
-V	4774	ভিতরগুল	Vitargul
 V	4774	ভেরিবিল	Veribil	1hvj4	5gzha
 V	4774	যৎনাথা	Jatanatha	1hsi4	5h0a9
 V	4774	রুস্তমপুর	Rustampur	1hv91	5gxbn
 V	4774	লামনী	Lamni
 V	4774	সাকেরপেকেরখাল	Sakerpekerkhal	1hrn0	5gz9r
 V	4774	হাদারপার	Hadarpar	1hvu7	5gxlw
-M	4774		Kulum Chhararpar
 M	4774	ইটাচকিরকান্দি	Itachakirkandi
 M	4774	ইস্তি	Isti
 M	4774	উপরগ্রাম	Upargram
@@ -32157,12 +32087,8 @@ M	4774	কুরিখলা	Kurikhala
 M	4774	খলামাধব	Khalamadhab
 M	4774	খাইরাইজুতিরগ্রাম	Khairaijuthirgram
 M	4774	গুজারকান্দি	Gujarkandi
-M	4774	গোরাগ্রাম	Goragram
-M	4774	ঝারিখাল কান্দি	Jharikhal Kandi
 M	4774	টেঙ্গনাগুল	Tenganagul
 M	4774	তুকইর	Tukair
-M	4774	দমদমা হাওর	Damdama Haor
-M	4774	নতুন ভাঙ্গা হাওর	Natun Bhanga Haor
 M	4774	নয়াপাড়া	Nayapara
 M	4774	নয়াপাড়া বীরমঙ্গল হাওর	Nayapara Birmangal Haor
 M	4774	নিজধরগ্রাম	Nijdhargram
@@ -32171,12 +32097,8 @@ M	4774	পশ্চিম দীঘিরপাড়	Pashchim Dighirpar
 M	4774	পশ্চিম বড়ঘোষা	Pashchim Baraghosha
 M	4774	পাতনী	Patni
 M	4774	পাতলীকোনা	Patlikona
-M	4774	বগাইয়া	Bagaiya
-M	4774	বগাইয়া হাওর	Bagaiya Haor
 M	4774	বড়ঘোষা	Baraghosha
-M	4774	বিছনাকান্দি	Bisnakandi
 M	4774	বীরমঙ্গল	Birmangal
-M	4774	ভিতরগুল	Vitargul
 M	4774	ভেরিবিল	Veribil
 M	4774	যৎনাথা	Jatanatha
 M	4774	রুস্তমপুর ইউনিয়ন	Rustampur
@@ -32212,6 +32134,43 @@ M	4775	লেঙ্গুড়া	Lengura
 M	4775	লেঙ্গুড়া হাওর	Lengura Haor
 M	4775	শনিরগ্রাম	Shanirgram
 M	4775	সতী	Sati
+V	4776	হোঁয়াউরা	Hoanura	1htcf	5h72a
+V	4776	ছোটখেল	Chhotakhel	1huac	5h5rj
+V	4776	গহড়া	Gahara	1hua3	5h4pw
+V	4776	শিমইলতলা	Simailtala	1htgk	5h5b9
+V	4776	গোয়াইন	Gowain	1hs8e	5h51d
+V	4776	পিরিজপুর	Pirijpur	1hsun	5h4m7
+V	4776	কর্ণী	Karni	1htpa	5h46j
+V	4776	পশ্চিম আলীরগ্রাম	Pashchim Alirgram	1htpn	5h3na
+V	4776	ছাতারগ্রাম	Chhatargram	1hudy	5h3p7
+V	4776	লাবু	Labu	1husg	5h2vw
+V	4776	দেওয়ারগাম	Dewargam	1htvt	5h2r5
+V	4776	হাইডর	Haidar	1htye	5h20u
+V	4776	কালাইউরা	Kalaiura	1huix	5h1ph
+V	4776	দ্বারিখেল	Dwarikhel	1hv08	5h47n
+V	4776	লুনী	Luni	1hvpv	5h4k5
+V	4776	লাটি	Lati	1hw4r	5h36p
+V	4776	কালিজুড়ী	Kalijuri	1hvzz	5h3o0
+V	4776	ফেনাইকোনা	Penaikona	1hvfb	5h2du
+V	4776	আমবাড়ি	Ambari	1hv2b	5h1vc
+M	4776		Hoaura
+M	4776	ছোটখেল	Chhotakhel
+M	4776	গহড়া	Gahara
+M	4776	শিমইলতলা	Simailtala
+M	4776	গোয়াইন	Gowain
+M	4776	পিরিজপুর	Pirijpur
+M	4776	কর্ণী	Karni
+M	4776	পশ্চিম আলীরগ্রাম	Pashchim Alirgram
+M	4776	ছাতারগ্রাম	Chhatargram
+M	4776	লাবু	Labu
+M	4776	দেওয়ারগাম	Dewargam
+M	4776	হাইডর	Haidar
+M	4776	কালাইউরা	Kalaiura
+M	4776	দ্বারিখেল	Dwarikhel
+M	4776	লুনী	Luni
+M	4776	লাটি	Lati
+M	4776		Fenaikona
+M	4776	আমবাড়ি	Ambari
 V	4777	আইয়র	Aiyor	1hgjw	5i886
 V	4777	উত্তর আইয়র	Uttar Aiyor	1hgm3	5i7xj
 V	4777	উত্তর কসকনকপুর	Uttar Kaskanakpur	1hgmo	5i52w
@@ -43691,70 +43650,70 @@ M	5011	মামুদপুর	Mamudpur
 M	5011	রুহিতনসী	Ruhitansi
 M	5011	শিবপুর	Shibpur
 M	5011	স্বজনগাঁও	Swajangaon
-V	5012		Bishaura Dakkhin
-V	5012		Bishaura Uttar
-V	5012		Brahmandora Dakkhin
-V	5012		Brahmandora Uttar
 V	5012		Madhya Nurpur
 V	5012		Purasunda Dakkhin
 V	5012		Purasunda Pashchim
-V	5012	অলিপুর	Alipur
-V	5012	আখড়া	Akhra
 V	5012	আলগাপুর	Algapur
-V	5012	আহমদপুর	Ahmadpur
 V	5012	উত্তর নূরপুর	Uttar Nurpur
-V	5012	উলুহর	Uluhar
 V	5012	কর মামদপুর	Kar Mamadpur
-V	5012	কেশবপুর	Keshabpur
 V	5012	খারামারা	Kharamara
 V	5012	গয়েবপুর অংশ)	Gayebpur (Part)
 V	5012	চণ্ডীপুর	Chandipur
 V	5012	চানপুর	Chanpur
 V	5012	ছিরামপুর	Chhirampur
-V	5012	ছোট ব্রাহ্মণডুরা	Chhota Brahmandura
-V	5012	জাঙ্গাল	Jangal
-V	5012	দুঃশাসন	Duhshasan
 V	5012	নসরতপুর	Nasratpur
-V	5012	নোয়াগাঁও	Noagaon
-V	5012	নোয়াগাঁও	Noagaon
 V	5012	পশ্চিম নূরপুর	Pashchim Nurpur
-V	5012	পাঞ্চাল	Panchal
-V	5012	পুটিয়া	Putia
-V	5012	বাখরপুর	Bakharpur
-V	5012	বাখরাবাদ	Bakharabad
 V	5012	বাছিরগঞ্জ বাজার	Bachhirganj Bazar
-V	5012	বাদে শেরপুর	Bade Sherpur
 V	5012	বারলারিয়া	Barlaria
 V	5012	মদনপুর	Madanpur
-V	5012	মুনসুরপুর	Munsurpur
-V	5012	মেরাশানি	Merashani
-V	5012	শৈলজুড়া	Shailjura
 V	5012	শ্রীরামপুর	Srirampur
-V	5012	সচিউড়া	Sachiura
 V	5012	সুরাবই	Surabai
-M	5012		Bishaura
-M	5012		Brahmandora
 M	5012		Pashchim Chhirampur
 M	5012		Purasunda
-M	5012		Sherpur Bade
-M	5012		Sherpur Bade Chak
-M	5012	অলিপুর	Alipur
-M	5012	আখড়া	Akhra
-M	5012	আহমদপুর	Ahmadpur
-M	5012	উলুহর	Uluhar
-M	5012	কেশবপুর	Keshabpur
 M	5012	খারামারা	Kharamara
 M	5012	গয়েবপুর অংশ)	Gayebpur (Part)
 M	5012	দক্ষিণ নূরপুর	Dakkhin Nurpur
-M	5012	দুঃশাসন	Duhshasan
 M	5012	নসরতপুর	Nasratpur
-M	5012	পাঞ্চাল	Panchal
-M	5012	পুটিয়া	Putia
-M	5012	মুনসুরপুর	Munsurpur
-M	5012	মেরাশানি	Merashani
 M	5012	লাদিয়া	Ladia
-M	5012	সচিউড়া	Sachiura
 M	5012	সুরাবই	Surabai
+V	5013	অলিপুর	Alipur
+V	5013	সচিউড়া	Sachiura
+V	5013	নোয়াগাঁও	Noagaon
+V	5013	নোয়াগাঁও	Noagaon
+V	5013	মেরাশানি	Merashani
+V	5013	বাখরপুর	Bakharpur
+V	5013	শৈলজুড়া	Shailjura
+V	5013	পাঞ্চাল	Panchal
+V	5013	পুটিয়া	Putia
+V	5013	আহমদপুর	Ahmadpur
+V	5013	জাঙ্গাল	Jangal
+V	5013		Brahmandora Dakkhin
+V	5013		Brahmandora Uttar
+V	5013	মুনসুরপুর	Munsurpur
+V	5013	বাদে শেরপুর	Bade Sherpur
+V	5013	বাখরাবাদ	Bakharabad
+V	5013	উলুহর	Uluhar
+V	5013	আখড়া	Akhra
+V	5013	ছোট ব্রাহ্মণডুরা	Chhota Brahmandura
+V	5013		Bishaura Uttar
+V	5013		Bishaura Dakkhin
+V	5013	কেশবপুর	Keshabpur
+V	5013	দুঃশাসন	Duhshasan
+M	5013		Bishaura
+M	5013		Brahmandora
+M	5013		Sherpur Bade
+M	5013		Sherpur Bade Chak
+M	5013	অলিপুর	Alipur
+M	5013	আখড়া	Akhra
+M	5013	আহমদপুর	Ahmadpur
+M	5013	উলুহর	Uluhar
+M	5013	কেশবপুর	Keshabpur
+M	5013	দুঃশাসন	Duhshasan
+M	5013	পাঞ্চাল	Panchal
+M	5013	পুটিয়া	Putia
+M	5013	মুনসুরপুর	Munsurpur
+M	5013	মেরাশানি	Merashani
+M	5013	সচিউড়া	Sachiura
 V	5014	আলাপুর	Alapur
 V	5014	কদমতলি	Kadamtali
 V	5014	কাজীরগাঁও	Kazirgaon
@@ -44247,6 +44206,51 @@ M	5024	ভাটপাড়া	Bhatpara
 M	5024	মণিরামপুর	Manirampur
 M	5024	লুকড়া ইউনিয়ন	Lukra
 M	5024	শ্যামপুর	Shyampur
+V	5025	ইসলামপুর	Islampur	1hw2d	5h6cs
+V	5025	আলমনগর	Alamnagar	1hvcu	5h60p
+V	5025		Alamnagar Purbapar	1hvoy	5h6fn
+V	5025	বড়বন্দ	Baraband	1huv4	5h68s
+V	5025	বড়বন্দ হাওর	Baraband Haor	1hu5v	5h6is
+V	5025	ভিত্রিখেল	Bhitrikhel	1hvw1	5h75e
+V	5025	ভিত্রিখেল হাওর	Bhitrikhel Haor	1huko	5h78z
+V	5025	কাপাউরা	Kapaura	1hvi7	5h71h
+V	5025		Baurbhag Pashchimpar	1hvyq	5h7r9
+V	5025		Baurbhag Purbapar	1hvh5	5h7tx
+V	5025		Baurbhag Haor Pashchimpar	1huv8	5h8gg
+V	5025		Baurbhag Haor Purbapar	1huge	5h88m
+V	5025	নয়া গাঙ্গেরপার	Naya Gangerpar	1hvyd	5h89u
+V	5025	সংগ্রামপুঞ্জি	Sanggrampunji	1hyol	5h6vt
+V	5025	সংগ্রাম বস্তি লন্ডনীবাজার	Sanggram Basti Londonibazar	1hz0e	5h7ja
+V	5025	নকশিয়া পুঞ্জি	Nakshia Punji	1hydc	5h6i4
+V	5025	চাউরাখেল	Chaurakhel	1hwwc	5h6uv
+V	5025	পাঁচ হাতীখেল	Panch Hatikhel	1hw3t	5h5ci
+V	5025	রাধানগর বাজার গাংপার	Radhanagar Bazar Gangpar	1hw0w	5h6mt
+V	5025	দুভাগ	Dubhag	1hvp7	5h64d
+M	5025		Baurbhag Haor
+M	5025	চাউরাখেল	Chaurakhel
+M	5025	পাঁচ হাতীখেল	Panch Hatikhel
+M	5025	বড়বন্দ	Baraband
+M	5025	বাউরভাগ	Baurbhag
+M	5025	ভিত্রিখেল	Bhitrikhel
+M	5025	ভিত্রিখেল হাওর	Bhitrikhel Haor
+V	5026	বিছনাকান্দি	Bisnakandi
+V	5026		Kulum Chharpar
+V	5026	বগাইয়া	Bagaiya
+V	5026	বগাইয়া হাওর	Bagaiya Haor
+V	5026	ঝারিখাল কান্দি	Jharikhal Kandi
+V	5026	দমদমা হাওর	Damdama Haor
+V	5026	ভিতরগুল	Vitargul
+V	5026	গোরাগ্রাম	Goragram
+V	5026	নতুন ভাঙ্গা হাওর	Natun Bhanga Haor
+M	5026	বিছনাকান্দি	Bisnakandi
+M	5026		Kulum Chhararpar
+M	5026	বগাইয়া	Bagaiya
+M	5026	বগাইয়া হাওর	Bagaiya Haor
+M	5026	ঝারিখাল কান্দি	Jharikhal Kandi
+M	5026	দমদমা হাওর	Damdama Haor
+M	5026	ভিতরগুল	Vitargul
+M	5026	গোরাগ্রাম	Goragram
+M	5026	নতুন ভাঙ্গা হাওর	Natun Bhanga Haor
 M	p6		Sunderbans
 M	p58		Patnipukur
 M	p58	শিবপুর	Shibpur ( শিবপুর)
