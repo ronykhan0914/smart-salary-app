@@ -33,35 +33,25 @@ jobs:
           echo "$BADGING"
           echo "$BADGING" | grep -q "versionCode='2656'"
           echo "$BADGING" | grep -q "versionName='1.0.2656'"
-      - name: Publish release to public download repo
+      - name: Publish APK to public download repository
         uses: softprops/action-gh-release@v2
         with:
           repository: ronykhan0914/smart-salary-app-download
-          token: ${{ secrets.PUBLIC_DOWNLOAD_REPO_TOKEN }}
+          token: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
           tag_name: v1.0.2656
           name: Smart Salary App v1.0.2656
           body: |
             Smart Salary native Android release 1.0.2656 (versionCode 2656).
             Download Smart-Salary.apk and install it.
-          draft: false
-          prerelease: false
           make_latest: true
           files: Smart-Salary.apk
-      - name: Send update notification
-        shell: bash
+          fail_on_unmatched_files: true
+      - name: Notify existing app users about the new APK
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          API_BASE_URL: https://smart-salary-app.onrender.com
           PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
+          RELEASE_TAG: v1.0.2656
         run: |
-          set -euo pipefail
-          if [ -z "${API_BASE_URL:-}" ] || [ -z "${PUSH_CRON_SECRET:-}" ]; then
-            echo "Update notification skipped: API_BASE_URL or PUSH_CRON_SECRET is not configured."
-            exit 1
-          fi
-          API_BASE_URL="${API_BASE_URL%/}"
-          APK_URL="https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.2656/Smart-Salary.apk"
-          PAYLOAD="$(printf '{"title":"Smart Salary update available","body":"Version 1.0.2656 is ready. Tap to download the latest Smart Salary APK.","url":"%s","tag":"app-update-v1.0.2656","appVersion":"1.0.2656","version":"1.0.2656","versionCode":2656,"apkUrl":"%s","downloadUrl":"%s","data":{"type":"app_update","version":"1.0.2656","versionCode":"2656","apkUrl":"%s","downloadUrl":"%s"}}' "$APK_URL" "$APK_URL" "$APK_URL" "$APK_URL" "$APK_URL")"
-          echo "Sending update notification to ${API_BASE_URL}/api/push/app-update"
-          curl --fail-with-body --show-error --silent -X POST "${API_BASE_URL}/api/push/app-update" -H "Authorization: Bearer ${PUSH_CRON_SECRET}" -H "Content-Type: application/json" --data "$PAYLOAD"
-          echo ""
-          echo "Update notification request completed."
+          test -n "$PUSH_CRON_SECRET" || { echo 'PUSH_CRON_SECRET missing; APK was published but update notification was not sent.'; exit 1; }
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -X POST "$API_BASE_URL/api/push/dispatch/update" -H "x-push-secret: $PUSH_CRON_SECRET" -H 'Content-Type: application/json' -d "{\"release\":\"$RELEASE_TAG\"}"
+          echo "Update notification sent for $RELEASE_TAG."
