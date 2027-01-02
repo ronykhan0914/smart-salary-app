@@ -13,6 +13,10 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { timingSafeEqual, createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { loginIdentifier, registerTaqwaAuth } from './taqwa-auth.js';
+import {
+  issueRefreshToken, rotateRefreshToken, revokeRefreshToken,
+  revokeAllRefreshTokens
+} from './auth-refresh.js';
 
 const { Pool } = pg;
 
@@ -175,7 +179,12 @@ async function bearer(req, res, next) {
     return next();
   } catch (err) {
     if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
-      return res.status(401).json({ error: 'অনুমোদন প্রয়োজন' });
+      // ক্লায়েন্ট token_expired পেলে refresh token দিয়ে নবায়ন করে
+      // একবার আবার চেষ্টা করে; অন্য 401-এ সরাসরি লগইন চায়।
+      return res.status(401).json({
+        error: 'অনুমোদন প্রয়োজন',
+        code: err.name === 'TokenExpiredError' ? 'token_expired' : 'unauthorized'
+      });
     }
     console.error('AUTH_CHECK_ERROR:', { code: err.code || 'UNKNOWN', message: err.message });
     return res.status(503).json({ error: 'অনুমোদন যাচাই করা যাচ্ছে না' });
@@ -228,6 +237,7 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     await pool.query('SELECT id, user_id, operation_id, storage_key, created_at FROM user_sync_operations LIMIT 0');
     // Verify notification schema too; ensureSchema applies these additive tables safely.
     await pool.query('SELECT id, user_id, endpoint, subscription FROM push_subscriptions LIMIT 0');
+    await pool.query('SELECT id, user_id, token_hash, expires_at, revoked_at FROM refresh_tokens LIMIT 0');
     await pool.query('SELECT id, kind, content_date, content_key, title, arabic, translation, reference, source_url, source_name, transliteration, footnotes FROM daily_notifications LIMIT 0');
     await pool.query('SELECT daily_id, endpoint, sent_at FROM push_delivery_log LIMIT 0');
     return res.json({ ok: true, service: 'smart-salary-api', database: 'ready', notifications: 'ready' });
@@ -346,7 +356,33 @@ app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
     return res.status(401).json({ error: 'ইউজারনেম/ইমেইল বা পাসওয়ার্ড সঠিক নয়' });
   }
   const user = q.rows[0];
-  return res.json({ token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }), user: { id: user.id, username: user.username, employeeCode: user.employee_code, email: user.email || null, profile: user.profile } });
+  // "মনে রাখুন" না দিলে refresh token দেওয়া হয় না: access token-এর
+  // ১২ ঘণ্টা মেয়াদ শেষ হলেই আবার লগইন লাগবে (মূল session নিয়ম)।
+  const refreshToken = body.remember === false
+    ? null : await issueRefreshToken(pool, user.id);
+  return res.json({ token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }), refreshToken, user: { id: user.id, username: user.username, employeeCode: user.employee_code, email: user.email || null, profile: user.profile } });
+}));
+
+// Access JWT (১২ ঘণ্টা) মেয়াদ শেষ হলে refresh token (৩০ দিন, rotation)
+// দিয়ে নতুন জোড়া; পাসওয়ার্ড সংরক্ষণ/পাঠানো লাগে না।
+app.post('/api/auth/refresh', authLimit, asyncRoute(async (req, res) => {
+  const rotated = await rotateRefreshToken(pool, req.body?.refreshToken);
+  if (!rotated) {
+    return res.status(401).json({
+      error: 'সেশন মেয়াদ শেষ। আবার লগইন করুন।', code: 'refresh_expired'
+    });
+  }
+  return res.json({
+    token: sign({ sub: rotated.userId, role: 'user', app: 'smart-salary' }),
+    refreshToken: rotated.refreshToken,
+    user: rotated.user
+  });
+}));
+
+// লগআউটে এই ডিভাইসের refresh token সার্ভারেও বাতিল হয়।
+app.post('/api/auth/logout', asyncRoute(async (req, res) => {
+  await revokeRefreshToken(pool, req.body?.refreshToken);
+  return res.json({ ok: true });
 }));
 
 app.post('/api/auth/change-password', bearer, authLimit, asyncRoute(async (req, res) => {
@@ -364,7 +400,15 @@ app.post('/api/auth/change-password', bearer, authLimit, asyncRoute(async (req, 
   const passwordHash = await bcrypt.hash(newPassword, 12);
   const updated = await pool.query('UPDATE app_users SET password_hash = $1, updated_at = NOW() WHERE id = $2 AND is_active = TRUE RETURNING id', [passwordHash, req.claims.sub]);
   if (!updated.rowCount) return res.status(404).json({ error: 'অ্যাকাউন্ট পাওয়া যায়নি' });
-  return res.json({ ok: true, message: 'পাসওয়ার্ড পরিবর্তন হয়েছে' });
+  // পাসওয়ার্ড বদলালে অন্য ডিভাইসের refresh token বাতিল; এই ডিভাইসের
+  // জন্য নতুন জোড়া ফেরত যায় যাতে হঠাৎ লগআউট না হয়।
+  await revokeAllRefreshTokens(pool, req.claims.sub);
+  const refreshToken = await issueRefreshToken(pool, req.claims.sub);
+  return res.json({
+    ok: true, message: 'পাসওয়ার্ড পরিবর্তন হয়েছে',
+    token: sign({ sub: req.claims.sub, role: 'user', app: 'smart-salary' }),
+    refreshToken
+  });
 }));
 
 // তাকওয়া (আলাদা অ্যাপ) মেইল লগইন/নিবন্ধন/পুনরুদ্ধার ও নিজস্ব ডেটা —

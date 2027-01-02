@@ -68,6 +68,19 @@ interface PrayerDao {
     @Query("DELETE FROM qada_records WHERE id = :id AND accountKey = :account")
     suspend fun deleteQada(id: Long, account: String)
 
+    @Query("SELECT * FROM prayer_records WHERE accountKey = :account ORDER BY date, prayerId")
+    suspend fun allOnce(account: String): List<PrayerRecord>
+
+    @Query("SELECT * FROM qada_records WHERE accountKey = :account ORDER BY status, originalDate")
+    suspend fun qadaAllOnce(account: String): List<QadaRecord>
+
+    /** ফোন থেকে account ডিলিট: নামাজ/কাজা রেকর্ড মোছা */
+    @Query("DELETE FROM prayer_records WHERE accountKey = :account")
+    suspend fun deletePrayerByAccount(account: String)
+
+    @Query("DELETE FROM qada_records WHERE accountKey = :account")
+    suspend fun deleteQadaByAccount(account: String)
+
     @Query("UPDATE prayer_records SET accountKey = :account WHERE accountKey = ''")
     suspend fun claimLegacyPrayer(account: String)
 

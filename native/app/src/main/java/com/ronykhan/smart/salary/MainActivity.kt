@@ -175,135 +175,324 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
     }
 
 
-    // ===== পূর্ণ sync (Batch 3): rec/leave/calendarHolidays/photo/idCard/
-    // fund/profile + day, আপলোড+ডাউনলোড merge (মূল cloudSync হুবহু entity) =====
+    // ===== পূর্ণ sync: rec/day/leave/fund/calendarHolidays/namaz/profile/
+    // idCard/photo — আপলোড+ডাউনলোড merge (মূল cloudSync ৯ entity) =====
     var syncBusy by remember { mutableStateOf(false) }
-    suspend fun fullSync(): String {
-        val token = store.token() ?: return "আগে লগইন করুন"
-        if (syncBusy) return "সিঙ্ক চলছে…"
-        syncBusy = true
-        try {
-            val salaryStore = com.ronykhan.smart.salary.salary.SalaryStore(appContext)
-            val merged = withContext(Dispatchers.IO) {
-                val remoteState = com.ronykhan.smart.salary.net.ApiClient
-                    .syncState(token)
-                fun remote(entity: String) =
-                    SyncManager.entityFromState(remoteState, entity)
-                // ডাউনলোড merge: স্থানীয় অফলাইন সম্পাদনা হারায় না
-                val recMerged = SyncManager.mergeRec(
-                    salaryStore.exportMonthlyJson(), remote("rec"))
-                val leaveMerged = SyncManager.mergeLeave(
-                    salaryStore.exportLeaveJson(), remote("leave"))
-                val calMerged = SyncManager.mergeCalendarHolidays(
-                    salaryStore.exportCalendarHolidaysJson(),
-                    remote("calendarHolidays") as? org.json.JSONObject)
-                val fundMerged = SyncManager.mergeFund(
-                    salaryStore.exportFundJson(),
-                    remote("fund") as? org.json.JSONObject)
-                val photoMerged = SyncManager.mergeMedia(
-                    store.photoUri.takeIf { it.startsWith("data:") },
-                    remote("photo"))
-                val idCardMerged = SyncManager.mergeMedia(
-                    store.idCardUri.takeIf { it.startsWith("data:") },
-                    remote("idCard"))
-                // day: বিদ্যমান conflict-preserve পরিকল্পনা
-                val pendingDeleted = store.pendingDeletedDays()
-                val deletedAt = store.deletedDayAt()
-                val localUpdatedAt = store.dayUpdatedAt()
-                val localDays = allRecords.map {
-                    SyncManager.SyncedDay(it, localUpdatedAt[it.date] ?: 0L) }
-                val remoteDays = SyncManager.syncedDaysFromState(remoteState)
-                val plan = SyncManager.planDayUpload(
-                    localDays, remoteDays, pendingDeleted, deletedAt,
-                    System.currentTimeMillis())
-                // আপলোড: core entity ৩টি করে, media আলাদা (মূল cloudSync ক্রম)
-                val profileJson = store.profileJson(store.load(),
-                    SyncManager.nightTiffinRulesJson(
-                        salaryStore.loadStructure()?.nightTiffinRules))
-                val core = mutableListOf<org.json.JSONObject>()
-                core.add(SyncManager.operation("rec", recMerged))
-                core.add(SyncManager.operation("leave", leaveMerged))
-                core.add(SyncManager.operation("calendarHolidays", calMerged))
-                core.add(SyncManager.operation("fund", fundMerged))
-                core.add(SyncManager.operation("profile", profileJson))
-                val dayPayload = org.json.JSONObject()
-                    .put("items", SyncManager.syncedDayPayload(plan.send))
-                    .put("deletedKeys", JSONArray(plan.deletedKeys))
-                    .put("deletedAt", plan.deletedAt)
-                core.add(SyncManager.operation("day", dayPayload))
-                var result: org.json.JSONObject? = null
-                core.chunked(3).forEach { batch ->
-                    val ops = JSONArray(); batch.forEach { ops.put(it) }
-                    result = com.ronykhan.smart.salary.net.ApiClient
-                        .syncOperations(token, ops)
-                }
-                listOf("photo" to photoMerged, "idCard" to idCardMerged)
-                    .forEach { (entity, value) ->
-                        if (value != null) {
-                            result = com.ronykhan.smart.salary.net.ApiClient
-                                .syncOperations(token, JSONArray().put(
-                                    SyncManager.operation(entity, value)))
-                        }
-                    }
-                // সার্ভারের চূড়ান্ত state আবার merge করে স্থানীয়তে প্রয়োগ
-                val finalState = result ?: remoteState
-                val dayResult = SyncManager.mergeDownloadedDays(
-                    localDays, SyncManager.syncedDaysFromState(finalState),
-                    pendingDeleted, deletedAt, store.syncSnapshotDayAt())
-                store.clearDeletedDays(pendingDeleted)
-                store.saveSyncSnapshotDayAt(
-                    SyncManager.syncedDaysFromState(finalState)
-                        .associate { it.record.date to it.updatedAt })
-                store.replaceDayUpdatedAt(dayResult.upsert.associate {
-                    it.record.date to it.updatedAt })
-                // সব entity স্থানীয়তে প্রয়োগ (restore-এর মতোই)
-                salaryStore.restoreMonthlyJson(
-                    SyncManager.mergeRec(recMerged,
-                        SyncManager.entityFromState(finalState, "rec")).toString())
-                salaryStore.restoreLeaveJson(
-                    SyncManager.mergeLeave(leaveMerged,
-                        SyncManager.entityFromState(finalState, "leave")).toString())
-                salaryStore.restoreCalendarHolidaysJson(
-                    SyncManager.mergeCalendarHolidays(calMerged,
-                        SyncManager.entityFromState(finalState, "calendarHolidays")
-                            as? org.json.JSONObject).toString())
-                salaryStore.restoreFundJson(fundMerged.toString())
-                if (photoMerged != null && store.photoUri.isBlank())
-                    store.photoUri = photoMerged
-                if (idCardMerged != null && store.idCardUri.isBlank())
-                    store.idCardUri = idCardMerged
-                dayResult
+    var syncQueued by remember { mutableStateOf(false) }
+    var loginTarget by remember { mutableStateOf("") }
+    var loginTab by remember { mutableStateOf("login") }
+    var loginNotice by remember { mutableStateOf("") }
+
+    suspend fun applyNamaz(namaz: org.json.JSONObject, acct: String) {
+        val (prayers, qada) = SyncManager.parseNamaz(namaz)
+        prayers.forEach {
+            db.prayerDao().upsert(it.copy(accountKey = acct)) }
+        val existing = db.prayerDao().qadaAllOnce(acct)
+        qada.forEach { q ->
+            val old = existing.firstOrNull {
+                it.prayerId == q.prayerId &&
+                    it.originalDate == q.originalDate }
+            when {
+                old == null ->
+                    db.prayerDao().addQada(q.copy(accountKey = acct))
+                q.status == "done" && old.status != "done" ->
+                    db.prayerDao().completeQada(old.id,
+                        q.completed ?: LocalDate.now().toString(), acct)
             }
-            merged.upsert.forEach {
-                db.dailyRecordDao().upsert(it.record.copy(accountKey = account)) }
-            merged.deleteDates.forEach {
-                db.dailyRecordDao().delete(it, account) }
-            store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
-                .replace("T", " ")
-            return "সিঙ্ক সম্পন্ন: সব তথ্য (বেতন, ছুটি, ছুটির ক্যালেন্ডার, " +
-                "ছবি, আইডি কার্ড) মিশেছে"
-        } catch (e: Exception) {
-            return "সিঙ্ক হয়নি (অফলাইন?): ${e.message} — ফোনের ডাটা অক্ষত আছে"
-        } finally {
-            syncBusy = false
         }
     }
 
-    // পরিবর্তনে auto sync (debounce ৩ সেকেন্ড): রেকর্ড/প্রোফাইল বদলালে বা
-    // পেজ বদলালে; লগইন না থাকলে নয়। একই signature বারবার পাঠানো হয় না।
+    suspend fun fullSyncOnce(): String {
+        val token = store.token() ?: return "আগে লগইন করুন"
+        val acct = account.ifBlank { store.activeAccount }
+        if (acct.isBlank()) return "আগে লগইন করুন"
+        val salaryStore = com.ronykhan.smart.salary.salary.SalaryStore(appContext)
+        val merged = withContext(Dispatchers.IO) {
+            val remoteState = com.ronykhan.smart.salary.net.ApiClient
+                .syncState(token)
+            fun remote(entity: String) =
+                SyncManager.entityFromState(remoteState, entity)
+            // ডাউনলোড merge: স্থানীয় অফলাইন সম্পাদনা হারায় না
+            val recMerged = SyncManager.mergeRec(
+                salaryStore.exportMonthlyJson(), remote("rec"))
+            val leaveMerged = SyncManager.mergeLeave(
+                salaryStore.exportLeaveJson(), remote("leave"))
+            val calMerged = SyncManager.mergeCalendarHolidays(
+                salaryStore.exportCalendarHolidaysJson(),
+                remote("calendarHolidays") as? org.json.JSONObject)
+            val fundMerged = SyncManager.mergeFund(
+                salaryStore.exportFundJson(),
+                remote("fund") as? org.json.JSONObject)
+            // namaz: Room নামাজ/কাজা ↔ মূল {days,qada} আকার
+            val localNamaz = SyncManager.namazPayload(
+                db.prayerDao().allOnce(acct),
+                db.prayerDao().qadaAllOnce(acct))
+            val namazMerged = SyncManager.mergeNamaz(localNamaz,
+                remote("namaz") as? org.json.JSONObject)
+            // ছবি: পুরোনো content URI থাকলে data URL-এ রূপান্তর;
+            // snapshot থেকে স্থানীয় না বদলালে অন্য ডিভাইসেরটা আসে
+            fun mediaValue(uri: String, maxDim: Int): String? =
+                if (uri.isBlank()) null
+                else if (uri.startsWith("data:")) uri
+                else com.ronykhan.smart.salary.data.MediaDataUrl
+                    .fromUri(appContext, uri, maxDim)
+            val localPhoto = mediaValue(store.photoUri, 512)
+            val localIdCard = mediaValue(store.idCardUri, 1024)
+            val photoUpload = SyncManager.mediaDownload(
+                localPhoto, remote("photo"), store.syncedPhoto)
+            val idCardUpload = SyncManager.mediaDownload(
+                localIdCard, remote("idCard"), store.syncedIdCard)
+            // day: বিদ্যমান conflict-preserve পরিকল্পনা
+            val pendingDeleted = store.pendingDeletedDays()
+            val deletedAt = store.deletedDayAt()
+            val localUpdatedAt = store.dayUpdatedAt()
+            val localDays = allRecords.map {
+                SyncManager.SyncedDay(it, localUpdatedAt[it.date] ?: 0L) }
+            val remoteDays = SyncManager.syncedDaysFromState(remoteState)
+            val plan = SyncManager.planDayUpload(
+                localDays, remoteDays, pendingDeleted, deletedAt,
+                System.currentTimeMillis())
+            // আপলোড: core entity ৩টি করে, media আলাদা (মূল cloudSync ক্রম)
+            val profileJson = store.profileJson(store.load(),
+                SyncManager.nightTiffinRulesJson(
+                    salaryStore.loadStructure()?.nightTiffinRules))
+            val localProfileText = profileJson.toString()
+            val core = mutableListOf<org.json.JSONObject>()
+            core.add(SyncManager.operation("rec", recMerged))
+            core.add(SyncManager.operation("leave", leaveMerged))
+            core.add(SyncManager.operation("calendarHolidays", calMerged))
+            core.add(SyncManager.operation("fund", fundMerged))
+            core.add(SyncManager.operation("namaz", namazMerged))
+            core.add(SyncManager.operation("profile", profileJson))
+            val dayPayload = org.json.JSONObject()
+                .put("items", SyncManager.syncedDayPayload(plan.send))
+                .put("deletedKeys", JSONArray(plan.deletedKeys))
+                .put("deletedAt", plan.deletedAt)
+            core.add(SyncManager.operation("day", dayPayload))
+            var result: org.json.JSONObject? = null
+            core.chunked(3).forEach { batch ->
+                val ops = JSONArray(); batch.forEach { ops.put(it) }
+                result = com.ronykhan.smart.salary.net.ApiClient
+                    .syncOperations(token, ops)
+            }
+            // media: মোছাও (null) পাঠানো হয় যাতে অন্য ডিভাইসে মুছে যায়;
+            // রূপান্তর ব্যর্থ পুরোনো URI থাকলে সেই entity ছোঁয়া হয় না
+            if (store.photoUri.isBlank() || localPhoto != null) {
+                result = com.ronykhan.smart.salary.net.ApiClient
+                    .syncOperations(token, JSONArray().put(
+                        SyncManager.operation("photo",
+                            photoUpload ?: org.json.JSONObject.NULL)))
+            }
+            if (store.idCardUri.isBlank() || localIdCard != null) {
+                result = com.ronykhan.smart.salary.net.ApiClient
+                    .syncOperations(token, JSONArray().put(
+                        SyncManager.operation("idCard",
+                            idCardUpload ?: org.json.JSONObject.NULL)))
+            }
+            // সার্ভারের চূড়ান্ত state আবার merge করে স্থানীয়তে প্রয়োগ
+            val finalState = result ?: remoteState
+            val dayResult = SyncManager.mergeDownloadedDays(
+                localDays, SyncManager.syncedDaysFromState(finalState),
+                pendingDeleted, deletedAt, store.syncSnapshotDayAt())
+            store.clearDeletedDays(pendingDeleted)
+            store.saveSyncSnapshotDayAt(
+                SyncManager.syncedDaysFromState(finalState)
+                    .associate { it.record.date to it.updatedAt })
+            store.replaceDayUpdatedAt(dayResult.upsert.associate {
+                it.record.date to it.updatedAt })
+            salaryStore.restoreMonthlyJson(
+                SyncManager.mergeRec(recMerged,
+                    SyncManager.entityFromState(finalState, "rec")).toString())
+            salaryStore.restoreLeaveJson(
+                SyncManager.mergeLeave(leaveMerged,
+                    SyncManager.entityFromState(finalState, "leave")).toString())
+            salaryStore.restoreCalendarHolidaysJson(
+                SyncManager.mergeCalendarHolidays(calMerged,
+                    SyncManager.entityFromState(finalState, "calendarHolidays")
+                        as? org.json.JSONObject).toString())
+            // fund: চূড়ান্ত state-এর সঙ্গে merge (আগের merge নয়)
+            salaryStore.restoreFundJson(
+                SyncManager.mergeFund(fundMerged,
+                    SyncManager.entityFromState(finalState, "fund")
+                        as? org.json.JSONObject).toString())
+            // profile download: স্থানীয় অপরিবর্তিত থাকলে সার্ভারেরটা
+            val remoteProfile = SyncManager.entityFromState(
+                finalState, "profile") as? org.json.JSONObject
+            if (SyncManager.shouldApplyRemoteProfile(localProfileText,
+                    store.syncedProfileJson, remoteProfile)) {
+                store.saveFromServerJson(remoteProfile!!, acct,
+                    remoteProfile.optString("id",
+                        store.load().employeeCode))
+            }
+            store.syncedProfileJson =
+                store.profileJson(store.load()).toString()
+            // ছবি download: চূড়ান্ত মান প্রয়োগ + snapshot হালনাগাদ
+            val photoFinal = SyncManager.mediaDownload(localPhoto,
+                SyncManager.entityFromState(finalState, "photo"),
+                store.syncedPhoto)
+            if (store.photoUri.isBlank() || localPhoto != null) {
+                store.photoUri = photoFinal ?: ""
+                store.syncedPhoto = photoFinal ?: ""
+            }
+            val idCardFinal = SyncManager.mediaDownload(localIdCard,
+                SyncManager.entityFromState(finalState, "idCard"),
+                store.syncedIdCard)
+            if (store.idCardUri.isBlank() || localIdCard != null) {
+                store.idCardUri = idCardFinal ?: ""
+                store.syncedIdCard = idCardFinal ?: ""
+            }
+            val namazFinal = SyncManager.mergeNamaz(namazMerged,
+                SyncManager.entityFromState(finalState, "namaz")
+                    as? org.json.JSONObject)
+            store.syncRevision = finalState.optLong("revision",
+                store.syncRevision)
+            Triple(dayResult, namazFinal, acct)
+        }
+        merged.first.upsert.forEach {
+            db.dailyRecordDao().upsert(it.record.copy(accountKey = merged.third)) }
+        merged.first.deleteDates.forEach {
+            db.dailyRecordDao().delete(it, merged.third) }
+        applyNamaz(merged.second, merged.third)
+        profile = store.load()
+        store.lastSyncAt = LocalDateTime.now().toString().substring(0, 16)
+            .replace("T", " ")
+        return "সিঙ্ক সম্পন্ন: সব তথ্য (বেতন, ছুটি, ছুটির ক্যালেন্ডার, " +
+            "নামাজ, প্রোফাইল, ছবি, আইডি কার্ড) মিশেছে"
+    }
+
+    /**
+     * Pending queueসহ sync (মূল queueCloudSync): ব্যর্থ হলে pending
+     * জমা থাকে ও online/poll-এ আবার চেষ্টা হয়; চলমান sync-এর মধ্যে
+     * নতুন অনুরোধ এলে শেষে আরেকবার চলে। 401 (refresh-ও ব্যর্থ)
+     * হলে session মুছে লগইন পেজে পাঠানো হয়।
+     */
+    suspend fun fullSync(): String {
+        if (store.token() == null) return "আগে লগইন করুন"
+        if (syncBusy) {
+            syncQueued = true
+            store.syncPending = true
+            return "সিঙ্ক চলছে… শেষ হলে আবার হবে"
+        }
+        syncBusy = true
+        var message = ""
+        try {
+            do {
+                syncQueued = false
+                message = try {
+                    val result = fullSyncOnce()
+                    store.syncPending = false
+                    store.syncAttempts = 0
+                    result
+                } catch (e: com.ronykhan.smart.salary.net.ApiException) {
+                    if (e.code == 401) {
+                        store.syncPending = true
+                        loginTarget = store.activeAccount
+                        loginTab = "login"
+                        loginNotice = "সেশন মেয়াদ শেষ হয়েছে। " +
+                            "আবার লগইন করুন; ফোনের তথ্য অক্ষত আছে।"
+                        store.clearSession()
+                        resetTo("login")
+                        "সেশন মেয়াদ শেষ: আবার লগইন করুন"
+                    } else {
+                        store.syncPending = true
+                        store.syncAttempts =
+                            minOf(9, store.syncAttempts + 1)
+                        "সিঙ্ক হয়নি: ${e.message} — পরে আবার চেষ্টা হবে, " +
+                            "ফোনের ডাটা অক্ষত আছে"
+                    }
+                } catch (e: Exception) {
+                    store.syncPending = true
+                    store.syncAttempts = minOf(9, store.syncAttempts + 1)
+                    "সিঙ্ক হয়নি (অফলাইন?): ${e.message} — " +
+                        "online হলে নিজে পাঠানো হবে, ফোনের ডাটা অক্ষত আছে"
+                }
+            } while (syncQueued && store.isLoggedIn)
+        } finally {
+            syncBusy = false
+        }
+        return message
+    }
+
+    // পরিবর্তনে auto sync (debounce ৩ সেকেন্ড): সব entity-র বিষয়বস্তু
+    // hash বদলালে বা pending থাকলে; ব্যর্থ হলে signature সংরক্ষণ হয়
+    // না, তাই একই অবস্থায় আবার চেষ্টা হয় (মূল queueCloudSync)।
     LaunchedEffect(allRecords, profile, screen, account) {
         if (!store.isLoggedIn || account.isBlank() ||
             screen == "splash" || screen == "login") return@LaunchedEffect
         delay(3000)
-        val signature = (allRecords.size.toString() + ":" +
-            allRecords.sumOf { it.overtimeHours } + ":" +
-            profile.monthlyTotal + ":" + account)
+        val salaryStore = com.ronykhan.smart.salary.salary.SalaryStore(appContext)
+        val signature = listOf(
+            allRecords.joinToString("|") {
+                "${it.date}:${it.status}:${it.shift}:${it.overtimeHours}:" +
+                    "${it.tiffin}:${it.night}:${it.leaveType}" },
+            store.profileJson(store.load()).toString(),
+            salaryStore.exportMonthlyJson().toString(),
+            salaryStore.exportLeaveJson().toString(),
+            salaryStore.exportCalendarHolidaysJson().toString(),
+            salaryStore.exportFundJson().toString(),
+            store.photoUri.hashCode().toString(),
+            store.idCardUri.hashCode().toString(),
+            store.pendingDeletedDays().sorted().joinToString(","),
+            account
+        ).joinToString("#").hashCode().toString()
         val prefs = appContext.getSharedPreferences(
             "smart_salary_profile", android.content.Context.MODE_PRIVATE)
-        if (prefs.getString("last_auto_sync_sig", "") == signature &&
+        if (!store.syncPending &&
+            prefs.getString("last_auto_sync_sig", "") == signature &&
             screen != "backup") return@LaunchedEffect
         fullSync()
-        prefs.edit().putString("last_auto_sync_sig", signature).apply()
+        if (!store.syncPending)
+            prefs.edit().putString("last_auto_sync_sig", signature).apply()
+    }
+
+    // Online হলে pending sync পাঠানো (মূল window 'online' listener)
+    DisposableEffect(account) {
+        val cm = appContext.getSystemService(
+            android.content.Context.CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager
+        val callback = object : android.net.ConnectivityManager
+            .NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                if (store.isLoggedIn && store.syncPending)
+                    scope.launch { fullSync() }
+            }
+        }
+        runCatching {
+            cm?.registerNetworkCallback(
+                android.net.NetworkRequest.Builder()
+                    .addCapability(android.net.NetworkCapabilities
+                        .NET_CAPABILITY_INTERNET)
+                    .build(), callback)
+        }
+        onDispose { runCatching { cm?.unregisterNetworkCallback(callback) } }
+    }
+
+    // পর্যায়ক্রমিক poll (মূল cloudPoll: ৩ মিনিট, revision তুলনা;
+    // শুরুতে ৮ সেকেন্ড পর একবার)। Pending থাকলে upload-ই আগে।
+    LaunchedEffect(account) {
+        if (account.isBlank()) return@LaunchedEffect
+        delay(8000)
+        while (true) {
+            if (store.isLoggedIn) {
+                if (store.syncPending) {
+                    fullSync()
+                } else {
+                    val token = store.token()
+                    if (token != null) {
+                        val remoteRevision = runCatching {
+                            withContext(Dispatchers.IO) {
+                                com.ronykhan.smart.salary.net.ApiClient
+                                    .syncState(token)
+                                    .optLong("revision", 0L)
+                            }
+                        }.getOrNull()
+                        if (remoteRevision != null &&
+                            remoteRevision > store.syncRevision) fullSync()
+                    }
+                }
+            }
+            delay(180000)
+        }
     }
 
     // Android ব্যাক: history stack ধরে আগের পেজে; হোমে exit
@@ -498,11 +687,17 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                     onSwitchAccount = { username ->
                         if (username != store.activeAccount) {
                             store.snapshotCurrent(); store.clearSession()
+                            // লক্ষ্য username বসিয়ে লগইন (মূল goLogin(k))
+                            loginTarget = username; loginTab = "login"
+                            loginNotice = ""
                             resetTo("login")
                         }
                     },
                     onAddAccount = {
                         store.snapshotCurrent(); store.clearSession()
+                        // মূল "আরেকটি হিসাব": সরাসরি register ট্যাব
+                        loginTarget = ""; loginTab = "register"
+                        loginNotice = ""
                         resetTo("login")
                     },
                     onLogout = {
@@ -578,18 +773,36 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             { goBack() }, allRecords = allRecords)
         "login" -> LoginScreen(store, onDone = {
             profile = store.load()
+            loginNotice = ""; loginTarget = ""; loginTab = "login"
             // মূল freshLogin: লগইনের পর release notice দেখানো হয় না
             store.acknowledgeRelease(installedVersion)
             releasePending = false
             resetTo("home")
             // লগইনের পর এই ফোনের FCM token এই অ্যাকাউন্টে নিবন্ধন
             PushNotifications.register(appContext)
+            // লগইনের পরপরই cloud restore/sync (মূল cloudRestore)
+            scope.launch { fullSync() }
         },
-            onBack = { goBack() })
+            onBack = { goBack() },
+            initialUsername = loginTarget,
+            initialTab = loginTab,
+            initialNotice = loginNotice)
         "profile" -> ProfileScreen(store, onSaved = { profile = it },
             onBack = { goBack() })
         "settings" -> SettingsScreen(store, onBack = { goBack() },
-            onLogout = { resetTo("login") })
+            onLogout = { resetTo("login") },
+            onDeleteAccount = { username ->
+                scope.launch {
+                    db.dailyRecordDao().deleteByAccount(username)
+                    db.prayerDao().deletePrayerByAccount(username)
+                    db.prayerDao().deleteQadaByAccount(username)
+                }
+            },
+            onLoginDone = {
+                profile = store.load()
+                PushNotifications.register(appContext)
+                scope.launch { fullSync() }
+            })
         "notifications" -> NotificationCenterScreen(store) { goBack() }
         "taqwa" -> TaqwaScreen(db, taqwaStore) { goBack() }
         "admin" -> AdminScreen { goBack() }
@@ -601,6 +814,14 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             onLogin = { navigate("login") },
             onLogout = { resetTo("login") }, onBack = { goBack() },
             records = allRecords,
+            namazJson = {
+                SyncManager.namazPayload(
+                    db.prayerDao().allOnce(account),
+                    db.prayerDao().qadaAllOnce(account))
+            },
+            onRestoreNamaz = { namaz ->
+                scope.launch { applyNamaz(namaz, account) }
+            },
             onRestoreDays = { days ->
                 scope.launch {
                     days.forEach { r ->

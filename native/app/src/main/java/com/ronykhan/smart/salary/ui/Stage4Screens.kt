@@ -134,12 +134,15 @@ private fun applyNightTiffinRules(context: android.content.Context,
  */
 @Composable
 fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
-                initialUsername: String = "") {
-    var tab by remember { mutableStateOf("login") } // login|register|recover|created
+                initialUsername: String = "",
+                initialTab: String = "login",
+                initialNotice: String = "") {
+    var tab by remember(initialTab) {
+        mutableStateOf(initialTab) } // login|register|recover|created
     // account বদলাতে goLogin(k): লক্ষ্য username আগে থেকে বসানো (PR #112)
-    var username by remember {
+    var username by remember(initialUsername) {
         mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
-    var notice by remember { mutableStateOf("") }
+    var notice by remember(initialNotice) { mutableStateOf(initialNotice) }
     AcctShell("", onBack, showBack = true) {
         // মূল লোগো + SMART SALARY + tagline (login brand)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -243,9 +246,13 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                 scope.launch {
                     try {
                         val res = withContext(Dispatchers.IO) {
-                            ApiClient.login(user, password) }
-                        if (rememberMe) store.saveToken(res.getString("token"))
-                        else store.clearToken()
+                            ApiClient.login(user, password, rememberMe) }
+                        // মনে রাখুন: access+refresh (৩০ দিন নবায়ন);
+                        // না হলে শুধু access, মেমরি session-এ sync চলবে
+                        store.saveToken(res.getString("token"),
+                            refreshToken = if (rememberMe)
+                                res.optString("refreshToken")
+                                    .takeIf { it.isNotBlank() } else null)
                         val u = res.optJSONObject("user") ?: JSONObject()
                         val serverProfile =
                             u.optJSONObject("profile") ?: JSONObject()
@@ -386,6 +393,8 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                     pw != pw2 -> "পাসওয়ার্ড দুবার মেলেনি"
                     else -> ""
                 }
+                if (err.isEmpty()) err = store.duplicateRegistration(
+                    user, empId, email) ?: ""
                 if (err.isNotEmpty()) return@Button
                 busy = true; err = "নিরাপদ অ্যাকাউন্ট তৈরি হচ্ছে…"
                 val username = user.trim().lowercase()
@@ -404,18 +413,69 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                             .put("adj", 0).put("attB", 0).put("shiftB", 0)
                             .put("busDed", 0).put("fundDed", 0).put("hist", JSONArray())
                         val res = withContext(Dispatchers.IO) {
-                            try { ApiClient.health() } catch (e: Exception) { }
-                            ApiClient.register(username, empId.trim(), pw, mail, profile)
+                            // মূল waitForRegistrationApi: health ৩ বার
+                            // retry (১.৮ সেকেন্ড ব্যবধান), প্রস্তুত না
+                            // হলে নিবন্ধন শুরুই হয় না
+                            var lastError: Exception? = null
+                            var ready = false
+                            for (attempt in 0 until 3) {
+                                try {
+                                    val health = ApiClient.health()
+                                    if (health.optBoolean("ok") &&
+                                        health.optString("database") == "ready") {
+                                        ready = true; break
+                                    }
+                                    lastError = IllegalStateException(
+                                        if (health.optString("database") ==
+                                            "schema_not_ready")
+                                            "ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+                                        else "কেন্দ্রীয় সার্ভার প্রস্তুত নয়।")
+                                } catch (e: Exception) { lastError = e }
+                                if (attempt < 2)
+                                    kotlinx.coroutines.delay(1800)
+                            }
+                            if (!ready) throw IllegalStateException(
+                                lastError?.message?.takeIf {
+                                    it.contains("ডাটাবেস") ||
+                                        it.contains("সার্ভার প্রস্তুত") }
+                                    ?: "সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।")
+                            try {
+                                ApiClient.register(username, empId.trim(),
+                                    pw, mail, profile)
+                            } catch (e: ApiException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // Network ছিন্ন: হিসাব তৈরি হয়ে থাকতে
+                                // পারে — login দিয়ে reconcile (মূল নিয়ম);
+                                // সফল হলে তৈরি হিসেবেই ধরা হয়
+                                try {
+                                    ApiClient.login(username, pw,
+                                        remember = false)
+                                } catch (loginError: Exception) { throw e }
+                            }
                         }
                         val token = res.optString("token")
                         if (token.isEmpty())
                             throw IllegalStateException("সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।")
                         store.saveToken(token)
-                        store.saveFromServerJson(profile, username, empId.trim())
+                        // মূল নিয়ম: নিবন্ধনের পর session চালু হয় না,
+                        // লগইন পেজে পাসওয়ার্ড দিয়ে লগইন বাধ্যতামূলক
+                        store.saveFromServerJson(profile, username,
+                            empId.trim(), rememberSession = false,
+                            startSession = false)
                         val code = ProfileStore.genRecoveryCode()
                         withContext(Dispatchers.IO) {
-                            store.saveOfflineCredential(username, pw) }
+                            store.saveOfflineCredential(username, pw)
+                            // নিবন্ধনের পরপরই cloud sync (মূল cloudSync):
+                            // নতুন হিসাবের profile entity সার্ভারে যায়
+                            runCatching {
+                                SyncManager.uploadProfile(token,
+                                    store.profileJson(store.load()))
+                            }
+                        }
                         store.saveRecovery(question, answer, code)
+                        store.snapshotCurrent(username)
+                        store.clearSession()
                         onCreated(username, code)
                     } catch (e: Exception) {
                         err = "অ্যাকাউন্ট তৈরি হয়নি: ${e.message}"
@@ -584,20 +644,31 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
     var msg by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    fun persistUri(uri: Uri): String {
+    // মূল অ্যাপের মতো data URL সংরক্ষণ: content URI অন্য ডিভাইসে
+    // চলবে না, data URL sync/backup-এ যায় ও download-এ ফিরে আসে।
+    fun persistUri(uri: Uri, maxDim: Int): String {
         try {
             context.contentResolver.takePersistableUriPermission(
                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (e: Exception) { }
-        return uri.toString()
+        return com.ronykhan.smart.salary.data.MediaDataUrl
+            .fromUri(context, uri.toString(), maxDim) ?: uri.toString()
     }
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { photoUri = persistUri(uri); store.photoUri = photoUri }
+        if (uri != null) scope.launch {
+            val value = withContext(Dispatchers.IO) { persistUri(uri, 512) }
+            photoUri = value; store.photoUri = value
+            store.syncPending = true
+        }
     }
     val idCardPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { idCardUri = persistUri(uri); store.idCardUri = idCardUri }
+        if (uri != null) scope.launch {
+            val value = withContext(Dispatchers.IO) { persistUri(uri, 1024) }
+            idCardUri = value; store.idCardUri = value
+            store.syncPending = true
+        }
     }
 
     AcctShell("প্রোফাইল", onBack) {
@@ -789,7 +860,9 @@ fun acctBnToEn(text: String): String {
  */
 @Composable
 fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
-                   onLogout: () -> Unit = {}) {
+                   onLogout: () -> Unit = {},
+                   onDeleteAccount: (String) -> Unit = {},
+                   onLoginDone: () -> Unit = {}) {
     // সেটিংসের ভিতরের nested পেজেও history stack
     var pageStack by remember { mutableStateOf(listOf("main")) }
     val page = pageStack.last()
@@ -822,18 +895,23 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
                                 openPage("login:$username")
                             }
                         },
-                        onAddAccount = { openPage("login") },
-                        onLogout = { store.clearToken(); onLogout() })
+                        // মূল "আরেকটি হিসাব": সরাসরি register ট্যাব
+                        onAddAccount = { openPage("register") },
+                        onLogout = { store.clearToken(); onLogout() },
+                        onDeleteAccount = onDeleteAccount)
                 }
             }
         }
         else -> if (page.startsWith("login:")) {
-            LoginScreen(store, onDone = { pageStack = listOf("main") },
+            LoginScreen(store, onDone = {
+                    pageStack = listOf("main"); onLoginDone() },
                 onBack = { backPage() },
                 initialUsername = page.removePrefix("login:"))
-        } else if (page == "login") {
-            LoginScreen(store, onDone = { pageStack = listOf("main") },
-                onBack = { backPage() })
+        } else if (page == "login" || page == "register") {
+            LoginScreen(store, onDone = {
+                    pageStack = listOf("main"); onLoginDone() },
+                onBack = { backPage() },
+                initialTab = if (page == "register") "register" else "login")
         } else SettingsMain(store, onOpenThemes = { openPage("themes") },
             onOpenNotifications = { openPage("notifications") },
             onOpenAccounts = { openPage("accounts") }, onBack = onBack,
@@ -1033,8 +1111,9 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
 /**
  * ব্যাকআপ সেন্টার: মূল backupView+backupCard হুবহু — সংখ্যা, ৪টি কাজ, নিয়ম।
  * JSON ফোনে ব্যাকআপ/Restore সত্যিই কাজ করে (v9 আকার); সার্ভার payload থাকলে
- * rec/leave-সহ পুরোটা যায়। Google Drive: native OAuth client কনফিগার না
- * থাকায় মূল অ্যাপের নোট অনুযায়ী JSON পথে পাঠানো হয় (ভুয়া সাফল্য নয়)।
+ * rec/leave-সহ পুরোটা যায়। Google Drive: AuthorizationClient দিয়ে মূল
+ * drive.appdata পথ; Android OAuth client নিবন্ধিত না থাকলে Google-এর
+ * ত্রুটিই সৎভাবে দেখানো হয় (ভুয়া সাফল্য নয়)।
  * records/onRestoreDays MainActivity থেকে দিলে দৈনিক রেকর্ড সরাসরি মিশবে;
  * না দিলে Restore-এর দিনগুলো pending হিসেবে সংরক্ষিত থাকে।
  */
@@ -1045,7 +1124,9 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                  onLogout: () -> Unit = onLogin,
                  records: List<DailyRecord> = emptyList(),
                  salaryRecordCount: Int = 0, leaveRecordCount: Int = 0,
-                 onRestoreDays: ((List<DailyRecord>) -> Unit)? = null) {
+                 onRestoreDays: ((List<DailyRecord>) -> Unit)? = null,
+                 namazJson: suspend () -> JSONObject? = { null },
+                 onRestoreNamaz: (JSONObject) -> Unit = {}) {
     val context = LocalContext.current
     val profile = remember { store.load() }
     var msg by remember { mutableStateOf("") }
@@ -1097,7 +1178,8 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
                         localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
                         localIdCard = store.idCardUri.takeIf { it.startsWith("data:") },
-                        localFund = salaryStore.exportFundJson())
+                        localFund = salaryStore.exportFundJson(),
+                        localNamaz = namazJson())
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
@@ -1130,10 +1212,103 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
             }
         }
     }
-    fun driveUnavailable() {
-        msg = "Google Drive ব্যাকআপের জন্য এই Native অ্যাপে OAuth Client ID " +
-            "কনফিগার করা নেই। মূল অ্যাপের নিয়ম অনুযায়ী ফোনে JSON ব্যাকআপ " +
-            "ব্যবহার করুন এবং ফাইলটি Google Drive-এ রাখুন।"
+    // Google Drive (মূল gBackup/gRestore): অনুমতি → identity যাচাই
+    // (Google ইমেইল = প্রোফাইল ইমেইল) → appDataFolder-এ একই ফাইল।
+    var driveAction by remember { mutableStateOf("") } // backup|restore
+    fun driveFileName() = "smart-salary-" +
+        profile.employeeCode.ifBlank { profile.username } + ".json"
+    suspend fun buildBackupText(googleEmail: String): String =
+        withContext(Dispatchers.IO) {
+            var payload = serverPayload
+            val token = store.token()
+            if (payload == null && token != null) {
+                payload = try {
+                    ApiClient.restore(token).optJSONObject("payload")
+                } catch (e: Exception) { null }
+            }
+            val salaryStore = SalaryStore(context)
+            SyncManager.buildBackupJson(profile.username, googleEmail,
+                store.profileJson(store.load(), nightTiffinRulesJson(context)),
+                records, payload,
+                salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson(),
+                localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
+                localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
+                localIdCard = store.idCardUri.takeIf { it.startsWith("data:") },
+                localFund = salaryStore.exportFundJson(),
+                localNamaz = namazJson())
+        }
+    fun runDrive(accessToken: String) {
+        val action = driveAction
+        scope.launch {
+            busy = true
+            msg = try {
+                val email = withContext(Dispatchers.IO) {
+                    DriveBackup.verifiedEmail(accessToken) }
+                if (profile.email.isBlank() ||
+                    email != profile.email.lowercase())
+                    throw IllegalStateException(
+                        "Drive ব্যাকআপ হবে প্রোফাইলের ইমেইলের যাচাইকৃত " +
+                            "Google অ্যাকাউন্টে। অন্য ব্যক্তির Google " +
+                            "অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না।")
+                if (action == "backup") {
+                    val text = buildBackupText(email)
+                    withContext(Dispatchers.IO) {
+                        DriveBackup.upload(accessToken, driveFileName(), text) }
+                    markBackup()
+                    "Google Drive-এ ব্যাকআপ সম্পন্ন হয়েছে।"
+                } else {
+                    val text = withContext(Dispatchers.IO) {
+                        DriveBackup.download(accessToken, driveFileName()) }
+                        ?: throw IllegalStateException(
+                            "Google Drive-এ এই অ্যাকাউন্টের কোনো ব্যাকআপ পাওয়া যায়নি।")
+                    val data = SyncManager.parseBackupJson(text, profile.email)
+                    if (data.googleEmail.isNotBlank() &&
+                        data.googleEmail.lowercase() != profile.email.lowercase())
+                        throw IllegalStateException(
+                            "Drive ব্যাকআপের ইমেইল বর্তমান ব্যবহারকারীর সঙ্গে মেলেনি।")
+                    pendingRestore = data
+                    "Drive ব্যাকআপ পাওয়া গেছে। Restore নিশ্চিত করুন।"
+                }
+            } catch (e: Exception) {
+                e.message ?: "Google Drive কাজ হয়নি"
+            } finally { busy = false }
+        }
+    }
+    val driveResolution = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val data = result.data
+        if (data == null) {
+            msg = "Google লগইন বাতিল হয়েছে।"
+        } else try {
+            val authResult = com.google.android.gms.auth.api.identity
+                .Identity.getAuthorizationClient(context)
+                .getAuthorizationResultFromIntent(data)
+            when (val outcome = DriveBackup.outcomeOf(authResult)) {
+                is DriveBackup.AuthOutcome.Token -> runDrive(outcome.accessToken)
+                is DriveBackup.AuthOutcome.Failed -> msg = outcome.message
+                is DriveBackup.AuthOutcome.Resolution ->
+                    msg = "Google অনুমতি সম্পন্ন হয়নি। আবার চেষ্টা করুন।"
+            }
+        } catch (e: Exception) {
+            msg = DriveBackup.friendlyError(e)
+        }
+    }
+    fun startDrive(action: String) {
+        driveAction = action
+        msg = "Google অ্যাকাউন্ট যাচাই হচ্ছে…"
+        DriveBackup.authorize(context) { outcome ->
+            when (outcome) {
+                is DriveBackup.AuthOutcome.Token -> runDrive(outcome.accessToken)
+                is DriveBackup.AuthOutcome.Failed -> msg = outcome.message
+                is DriveBackup.AuthOutcome.Resolution -> try {
+                    driveResolution.launch(
+                        androidx.activity.result.IntentSenderRequest.Builder(
+                            outcome.pendingIntent.intentSender).build())
+                } catch (e: Exception) {
+                    msg = DriveBackup.friendlyError(e)
+                }
+            }
+        }
     }
 
     AcctShell("ব্যাকআপ সেন্টার", onBack) {
@@ -1186,11 +1361,13 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     AcctMuted("প্রোফাইল ইমেইল: ${profile.email.ifEmpty { "যোগ করা হয়নি" }}\n" +
                         "Drive-এ ব্যাকআপ হবে এই ইমেইলের যাচাইকৃত Google অ্যাকাউন্টে।")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { driveUnavailable() },
+                        Button(onClick = { startDrive("backup") },
+                            enabled = !busy,
                             modifier = Modifier.weight(1f)) {
                             Text("☁ Google Drive Backup", fontSize = 12.sp)
                         }
-                        OutlinedButton(onClick = { driveUnavailable() },
+                        OutlinedButton(onClick = { startDrive("restore") },
+                            enabled = !busy,
                             modifier = Modifier.weight(1f)) {
                             Text("↩ Google Drive Restore", fontSize = 12.sp)
                         }
@@ -1210,7 +1387,7 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                             Text("📤 ফাইল থেকে Restore", fontSize = 12.sp)
                         }
                     }
-                    AcctMuted("প্রথমবার Google অ্যাকাউন্ট নির্বাচন ও অনুমতি দিন। অন্য ব্যক্তির Google অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না। OAuth Client ID কনফিগার না থাকলে ফোনে JSON ব্যাকআপ ব্যবহার করুন।")
+                    AcctMuted("প্রথমবার Google অ্যাকাউন্ট নির্বাচন ও অনুমতি দিন। অন্য ব্যক্তির Google অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না।")
                     if (!store.isLoggedIn) {
                         Button(onLogin, Modifier.fillMaxWidth()) {
                             Text("আগে লগইন করুন")
@@ -1273,6 +1450,7 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     runCatching { salaryStore.restoreFundJson(data.rawFundJson) }
                     data.photo?.let { store.photoUri = it }
                     data.idCard?.let { store.idCardUri = it }
+                    data.namaz?.let { onRestoreNamaz(it) }
                     if (onRestoreDays != null) {
                         onRestoreDays(data.days)
                         msg = "তথ্য পুনরুদ্ধার হয়েছে।"

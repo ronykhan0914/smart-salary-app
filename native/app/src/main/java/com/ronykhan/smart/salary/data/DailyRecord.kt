@@ -45,6 +45,10 @@ interface DailyRecordDao {
     @Query("SELECT * FROM daily_records WHERE date = :date AND accountKey = :account")
     suspend fun byDate(date: String, account: String): DailyRecord?
 
+    /** ফোন থেকে account ডিলিট: ওই account-এর সব দৈনিক রেকর্ড মোছা */
+    @Query("DELETE FROM daily_records WHERE accountKey = :account")
+    suspend fun deleteByAccount(account: String)
+
     /** পুরোনো (account ছাড়া) রেকর্ড প্রথম সক্রিয় account-এর নামে নেওয়া */
     @Query("UPDATE daily_records SET accountKey = :account WHERE accountKey = ''")
     suspend fun claimLegacy(account: String)
