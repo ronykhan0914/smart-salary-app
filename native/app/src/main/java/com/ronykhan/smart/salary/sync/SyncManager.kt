@@ -363,7 +363,7 @@ object SyncManager {
     // ===== সব entity sync (Batch 3): rec/leave/calendarHolidays/photo/idCard =====
     // মূল cloudPayload/applyOfflineSyncState হুবহু entity নাম:
     // rec, day, leave, fund, calendarHolidays, namaz, profile, idCard, photo।
-    // তাকওয়া (namaz) এই batch-এর বাইরে — এখানে ছোঁয়া হয় না।
+    // পুরোনো namaz তথ্য শুধু সংরক্ষণের জন্য অক্ষত রাখা হয়; তাকওয়া আলাদা অ্যাপ।
 
     /** state response থেকে entity payload (storage_key অনুযায়ী) */
     fun entityFromState(stateResponse: JSONObject, entity: String): Any? {

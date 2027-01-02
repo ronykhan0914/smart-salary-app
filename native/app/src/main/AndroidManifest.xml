@@ -2,16 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- মসজিদে DND (setInterruptionFilter) — ব্যবহারকারীকে সেটিংসে policy access দিতে হয় -->
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <application android:label="Smart Salary" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/Theme.SmartSalary" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/Theme.SmartSalary.Splash">
             <intent-filter>
@@ -19,15 +9,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- ধাপ ৫: নামাজের অ্যালার্ম -->
-        <receiver android:name=".taqwa.PrayerAlarmReceiver" android:exported="false" />
-        <receiver android:name=".taqwa.BootReceiver" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-        <service android:name=".taqwa.MosqueMonitorService" android:exported="false" android:foregroundServiceType="location" />
         <!-- FCM push: সার্ভার channelId daily-islamic পাঠায় (server.js
              deliverPush হুবহু); foreground-এও ব্যানার এই service দেখায় -->
         <service android:name=".push.SmartSalaryMessagingService" android:exported="false">

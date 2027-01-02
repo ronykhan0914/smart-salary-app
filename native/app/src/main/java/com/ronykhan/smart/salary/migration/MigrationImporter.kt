@@ -8,7 +8,6 @@ import com.ronykhan.smart.salary.data.PrayerRecord
 import com.ronykhan.smart.salary.data.QadaRecord
 import com.ronykhan.smart.salary.sync.SyncManager
 import com.ronykhan.smart.salary.salary.SalaryStore
-import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -114,11 +113,9 @@ object MigrationImporter {
         }
 
         val namaz = item.optJSONObject("namaz") ?: JSONObject()
-        // পুরোনো account-এর তাকওয়া settings, goals, Ramadan, mosque,
-        // Talim ও Quran archive Native account preferences-এ স্থানান্তর।
-        TaqwaStore.importLegacySnapshot(
-            context, username, item.optJSONObject("taqwaSettings") ?: JSONObject(),
-            namaz, item.optString("at"))
+        // তাকওয়া এখন আলাদা অ্যাপ: পুরোনো নামাজের তথ্য Smart Salary-তে
+        // ব্যবহার হয় না, তবে মুছেও ফেলা হয় না — migration archive-এ
+        // সংরক্ষিত থাকে (নিচে) এবং prayer/qada টেবিলেও অক্ষত থাকে।
 
         // Preserve every remaining legacy payload privately until its native UI mapping is verified.
         val safeName = username.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
@@ -126,7 +123,8 @@ object MigrationImporter {
             Context.MODE_PRIVATE)
         val editor = archive.edit()
         listOf("rec", "leave", "fund", "calendarHolidays", "salarySettings",
-            "slipTheme", "backgroundPattern", "idCard", "photo").forEach { key ->
+            "slipTheme", "backgroundPattern", "idCard", "photo",
+            "namaz", "taqwaSettings").forEach { key ->
             if (item.has(key) && !item.isNull(key)) editor.putString(key, item.opt(key).toString())
         }
         if (!editor.commit()) return@withContext false
