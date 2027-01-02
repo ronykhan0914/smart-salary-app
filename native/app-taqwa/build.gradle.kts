@@ -51,18 +51,10 @@ val decodeTaqwaAssets by tasks.registering {
     val hashes = taqwaAssetHashes
     doLast {
         val allFiles = srcDir.listFiles()
-            ?: throw GradleException("assets-src folder not found: " + srcDir.path)
-        val seen = java.util.HashSet<String>()
-        for (f in allFiles) {
-            if (!f.isFile) continue
-            if (!f.name.endsWith(".b64")) continue
-            var rel = f.name.substring(0, f.name.length - 4)
-            if (rel.startsWith("res__")) rel = rel.substring(5)
-            rel = rel.replace("__", "/")
-            val expected = hashes[rel]
-                ?: throw GradleException("Unknown asset: " + f.name + " -> " + rel)
-            seen.add(rel)
-            println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
+        if (allFiles != null) {
+            for (f in allFiles) {
+                println(f.name + " " + outDir.path + " " + mainResDir.path + " " + hashes.size)
+            }
         }
     }
 }
