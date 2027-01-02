@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -83,9 +84,23 @@ import kotlin.math.min
 fun SplashScreen(onEnter: () -> Unit) {
     val context = LocalContext.current
     var shown by remember { mutableStateOf(false) }
+    var entered by remember { mutableStateOf(false) }
+    val enterOnce = {
+        if (!entered) {
+            entered = true
+            onEnter()
+        }
+    }
     LaunchedEffect(Unit) { shown = true }
-    // মূল অ্যাপের splash অডিও (allahu-akbar.mp3) — স্ক্রিন ছাড়লেই বন্ধ
-    val player = remember { SplashAudio.play(context) }
+    // মূল অ্যাপের splash অডিও শেষ হলেই স্বয়ংক্রিয়ভাবে পরের স্ক্রিনে যায়।
+    // অডিও ফাইল/প্লেয়ার অনুপলব্ধ হলে ৬ সেকেন্ড পর নিজে থেকে এগোয়।
+    val player = remember { SplashAudio.play(context, enterOnce) }
+    LaunchedEffect(player) {
+        if (player == null) {
+            delay(6_000)
+            enterOnce()
+        }
+    }
     DisposableEffect(Unit) { onDispose { SplashAudio.stop(player) } }
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
@@ -99,8 +114,8 @@ fun SplashScreen(onEnter: () -> Unit) {
     }
     Column(
         Modifier.fillMaxSize().homeRadialBackground().alpha(alpha)
-            // splash-এ যেকোনো জায়গায় চাপ দিলেই প্রবেশ (tap skip)
-            .clickable { onEnter() }
+            // ব্যবহারকারী চাইলে ট্যাপ করে intro skip করতে পারেন
+            .clickable { enterOnce() }
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -147,7 +162,6 @@ fun SplashScreen(onEnter: () -> Unit) {
             Text("☾", color = Color(0xFF081E11), fontSize = 72.sp)
         }
         Spacer(Modifier.height(28.dp))
-        GradientButton("প্রবেশ করুন", onEnter)
         if (version.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Text(version, color = TextMuted, fontSize = 12.sp)
