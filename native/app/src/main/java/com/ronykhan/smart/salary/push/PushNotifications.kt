@@ -98,7 +98,11 @@ object PushNotifications {
     }
 
     private fun upload(context: Context, fcmToken: String) {
-        val authToken = ProfileStore(context).token() ?: return
+        val store = ProfileStore(context)
+        // "এই ফোনে সব বন্ধ" থাকলে অ্যাপ খোলা/লগইনে token আবার
+        // সার্ভারে উঠবে না (বন্ধের সিদ্ধান্ত অক্ষত থাকে)।
+        if (!store.quranNotif && !store.hadithNotif) return
+        val authToken = store.token() ?: return
         io.execute {
             try {
                 ApiClient.nativePushSubscribe(authToken, fcmToken)
@@ -108,22 +112,41 @@ object PushNotifications {
         }
     }
 
-    /** এই ফোনে push বন্ধ: সার্ভার থেকে token সরানো + FCM token মোছা */
+    /**
+     * এই ফোনে push বন্ধ: সার্ভার থেকে এই ফোনের token সরানো + FCM
+     * token মোছা (মূল push unregister হুবহু)। সংরক্ষিত token না
+     * থাকলে Firebase থেকে বর্তমান token এনে সেটাই সরানো হয়।
+     * 401 হলে ApiClient refresh দিয়ে নবায়ন করে আবার চেষ্টা করে।
+     */
     fun unregister(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val fcmToken = prefs.getString(KEY_FCM_TOKEN, null)
-        val authToken = ProfileStore(context).token()
-        if (fcmToken != null && authToken != null) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY_FCM_TOKEN, null)
+        prefs.edit().remove(KEY_FCM_TOKEN).apply()
+        fun removeFromServer(fcmToken: String?) {
+            if (fcmToken.isNullOrBlank()) return
+            val authToken = ProfileStore(appContext).token() ?: return
             io.execute {
                 try {
                     ApiClient.nativePushUnsubscribe(authToken, fcmToken)
                 } catch (e: Exception) { /* সার্ভারে মেয়াদোত্তীর্ণ token নিজে মুছবে */ }
             }
         }
-        prefs.edit().remove(KEY_FCM_TOKEN).apply()
-        if (isConfigured(context)) {
-            try { FirebaseMessaging.getInstance().deleteToken() }
-            catch (e: Exception) { }
+        if (!stored.isNullOrBlank()) {
+            removeFromServer(stored)
+            if (isConfigured(appContext)) {
+                try { FirebaseMessaging.getInstance().deleteToken() }
+                catch (e: Exception) { }
+            }
+        } else if (isConfigured(appContext)) {
+            try {
+                FirebaseMessaging.getInstance().token
+                    .addOnCompleteListener { task ->
+                        if (task.isSuccessful) removeFromServer(task.result)
+                        try { FirebaseMessaging.getInstance().deleteToken() }
+                        catch (e: Exception) { }
+                    }
+            } catch (e: Exception) { }
         }
     }
 }

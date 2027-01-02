@@ -107,7 +107,7 @@ export function publicSmartUser(user) {
  * deps server.js থেকে আসে যাতে ভুয়া pool/bcrypt দিয়ে পরীক্ষা করা যায়।
  */
 export function registerSmartRecovery(app, deps) {
-  const { pool, bcrypt, sign, bearer, authLimit, asyncRoute, loginIdentifier } = deps;
+  const { pool, bcrypt, sign, bearer, authLimit, asyncRoute, loginIdentifier, revokeAllRefreshTokens } = deps;
   const smartToken = user => sign({ sub: user.id, role: 'user', app: 'smart-salary' });
 
   // ধাপ ১: ইমেইল/ইউজারনেম দিলে পুনরুদ্ধার প্রশ্ন আসে। হিসাব না
@@ -178,6 +178,8 @@ export function registerSmartRecovery(app, deps) {
        WHERE id = $3`,
       [passwordHash, codeHash, user.id]
     );
+    // পুনরুদ্ধারে পাসওয়ার্ড বদলালে আগের সব refresh token বাতিল
+    if (revokeAllRefreshTokens) await revokeAllRefreshTokens(pool, user.id);
     return res.json({ token: smartToken(user), user: publicSmartUser(user), recoveryCode });
   }));
 

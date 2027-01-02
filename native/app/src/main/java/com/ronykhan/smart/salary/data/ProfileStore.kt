@@ -4,6 +4,8 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.ronykhan.smart.salary.net.ApiClient
+import com.ronykhan.smart.salary.net.ApiException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -59,6 +61,12 @@ data class Profile(
 
 class ProfileStore(context: Context) {
     private val prefs = context.getSharedPreferences("smart_salary_profile", Context.MODE_PRIVATE)
+
+    init {
+        // যেকোনো ApiClient কলের 401-এ এই store-এর refresh token দিয়ে
+        // নবায়ন হবে (sync/profile/push — সব পথে একই নিয়ম)।
+        ApiClient.unauthorizedHandler = { old -> refreshAccessToken(old) }
+    }
 
     fun load(): Profile = Profile(
         name = s("name"), ename = s("ename"), desig = s("desig"),
@@ -130,7 +138,8 @@ class ProfileStore(context: Context) {
 
     /** সার্ভার profile JSON (মূল accts profile আকার) → স্থানীয় Profile-এ মিশিয়ে সংরক্ষণ */
     fun saveFromServerJson(prof: JSONObject, username: String, employeeCode: String,
-                           rememberSession: Boolean = true): Profile {
+                           rememberSession: Boolean = true,
+                           startSession: Boolean = true): Profile {
         val cur = load()
         val e = prof.optJSONObject("e") ?: JSONObject()
         fun str(k: String, old: String) = prof.optString(k, "").ifEmpty { old }
@@ -195,11 +204,21 @@ class ProfileStore(context: Context) {
         )
         val total = merged.structureTotal
         val out = if (total > 0) merged.copy(monthlyTotal = total) else merged
-        // লগইন করা account-ই সক্রিয়; মূল sessSave হুবহু ৩০ দিনের session
+        // লগইন করা account-ই সক্রিয়; মূল sessSave হুবহু ৩০ দিনের session।
+        // নিবন্ধনের পর startSession=false: মূল অ্যাপের মতো লগইন পেজে
+        // ফিরে পাসওয়ার্ড দিয়ে লগইন বাধ্যতামূলক, session চালু হয় না।
         if (out.username.isNotBlank()) {
             prefs.edit().putString("active_account", out.username).apply()
-            if (rememberSession) saveSession(out.username)
-            else prefs.edit().remove("sess_exp").apply()
+            when {
+                !startSession -> prefs.edit().remove("sess_exp").apply()
+                rememberSession -> saveSession(out.username)
+                else -> {
+                    // মনে রাখুন নয়: session শুধু এই প্রসেসের মেমরিতে;
+                    // অ্যাপ বন্ধ হলেই আবার লগইন (token ততক্ষণ sync-এ চলে)
+                    prefs.edit().remove("sess_exp").apply()
+                    memorySessionAccount = out.username
+                }
+            }
         }
         save(out)
         rememberAccount(out)
@@ -285,6 +304,28 @@ class ProfileStore(context: Context) {
     var lastSyncAt: String
         get() = prefs.getString("lastSyncAt", "") ?: ""
         set(v) = prefs.edit().putString("lastSyncAt", v).apply()
+    /** অফলাইন/ব্যর্থ sync জমা আছে (মূল cloud_sync_pending_<k>) */
+    var syncPending: Boolean
+        get() = prefs.getBoolean("cloud_sync_pending", false)
+        set(v) = prefs.edit().putBoolean("cloud_sync_pending", v).apply()
+    var syncAttempts: Int
+        get() = prefs.getInt("cloud_sync_attempts", 0)
+        set(v) = prefs.edit().putInt("cloud_sync_attempts", v).apply()
+    /** শেষ জানা সার্ভার revision (মূল cloud_sync_revision_<k>; poll তুলনা) */
+    var syncRevision: Long
+        get() = prefs.getLong("cloud_sync_revision", 0L)
+        set(v) = prefs.edit().putLong("cloud_sync_revision", v).apply()
+    /** শেষ সফল sync-এর profile/media snapshot: স্থানীয় বদল না হলে
+     *  অন্য ডিভাইসের download প্রয়োগ হয় (মূল preserveLocal নিয়ম) */
+    var syncedProfileJson: String
+        get() = prefs.getString("sync_snapshot_profile", "") ?: ""
+        set(v) = prefs.edit().putString("sync_snapshot_profile", v).apply()
+    var syncedPhoto: String
+        get() = prefs.getString("sync_snapshot_photo", "") ?: ""
+        set(v) = prefs.edit().putString("sync_snapshot_photo", v).apply()
+    var syncedIdCard: String
+        get() = prefs.getString("sync_snapshot_idcard", "") ?: ""
+        set(v) = prefs.edit().putString("sync_snapshot_idcard", v).apply()
     var lastBackupAt: String
         get() = prefs.getString("bk_at", "") ?: ""
         set(v) = prefs.edit().putString("bk_at", v).apply()
@@ -342,8 +383,10 @@ class ProfileStore(context: Context) {
             prefs.getLong("sess_exp", 0L) > System.currentTimeMillis()
 
     /** মূল logout(): শুধু session মোছে; সংরক্ষিত account/snapshot থাকে */
-    fun clearSession() = prefs.edit().remove("active_account")
-        .remove("sess_exp").apply()
+    fun clearSession() {
+        memorySessionAccount = ""
+        prefs.edit().remove("active_account").remove("sess_exp").apply()
+    }
 
     fun knownAccounts(): List<JSONObject> = try {
         val arr = JSONArray(prefs.getString("known_accounts", "[]"))
@@ -457,6 +500,39 @@ class ProfileStore(context: Context) {
         return true
     }
 
+    /**
+     * নিবন্ধনে স্থানীয় duplicate যাচাই (মূল regForm: username/আইডি/ইমেইল
+     * আগে এই ফোনে আছে কি না)। মিললে বার্তা, না মিললে null।
+     * সার্ভারের 409 যাচাই এর পরেও থাকে (অন্য ফোনের হিসাবের জন্য)।
+     */
+    fun duplicateRegistration(username: String, employeeCode: String,
+                              email: String): String? {
+        val user = username.trim().lowercase()
+        val code = employeeCode.trim()
+        val mail = email.trim().lowercase()
+        val cur = load()
+        val known = knownAccounts()
+        fun snapshotValue(acct: String, key: String): String = try {
+            JSONObject(prefs.getString(snapshotKey(acct), "{}") ?: "{}")
+                .optJSONObject(key)?.optString("v", "") ?: ""
+        } catch (e: Exception) { "" }
+        val usernames = known.map { it.optString("username").lowercase() } +
+            listOf(cur.username.lowercase())
+        if (user.isNotBlank() && user in usernames)
+            return "এই User Name এই ফোনে আগেই আছে। লগইন করুন অথবা অন্য User Name দিন।"
+        val codes = known.map { it.optString("employeeCode") } +
+            listOf(cur.employeeCode) +
+            known.map { snapshotValue(it.optString("username"), "employeeCode") }
+        if (code.isNotBlank() && code in codes)
+            return "এই আইডি কার্ড নাম্বার এই ফোনে আগেই আছে। লগইন করুন।"
+        val emails = listOf(cur.email.lowercase()) +
+            known.map {
+                snapshotValue(it.optString("username"), "email").lowercase() }
+        if (mail.isNotBlank() && mail in emails)
+            return "এই ইমেইল এই ফোনে আগেই ব্যবহৃত হয়েছে। লগইন করুন।"
+        return null
+    }
+
     /** মূল deletePhoneAccount: শুধু এই ফোন থেকে; সার্ভারের তথ্য অক্ষত */
     fun forgetAccount(username: String) {
         val list = knownAccounts().filter { it.optString("username") != username }
@@ -466,6 +542,7 @@ class ProfileStore(context: Context) {
         if (activeAccount == username) {
             editor.remove("active_account").remove("sess_exp")
                 .remove("token_iv").remove("token_enc")
+                .remove("refresh_iv").remove("refresh_enc")
         }
         editor.apply()
     }
@@ -517,37 +594,97 @@ class ProfileStore(context: Context) {
         putLongMap("sync_snapshot_days", map)
 
     // ===== টোকেন ও সেশন (মূল sess: মনে রাখুন = ৩০ দিন) =====
-    fun saveToken(token: String, rememberDays: Int = 30) {
+    private fun encryptTo(ivKey: String, encKey: String, value: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val enc = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
+        val enc = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         prefs.edit()
-            .putString("token_iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString("token_enc", Base64.encodeToString(enc, Base64.NO_WRAP))
+            .putString(ivKey, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(encKey, Base64.encodeToString(enc, Base64.NO_WRAP))
+            .apply()
+    }
+
+    private fun decryptFrom(ivKey: String, encKey: String): String? = try {
+        val iv = Base64.decode(prefs.getString(ivKey, null), Base64.NO_WRAP)
+        val enc = Base64.decode(prefs.getString(encKey, null), Base64.NO_WRAP)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+        String(cipher.doFinal(enc), Charsets.UTF_8)
+    } catch (e: Exception) { null }
+
+    fun saveToken(token: String, rememberDays: Int = 30,
+                  refreshToken: String? = null) {
+        encryptTo("token_iv", "token_enc", token)
+        if (!refreshToken.isNullOrBlank())
+            encryptTo("refresh_iv", "refresh_enc", refreshToken)
+        prefs.edit()
             .putLong("sess_exp", System.currentTimeMillis() + rememberDays * 24L * 3600_000)
             .apply()
     }
 
     fun token(): String? {
         // session না থাকলে (logout/মেয়াদ শেষ) token ব্যবহার নয়;
-        // snapshot-এ token থাকলেও switch-এ session নবায়নের পরই চলবে
-        if (!hasSession) return null
+        // snapshot-এ token থাকলেও switch-এ session নবায়নের পরই চলবে।
+        // মনে-রাখুন-ছাড়া লগইনে মেমরি session থাকলেই token চলবে।
+        if (!hasSession && memorySessionAccount.isBlank()) return null
+        if (memorySessionAccount.isNotBlank() &&
+            memorySessionAccount != activeAccount) return null
+        return decryptFrom("token_iv", "token_enc")
+    }
+
+    private fun refreshToken(): String? =
+        decryptFrom("refresh_iv", "refresh_enc")
+
+    /**
+     * 401-এ নবায়ন: refresh token দিয়ে নতুন জোড়া এনে সংরক্ষণ।
+     * সফল হলে নতুন access token; refresh-ও মেয়াদোত্তীর্ণ/বাতিল হলে
+     * session মুছে null (UI তখন আবার লগইন চাইবে)। নেটওয়ার্ক ব্যর্থতায়
+     * session মোছা হয় না — অফলাইন কাজ অক্ষত থাকে।
+     */
+    @Synchronized
+    fun refreshAccessToken(oldToken: String): String? {
+        val current = token()
+        if (current != null && current != oldToken) return current
+        val refresh = refreshToken() ?: return null
         return try {
-            val iv = Base64.decode(prefs.getString("token_iv", null), Base64.NO_WRAP)
-            val enc = Base64.decode(prefs.getString("token_enc", null), Base64.NO_WRAP)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-            String(cipher.doFinal(enc), Charsets.UTF_8)
+            val res = ApiClient.refresh(refresh)
+            val fresh = res.optString("token")
+            if (fresh.isBlank()) return null
+            encryptTo("token_iv", "token_enc", fresh)
+            res.optString("refreshToken").takeIf { it.isNotBlank() }
+                ?.let { encryptTo("refresh_iv", "refresh_enc", it) }
+            // ৩০ দিনের মনে-রাখুন session নবায়নের সঙ্গে এগিয়ে যায়
+            if (hasSession) prefs.edit().putLong("sess_exp",
+                System.currentTimeMillis() + 30L * 24 * 3600_000).apply()
+            if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
+            fresh
+        } catch (e: ApiException) {
+            if (e.code == 401 || e.code == 403) {
+                prefs.edit().remove("refresh_iv").remove("refresh_enc")
+                    .remove("token_iv").remove("token_enc").apply()
+                clearSession()
+            }
+            null
         } catch (e: Exception) { null }
     }
 
-    /** Logout: session মোছে; snapshot থাকে, তবে ফিরতে পাসওয়ার্ড লাগবে */
+    /** Logout: সার্ভারে refresh বাতিল + session মোছা; snapshot থাকে,
+     *  তবে ফিরতে পাসওয়ার্ড লাগবে। সার্ভার বাতিল ব্যর্থ হলেও স্থানীয়
+     *  লগআউট আটকায় না (refresh token ৩০ দিনে নিজে মেয়াদোত্তীর্ণ)। */
     fun clearToken() {
+        val refresh = refreshToken()
         if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
+        prefs.edit().remove("refresh_iv").remove("refresh_enc").apply()
         clearSession()
+        if (!refresh.isNullOrBlank()) {
+            Thread { runCatching { ApiClient.logout(refresh) } }.start()
+        }
     }
     /** মূল sessGet: বৈধ session থাকলেই প্রবেশ (token সিঙ্কের জন্য আলাদা) */
-    val isLoggedIn: Boolean get() = hasSession || token() != null
+    val isLoggedIn: Boolean
+        get() = hasSession ||
+            (memorySessionAccount.isNotBlank() &&
+                memorySessionAccount == activeAccount)
 
     // ===== অফলাইন লগইন credential (মূল offline_credential_<key>) =====
     fun saveOfflineCredential(username: String, password: String) {
@@ -639,6 +776,9 @@ class ProfileStore(context: Context) {
 
     companion object {
         const val OFFLINE_ITERATIONS = 210000
+
+        /** মনে-রাখুন-ছাড়া লগইনের মেমরি session (প্রসেস মরলেই শেষ) */
+        @Volatile var memorySessionAccount: String = ""
 
         /**
          * কোন pref key account-নির্দিষ্ট (snapshot/switch-এ আলাদা থাকবে)।

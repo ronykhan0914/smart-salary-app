@@ -18,8 +18,15 @@ object ApiClient {
     // api-config.js-এর API_BASE হুবহু
     const val BASE = "https://smart-salary-app.onrender.com"
 
+    /**
+     * 401 (access JWT মেয়াদ শেষ) হলে refresh token দিয়ে নবায়ন করে
+     * নতুন access token ফেরত দেওয়ার handler — ProfileStore বসায়।
+     * null/ব্যর্থ হলে মূল 401-ই উপরে যায় (আবার লগইন লাগবে)।
+     */
+    @Volatile var unauthorizedHandler: ((String) -> String?)? = null
+
     private fun request(method: String, path: String, token: String? = null,
-                        body: JSONObject? = null): JSONObject {
+                        body: JSONObject? = null, retried: Boolean = false): JSONObject {
         val conn = URL(BASE + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
@@ -34,6 +41,15 @@ object ApiClient {
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.let { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText() } ?: "{}"
             val json = try { JSONObject(text) } catch (e: Exception) { JSONObject() }
+            if (code == 401 && token != null && !retried &&
+                !path.startsWith("/api/auth/")) {
+                // Access token মেয়াদ শেষ: refresh দিয়ে নবায়ন করে
+                // একই অনুরোধ একবার আবার (sync/profile/push সব পথে)।
+                val fresh = try { unauthorizedHandler?.invoke(token) }
+                    catch (e: Exception) { null }
+                if (!fresh.isNullOrBlank() && fresh != token)
+                    return request(method, path, fresh, body, retried = true)
+            }
             if (code !in 200..299)
                 throw ApiException(code, json.optString("error", "সার্ভার ত্রুটি ($code)"))
             return json
@@ -45,8 +61,22 @@ object ApiClient {
 
     /** POST /api/auth/login {username,password} — username ক্ষেত্রে ইমেইল
      *  অথবা পুরোনো ইউজারনেম দুটোই চলে → {token, user:{id,username,employeeCode,email,profile}} */
-    fun login(username: String, password: String): JSONObject = request("POST", "/api/auth/login",
-        body = JSONObject().put("username", username).put("password", password))
+    fun login(username: String, password: String,
+              remember: Boolean = true): JSONObject =
+        request("POST", "/api/auth/login",
+            body = JSONObject().put("username", username)
+                .put("password", password).put("remember", remember))
+
+    /** POST /api/auth/refresh {refreshToken} → {token, refreshToken, user}
+     *  (rotation: পুরোনো refresh token বাতিল হয়ে নতুন আসে) */
+    fun refresh(refreshToken: String): JSONObject =
+        request("POST", "/api/auth/refresh",
+            body = JSONObject().put("refreshToken", refreshToken))
+
+    /** POST /api/auth/logout {refreshToken} → {ok} (সার্ভারে বাতিল) */
+    fun logout(refreshToken: String): JSONObject =
+        request("POST", "/api/auth/logout",
+            body = JSONObject().put("refreshToken", refreshToken))
 
     /** POST /api/auth/register — নতুন হিসাব ইমেইল + পাসওয়ার্ডে; আলাদা
      *  ইউজারনেম লাগে না, কর্মী নম্বর প্রোফাইলের তথ্য মাত্র।
