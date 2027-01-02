@@ -302,6 +302,22 @@ class ProfileStore(context: Context) {
         get() = activeAccount.isNotBlank() &&
             prefs.getLong("sess_exp", 0L) > System.currentTimeMillis()
 
+    /**
+     * মূল confirmAppExit(): বের হওয়ার সময় sessSave(account, 10*60*1000) —
+     * ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ, পরে আবার লগইন।
+     * (৩০ দিনের মনে-রাখা session-ও এই ১০ মিনিটেই নেমে আসে, মূলের মতোই।)
+     */
+    fun saveExitGraceSession(minutes: Long = 10) {
+        if (activeAccount.isBlank()) return
+        prefs.edit().putLong("sess_exp",
+            System.currentTimeMillis() + minutes * 60_000L).apply()
+    }
+
+    /** grace session এখনো বৈধ কি না (পরীক্ষা/ভবিষ্যৎ UI-র জন্য) */
+    fun exitGraceRemainingMs(now: Long = System.currentTimeMillis()): Long =
+        if (activeAccount.isBlank()) 0L
+        else maxOf(0L, prefs.getLong("sess_exp", 0L) - now)
+
     /** মূল logout(): শুধু session মোছে; সংরক্ষিত account/snapshot থাকে */
     fun clearSession() = prefs.edit().remove("active_account")
         .remove("sess_exp").apply()

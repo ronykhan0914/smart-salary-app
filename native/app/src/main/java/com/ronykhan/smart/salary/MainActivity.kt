@@ -14,6 +14,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -112,6 +118,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
     fun navigate(route: String) { stack = NavHistory.push(stack, route) }
     fun resetTo(route: String) { stack = listOf(route) }
     var showExitDialog by remember { mutableStateOf(false) }
+    var showClosing by remember { mutableStateOf(false) }
     fun goBack() {
         when (NavHistory.backAction(stack, store.isLoggedIn)) {
             NavHistory.BackAction.POP -> stack = NavHistory.pop(stack)
@@ -308,17 +315,37 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
 
     // Android ব্যাক: history stack ধরে আগের পেজে; হোমে exit
     // নিশ্চিতকরণ; login থেকে unauthenticated home কখনো নয়।
+    // আগের নিয়ম বহাল: ব্যাক = একধাপ পিছনে (NavHistory.pop);
+    // হোমে ব্যাক = বের হওয়ার সতর্কবার্তা। সতর্কবার্তা খোলা থাকলে
+    // ব্যাক = "না" (অ্যাপে বহাল)।
     BackHandler(enabled = screen != "splash") {
-        if (showExitDialog) showExitDialog = false else goBack()
+        when {
+            // বন্ধ স্ক্রিনে ব্যাক = সঙ্গে সঙ্গে বন্ধ
+            showClosing -> (appContext as? android.app.Activity)?.finish()
+            showExitDialog -> showExitDialog = false
+            else -> goBack()
+        }
+    }
+    // "হ্যাঁ" দিলে বের করবে: বন্ধ স্ক্রিন দেখিয়ে নিজে থেকে বন্ধ হয়
+    // (এর মধ্যে "অ্যাপে ফিরে যান" চাপলে বহাল থাকে)।
+    LaunchedEffect(showClosing) {
+        if (showClosing) {
+            delay(1500)
+            (appContext as? android.app.Activity)?.finish()
+        }
     }
     if (showExitDialog) {
-        val activity = appContext as? android.app.Activity
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
             text = { Text("আপনি কি অ্যাপ থেকে বের হতে চান?") },
             confirmButton = {
                 TextButton(onClick = {
-                    showExitDialog = false; activity?.finish()
+                    // রনির নিয়ম: "হ্যাঁ" দিলে বের করবে — ১০ মিনিট
+                    // grace session রেখে বন্ধ স্ক্রিন হয়ে অ্যাপ বন্ধ।
+                    // "না" দিলে অ্যাপে বহাল (নিচে dismiss)।
+                    store.saveExitGraceSession()
+                    showExitDialog = false
+                    showClosing = true
                 }) { Text("হ্যাঁ") }
             },
             dismissButton = {
@@ -342,38 +369,17 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         mutableStateOf(ParityBatch4Logic.releaseNoticePending(
             store.releaseAck(installedVersion)))
     }
-    if (releasePending && screen == "home") {
-        AlertDialog(
-            onDismissRequest = { /* মূলের মতো বাটনেই এগোতে হয় */ },
-            title = { Text("কী বদলেছে") },
-            text = {
-                androidx.compose.foundation.layout.Column {
-                    Text("নতুন সংস্করণ · SMART SALARY UPDATE $installedVersion",
-                        fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    listOf(
-                        "বেতন ইতিহাস" to "উপরে বেতন কাঠামো কার্ড; শীট " +
-                            "আমদানির আগে যাচাই ও নিশ্চিতকরণ; .xls সমর্থন; " +
-                            "নমুনা শীট ডাউনলোড।",
-                        "প্রোফাইল ও হিসাব" to "যোগদানের তারিখে date-picker; " +
-                            "বকেয়া/কর্তন ক্ষেত্র; বাড়তি বেতন উপাদান; গ্রেড " +
-                            "ক্যালকুলেটরে পুরো সার্ভার কনফিগ।",
-                        "সাধারণ" to "নতুন সংস্করণের এই বার্তা একবারই; " +
-                            "APK আপডেট পরীক্ষা; গাইডে Privacy/Terms লিংক।"
-                    ).forEachIndexed { i, (t, d) ->
-                        Text("${i + 1}. $t", fontWeight = FontWeight.Bold)
-                        Text(d, fontSize = 13.sp)
-                        Spacer(Modifier.height(6.dp))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    store.acknowledgeRelease(installedVersion)
-                    releasePending = false
-                }) { Text("ড্যাশবোর্ডে প্রবেশ করুন") }
-            })
-    }
+    // রিলিজ নোটিশ পূর্ণ স্ক্রিনে (মূল releaseNoticeView; নিচে overlay)
+    val releaseNotes = listOf(
+        "বেতন ইতিহাস" to "উপরে বেতন কাঠামো কার্ড; শীট " +
+            "আমদানির আগে যাচাই ও নিশ্চিতকরণ; .xls সমর্থন; " +
+            "নমুনা শীট ডাউনলোড।",
+        "প্রোফাইল ও হিসাব" to "যোগদানের তারিখে date-picker; " +
+            "বকেয়া/কর্তন ক্ষেত্র; বাড়তি বেতন উপাদান; গ্রেড " +
+            "ক্যালকুলেটরে পুরো সার্ভার কনফিগ।",
+        "সাধারণ" to "নতুন সংস্করণের এই বার্তা একবারই; " +
+            "APK আপডেট পরীক্ষা; গাইডে Privacy/Terms লিংক।"
+    )
     // APK update check (মূল checkForApkUpdate: GitHub release, ১৫ মিনিট
     // throttle, শুরুতে ১.৮ সেকেন্ড পরে, তারপর প্রতি ঘণ্টায়)
     var updateTag by remember { mutableStateOf<String?>(null) }
@@ -511,7 +517,10 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                     })
                 if (screen != "home" && screen != "taqwa") {
                     OutlinedButton(onClick = { goBack() },
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)) {
+                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                            .semantics {
+                                contentDescription = "আগের মেনুতে ফিরুন"
+                            }) {
                         Text("‹ পেছনে ফিরুন")
                     }
                 }
@@ -619,6 +628,166 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
     }
             }
         }
+        // মূল #appVersionCorner: হোমে নিচের ডান কোণে সংস্করণ chip
+        if (screen == "home" && !releasePending && !showClosing) {
+            Text(
+                "ভার্সন $installedVersion",
+                color = Color(0xFFDFFFF0), fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Color(0xFF072212).copy(alpha = 0.88f))
+                    .padding(horizontal = 11.dp, vertical = 7.dp)
+                    .semantics {
+                        contentDescription = "অ্যাপের সংস্করণ $installedVersion"
+                    }
+            )
+        }
+        if (releasePending && screen == "home" && !showClosing) {
+            ReleaseNoticeScreen(installedVersion, releaseNotes) {
+                store.acknowledgeRelease(installedVersion)
+                releasePending = false
+            }
+        }
+        if (showClosing) {
+            ClosingScreen(onReturn = { showClosing = false })
+        }
+    }
+}
+
+/** মূল showClosingScreen() হুবহু লেখা; ব্যাক আরেকবার চাপলে বন্ধ হয়। */
+@Composable
+private fun ClosingScreen(onReturn: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Bg)
+            .semantics { contentDescription = "অ্যাপ বন্ধ করা হচ্ছে" }
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Card)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("অ্যাপ বন্ধ করা হচ্ছে", color = TextMain, fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold)
+            Text("অ্যাপ বন্ধ করতে ফোনের ব্যাক বাটন আরেকবার চাপুন।",
+                color = TextMuted, fontSize = 15.sp)
+            Button(onClick = onReturn, modifier = Modifier.fillMaxWidth()) {
+                Text("অ্যাপে ফিরে যান")
+            }
+        }
+    }
+}
+
+/**
+ * মূল releaseNoticeView() পূর্ণ স্ক্রিন রূপ: ৪ skin / ৪ palette
+ * (FNV-1a hash % 4), শিরোনাম রূপভেদ, SMART SALARY / UPDATE / BUILD,
+ * সর্বোচ্চ ৫ সারি নম্বরসহ, বাটন "ড্যাশবোর্ডে প্রবেশ করুন"।
+ */
+@Composable
+private fun ReleaseNoticeScreen(
+    version: String,
+    notes: List<Pair<String, String>>,
+    onAcknowledge: () -> Unit
+) {
+    val items = notes.take(5).ifEmpty {
+        listOf("এই বিল্ডের পরিবর্তন-তথ্য পাওয়া যায়নি" to
+            "পরিবর্তনের তালিকা তৈরি না হওয়ায় নির্দিষ্ট ফিচার দাবি করা হচ্ছে না।")
+    }
+    val seed = items.joinToString("|") { "${it.first} ${it.second}" }
+        .ifEmpty { version }
+    val skin = ParityUiLogic.releaseSkin(seed)
+    val palettes = listOf(
+        Triple(Color(0xFF55E69A), Color(0xFF07351D), Color(0xFFB8FFD5)),
+        Triple(Color(0xFF65D7FF), Color(0xFF102E54), Color(0xFFC4F3FF)),
+        Triple(Color(0xFFE9BD67), Color(0xFF4A2B08), Color(0xFFFFEDB9)),
+        Triple(Color(0xFFC39CFF), Color(0xFF30165B), Color(0xFFEADCFF))
+    )
+    val (accent, deep, soft) = palettes[skin]
+    val build = ParityUiLogic.releaseBuildNumber(version)
+    Column(
+        Modifier.fillMaxSize().background(Bg)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp)
+            .semantics { contentDescription = "কী বদলেছে" },
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(deep, Bg)))
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when (skin) {
+                0 -> {
+                    Text("SMART SALARY", color = accent, fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("UPDATE $version", color = soft, fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("BUILD $build", color = accent, fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold)
+                    Text("নতুন সংস্করণ", color = TextMuted, fontSize = 13.sp)
+                    Text("কী বদলেছে", color = TextMain, fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                }
+                1 -> {
+                    Text("SS", color = accent, fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text(version, color = soft, fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("NEW RELEASE", color = accent, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold)
+                    Text("SMART SALARY", color = TextMuted, fontSize = 13.sp)
+                    Text("আপডেটের বিবরণ", color = TextMain, fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("এই বিল্ডে অন্তর্ভুক্ত পরিবর্তনসমূহ",
+                        color = TextMuted, fontSize = 14.sp)
+                }
+                2 -> {
+                    Text("BUILD $build · CHANGELOG", color = accent,
+                        fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("নতুন সংযোজন ও সংশোধন", color = TextMain,
+                        fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("এই সংস্করণে যা বাস্তবে পরিবর্তিত হয়েছে",
+                        color = TextMuted, fontSize = 14.sp)
+                }
+                else -> {
+                    Text("✦", color = accent, fontSize = 34.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("SMART SALARY / $version", color = TextMuted,
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("রিলিজ হাইলাইটস", color = TextMain, fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+        items.forEachIndexed { i, (title, detail) ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Card)
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(String.format("%02d", i + 1), color = accent,
+                    fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Column(Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, color = TextMain, fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold)
+                    Text(detail, color = TextMuted, fontSize = 14.sp)
+                }
+            }
+        }
+        Button(onClick = onAcknowledge, modifier = Modifier.fillMaxWidth()) {
+            Text("ড্যাশবোর্ডে প্রবেশ করুন")
+        }
     }
 }
 
@@ -627,6 +796,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
  * আপনার ব্যক্তিগত বেতন ব্যবস্থাপনা, ডানে 🔔 নোটিফিকেশন, শেয়ার,
  * avatar (চাপ দিলে অ্যাকাউন্ট শিট)।
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalHeader(store: ProfileStore,
                  profile: com.ronykhan.smart.salary.data.Profile,
@@ -648,6 +818,7 @@ fun GlobalHeader(store: ProfileStore,
             modifier = Modifier.clip(CircleShape)
                 .background(Brush.linearGradient(listOf(Mint, Mint2)))
                 .clickable { onNotifications() }
+                .semantics { contentDescription = "নোটিফিকেশন" }
                 .padding(horizontal = 10.dp, vertical = 8.dp))
         Spacer(Modifier.width(8.dp))
         Text("শেয়ার", color = Color(0xFF07130B), fontSize = 13.sp,
@@ -670,69 +841,48 @@ fun GlobalHeader(store: ProfileStore,
                             Intent.createChooser(intent, "অ্যাপ শেয়ার করুন"))
                     }
                 }
+                .semantics { contentDescription = "শেয়ার" }
                 .padding(horizontal = 13.dp, vertical = 9.dp))
         Spacer(Modifier.width(8.dp))
         val letter = profile.ename.firstOrNull()?.uppercase()
             ?: profile.name.firstOrNull()?.toString() ?: "স"
         Box(Modifier.size(46.dp).clip(CircleShape)
             .background(Brush.linearGradient(listOf(Mint, Mint2)))
-            .clickable { showAccounts = true },
+            .clickable { showAccounts = true }
+            .semantics { contentDescription = "একাউন্ট পরিবর্তন" },
             contentAlignment = Alignment.Center) {
             Text(letter, color = Color(0xFF07130B), fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold)
         }
     }
     if (showAccounts) {
-        val accounts = store.knownAccounts()
-        AlertDialog(
+        // মূল openSwitch(): নিচ থেকে ওঠা শিট (AlertDialog নয়),
+        // শিরোনাম "একাউন্ট পরিচালনা" ও বর্ণনা হুবহু AccountManageContent-এ
+        ModalBottomSheet(
             onDismissRequest = { showAccounts = false },
-            title = { Text("অ্যাকাউন্ট পরিবর্তন") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে " +
-                        "লগইন করতে হবে।", color = TextMuted, fontSize = 13.sp)
-                    if (accounts.isEmpty())
-                        Text(profile.name.ifEmpty { profile.username },
-                            color = TextMain, fontWeight = FontWeight.Bold)
-                    accounts.forEach { acct ->
-                        val username = acct.optString("username")
-                        Row(Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Card)
-                            .clickable {
-                                showAccounts = false
-                                onSwitchAccount(username)
-                            }.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(40.dp).clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(Mint, Mint2))),
-                                contentAlignment = Alignment.Center) {
-                                Text(acct.optString("name").firstOrNull()
-                                    ?.toString() ?: "স",
-                                    color = Color(0xFF07130B),
-                                    fontWeight = FontWeight.ExtraBold)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(acct.optString("name").ifEmpty { username },
-                                    color = TextMain,
-                                    fontWeight = FontWeight.Bold)
-                                Text(acct.optString("desig"), color = TextMuted,
-                                    fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = Card
+        ) {
+            AccountManageContent(
+                store,
+                plain = true,
+                onSwitch = { username ->
+                    showAccounts = false
+                    if (username != store.activeAccount)
+                        onSwitchAccount(username)
+                },
+                onAddAccount = {
                     showAccounts = false; onAddAccount()
-                }) { Text("+ আরেকটি হিসাব যোগ করুন") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
+                },
+                onLogout = {
                     showAccounts = false; onLogout()
-                }) { Text("লগআউট করুন") }
-            })
+                },
+                onDeletedCurrent = {
+                    showAccounts = false; onLogout()
+                }
+            )
+        }
     }
 }

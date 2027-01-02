@@ -1,6 +1,13 @@
 package com.ronykhan.smart.salary.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -32,6 +39,7 @@ import org.json.JSONObject
  * Activity, নোটিফিকেশন/Push/Drive, নিজের পাসওয়ার্ড পরিবর্তন)
  * AdminExtraScreens.kt-তে মূল admin.html হুবহু endpoint-এ আছে।
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -57,6 +65,7 @@ fun AdminScreen(onBack: () -> Unit) {
     var resetTarget by remember { mutableStateOf<JSONObject?>(null) }
     var adminMe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshNonce by remember { mutableStateOf(0) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
     fun loadOverview(token: String) {
@@ -175,9 +184,179 @@ fun AdminScreen(onBack: () -> Unit) {
             }
         } else {
             val token = adminToken!!
+            // মূল admin.html: বাম drawer + ☰ (উপরে horizontal মেনু নয়)
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet(drawerContainerColor = Bg) {
+                        Column(
+                            Modifier.fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(verticalAlignment =
+                                androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(46.dp)
+                                    .background(Brush.linearGradient(
+                                        listOf(Mint2, Mint)),
+                                        RoundedCornerShape(15.dp)),
+                                    contentAlignment =
+                                        androidx.compose.ui.Alignment.Center) {
+                                    Text("S", color = Color(0xFF072313),
+                                        fontSize = 21.sp,
+                                        fontWeight = FontWeight.ExtraBold)
+                                }
+                                Column {
+                                    Text("SMART SALARY", color = TextMain,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold)
+                                    Text("ADMIN CONTROL", color = TextMuted,
+                                        fontSize = 12.sp)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment =
+                                androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(8.dp)) {
+                                Text("✦", color = Mint)
+                                Column(Modifier.weight(1f)) {
+                                    Text("ডাইনামিক মেনু", color = TextMain,
+                                        fontWeight = FontWeight.Bold)
+                                    Text("CONTROL CENTER", color = TextMuted,
+                                        fontSize = 11.sp)
+                                }
+                                Text("● LIVE", color = Mint, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold)
+                            }
+                            fun openPage(key: String) {
+                                page = key
+                                when (key) {
+                                    "overview" -> loadOverview(token)
+                                    "users" -> loadUsers(token, 1)
+                                    "security" -> loadSecurity(token)
+                                }
+                                scope.launch { drawerState.close() }
+                            }
+                            NavigationDrawerItem(
+                                label = { Text("◈ ড্যাশবোর্ড", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "overview",
+                                onClick = { openPage("overview") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "◈ ড্যাশবোর্ড"
+                                }
+                            )
+                            Text("01  ব্যবহারকারী ব্যবস্থাপনা", color = TextMuted, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                            NavigationDrawerItem(
+                                label = { Text("সকল ব্যবহারকারী", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "users",
+                                onClick = { openPage("users") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "সকল ব্যবহারকারী"
+                                }
+                            )
+                            if (isSuper) {
+                                Text("02  Admin ব্যবস্থাপনা", color = TextMuted, fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                                NavigationDrawerItem(
+                                    label = { Text("Admin তালিকা ও নতুন Admin", maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis) },
+                                    selected = page == "admins",
+                                    onClick = { openPage("admins") },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = "Admin তালিকা ও নতুন Admin"
+                                    }
+                                )
+                            }
+                            Text("03  বেতন ব্যবস্থাপনা", color = TextMuted, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                            NavigationDrawerItem(
+                                label = { Text("বেতন সূত্র সেটিংস", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "salaryformula",
+                                onClick = { openPage("salaryformula") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "বেতন সূত্র সেটিংস"
+                                }
+                            )
+                            NavigationDrawerItem(
+                                label = { Text("বেতন কাঠামো পরিচালনা", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "signupallowances",
+                                onClick = { openPage("signupallowances") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "বেতন কাঠামো পরিচালনা"
+                                }
+                            )
+                            Text("04  নিরাপত্তা ও সেটিংস", color = TextMuted, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                            NavigationDrawerItem(
+                                label = { Text("Password ও সেশন", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "security",
+                                onClick = { openPage("security") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Password ও সেশন"
+                                }
+                            )
+                            NavigationDrawerItem(
+                                label = { Text("◷ Admin Activity / Audit", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "activity",
+                                onClick = { openPage("activity") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "◷ Admin Activity / Audit"
+                                }
+                            )
+                            NavigationDrawerItem(
+                                label = { Text("♧ নোটিফিকেশন পরীক্ষা", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis) },
+                                selected = page == "notifications",
+                                onClick = { openPage("notifications") },
+                                modifier = Modifier.semantics {
+                                    contentDescription = "♧ নোটিফিকেশন পরীক্ষা"
+                                }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            AcctMuted("আপনার প্রশাসনিক নিয়ন্ত্রণ এক জায়গায়")
+                            Spacer(Modifier.height(24.dp))
+                            OutlinedButton(onClick = {
+                                scope.launch { drawerState.close() }
+                                adminToken = null; stats = null
+                                users = emptyList(); recent = emptyList()
+                                adminMe = null; msg = ""
+                            }, Modifier.fillMaxWidth()) {
+                                Text("Logout ↗")
+                            }
+                        }
+                    }
+                }
+            ) {
+            Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp)
+                    .background(Brush.linearGradient(
+                        listOf(Color(0xFF8DECB5), Color(0xFF50DC8A))),
+                        RoundedCornerShape(14.dp))
+                    .clickable { scope.launch { drawerState.open() } }
+                    .semantics { contentDescription = "মেনু খুলুন" },
+                    contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("☰", color = Color(0xFF0A2C18), fontSize = 25.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
                     Text(when (page) {
                         "users" -> "ব্যবহারকারী ব্যবস্থাপনা"
                         "admins" -> "Admin ব্যবস্থাপনা"
@@ -200,30 +379,6 @@ fun AdminScreen(onBack: () -> Unit) {
                         else -> refreshNonce++ // পেজ নতুন করে লোড হয়
                     }
                 }, enabled = !busy) { Text("↻ Refresh") }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val navPages = mutableListOf(
-                    "overview" to "◈ ড্যাশবোর্ড",
-                    "users" to "সকল ব্যবহারকারী")
-                if (isSuper) navPages.add("admins" to "♛ Admin তালিকা")
-                navPages.addAll(listOf(
-                    "salaryformula" to "৳ বেতন সূত্র",
-                    "signupallowances" to "৳ বেতন কাঠামো",
-                    "security" to "◇ নিরাপত্তা",
-                    "activity" to "◷ Admin Activity",
-                    "notifications" to "♧ নোটিফিকেশন"))
-                navPages.forEach { (key, label) ->
-                    FilterChip(selected = page == key, onClick = {
-                        page = key
-                        when (key) {
-                            "overview" -> loadOverview(token)
-                            "users" -> loadUsers(token, 1)
-                            "security" -> loadSecurity(token)
-                        }
-                    }, label = { Text(label) })
-                }
             }
             Spacer(Modifier.height(8.dp))
             if (msg.isNotEmpty()) {
@@ -285,13 +440,18 @@ fun AdminScreen(onBack: () -> Unit) {
                                 Triple("◇ নিরাপত্তা", "Password ও সেশন", "security"),
                                 Triple("◷ Admin Activity", "কার্যক্রমের ইতিহাস", "activity"),
                                 Triple("♧ নোটিফিকেশন", "Push পরীক্ষা", "notifications"))
-                            shortcuts.chunked(2).forEach { pair ->
+                            AdaptiveGrid(spacing = 8.dp) { shortcutColumns ->
+                            shortcuts.chunked(shortcutColumns).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     pair.forEach { (title, sub, key) ->
                                         Card(colors = CardDefaults.cardColors(
                                             containerColor = Bg),
                                             shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.weight(1f).clickable {
+                                            modifier = Modifier.weight(1f)
+                                                .semantics {
+                                                    contentDescription = title
+                                                }
+                                                .clickable {
                                                 page = key
                                                 when (key) {
                                                     "users" -> loadUsers(token, 1)
@@ -306,9 +466,11 @@ fun AdminScreen(onBack: () -> Unit) {
                                             }
                                         }
                                     }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                    repeat(shortcutColumns - pair.size) {
+                                        Spacer(Modifier.weight(1f))
+                                    }
                                 }
-                                Spacer(Modifier.height(8.dp))
+                            }
                             }
                             if (isSuper) AcctMuted("Super Admin হিসেবে লগইন করা আছে।")
                         }
@@ -478,12 +640,8 @@ fun AdminScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            AcctMuted("আপনার প্রশাসনিক নিয়ন্ত্রণ এক জায়গায়")
-            OutlinedButton(onClick = {
-                adminToken = null; stats = null; users = emptyList()
-                recent = emptyList(); adminMe = null; msg = ""
-            }, Modifier.fillMaxWidth()) { Text("Logout ↗") }
+            }
+            }
         }
     }
     resetTarget?.let { u ->

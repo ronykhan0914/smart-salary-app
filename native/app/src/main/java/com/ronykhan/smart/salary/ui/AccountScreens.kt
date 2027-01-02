@@ -28,6 +28,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
@@ -91,7 +96,8 @@ fun AcctMuted(text: String) = Text(text, color = TextMuted, fontSize = 13.sp, li
 
 /** ছবি URI থেকে bitmap (Coil ছাড়া, নমুনা ছোট করে) */
 @Composable
-fun UriImage(uriText: String, modifier: Modifier, circle: Boolean = false) {
+fun UriImage(uriText: String, modifier: Modifier, circle: Boolean = false,
+             description: String = "ছবি") {
     val context = LocalContext.current
     val bitmap = remember(uriText) {
         try {
@@ -118,7 +124,7 @@ fun UriImage(uriText: String, modifier: Modifier, circle: Boolean = false) {
         } catch (e: Exception) { null }
     }
     if (bitmap != null) {
-        Image(bitmap.asImageBitmap(), contentDescription = null,
+        Image(bitmap.asImageBitmap(), contentDescription = description,
             contentScale = ContentScale.Crop,
             modifier = if (circle) modifier.clip(CircleShape) else modifier)
     }
@@ -155,8 +161,11 @@ fun ColumnScope.ThemeStudioContent(store: ProfileStore) {
         AcctMuted("১২টি থিম থেকে বেছে নিন। প্রতিটি থিমে নিজস্ব রঙের গ্রেডিয়েন্ট রয়েছে।")
     }
     Spacer(Modifier.height(10.dp))
-    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(APP_THEME_CHOICES.chunked(2)) { pair ->
+    BoxWithConstraints(Modifier.weight(1f)) {
+    val themeColumns = adaptiveGridColumns(maxWidth, maxHeight)
+    LazyColumn(Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(APP_THEME_CHOICES.chunked(themeColumns)) { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { theme ->
                     val selected = theme.key == current
@@ -165,6 +174,8 @@ fun ColumnScope.ThemeStudioContent(store: ProfileStore) {
                         modifier = Modifier.weight(1f).clickable {
                             current = theme.key; store.theme = theme.key
                             ThemeState.name = theme.key
+                        }.semantics {
+                            contentDescription = theme.name
                         }) {
                         Column(Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -173,15 +184,19 @@ fun ColumnScope.ThemeStudioContent(store: ProfileStore) {
                                 .background(Brush.linearGradient(
                                     listOf(theme.bg, theme.mint))))
                             Text(theme.name, color = theme.tx, fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold)
+                                fontWeight = FontWeight.Bold, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis)
                             Text(if (selected) "বর্তমানে নির্বাচিত" else "এই থিম ব্যবহার করুন",
                                 color = if (selected) theme.gold else theme.mt, fontSize = 12.sp)
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                repeat(themeColumns - pair.size) {
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
+    }
     }
 }
 
@@ -224,12 +239,14 @@ fun NotificationCenterContent(onOpen: (String) -> Unit) {
         Triple("quran", "📖 কুরআনের আয়াত", "সকালের আয়াত ও অর্থ"),
         Triple("hadith", "☪️ হাদিস", "সহিহ বুখারি ও মুসলিম")
     )
-    tiles.chunked(2).forEach { pair ->
+    AdaptiveGrid(spacing = 0.dp) { tileColumns ->
+    tiles.chunked(tileColumns).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { (key, title, sub) ->
                 Card(colors = CardDefaults.cardColors(containerColor = Card),
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1f).clickable { onOpen(key) }) {
+                    modifier = Modifier.weight(1f).clickable { onOpen(key) }
+                        .semantics { contentDescription = title }) {
                     Column(Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(title, color = TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -237,9 +254,12 @@ fun NotificationCenterContent(onOpen: (String) -> Unit) {
                     }
                 }
             }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
+            repeat(tileColumns - pair.size) {
+                Spacer(Modifier.weight(1f))
+            }
         }
         Spacer(Modifier.height(8.dp))
+    }
     }
 }
 
@@ -456,36 +476,53 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
     }
 }
 
-// ===== অ্যাকাউন্ট পরিচালনা (মূল openSwitch শিটের বিষয়বস্তু) =====
+// ===== একাউন্ট পরিচালনা (মূল openSwitch শিটের বিষয়বস্তু হুবহু) =====
 @Composable
 fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
-                         onAddAccount: () -> Unit, onLogout: () -> Unit) {
+                         onAddAccount: () -> Unit, onLogout: () -> Unit,
+                         plain: Boolean = false,
+                         onDeletedCurrent: () -> Unit = {}) {
     var accounts by remember { mutableStateOf(store.knownAccounts()) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
-    AcctCard {
-        AcctTitle("অ্যাকাউন্ট পরিচালনা")
-        AcctMuted("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।")
+    val body: @Composable ColumnScope.() -> Unit = {
+        AcctTitle("একাউন্ট পরিচালনা")
+        AcctMuted("ফোনে যোগ করা হিসাব পরিবর্তন বা শুধু এই ফোন থেকে " +
+            "মুছে ফেলুন। সার্ভারের অ্যাকাউন্ট মুছবে না।")
         if (accounts.isEmpty())
             AcctMuted("এই ফোনে এখনো কোনো হিসাব যোগ করা হয়নি।")
         accounts.forEach { acc ->
             val username = acc.optString("username")
-            Row(Modifier.fillMaxWidth().clickable { onSwitch(username) }
-                .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Mint2),
-                    contentAlignment = Alignment.Center) {
-                    Text(acc.optString("name").ifEmpty { username }.take(1).uppercase(),
-                        color = Color.White, fontWeight = FontWeight.Bold)
+            val displayName = acc.optString("name").ifEmpty { username }
+            Row(Modifier.fillMaxWidth()
+                .semantics { contentDescription = displayName }
+                .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).clickable { onSwitch(username) },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Mint, Mint2))),
+                        contentAlignment = Alignment.Center) {
+                        Text(displayName.take(1).uppercase(),
+                            color = Color(0xFF07130B),
+                            fontWeight = FontWeight.ExtraBold)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(displayName, color = TextMain,
+                            fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        Text(acc.optString("desig"), color = TextMuted,
+                            fontSize = 12.sp, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        if (username == store.activeAccount)
+                            Text("বর্তমান অ্যাকাউন্ট", color = Mint,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(acc.optString("name").ifEmpty { username }, color = TextMain,
-                        fontWeight = FontWeight.Bold)
-                    Text(acc.optString("desig"), color = TextMuted, fontSize = 12.sp)
-                    if (username == store.activeAccount)
-                        Text("বর্তমান অ্যাকাউন্ট", color = Mint, fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold)
-                }
-                TextButton(onClick = { confirmDelete = username }) {
+                TextButton(onClick = { confirmDelete = username },
+                    modifier = Modifier.semantics {
+                        contentDescription = "$displayName ফোন থেকে ডিলিট"
+                    }) {
                     Text("ফোন থেকে ডিলিট")
                 }
             }
@@ -497,18 +534,42 @@ fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
             Text("লগআউট করুন")
         }
     }
+    if (plain) {
+        // bottom sheet-এর ভিতরে: কার্ড ছাড়া, scroll-সহ (ছোট স্ক্রিন)
+        Column(
+            Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = body
+        )
+    } else {
+        AcctCard(content = body)
+    }
     confirmDelete?.let { username ->
+        val displayName = accounts.firstOrNull {
+            it.optString("username") == username
+        }?.optString("name")?.ifEmpty { username } ?: username
         AlertDialog(onDismissRequest = { confirmDelete = null },
-            title = { Text("ফোন থেকে ডিলিট") },
-            text = { Text("এই হিসাবটি শুধু এই ফোন থেকে মুছে যাবে। সার্ভারের অ্যাকাউন্ট মুছবে না।") },
+            text = {
+                Text("“$displayName” হিসাবটি শুধু এই ফোন থেকে মুছে " +
+                    "ফেলবেন? সার্ভারের অ্যাকাউন্ট ও সার্ভারের তথ্য " +
+                    "অক্ষত থাকবে।")
+            },
             confirmButton = {
                 TextButton(onClick = {
+                    val wasCurrent = username == store.activeAccount
                     store.forgetAccount(username)
                     accounts = store.knownAccounts(); confirmDelete = null
+                    // মূল deletePhoneAccount: বর্তমান হিসাব মুছলে লগআউট
+                    if (wasCurrent) onDeletedCurrent()
                 }) { Text("ডিলিট") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = null }) { Text("বাতিল") }
+                TextButton(onClick = { confirmDelete = null }) {
+                    Text("বাতিল")
+                }
             })
     }
 }

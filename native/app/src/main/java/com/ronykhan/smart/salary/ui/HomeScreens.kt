@@ -20,16 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,7 +41,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -54,6 +49,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.ronykhan.smart.salary.R
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.Profile
@@ -77,10 +74,14 @@ import kotlin.math.min
  */
 
 /* ================= Splash / পরিচিতি স্ক্রিন =================
- * মূল ক্রম: সালাম → বিসমিল্লাহ → "আপনার বেতনের হিসাব, সহজে ও নিরাপদে" →
- * সম্পাদক ক্রেডিট → মূল পরিচিতি ছবি → "প্রবেশ করুন" → সংস্করণ।
- * প্রতিকৃতি: মূল index.html base64 ছবি (drawable-nodpi/splash_portrait,
- * assets-src base64 থেকে build-এ decode, SHA-256 যাচাইসহ)। */
+ * বর্তমান মূল ওয়েব (index.html ss-emerald-halo-final-controller) হুবহু:
+ * ক্রম ছবি → বিসমিল্লাহ (ln2) → সালাম (ln1) → tagline (ln3) →
+ * সম্পাদক ক্রেডিট; প্রবেশ বাটন নেই (enterButton.remove()), পুরো
+ * স্ক্রিনে ট্যাপ = প্রবেশ, অডিও শেষ/fallback-এ auto প্রবেশ।
+ * আকার clamp: ছবি clamp(108px,19vh,158px) সর্বোচ্চ 34vw; উচ্চতা
+ * ≤650-এ clamp(82px,15vh,116px), ≤500-এ 62px; লেখাও একই ধাপে ছোট।
+ * ছোট উচ্চতা/বড় ফন্টে কাটা না পড়তে scroll-ও আছে। সংস্করণ
+ * নিচের ডান কোণে chip (মূল #splashVersion), "ভার্সন X"। */
 @Composable
 fun SplashScreen(onEnter: () -> Unit) {
     val context = LocalContext.current
@@ -113,95 +114,184 @@ fun SplashScreen(onEnter: () -> Unit) {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull().orEmpty()
     }
-    Column(
+    BoxWithConstraints(
         Modifier.fillMaxSize().homeRadialBackground().alpha(alpha)
-            // ব্যবহারকারী চাইলে ট্যাপ করে intro skip করতে পারেন
+            // মূলের মতো পুরো স্ক্রিনে ট্যাপ করলেই প্রবেশ (বাটন নেই)
             .clickable { enterOnce() }
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .semantics { contentDescription = "প্রবেশ করতে স্ক্রিনে ট্যাপ করুন" }
     ) {
-        Text(
-            "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু",
-            color = SalamGreen, fontFamily = SerifBn, fontWeight = FontWeight.Bold,
-            fontSize = 20.sp, lineHeight = 32.sp, textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "বিসমিল্লাহির রাহমানির রাহিম",
-            color = BismillahGreen, fontFamily = SerifBn, fontWeight = FontWeight.Bold,
-            fontSize = 18.sp, lineHeight = 30.sp, textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "আপনার বেতনের হিসাব, সহজে ও নিরাপদে",
-            style = TextStyle(
-                brush = Brush.linearGradient(
-                    listOf(Color(0xFFCBF6DD), NameGreenMid, Color(0xFFC6F6DA))
-                ),
-                fontFamily = SerifBn, fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp, lineHeight = 34.sp, textAlign = TextAlign.Center
-            )
-        )
-        Spacer(Modifier.height(18.dp))
-        Text("সম্পাদক", color = TextMuted, fontSize = 12.sp)
-        Text(
-            "আব্দুর রহিম খান (রনি)",
-            color = GoldLight, fontFamily = SerifBn, fontWeight = FontWeight.Bold,
-            fontSize = 20.sp
-        )
-        Spacer(Modifier.height(22.dp))
-        // মূল পরিচিতি ছবি (index.html splash-portrait, গোল)
-        Image(
-            painter = painterResource(R.drawable.splash_portrait),
-            contentDescription = "মূল পরিচিতি ছবি",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(168.dp).clip(CircleShape)
-                .border(2.dp, Color(0xFF5CD990), CircleShape)
-        )
-        Spacer(Modifier.height(28.dp))
-        GradientButton("প্রবেশ করুন ➜") { enterOnce() }
-        if (version.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            Text(version, color = TextMuted, fontSize = 12.sp)
+        val h = maxHeight
+        val w = maxWidth
+        // মূল clamp ধাপ: ≤500 / ≤650 / স্বাভাবিক
+        val portrait = ParityUiLogic.splashPortraitDp(h.value, w.value).dp
+        val ln2Size = when {
+            h <= 500.dp -> 15.sp
+            h <= 650.dp -> (w.value * 0.06f).coerceIn(23f, 32f).sp
+            else -> (w.value * 0.072f).coerceIn(27f, 39f).sp
         }
-    }
-}
-
-/** মূল loginbtn: linear-gradient(110deg,#6ee7a0,#62e699), লেখা #081e11 */
-@Composable
-private fun GradientButton(text: String, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.linearGradient(listOf(Color(0xFF6EE7A0), Color(0xFF62E699)))
+        val ln1Size = when {
+            h <= 500.dp -> 11.sp
+            h <= 650.dp -> (w.value * 0.04f).coerceIn(14f, 19f).sp
+            else -> (w.value * 0.048f).coerceIn(17f, 24f).sp
+        }
+        val ln3Size = when {
+            h <= 500.dp -> 12.sp
+            h <= 650.dp -> (w.value * 0.048f).coerceIn(18f, 25f).sp
+            else -> (w.value * 0.058f).coerceIn(22f, 31f).sp
+        }
+        val ownerSize = when {
+            h <= 500.dp -> 14.sp
+            h <= 650.dp -> (w.value * 0.054f).coerceIn(21f, 28f).sp
+            else -> (w.value * 0.062f).coerceIn(24f, 33f).sp
+        }
+        Column(
+            Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = h)
+                .padding(horizontal = 18.dp, vertical = 18.dp)
+                .padding(bottom = 44.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(
+                (h * 0.0155f).coerceIn(7.dp, 15.dp), Alignment.CenterVertically)
+        ) {
+            // ১. মূল পরিচিতি ছবি (index.html splash-portrait, গোল)
+            Image(
+                painter = painterResource(R.drawable.splash_portrait),
+                contentDescription = "মূল পরিচিতি ছবি",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(portrait).clip(CircleShape)
+                    .border(2.dp, Color(0xFF78D6A0), CircleShape)
             )
-            .clickable { onClick() }
-            .padding(vertical = 15.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text, color = Color(0xFF081E11),
-            fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
-        )
+            // ২. বিসমিল্লাহ (ln2)
+            Text(
+                "বিসমিল্লাহির রাহমানির রাহিম",
+                color = Color(0xFFB9F2CE), fontFamily = SerifBn,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = ln2Size, lineHeight = ln2Size * 1.5f,
+                textAlign = TextAlign.Center
+            )
+            // ৩. সালাম (ln1)
+            Text(
+                "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহি ওয়াবারাকাতুহু",
+                color = Color(0xFFF0FFF4), fontFamily = SerifBn,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = ln1Size, lineHeight = ln1Size * 1.5f,
+                textAlign = TextAlign.Center
+            )
+            // ৪. tagline (ln3)
+            Text(
+                "আপনার বেতনের হিসাব, সহজে ও নিরাপদে",
+                color = Color(0xFFE4F8EA), fontFamily = SerifBn,
+                fontWeight = FontWeight.Bold,
+                fontSize = ln3Size, lineHeight = ln3Size * 1.5f,
+                textAlign = TextAlign.Center
+            )
+            // ৫. সম্পাদক ক্রেডিট (ownerCredit)
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("সম্পাদক", color = Color(0xFFB9D9C2),
+                    fontSize = if (h <= 500.dp) 11.sp else 17.sp)
+                Text(
+                    "আব্দুর রহিম খান (রনি)",
+                    color = Color(0xFFF0DBA8), fontFamily = SerifBn,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = ownerSize, lineHeight = ownerSize * 1.4f,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        if (version.isNotEmpty()) {
+            Text(
+                "ভার্সন $version",
+                color = Color(0xFFD9EDDF), fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF0B1A13).copy(alpha = 0.93f))
+                    .border(1.dp, Color(0xFF64A47B).copy(alpha = 0.53f),
+                        RoundedCornerShape(24.dp))
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .semantics { contentDescription = "অ্যাপের সংস্করণ $version" }
+            )
+        }
     }
 }
 
 /* ================= হোম ================= */
 
-private data class HomeTile(val title: String, val route: String, val icon: ImageVector)
-
-// মূল ৮ টাইল হুবহু ক্রমে (homeView-এর home-menu-grid)
-private val HOME_TILES = listOf(
-    HomeTile("দৈনিক ইনপুট", "input", Icons.Filled.DateRange),
-    HomeTile("বেতন ব্যবস্থাপনা", "hub", Icons.Filled.AccountBalanceWallet),
-    HomeTile("ছুটির হিসাব", "leave", Icons.Filled.EventAvailable),
-    HomeTile("রিপোর্ট", "report", Icons.Filled.BarChart),
-    HomeTile("ব্যাকআপ", "backup", Icons.Filled.Backup),
-    HomeTile("সেটিংস", "settings", Icons.Filled.Settings),
-    HomeTile("অ্যাডমিন প্যানেল", "admin", Icons.Filled.AdminPanelSettings),
-    HomeTile("অ্যাপ ব্যবহার নির্দেশিকা", "guide", Icons.Filled.MenuBook)
+private data class HomeTile(
+    val title: String, val route: String,
+    val paths: List<String>,
+    val rect: List<Float>? = null,   // x, y, w, h, rx (মূল SVG rect)
+    val circle: List<Float>? = null  // cx, cy, r (মূল SVG circle)
 )
+
+// মূল ৮ টাইল হুবহু ক্রমে ও হুবহু SVG path-এ (homeView-এর home-menu-grid;
+// stroke 1.7, round cap/join, 27px — .home-menu-icon svg)
+private val HOME_TILES = listOf(
+    HomeTile("দৈনিক ইনপুট", "input",
+        listOf("M8 3v4m8-4v4M4 10h16m-11 4h3"),
+        rect = listOf(4f, 5f, 16f, 15f, 2f)),
+    HomeTile("বেতন ব্যবস্থাপনা", "hub",
+        listOf("M3 10h18m-13 5h4"),
+        rect = listOf(3f, 6f, 18f, 13f, 2f)),
+    HomeTile("ছুটির হিসাব", "leave",
+        listOf("M8 3v4m8-4v4M4 10h16m4 4-3 3-2-2"),
+        rect = listOf(4f, 5f, 16f, 15f, 2f)),
+    HomeTile("রিপোর্ট", "report",
+        listOf("M4 20V5m0 15h17M8 16v-4m5 4V8m5 8V4")),
+    HomeTile("ব্যাকআপ", "backup",
+        listOf("M4 16.5A4.5 4.5 0 0 1 5.5 8a6.5 6.5 0 0 1 12.6 1.2" +
+            "A3.8 3.8 0 0 1 19 16.5H14m-2-7v11m-4-4 4 4 4-4")),
+    HomeTile("সেটিংস", "settings",
+        listOf("m12 3 1.5 1 2-.1 1 1.8 1.8.8.1 2 1.2 1.5-.7 1.8.7 1.8" +
+            "-1.2 1.5-.1 2-1.8.8-1 1.8-2-.1L12 21l-1.5-1-2 .1-1-1.8" +
+            "-1.8-.8-.1-2-1.2-1.5.7-1.8-.7-1.8 1.2-1.5.1-2 1.8-.8" +
+            " 1-1.8 2 .1Z"),
+        circle = listOf(12f, 12f, 3f)),
+    HomeTile("অ্যাডমিন প্যানেল", "admin",
+        listOf("M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z",
+            "m9 12 2 2 4-4")),
+    HomeTile("অ্যাপ ব্যবহার নির্দেশিকা", "guide",
+        listOf("M5 4.5A3.5 3.5 0 0 1 8.5 4H20v16H8.5A3.5 3.5 0 0 0 5 21V4.5Z",
+            "M5 5v16m4-12h7m-7 4h7"))
+)
+
+/** মূল ওয়েব SVG আইকন হুবহু: fill নেই, stroke 1.7, round cap/join। */
+@Composable
+private fun HomeTileIcon(tile: HomeTile) {
+    val parsed = remember(tile) {
+        tile.paths.map { PathParser().parsePathString(it).toPath() }
+    }
+    Canvas(
+        Modifier.size(27.dp)
+            .semantics { contentDescription = tile.title }
+    ) {
+        val stroke = Stroke(
+            width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        scale(size.minDimension / 24f, pivot = Offset.Zero) {
+            tile.rect?.let { r ->
+                drawRoundRect(
+                    color = TileIconGreen,
+                    topLeft = Offset(r[0], r[1]),
+                    size = Size(r[2], r[3]),
+                    cornerRadius = CornerRadius(r[4], r[4]),
+                    style = stroke
+                )
+            }
+            tile.circle?.let { c ->
+                drawCircle(
+                    color = TileIconGreen, radius = c[2],
+                    center = Offset(c[0], c[1]), style = stroke
+                )
+            }
+            parsed.forEach { path ->
+                drawPath(path, color = TileIconGreen, style = stroke)
+            }
+        }
+    }
+}
 
 @Composable
 fun HomeScreen(
@@ -279,12 +369,26 @@ fun HomeScreen(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().appBackground()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+    // live summary অবস্থা LazyColumn-এর বাইরে (scroll-এ item সরে গেলেও থাকে)
+    var salaryHidden by remember { mutableStateOf(false) }
+    val enteredDays = records.map { it.date }.distinct().size
+    val dutyProgress = if (dim > 0)
+        minOf(100, Math.round(enteredDays * 100.0 / dim).toInt()) else 0
+    val workingDays = SalaryLogic.workCalendar(
+        records, ym, holidays.first, holidays.second).workingDays
+    val remainingDays = maxOf(0, dim - enteredDays)
+    val otTotal = records.sumOf { it.overtimeHours }
+
+    // LazyColumn: সব কার্ড একসঙ্গে compose নয় (ছোট ফোনে গতি, audit 7.3);
+    // টাইল কলাম WindowSizeClass অনুযায়ী (audit 7.2)।
+    BoxWithConstraints(Modifier.fillMaxSize().appBackground()) {
+    val tileColumns = adaptiveGridColumns(maxWidth, maxHeight)
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+      item {
         /* ১. পরিচিতি কার্ড — পুরো কার্ডে চাপ দিলে প্রোফাইল */
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
@@ -295,6 +399,7 @@ fun HomeScreen(
                 )
                 .border(1.dp, Color(0xFF6EE7A0).copy(alpha = 0.48f), RoundedCornerShape(24.dp))
                 .clickable { onNavigate("profile") }
+                .semantics { contentDescription = "প্রোফাইল খুলুন" }
                 .padding(horizontal = 16.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -397,27 +502,24 @@ fun HomeScreen(
             }
         }
 
+      }
+      item {
         /* ২. প্রোফাইল ছবি পরিবর্তন (ডানদিকে) */
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text(
                 "📷 প্রোফাইল ছবি পরিবর্তন",
                 color = TextMuted, fontSize = 13.sp,
                 modifier = Modifier.clickable { pickPhoto.launch("image/*") }
+                    .semantics { contentDescription = "প্রোফাইল ছবি পরিবর্তন" }
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             )
         }
 
+      }
+      item {
         /* চলতি মাসের live summary (মূল home-live-summary ক্রম):
            অর্জিত + চোখে লুকানো, duty %, ৩ দিন-বাক্স, OT কার্ড */
-        // live summary অবস্থা
-        var salaryHidden by remember { mutableStateOf(false) }
-        val enteredDays = records.map { it.date }.distinct().size
-        val dutyProgress = if (dim > 0)
-            minOf(100, Math.round(enteredDays * 100.0 / dim).toInt()) else 0
-        val workingDays = SalaryLogic.workCalendar(
-            records, ym, holidays.first, holidays.second).workingDays
-        val remainingDays = maxOf(0, dim - enteredDays)
-        val otTotal = records.sumOf { it.overtimeHours }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Brush.linearGradient(listOf(
@@ -435,6 +537,10 @@ fun HomeScreen(
                     modifier = Modifier.clip(RoundedCornerShape(12.dp))
                         .background(Color.White.copy(alpha = 0.08f))
                         .clickable { salaryHidden = !salaryHidden }
+                        .semantics {
+                            contentDescription =
+                                if (salaryHidden) "বেতন দেখান" else "বেতন লুকান"
+                        }
                         .padding(horizontal = 10.dp, vertical = 6.dp))
             }
             Text(if (salaryHidden) "••••••" else BnFormat.tk(earned),
@@ -493,53 +599,28 @@ fun HomeScreen(
                 Text("${bn(otTotal)} ঘণ্টা", color = Color(0xFFA7F3C4),
                     fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Text("⏱", fontSize = 22.sp)
+            Text("⏱", fontSize = 22.sp,
+                modifier = Modifier.semantics {
+                    contentDescription = "ওভারটাইম" })
         }
-
-        /* মাসিক সম্ভাব্য বেতন (ssForecast, OT কার্ডের পরে) */
+        }
+      }
+      item {
+        /* মাসিক সম্ভাব্য বেতন: রনির নির্দেশে শুধু বেতনের টাকাটাই,
+           বিস্তারিত (ভাঙন/progress/বর্ণনা) নয় */
         HomeCard {
-            Text("MONTHLY ESTIMATE", color = Mint, fontSize = 11.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন", color = TextMain,
                 fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(BnFormat.tk(forecast.total), color = Mint,
-                fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-            Text("আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের " +
-                "অবশিষ্ট কার্যদিবস ধরে হিসাব। দৈনিক ইনপুট বদলালে হিসাবও বদলাবে।",
-                color = TextMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            Box(
-                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(forecast.progress / 100f).fillMaxHeight()
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Brush.horizontalGradient(listOf(Mint, Mint2)))
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("ইনপুট সম্পন্ন ${bn(forecast.recorded)} দিন",
-                    color = TextMuted, fontSize = 13.sp)
-                Text("বাকি ${bn(forecast.remaining)} কার্যদিবস", color = TextMain,
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            SalaryRow("মাসিক বেতন ও ভাতা", BnFormat.tk(forecast.base), TextMain)
-            SalaryRow("এখন পর্যন্ত OT", BnFormat.tk(forecast.actualOt), TextMain)
-            SalaryRow("বাকি দিনের সম্ভাব্য OT (${bn(forecast.projectedOtHours)} ঘণ্টা)",
-                BnFormat.tk(forecast.projectedOtHours * rate), TextMain)
-            SalaryRow("নাইট ও টিফিন বিল",
-                BnFormat.tk(forecast.actualBills + forecast.projectedBills), TextMain)
-            SalaryRow("বোনাস",
-                BnFormat.tk(forecast.attendance + forecast.shift + forecast.festival),
-                TextMain)
-            SalaryRow("কর্তন", "− " + BnFormat.tk(forecast.deductions), TextMain)
+                fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.semantics {
+                    contentDescription =
+                        "সম্ভাব্য বেতন ${BnFormat.tk(forecast.total)}"
+                })
         }
-
-
+      }
+      item {
         /* ৩. প্রধান মেন্যু — ৮ টাইল */
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 2.dp),
@@ -552,7 +633,8 @@ fun HomeScreen(
             )
             Text("আপনার প্রয়োজনীয় বিভাগ", color = TextMuted, fontSize = 12.sp)
         }
-        HOME_TILES.chunked(2).forEach { rowTiles ->
+      }
+      items(HOME_TILES.chunked(tileColumns)) { rowTiles ->
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -587,23 +669,23 @@ fun HomeScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                tile.icon, contentDescription = tile.title,
-                                tint = TileIconGreen, modifier = Modifier.size(26.dp)
-                            )
+                            HomeTileIcon(tile)
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
                             tile.title, color = Color(0xFFF8FBF9),
                             fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-                if (rowTiles.size == 1) Spacer(Modifier.weight(1f))
+                repeat(tileColumns - rowTiles.size) {
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
-
+      item {
         /* ৪. তাকওয়া লঞ্চ কার্ড */
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp))
@@ -614,6 +696,7 @@ fun HomeScreen(
                 )
                 .border(1.dp, Color(0xFFD9C477).copy(alpha = 0.65f), RoundedCornerShape(19.dp))
                 .clickable { onNavigate("taqwa") }
+                .semantics { contentDescription = "তাকওয়া" }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -631,6 +714,8 @@ fun HomeScreen(
             }
         }
 
+      }
+      item {
         /* ৫. Admin Support (WhatsApp) */
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
@@ -666,6 +751,9 @@ fun HomeScreen(
                             )
                         }
                     }
+                    .semantics {
+                        contentDescription = "WhatsApp Support"
+                    }
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 Text(
@@ -675,6 +763,8 @@ fun HomeScreen(
             }
         }
 
+      }
+      item {
         /* দৈনিক মোট টাকা (মূল home-daily-summary, Admin-এর পরে) */
         HomeCard {
             Text("দৈনিক মোট টাকা", color = TextMain,
@@ -695,6 +785,8 @@ fun HomeScreen(
             }
         }
 
+      }
+      item {
         /* ১১. ফুটার — দুই লাইন */
         Column(
             Modifier.fillMaxWidth().padding(vertical = 10.dp),
@@ -708,6 +800,8 @@ fun HomeScreen(
                 "SMART SALARY · PREMIUM EDITION", color = TextMuted, fontSize = 10.sp
             )
         }
+      }
+    }
     }
 }
 
