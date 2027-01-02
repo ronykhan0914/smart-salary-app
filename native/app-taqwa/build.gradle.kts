@@ -61,7 +61,8 @@ val decodeTaqwaAssets by tasks.registering {
                     if (expected == null) {
                         throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
                     }
-                    println(rel + " " + expected + " " + f.length() + " " + outDir.path + " " + mainResDir.path)
+                    val text = f.readText()
+                    println(rel + " " + expected + " " + text.length + " " + outDir.path + " " + mainResDir.path)
                 }
             }
         }
