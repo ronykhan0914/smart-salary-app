@@ -65,6 +65,12 @@ val decodeTaqwaAssets by tasks.registering {
                 }
             }
         }
+        for (key in hashes.keys) {
+            val expectedFile = java.io.File(srcDir, "res__" + key.replace("/", "__") + ".b64")
+            if (!expectedFile.exists()) {
+                throw IllegalStateException("Missing asset in assets-src: " + key)
+            }
+        }
     }
 }
 
