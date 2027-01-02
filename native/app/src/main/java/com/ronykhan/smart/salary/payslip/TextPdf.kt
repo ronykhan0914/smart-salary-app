@@ -32,11 +32,8 @@ object TextPdf {
     private const val LINE_H = 22f
 
     /** লেখাকে পৃষ্ঠা অনুযায়ী লাইনে ভাগ (unit test-যোগ্য বিশুদ্ধ হিসাব) */
-    fun paginate(lines: List<String>, linesPerPage: Int): List<List<String>> {
-        require(linesPerPage > 0)
-        if (lines.isEmpty()) return listOf(emptyList())
-        return lines.chunked(linesPerPage)
-    }
+    fun paginate(lines: List<String>, linesPerPage: Int): List<List<String>> =
+        com.ronykhan.smart.salary.ui.paginateLines(lines, linesPerPage)
 
     fun linesPerPage(): Int = ((PAGE_H - MARGIN * 2) / LINE_H).toInt()
 

@@ -165,11 +165,6 @@ object BackgroundState {
     var design by mutableStateOf("emerald")
 }
 
-val BG_PATTERNS = listOf("emerald", "gold", "night", "arch")
-val BG_DESIGNS = listOf("emerald", "gold", "night", "teal", "violet")
-
-fun validBgPattern(v: String): String = if (v in BG_PATTERNS) v else "emerald"
-fun validBgDesign(v: String): String = if (v in BG_DESIGNS) v else "emerald"
 
 /**
  * মূল body[data-ss-bg-pattern] + body[data-bg-design] রেন্ডার:
