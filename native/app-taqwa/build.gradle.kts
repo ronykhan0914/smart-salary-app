@@ -42,45 +42,6 @@ val taqwaAssetHashes = mapOf(
     "raw/allahu_akbar.mp3" to "6c12f9b1734328e3ed84ab77aa34ab4fd2eacc39bf5c113c7dcfd52fe95cc973"
 )
 
-val decodeTaqwaAssets by tasks.registering {
-    inputs.dir(taqwaAssetsSrcDir)
-    outputs.dir(taqwaGeneratedResDir)
-    doLast {
-        val src = taqwaAssetsSrcDir
-        val out = taqwaGeneratedResDir
-        if (out.exists()) out.deleteRecursively()
-        val files = src.listFiles { f -> f.isFile && f.extension == "b64" }?.sortedBy { it.name }
-            ?: throw GradleException("assets-src ফোল্ডার পাওয়া যায়নি: $src")
-        val seen = mutableSetOf<String>()
-        for (f in files) {
-            // res__drawable-nodpi__taqwa_logo.png.b64 -> drawable-nodpi/taqwa_logo.png
-            val rel = f.name.removeSuffix(".b64").removePrefix("res__").replace("__", "/")
-            val expected = taqwaAssetHashes[rel]
-                ?: throw GradleException("অজানা asset (hash তালিকায় নেই): ${f.name} -> $rel")
-            val bytes = java.util.Base64.getMimeDecoder().decode(f.readText())
-            val actual = java.security.MessageDigest.getInstance("SHA-256")
-                .digest(bytes).joinToString("") { "%02x".format(it) }
-            if (actual != expected) {
-                throw GradleException("Asset hash মেলেনি: $rel (প্রত্যাশিত $expected, পাওয়া $actual)")
-            }
-            // src/main/res-এ আসল binary ফাইল থাকলে (স্থানীয় staging) generated
-            // কপি বসানো হয় না, নইলে duplicate resource error হবে। Repo-তে
-            // binary থাকে না, সেখানে generated কপিই resource হয়।
-            val existing = taqwaMainResDir.resolve(rel)
-            if (!existing.exists()) {
-                val target = out.resolve(rel)
-                target.parentFile.mkdirs()
-                target.writeBytes(bytes)
-            }
-            seen.add(rel)
-        }
-        val missing = taqwaAssetHashes.keys - seen
-        if (missing.isNotEmpty()) {
-            throw GradleException("assets-src-এ অনুপস্থিত asset: $missing")
-        }
-    }
-}
-
 android {
     namespace = "com.ronykhan.taqwa"
     compileSdk = 35
