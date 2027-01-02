@@ -435,13 +435,22 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
                 val translation = x.optString("translation")
                 if (translation.isNotEmpty())
                     Text(translation, color = TextMain, fontSize = 15.sp, lineHeight = 26.sp)
-                val footnotes = x.optString("footnotes")
-                if (footnotes.isNotEmpty()) AcctMuted("অনুবাদের টীকা: $footnotes")
-                val reference = x.optString("reference")
-                if (reference.isNotEmpty()) AcctMuted(reference)
-                val source = x.optString("source_name")
-                if (source.isNotEmpty()) Text("সূত্র: $source",
-                    color = TextMuted, fontSize = 12.sp)
+                // রনির নির্দেশ: কুরআনে সূত্র হিসেবে শুধু সূরা ও আয়াত নম্বর,
+                // হাদিসে শুধু উৎস গ্রন্থের নাম। ওয়েবসাইটের নাম/লিংক/টীকা নয়।
+                if (isQuran) {
+                    val reference = x.optString("reference")
+                    if (reference.isNotEmpty()) Text(reference,
+                        color = Mint, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp)
+                } else {
+                    val book = x.optString("source_name")
+                        .replace(Regex("https?://\\S+"), "")
+                        .replace(Regex("\\b[\\w-]+\\.(com|org|net|io|info)\\b"), "")
+                        .trim().trim('-', '·', '(', ')', ' ')
+                    if (book.isNotEmpty()) Text("উৎস: $book",
+                        color = Mint, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp)
+                }
             }
         }
     }
