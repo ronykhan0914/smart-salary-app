@@ -45,6 +45,57 @@ val taqwaAssetHashes = mapOf(
 val decodeTaqwaAssets by tasks.registering {
     inputs.dir(taqwaAssetsSrcDir)
     outputs.dir(taqwaGeneratedResDir)
+    val srcDir = taqwaAssetsSrcDir
+    val outDir = taqwaGeneratedResDir
+    val mainResDir = taqwaMainResDir
+    val hashes = taqwaAssetHashes
+    doLast {
+        fun deleteRecursively(file: java.io.File) {
+            val children = file.listFiles()
+            if (children != null) {
+                for (child in children) deleteRecursively(child)
+            }
+            file.delete()
+        }
+        if (outDir.exists()) deleteRecursively(outDir)
+        val allFiles = srcDir.listFiles()
+            ?: throw GradleException("assets-src folder not found: " + srcDir.path)
+        val seen = java.util.HashSet<String>()
+        for (f in allFiles) {
+            if (!f.isFile) continue
+            if (!f.name.endsWith(".b64")) continue
+            var rel = f.name.substring(0, f.name.length - 4)
+            if (rel.startsWith("res__")) rel = rel.substring(5)
+            rel = rel.replace("__", "/")
+            val expected = hashes[rel]
+                ?: throw GradleException("Unknown asset (not in hash list): " + f.name + " -> " + rel)
+            val text = String(
+                java.nio.file.Files.readAllBytes(f.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8
+            )
+            val bytes = java.util.Base64.getMimeDecoder().decode(text)
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            val actual = java.util.HexFormat.of().formatHex(digest)
+            if (actual != expected) {
+                throw GradleException(
+                    "Asset hash mismatch: " + rel + " (expected " + expected + ", got " + actual + ")"
+                )
+            }
+            val existing = java.io.File(mainResDir, rel)
+            if (!existing.exists()) {
+                val target = java.io.File(outDir, rel)
+                val parent = target.parentFile
+                if (parent != null) parent.mkdirs()
+                java.nio.file.Files.write(target.toPath(), bytes)
+            }
+            seen.add(rel)
+        }
+        for (key in hashes.keys) {
+            if (!seen.contains(key)) {
+                throw GradleException("Missing asset in assets-src: " + key)
+            }
+        }
+    }
 }
 
 android {
