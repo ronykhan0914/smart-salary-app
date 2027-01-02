@@ -51,13 +51,49 @@ val decodeTaqwaAssets by tasks.registering {
     val hashes = taqwaAssetHashes
     doLast {
         val allFiles = srcDir.listFiles()
-        if (allFiles != null) {
-            for (f in allFiles) {
+        if (allFiles == null) {
+            throw IllegalStateException("assets-src folder not found: " + srcDir.path)
+        }
+        val seen = java.util.ArrayList<String>()
+        for (f in allFiles) {
+            if (f.isFile && f.name.endsWith(".b64")) {
                 val noExt = f.name.substring(0, f.name.length - 4)
                 val noPrefix = if (noExt.startsWith("res__")) noExt.substring(5) else noExt
                 val rel = noPrefix.replace("__", "/")
                 val expected = hashes[rel]
-                println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
+                if (expected == null) {
+                    throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
+                }
+                val text = String(
+                    java.nio.file.Files.readAllBytes(f.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8
+                )
+                val bytes = java.util.Base64.getMimeDecoder().decode(text)
+                val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+                val hex = StringBuilder()
+                for (b in digest) {
+                    val v = b.toInt() and 0xff
+                    hex.append(Character.forDigit(v shr 4, 16))
+                    hex.append(Character.forDigit(v and 0x0f, 16))
+                }
+                if (hex.toString() != expected) {
+                    throw IllegalStateException(
+                        "Asset hash mismatch: " + rel + " (expected " + expected + ", got " + hex.toString() + ")"
+                    )
+                }
+                val existing = java.io.File(mainResDir, rel)
+                if (!existing.exists()) {
+                    val target = java.io.File(outDir, rel)
+                    val parent = target.parentFile
+                    if (parent != null) parent.mkdirs()
+                    java.nio.file.Files.write(target.toPath(), bytes)
+                }
+                seen.add(rel)
+            }
+        }
+        for (key in hashes.keys) {
+            if (!seen.contains(key)) {
+                throw IllegalStateException("Missing asset in assets-src: " + key)
             }
         }
     }
