@@ -42,6 +42,37 @@ class BatchBOcrFcmTest {
             listOf("Basic", "House Rent"), v).isEmpty())
     }
 
+
+    @Test fun localSalaryAndLeaveRecordsSurviveBackupRoundTrip() {
+        val rec = org.json.JSONArray().put(org.json.JSONObject()
+            .put("y", 2027).put("m", 1).put("pay", 25000.0))
+        val leave = org.json.JSONArray().put(org.json.JSONObject()
+            .put("id", "leave-1").put("serial", 1).put("type", "নৈমিত্তিক")
+            .put("dates", org.json.JSONArray().put("2027-01-05"))
+            .put("reason", "ব্যক্তিগত"))
+        val profile = org.json.JSONObject().put("email", "user@example.com")
+        val json = com.ronykhan.smart.salary.sync.SyncManager.buildBackupJson(
+            "user", "user@example.com", profile, emptyList(), null, rec, leave)
+        val parsed = com.ronykhan.smart.salary.sync.SyncManager.parseBackupJson(
+            json, "user@example.com")
+        assertEquals(1, parsed.salaryRecordCount)
+        assertEquals(1, parsed.leaveRecordCount)
+        assertEquals(2027, org.json.JSONArray(parsed.rawSalaryJson)
+            .getJSONObject(0).getInt("y"))
+        assertEquals("leave-1", org.json.JSONArray(parsed.rawLeaveJson)
+            .getJSONObject(0).getString("id"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun backupRejectsMalformedSalaryRowsBeforeRestore() {
+        val invalid = org.json.JSONObject()
+            .put("app", "salary").put("rec", org.json.JSONArray().put(
+                org.json.JSONObject().put("y", 0).put("m", 13)))
+            .put("leave", org.json.JSONArray())
+        com.ronykhan.smart.salary.sync.SyncManager.parseBackupJson(
+            invalid.toString(), "")
+    }
+
     @Test fun pushChannelMatchesServer() {
         assertEquals("daily-islamic", PushMessageRules.CHANNEL_ID)
     }

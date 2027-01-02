@@ -92,6 +92,44 @@ class SalaryStore(context: Context) {
 
     fun resetStructure() = prefs.edit().remove("structure").apply()
 
+    /** স্থানীয় মাসিক বেতন রেকর্ডের JSON snapshot — সার্ভার অফলাইন হলেও ব্যাকআপে যায়। */
+    fun exportMonthlyJson(): JSONArray = runCatching {
+        JSONArray(prefs.getString("monthly_records", "[]") ?: "[]")
+    }.getOrDefault(JSONArray())
+
+    /** স্থানীয় ছুটির রেকর্ডের JSON snapshot। */
+    fun exportLeaveJson(): JSONArray = runCatching {
+        JSONArray(prefs.getString("leave_records", "[]") ?: "[]")
+    }.getOrDefault(JSONArray())
+
+    /** যাচাইকৃত ব্যাকআপ থেকে মাসিক রেকর্ড restore; malformed data হলে কিছুই বদলায় না। */
+    fun restoreMonthlyJson(raw: String) {
+        val arr = JSONArray(raw)
+        require(arr.length() <= 20000) { "বেতন রেকর্ডের সংখ্যা সীমা অতিক্রম করেছে" }
+        for (i in 0 until arr.length()) {
+            val row = arr.optJSONObject(i)
+                ?: throw IllegalArgumentException("বেতন রেকর্ডের গঠন সঠিক নয়")
+            require(row.optInt("y") > 0 && row.optInt("m") in 1..12) {
+                "বেতন রেকর্ডের মাস/বছর সঠিক নয়"
+            }
+        }
+        prefs.edit().putString("monthly_records", arr.toString()).apply()
+    }
+
+    /** যাচাইকৃত ব্যাকআপ থেকে ছুটির রেকর্ড restore; malformed data হলে কিছুই বদলায় না। */
+    fun restoreLeaveJson(raw: String) {
+        val arr = JSONArray(raw)
+        require(arr.length() <= 20000) { "ছুটির রেকর্ডের সংখ্যা সীমা অতিক্রম করেছে" }
+        for (i in 0 until arr.length()) {
+            val row = arr.optJSONObject(i)
+                ?: throw IllegalArgumentException("ছুটির রেকর্ডের গঠন সঠিক নয়")
+            require(row.optJSONArray("dates") != null) {
+                "ছুটির রেকর্ডের গঠন সঠিক নয়"
+            }
+        }
+        prefs.edit().putString("leave_records", arr.toString()).apply()
+    }
+
     // ----- সংরক্ষিত মাসিক বেতন রেকর্ড -----
     fun loadMonthly(): List<MonthlyRecord> {
         val raw = prefs.getString("monthly_records", null) ?: return emptyList()
