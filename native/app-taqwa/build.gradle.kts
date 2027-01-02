@@ -50,7 +50,21 @@ val decodeTaqwaAssets by tasks.registering {
     val mainResDir = taqwaMainResDir
     val hashes = taqwaAssetHashes
     doLast {
-        throw IllegalStateException("PROBE: unconditional")
+        val allFiles = srcDir.listFiles()
+        if (allFiles != null) {
+            for (f in allFiles) {
+                if (f.isFile && f.name.endsWith(".b64")) {
+                    val noExt = f.name.substring(0, f.name.length - 4)
+                    val noPrefix = if (noExt.startsWith("res__")) noExt.substring(5) else noExt
+                    val rel = noPrefix.replace("__", "/")
+                    val expected = hashes[rel]
+                    if (expected == null) {
+                        throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
+                    }
+                    println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
+                }
+            }
+        }
     }
 }
 
