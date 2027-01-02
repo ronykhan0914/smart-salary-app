@@ -11,6 +11,35 @@ import org.json.JSONObject
  * calendar_holidays_ (সরকারি/অন্যান্য ছুটি), slip_theme_ (পে স্লিপ ডিজাইন)।
  */
 class SalaryStore(context: Context) {
+    companion object {
+        /**
+         * পুরোনো WebView calendar_holidays_<account> JSON-কে Native-এর
+         * official_holidays / other_holidays date-set-এ রূপান্তর করে।
+         * একই তারিখ দুই তালিকায় থাকলে সরকারি ছুটি অগ্রাধিকার পায়।
+         */
+        fun parseLegacyCalendarHolidays(data: JSONObject): Pair<Set<String>, Set<String>> {
+            val official = linkedSetOf<String>()
+            val other = linkedSetOf<String>()
+            val months = data.keys()
+            while (months.hasNext()) {
+                val month = months.next()
+                if (!month.matches(Regex("\\d{4}-\\d{2}"))) continue
+                val row = data.optJSONObject(month) ?: continue
+                fun collect(type: String, target: MutableSet<String>) {
+                    val dates = row.optJSONArray(type) ?: return
+                    for (i in 0 until dates.length()) {
+                        val date = dates.optString(i).trim()
+                        if (date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) &&
+                            date.startsWith("$month-")) target.add(date)
+                    }
+                }
+                collect("official", official)
+                collect("other", other)
+            }
+            other.removeAll(official)
+            return official.toSortedSet() to other.toSortedSet()
+        }
+    }
     private val prefs = context.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
 
     // ----- বেতন কাঠামো -----
