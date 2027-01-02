@@ -446,7 +446,7 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                         onDone: (String) -> Unit) {
     var step by remember { mutableStateOf(1) }
     // একধাপ পিছনে: পুনরুদ্ধারের পরের ধাপ থেকে আগের ধাপে
-    BackHandler(enabled = step > 1) { step -= 1; err = "" }
+    BackHandler(enabled = step > 1) { step -= 1 }
     var codeNo by remember { mutableStateOf("") }
     var answerInput by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
