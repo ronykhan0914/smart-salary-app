@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +45,10 @@ fun AdminScreen(onBack: () -> Unit) {
     var adminName by remember { mutableStateOf("") }
     var isSuper by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf("overview") }
+    // একধাপ পিছনে: admin-এর ভিতরের পেজ থেকে overview-তে, recovery বন্ধ
+    BackHandler(enabled = showRecovery) { showRecovery = false }
+    BackHandler(enabled = adminToken != null && page != "overview") {
+        page = "overview" }
     var stats by remember { mutableStateOf<JSONObject?>(null) }
     var recent by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var users by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -582,6 +587,8 @@ private fun AdminRecoveryCard(onBackToLogin: () -> Unit) {
 fun GuideScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(-1) }
+    // একধাপ পিছনে: খোলা অধ্যায় থেকে অধ্যায় তালিকায়
+    BackHandler(enabled = open >= 0) { open = -1 }
     var search by remember { mutableStateOf("") }
     AcctShell("অ্যাপ ব্যবহার নির্দেশিকা", onBack) {
         if (open >= 0) {
