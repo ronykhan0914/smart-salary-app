@@ -9,13 +9,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,29 +42,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.ronykhan.taqwa.feature.data.TaqwaDatabase
+import com.ronykhan.taqwa.feature.BdDivision
 import com.ronykhan.taqwa.feature.BdGeo
 import com.ronykhan.taqwa.feature.BdVillages
 import com.ronykhan.taqwa.feature.Hijri
+import com.ronykhan.taqwa.feature.LocationPurpose
 import com.ronykhan.taqwa.feature.MosqueMonitor
 import com.ronykhan.taqwa.feature.PrayerAlarmScheduler
 import com.ronykhan.taqwa.feature.PrayerTimings
+import com.ronykhan.taqwa.feature.PreciseLocation
+import com.ronykhan.taqwa.feature.PreciseLocationResult
 import com.ronykhan.taqwa.feature.PrayerTimes
 import com.ronykhan.taqwa.feature.TalimLibrary
 import com.ronykhan.taqwa.feature.TaqwaCalendar
 import com.ronykhan.taqwa.feature.TaqwaStore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlin.coroutines.resume
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -80,60 +76,29 @@ import kotlin.math.sin
  * talim, quran, messages/settings/history।
  */
 
-/** GPS fix নেওয়া (মূল nmUseGPS-এর নিয়ম: নির্ভুলতা ১০০ মিটারের মধ্যে হলে স্থায়ী)। */
-internal suspend fun requestGpsFix(context: Context): Location? {
-    if (ContextCompat.checkSelfPermission(context,
-            Manifest.permission.ACCESS_FINE_LOCATION) !=
-        PackageManager.PERMISSION_GRANTED) return null
-    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    val last = try {
-        lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-    } catch (e: SecurityException) { null }
-    val fresh = withTimeoutOrNull(25000) {
-        suspendCancellableCoroutine<Location?> { cont ->
-            val listener = object : LocationListener {
-                override fun onLocationChanged(location: Location) {
-                    try { lm.removeUpdates(this) } catch (e: Exception) { }
-                    if (cont.isActive) cont.resume(location)
-                }
-                @Deprecated("deprecated")
-                override fun onStatusChanged(p: String?, s: Int, e: Bundle?) { }
-                override fun onProviderEnabled(p: String) { }
-                override fun onProviderDisabled(p: String) { }
-            }
-            try {
-                @Suppress("MissingPermission")
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f, listener)
-            } catch (e: Exception) {
-                if (cont.isActive) cont.resume(null)
-            }
-            cont.invokeOnCancellation {
-                try { lm.removeUpdates(listener) } catch (e: Exception) { }
-            }
-        }
+/**
+ * GPS অবস্থান সংরক্ষণ — একমাত্র shared engine (PreciseLocation):
+ * একাধিক পাঠ থেকে সেরা, gate (≤৫০ ভালো, ৫০–১০০ সতর্কতাসহ, >১০০
+ * স্থায়ী নয়, অজানা নির্ভুলতা বাতিল), live ±মিটার [onProgress]-এ।
+ * সফল হলে পুরোনো এলাকার নাম মুছে fix বসে, তারপর Nominatim reverse
+ * geocode-এর নাম BdGeo hierarchy-র সঙ্গে হুবহু মিললেই বসে — ভুল
+ * এলাকার নাম দেখায় না। gpsTimestamp = fix-এর নিজের সময়।
+ */
+internal suspend fun saveGpsLocation(
+    context: Context,
+    store: TaqwaStore,
+    onProgress: (String) -> Unit = {}
+): String {
+    val result = PreciseLocation.request(
+        context, LocationPurpose.GENERAL, onProgress
+    )
+    val success = when (result) {
+        is PreciseLocationResult.Failure -> return result.message
+        is PreciseLocationResult.Success -> result
     }
-    val best = listOfNotNull(fresh, last)
-        .minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
-    return best
-}
-
-/** GPS অবস্থান সংরক্ষণ + Nominatim reverse geocode (মূল nmUseGPS হুবহু ধাঁচে)। */
-internal suspend fun saveGpsLocation(context: Context, store: TaqwaStore): String {
-    val fix = requestGpsFix(context)
-        ?: return "GPS থেকে নির্ভরযোগ্য অবস্থান পাওয়া যায়নি। Location services ও " +
-            "Precise location চালু করে খোলা জায়গায় আবার চেষ্টা করুন।"
-    val accuracy = if (fix.hasAccuracy()) fix.accuracy.roundToInt() else 0
-    if (accuracy > 100) {
-        return "GPS নির্ভুলতা এখন ${bn(accuracy)} মিটার। ১০০ মিটারের মধ্যে নির্ভুল " +
-            "অবস্থান না পাওয়া পর্যন্ত এটি স্থায়ী করা হয়নি। Location services ও " +
-            "Precise location চালু করে আবার চেষ্টা করুন।"
-    }
-    store.lat = fix.latitude; store.lon = fix.longitude
-    store.country = "বাংলাদেশ"; store.countryCode = "BD"
-    store.gpsVerified = true; store.gpsAccuracy = accuracy.toDouble()
-    store.gpsTimestamp = System.currentTimeMillis()
-    store.placeName = "GPS অবস্থান"
+    val fix = success.fix
+    store.applyPreciseGpsFix(fix)
+    PrayerAlarmScheduler.scheduleAll(context)
     withContext(Dispatchers.IO) {
         try {
             val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2" +
@@ -145,22 +110,70 @@ internal suspend fun saveGpsLocation(context: Context, store: TaqwaStore): Strin
             if (conn.responseCode == 200) {
                 val j = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                 val a = j.optJSONObject("address") ?: JSONObject()
-                store.country = a.optString("country", "বাংলাদেশ")
-                store.countryCode =
-                    if (store.country.contains("বাংলাদেশ") ||
-                        store.country.contains("Bangladesh", true)) "BD" else "OTHER"
-                store.division = a.optString("state", a.optString("region"))
-                store.district = a.optString("county", a.optString("state_district"))
-                store.upazila = a.optString("city_district",
-                    a.optString("town", a.optString("suburb")))
-                store.village = a.optString("village",
-                    a.optString("neighbourhood", a.optString("hamlet")))
-                if (store.village.isNotBlank()) store.placeName = store.village
+                fun clean(name: String): String = name.trim()
+                    .removeSuffix(" বিভাগ").removeSuffix(" জেলা")
+                    .removeSuffix(" উপজেলা").removeSuffix(" Division")
+                    .removeSuffix(" District").trim()
+                val country = a.optString("country")
+                if (country.contains("বাংলাদেশ") ||
+                    country.contains("Bangladesh", true)
+                ) {
+                    store.country = "বাংলাদেশ"; store.countryCode = "BD"
+                    val division = BdGeo.divisions.firstOrNull {
+                        it.name == clean(a.optString("state",
+                            a.optString("region")))
+                    }
+                    val district = division?.districts?.firstOrNull {
+                        it.name == clean(a.optString("county",
+                            a.optString("state_district")))
+                    }
+                    val upazila = district?.upazilas?.firstOrNull { upa ->
+                        listOf("city_district", "town", "suburb", "municipality")
+                            .any { key -> upa.name == clean(a.optString(key)) }
+                    }
+                    if (division != null) store.division = division.name
+                    if (district != null) store.district = district.name
+                    if (upazila != null) store.upazila = upazila.name
+                    val village = clean(a.optString("village",
+                        a.optString("neighbourhood", a.optString("hamlet"))))
+                    if (upazila != null && village.isNotBlank() &&
+                        village != upazila.name
+                    ) {
+                        store.village = village
+                    }
+                    val place = listOf(village, clean(a.optString("town")),
+                        clean(a.optString("city")), district?.name ?: "")
+                        .firstOrNull { it.isNotBlank() }
+                    if (place != null) store.placeName = place
+                } else if (country.isNotBlank()) {
+                    store.country = country; store.countryCode = "OTHER"
+                    val place = listOf(
+                        a.optString("city"), a.optString("town"),
+                        a.optString("state")
+                    ).firstOrNull { it.isNotBlank() }
+                    if (place != null) store.placeName = place
+                }
             }
         } catch (e: Exception) { }
     }
-    PrayerAlarmScheduler.scheduleAll(context)
-    return "GPS অবস্থান স্থায়ীভাবে সংরক্ষিত: নির্ভুলতা ${bn(accuracy)} মিটার"
+    return "GPS অবস্থান স্থায়ীভাবে সংরক্ষিত: নির্ভুলতা " +
+        PreciseLocation.accuracyText(fix.accuracyMeters) +
+        (success.warningMessage?.let { " $it" } ?: "")
+}
+
+/** Precise অনুমতি না পেলে: শুধু Approximate থাকলে আলাদা স্পষ্ট বার্তা। */
+internal fun coarseOrDeniedMessage(context: Context): String {
+    val coarse = ContextCompat.checkSelfPermission(
+        context, Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+    return if (coarse)
+        "শুধু আনুমানিক (Approximate) অবস্থানের অনুমতি দেওয়া আছে, তাই " +
+            "নির্ভুল GPS অবস্থান স্থায়ী করা হয়নি। করণীয়: ফোনের সেটিংসে " +
+            "তাকওয়া অ্যাপের Location অনুমতিতে Precise বেছে নিন, তারপর " +
+            "আবার চেষ্টা করুন।"
+    else
+        "GPS-এর Precise Location অনুমতি দিন। করণীয়: আবার চেষ্টা করে " +
+            "Precise (নির্ভুল) অবস্থানের অনুমতি দিন।"
 }
 
 /** নামাজের স্থান নির্বাচন — মূল locationView() হুবহু। */
@@ -179,14 +192,31 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
         if (store.countryCode == "OTHER") store.country else "") }
     var latText by remember { mutableStateOf(store.lat.toString()) }
     var lonText by remember { mutableStateOf(store.lon.toString()) }
-    val divisions = remember { BdGeo.divisions }
+    // BdGeo তালিকা main thread-এ নয়: IO-তে parse হয়ে আসে।
+    val divisions by produceState<List<BdDivision>>(emptyList()) {
+        value = withContext(Dispatchers.IO) { BdGeo.divisions }
+    }
     val selDiv = divisions.firstOrNull { it.name == division }
     val selDist = selDiv?.districts?.firstOrNull { it.name == district }
     val selUpa = selDist?.upazilas?.firstOrNull { it.name == upazila }
+    fun runGps() {
+        status = "নির্ভুল GPS অবস্থান সংগ্রহ হচ্ছে…"
+        scope.launch {
+            status = saveGpsLocation(context, store) { progress ->
+                status = progress
+            }
+            // স্ক্রিনের ধাপগুলো সংরক্ষিত অবস্থার সঙ্গে মেলানো (পুরোনো নাম নয়)
+            countryCode = store.countryCode
+            division = store.division; district = store.district
+            upazila = store.upazila; union = store.union
+            village = store.village
+            latText = store.lat.toString(); lonText = store.lon.toString()
+        }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) scope.launch { status = saveGpsLocation(context, store) }
-        else status = "GPS-এর Precise Location অনুমতি দিন"
+        if (granted) runGps()
+        else status = coarseOrDeniedMessage(context)
     }
     TaqwaShell("নামাজের স্থান নির্বাচন", back) {
         item {
@@ -199,8 +229,7 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                     if (ContextCompat.checkSelfPermission(context,
                             Manifest.permission.ACCESS_FINE_LOCATION) ==
                         PackageManager.PERMISSION_GRANTED) {
-                        status = "নির্ভুল GPS অবস্থান সংগ্রহ হচ্ছে…"
-                        scope.launch { status = saveGpsLocation(context, store) }
+                        runGps()
                     } else {
                         permissionLauncher.launch(
                             Manifest.permission.ACCESS_FINE_LOCATION)
@@ -256,13 +285,24 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                     // মূল datalist হুবহু: নির্বাচিত ইউনিয়নের পূর্ণ গ্রাম
                     // তালিকা (BdVillages asset, ৬৯,৭২৩টি) থেকে সাজেশন,
                     // সঙ্গে সংরক্ষিত গ্রাম। Asset পড়া শুধু ইউনিয়ন বদলালে।
-                    val unionVillages = remember(division, district, upazila, union) {
-                        if (union.isBlank()) emptyList()
-                        else BdVillages.villagesFor(context,
-                            BdGeo.unionIndex(division, district, upazila, union))
+                    // Asset পড়া ও সাজেশন ছাঁকনি main thread-এ নয়।
+                    val unionVillages by produceState<List<String>>(
+                        emptyList(), division, district, upazila, union
+                    ) {
+                        value = withContext(Dispatchers.IO) {
+                            if (union.isBlank()) emptyList()
+                            else BdVillages.villagesFor(context,
+                                BdGeo.unionIndex(division, district, upazila, union))
+                        }
                     }
-                    store.villageSuggestions(union, village, unionVillages)
-                        .forEach { suggestion ->
+                    val villageSuggestions by produceState<List<String>>(
+                        emptyList(), union, village, unionVillages
+                    ) {
+                        value = withContext(Dispatchers.IO) {
+                            store.villageSuggestions(union, village, unionVillages)
+                        }
+                    }
+                    villageSuggestions.forEach { suggestion ->
                         GoldOutlineButton(suggestion, Modifier.fillMaxWidth()) {
                             village = suggestion
                         }
@@ -280,6 +320,8 @@ internal fun LocationScreen(store: TaqwaStore, back: () -> Unit) {
                         }
                         store.country = otherCountry.trim()
                         store.lat = la; store.lon = lo
+                        store.clearLocationHierarchy()
+                        store.gpsVerified = false
                         store.placeName = otherCountry.trim()
                             .ifBlank { "অন্যান্য দেশ" }
                     } else {
@@ -1153,12 +1195,19 @@ internal fun QiblaScreen(store: TaqwaStore, go: (String) -> Unit, back: () -> Un
         }
         onDispose { sm.unregisterListener(listener) }
     }
+    fun runGps() {
+        status = "নির্ভুল GPS অবস্থান সংগ্রহ হচ্ছে…"
+        scope.launch {
+            status = saveGpsLocation(context, store) { progress ->
+                status = progress
+            }
+            lat = store.lat; lon = store.lon
+        }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) scope.launch {
-            status = saveGpsLocation(context, store)
-            lat = store.lat; lon = store.lon
-        } else status = "GPS-এর Precise Location অনুমতি দিন"
+        if (granted) runGps()
+        else status = coarseOrDeniedMessage(context)
     }
     TaqwaShell("কিবলা কম্পাস", back) {
         item {
@@ -1187,11 +1236,7 @@ internal fun QiblaScreen(store: TaqwaStore, go: (String) -> Unit, back: () -> Un
                     if (ContextCompat.checkSelfPermission(context,
                             Manifest.permission.ACCESS_FINE_LOCATION) ==
                         PackageManager.PERMISSION_GRANTED) {
-                        status = "নির্ভুল GPS অবস্থান সংগ্রহ হচ্ছে…"
-                        scope.launch {
-                            status = saveGpsLocation(context, store)
-                            lat = store.lat; lon = store.lon
-                        }
+                        runGps()
                     } else {
                         permissionLauncher.launch(
                             Manifest.permission.ACCESS_FINE_LOCATION)
@@ -1286,44 +1331,15 @@ internal fun MosquesScreen(store: TaqwaStore, back: () -> Unit) {
                 else NotificationManager.INTERRUPTION_FILTER_ALL)
         }
     }
-    // পর্যবেক্ষণ চালু থাকলে স্ক্রিন খোলা অবস্থায় GPS জিওফেন্স যাচাই
-    val mosquesState = rememberUpdatedState(mosques)
+    // দ্বৈত polling নেই: পর্যবেক্ষণ শুধু foreground service-এ চলে
+    // (MosqueMonitorService — accuracy gate + hysteresis সহ)। স্ক্রিন
+    // খোলা থাকলে service চালু আছে কি না নিশ্চিত করা হয় মাত্র।
     LaunchedEffect(monitoring) {
-        while (monitoring) {
-            val fix = requestGpsFix(context)
-            if (fix != null) {
-                var changed = false
-                var insideAny = false
-                val updated = mosquesState.value.map { m ->
-                    val dist = TaqwaCalendar.distanceMeters(
-                        fix.latitude, fix.longitude, m.lat, m.lon)
-                    when {
-                        dist <= m.radius && m.enteredAt == null -> {
-                            changed = true; insideAny = true
-                            m.copy(enteredAt = System.currentTimeMillis(),
-                                enterDate = TaqwaCalendar.today().toString())
-                        }
-                        dist > m.radius && m.enteredAt != null -> {
-                            changed = true
-                            val nowMs = System.currentTimeMillis()
-                            m.copy(enteredAt = null, enterDate = null,
-                                sessions = m.sessions + TaqwaStore.MosqueSession(
-                                    m.enterDate ?: TaqwaCalendar.today().toString(),
-                                    m.enteredAt, nowMs,
-                                    maxOf(0L, nowMs - m.enteredAt)))
-                        }
-                        else -> { if (m.enteredAt != null) insideAny = true; m }
-                    }
-                }
-                if (changed) persist(updated)
-                setSilent(insideAny)
-            }
-            delay(30000)
-        }
+        if (monitoring) MosqueMonitor.start(context)
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) status = "GPS-এর Precise Location অনুমতি দিন"
+        if (!granted) status = coarseOrDeniedMessage(context)
     }
     TaqwaShell("তাকওয়া", back) {
         item {
@@ -1357,25 +1373,28 @@ internal fun MosquesScreen(store: TaqwaStore, back: () -> Unit) {
                     }
                     status = "নির্ভুল GPS অবস্থান সংগ্রহ হচ্ছে…"
                     scope.launch {
-                        val fix = requestGpsFix(context)
-                        if (fix == null) {
-                            status = "GPS/মসজিদ অনুসন্ধান: নতুন নির্ভুল GPS fix পাওয়া যায়নি"
-                            return@launch
+                        // মসজিদের স্থানাঙ্কে gate কঠোর: ≤±৩০ মিটার।
+                        val result = PreciseLocation.request(
+                            context, LocationPurpose.MOSQUE
+                        ) { progress -> status = progress }
+                        val fix = when (result) {
+                            is PreciseLocationResult.Failure -> {
+                                status = result.message
+                                return@launch
+                            }
+                            is PreciseLocationResult.Success -> result.fix
                         }
-                        val accuracy = if (fix.hasAccuracy())
-                            fix.accuracy.roundToInt() else 0
-                        store.lat = fix.latitude; store.lon = fix.longitude
-                        store.gpsVerified = true
-                        store.gpsAccuracy = accuracy.toDouble()
-                        store.gpsTimestamp = System.currentTimeMillis()
+                        store.applyPreciseGpsFix(fix)
+                        PrayerAlarmScheduler.scheduleAll(context)
                         latText = fix.latitude.toString()
                         lonText = fix.longitude.toString()
                         val saved = mosques.minByOrNull {
                             TaqwaCalendar.distanceMeters(
                                 fix.latitude, fix.longitude, it.lat, it.lon)
                         }
-                        status = "GPS নির্ভুলতা ±${bn(accuracy)} মিটার। " +
-                            "কাছাকাছি মসজিদ খোঁজা হচ্ছে…"
+                        status = "GPS নির্ভুলতা " +
+                            PreciseLocation.accuracyText(fix.accuracyMeters) +
+                            "। কাছাকাছি মসজিদ খোঁজা হচ্ছে…"
                         val found = withContext(Dispatchers.IO) {
                             try {
                                 val query = "[out:json][timeout:12];" +
@@ -1421,12 +1440,14 @@ internal fun MosquesScreen(store: TaqwaStore, back: () -> Unit) {
                         }
                         if (found == null) {
                             nearby = emptyList(); nearbyDist = emptyList()
-                            status = "GPS নির্ভুলতা ±${bn(accuracy)} মিটার। " +
+                            status = "GPS নির্ভুলতা " +
+                                PreciseLocation.accuracyText(fix.accuracyMeters) + "। " +
                                 "নিকটবর্তী তালিকা পাওয়া যায়নি।"
                         } else {
                             nearby = found.map { it.first }
                             nearbyDist = found.map { it.second }
-                            status = "GPS নির্ভুলতা ±${bn(accuracy)} মিটার। " +
+                            status = "GPS নির্ভুলতা " +
+                                PreciseLocation.accuracyText(fix.accuracyMeters) + "। " +
                                 (if (saved != null && TaqwaCalendar.distanceMeters(
                                         fix.latitude, fix.longitude,
                                         saved.lat, saved.lon) <= 1000)
@@ -1500,15 +1521,17 @@ internal fun MosquesScreen(store: TaqwaStore, back: () -> Unit) {
                         if (ContextCompat.checkSelfPermission(context,
                                 Manifest.permission.ACCESS_FINE_LOCATION) !=
                             PackageManager.PERMISSION_GRANTED) {
+                            // অনুমতি ছাড়া পর্যবেক্ষণ চালু দেখানো হবে না।
                             permissionLauncher.launch(
                                 Manifest.permission.ACCESS_FINE_LOCATION)
+                            status = coarseOrDeniedMessage(context)
+                            return@GoldOutlineButton
                         }
                         monitoring = true; store.mosqueMonitoring = true
                         status = if (MosqueMonitor.start(context))
                             "GPS পর্যবেক্ষণ চালু হয়েছে (foreground service)"
-                        else "GPS পর্যবেক্ষণ চালু হয়েছে — এই বিল্ডে foreground " +
-                            "service ঘোষণা নেই, তাই অ্যাপ/স্ক্রিন খোলা থাকলেই " +
-                            "পর্যবেক্ষণ চলবে"
+                        else "GPS পর্যবেক্ষণ চালু করা যায়নি। করণীয়: ফোনের " +
+                            "Location চালু আছে কি না দেখে আবার চেষ্টা করুন।"
                     }
                     GoldOutlineButton("পর্যবেক্ষণ বন্ধ", Modifier.weight(1f)) {
                         monitoring = false; store.mosqueMonitoring = false

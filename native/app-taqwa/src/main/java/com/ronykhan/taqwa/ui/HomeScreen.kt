@@ -51,11 +51,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ronykhan.taqwa.R
@@ -452,7 +454,9 @@ fun HomeScreen(
                         .background(Color.White.copy(alpha = 0.18f))
                 ) {
                     val transition = rememberInfiniteTransition(label = "shine")
-                    val shine by transition.animateFloat(
+                    // মান composition-এ না পড়ে layout phase-এ: প্রতি
+                    // frame-এ recomposition নয়, দৃশ্য হুবহু একই।
+                    val shine = transition.animateFloat(
                         initialValue = 1.8f, targetValue = -0.8f,
                         animationSpec = infiniteRepeatable(
                             tween(2200, easing = LinearEasing), RepeatMode.Restart
@@ -476,7 +480,9 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth(0.35f)
                                 .height(12.dp)
-                                .offset(x = (shine * 120).dp)
+                                .offset {
+                                    IntOffset((shine.value * 120).dp.roundToPx(), 0)
+                                }
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(
@@ -496,7 +502,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val pulseTransition = rememberInfiniteTransition(label = "pulse")
-                    val pulse by pulseTransition.animateFloat(
+                    val pulse = pulseTransition.animateFloat(
                         initialValue = 1f, targetValue = 0.35f,
                         animationSpec = infiniteRepeatable(
                             tween(700, easing = LinearEasing), RepeatMode.Reverse
@@ -506,7 +512,7 @@ fun HomeScreen(
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
-                                .alpha(pulse)
+                                .graphicsLayer { alpha = pulse.value }
                                 .clip(CircleShape)
                                 .background(Color(0xFF34D399))
                         )

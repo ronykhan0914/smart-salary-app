@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,12 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -56,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
@@ -109,11 +108,11 @@ fun StartScreen(state: ShellState, onFinished: () -> Unit) {
         }
     }
 
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    fun dpPx(v: Float): Int = with(density) { v.dp.roundToPx() }
-    val t = progress.value * 4.35f // সেকেন্ড
-    fun fade(start: Float, duration: Float = 1f): Float =
-        ((t - start) / duration).coerceIn(0f, 1f)
+    // অ্যানিমেশনের মান composition-এ পড়া হয় না — প্রতিটি অংশের
+    // graphicsLayer lambda-তে (draw phase) পড়া হয়, তাই ৪.৩৫ সেকেন্ড
+    // ধরে পুরো স্ক্রিন প্রতি frame-এ recompose হয় না। দৃশ্য হুবহু একই।
+    fun fadeAt(progressValue: Float, start: Float, duration: Float = 1f): Float =
+        ((progressValue * 4.35f - start) / duration).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -143,9 +142,11 @@ fun StartScreen(state: ShellState, onFinished: () -> Unit) {
                 fontWeight = FontWeight.ExtraBold,
                 lineHeight = 31.5.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .alpha(fade(0.05f))
-                    .offset { IntOffset(dpPx(-120f * (1f - fade(0.05f))), 0) }
+                modifier = Modifier.graphicsLayer {
+                    val f = fadeAt(progress.value, 0.05f)
+                    alpha = f
+                    translationX = -120.dp.toPx() * (1f - f)
+                }
             )
             Spacer(Modifier.height(6.dp))
             // সালাম — ডান থেকে
@@ -155,21 +156,25 @@ fun StartScreen(state: ShellState, onFinished: () -> Unit) {
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .alpha(fade(0.55f))
-                    .offset { IntOffset(dpPx(120f * (1f - fade(0.55f))), 0) }
+                modifier = Modifier.graphicsLayer {
+                    val f = fadeAt(progress.value, 0.55f)
+                    alpha = f
+                    translationX = 120.dp.toPx() * (1f - f)
+                }
             )
             Spacer(Modifier.height(26.dp))
 
             // গোল লোগো — drop-bounce (ডেমোর keyframe হুবহু)
-            val logoY = logoBounceY(progress.value)
-            val logoAlpha = (progress.value / 0.38f).coerceIn(0f, 1f)
-            val logoScale = 0.85f + 0.15f * (progress.value / 0.38f).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
-                    .offset { IntOffset(0, dpPx(logoY)) }
-                    .alpha(logoAlpha)
-                    .scale(logoScale)
+                    .graphicsLayer {
+                        val p = progress.value
+                        translationY = logoBounceY(p).dp.toPx()
+                        alpha = (p / 0.38f).coerceIn(0f, 1f)
+                        val scale = 0.85f + 0.15f * (p / 0.38f).coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                    }
                     .size(150.dp)
                     .shadow(24.dp, CircleShape)
                     .clip(CircleShape)
@@ -195,9 +200,11 @@ fun StartScreen(state: ShellState, onFinished: () -> Unit) {
                 color = Color(0xFFD9C27A),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .alpha(fade(2.6f))
-                    .offset { IntOffset(0, dpPx(16f * (1f - fade(2.6f)))) }
+                modifier = Modifier.graphicsLayer {
+                    val f = fadeAt(progress.value, 2.6f)
+                    alpha = f
+                    translationY = 16.dp.toPx() * (1f - f)
+                }
             )
 
             // প্রগ্রেস বার — অডিও/অ্যানিমেশনের সঙ্গে ৪.৩৫ সেকেন্ডে পূর্ণ
@@ -211,7 +218,11 @@ fun StartScreen(state: ShellState, onFinished: () -> Unit) {
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress.value)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            scaleX = progress.value
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
                         .height(5.dp)
                         .clip(RoundedCornerShape(99.dp))
                         .background(
@@ -226,9 +237,11 @@ fun StartScreen(state: ShellState, onFinished: () -> Unit) {
             // সম্পাদক সারি
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .alpha(fade(3.2f))
-                    .offset { IntOffset(0, dpPx(16f * (1f - fade(3.2f)))) }
+                modifier = Modifier.graphicsLayer {
+                    val f = fadeAt(progress.value, 3.2f)
+                    alpha = f
+                    translationY = 16.dp.toPx() * (1f - f)
+                }
             ) {
                 Image(
                     painter = painterResource(R.drawable.editor_roni),
@@ -320,8 +333,10 @@ private fun LoginPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(rise.value)
-            .offset { IntOffset(0, ((46f * (1f - rise.value)).dp).roundToPx()) }
+            .graphicsLayer {
+                alpha = rise.value
+                translationY = 46.dp.toPx() * (1f - rise.value)
+            }
             .clip(RoundedCornerShape(22.dp))
             .background(
                 Brush.linearGradient(

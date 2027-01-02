@@ -9,10 +9,6 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.location.Geocoder
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,18 +61,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.ronykhan.taqwa.feature.BdDivision
 import com.ronykhan.taqwa.feature.BdGeo
 import com.ronykhan.taqwa.feature.BdVillages
+import com.ronykhan.taqwa.feature.LocationPurpose
+import com.ronykhan.taqwa.feature.PrayerAlarmScheduler
 import com.ronykhan.taqwa.feature.PrayerTimes
+import com.ronykhan.taqwa.feature.PreciseFix
+import com.ronykhan.taqwa.feature.PreciseLocation
+import com.ronykhan.taqwa.feature.PreciseLocationResult
 import com.ronykhan.taqwa.feature.TaqwaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
-import kotlin.coroutines.resume
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -115,20 +114,19 @@ fun LocationSheet(
     var gpsBusy by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
 
-    val divisions = remember { BdGeo.divisions }
-    var division by remember {
-        mutableStateOf(divisions.firstOrNull { it.name == store.division })
+    // BdGeo তালিকা (বড়) main thread-এ নয়: IO-তে parse হয়ে আসে।
+    val divisions by produceState<List<BdDivision>>(emptyList()) {
+        value = withContext(Dispatchers.IO) { BdGeo.divisions }
     }
-    var district by remember {
-        mutableStateOf(division?.districts?.firstOrNull { it.name == store.district })
-    }
-    var upazila by remember {
-        mutableStateOf(district?.upazilas?.firstOrNull { it.name == store.upazila })
-    }
-    var union by remember {
-        mutableStateOf(upazila?.unions?.firstOrNull { it.name == store.union })
-    }
+    var divisionName by remember { mutableStateOf(store.division) }
+    var districtName by remember { mutableStateOf(store.district) }
+    var upazilaName by remember { mutableStateOf(store.upazila) }
+    var unionName by remember { mutableStateOf(store.union) }
     var village by remember { mutableStateOf(store.village) }
+    val division = divisions.firstOrNull { it.name == divisionName }
+    val district = division?.districts?.firstOrNull { it.name == districtName }
+    val upazila = district?.upazilas?.firstOrNull { it.name == upazilaName }
+    val union = upazila?.unions?.firstOrNull { it.name == unionName }
 
     fun applyHit(hit: GeoHit) {
         val lat = hit.lat
@@ -150,6 +148,7 @@ fun LocationSheet(
         if (hit.village.isNotBlank() && hit.union.isNotBlank()) {
             store.rememberVillage(hit.union, hit.village)
         }
+        PrayerAlarmScheduler.scheduleAll(context)
         showMessage("অবস্থান সেট হয়েছে: ${hit.label}")
         onClose()
     }
@@ -157,27 +156,30 @@ fun LocationSheet(
     fun runGps() {
         if (gpsBusy) return
         gpsBusy = true
-        status = "GPS দিয়ে অবস্থান খোঁজা হচ্ছে…"
+        status = "GPS দিয়ে নির্ভুল অবস্থান খোঁজা হচ্ছে…"
         scope.launch {
-            val result = fetchGpsLocation(context)
+            // একমাত্র shared engine: একাধিক পাঠ, gate, live ±মিটার।
+            val result = PreciseLocation.request(
+                context, LocationPurpose.GENERAL
+            ) { progress -> status = progress }
             gpsBusy = false
             when (result) {
-                is GpsResult.Success -> {
-                    val loc = result.location
-                    store.lat = loc.latitude
-                    store.lon = loc.longitude
-                    store.gpsVerified = true
-                    store.gpsAccuracy = if (loc.hasAccuracy()) loc.accuracy.toDouble() else 0.0
-                    store.gpsTimestamp = System.currentTimeMillis()
-                    val name = reverseGeocodeName(context, loc)
-                    if (name.isNotBlank()) store.placeName = name
+                is PreciseLocationResult.Success -> {
+                    val fix = result.fix
+                    // পুরোনো এলাকার নাম মুছে fix বসে; geocode মিললেই
+                    // hierarchy আবার বসবে, নইলে "GPS অবস্থান" থাকবে।
+                    store.applyPreciseGpsFix(fix)
+                    PrayerAlarmScheduler.scheduleAll(context)
+                    val name = reverseGeocodeHierarchy(context, store, fix)
+                    val accuracy = PreciseLocation.accuracyText(fix.accuracyMeters)
                     showMessage(
-                        "GPS অবস্থান সেট হয়েছে" +
-                            if (name.isNotBlank()) ": $name" else "।"
+                        "GPS অবস্থান সেট হয়েছে ($accuracy)" +
+                            (if (name.isNotBlank()) ": $name" else "।") +
+                            (result.warningMessage?.let { " $it" } ?: "")
                     )
                     onClose()
                 }
-                is GpsResult.Failure -> status = result.message
+                is PreciseLocationResult.Failure -> status = result.message
             }
         }
     }
@@ -185,13 +187,17 @@ fun LocationSheet(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            runGps()
-        } else {
-            status = "অবস্থানের অনুমতি দেওয়া হয়নি, তাই GPS চলবে না। অনুমতি দিতে চাইলে " +
-                "আবার “GPS দিয়ে অবস্থান নিন” চাপুন, অথবা নিচে এলাকা বেছে নিন।"
+        val fine = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarse = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        when {
+            fine -> runGps()
+            coarse -> status = "শুধু আনুমানিক (Approximate) অবস্থানের অনুমতি " +
+                "দেওয়া আছে, তাই নির্ভুল GPS অবস্থান স্থায়ী করা হয়নি। " +
+                "করণীয়: ফোনের সেটিংসে তাকওয়া অ্যাপের Location অনুমতিতে " +
+                "Precise বেছে নিন, তারপর আবার চেষ্টা করুন।"
+            else -> status = "অবস্থানের অনুমতি দেওয়া হয়নি, তাই GPS চলবে না। " +
+                "অনুমতি দিতে চাইলে আবার “GPS দিয়ে অবস্থান নিন” চাপুন, অথবা " +
+                "নিচে এলাকা বেছে নিন।"
         }
     }
 
@@ -223,13 +229,10 @@ fun LocationSheet(
                 text = if (gpsBusy) "অবস্থান খোঁজা হচ্ছে…" else "🛰️ GPS দিয়ে অবস্থান নিন",
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val granted = ContextCompat.checkSelfPermission(
+                val fineGranted = ContextCompat.checkSelfPermission(
                     context, Manifest.permission.ACCESS_FINE_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.ACCESS_COARSE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED
-                if (granted) runGps() else permissionLauncher.launch(
+                ) == PackageManager.PERMISSION_GRANTED
+                if (fineGranted) runGps() else permissionLauncher.launch(
                     arrayOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
                         Manifest.permission.ACCESS_COARSE_LOCATION
@@ -302,54 +305,57 @@ fun LocationSheet(
 
             GeoDropdown(
                 label = "বিভাগ",
-                value = division?.name ?: "",
+                value = divisionName,
                 options = divisions.map { it.name },
                 enabled = true
             ) { name ->
-                division = divisions.firstOrNull { it.name == name }
-                district = null; upazila = null; union = null; village = ""
+                divisionName = name
+                districtName = ""; upazilaName = ""; unionName = ""; village = ""
             }
             Spacer(Modifier.height(10.dp))
             GeoDropdown(
                 label = "জেলা",
-                value = district?.name ?: "",
+                value = districtName,
                 options = division?.districts?.map { it.name } ?: emptyList(),
                 enabled = division != null
             ) { name ->
-                district = division?.districts?.firstOrNull { it.name == name }
-                upazila = null; union = null; village = ""
+                districtName = name
+                upazilaName = ""; unionName = ""; village = ""
             }
             Spacer(Modifier.height(10.dp))
             GeoDropdown(
                 label = "উপজেলা / থানা",
-                value = upazila?.name ?: "",
+                value = upazilaName,
                 options = district?.upazilas?.map { it.name } ?: emptyList(),
                 enabled = district != null
             ) { name ->
-                upazila = district?.upazilas?.firstOrNull { it.name == name }
-                union = null; village = ""
+                upazilaName = name
+                unionName = ""; village = ""
             }
             Spacer(Modifier.height(10.dp))
             GeoDropdown(
                 label = "ইউনিয়ন / পৌরসভা",
-                value = union?.name ?: "",
+                value = unionName,
                 options = upazila?.unions?.map { it.name } ?: emptyList(),
                 enabled = upazila != null
             ) { name ->
-                union = upazila?.unions?.firstOrNull { it.name == name }
+                unionName = name
                 village = ""
             }
 
             if (union != null && division != null && district != null && upazila != null) {
                 Spacer(Modifier.height(12.dp))
-                val unionIndex = remember(division, district, upazila, union) {
-                    BdGeo.unionIndex(
-                        division!!.name, district!!.name, upazila!!.name, union!!.name
-                    )
-                }
-                val allVillages = remember(unionIndex) {
-                    if (unionIndex >= 0) BdVillages.villagesFor(context, unionIndex)
-                    else emptyList()
+                // গ্রাম তালিকা asset পড়া main thread-এ নয়।
+                val allVillages by produceState<List<String>>(
+                    emptyList(), divisionName, districtName, upazilaName, unionName
+                ) {
+                    value = withContext(Dispatchers.IO) {
+                        val unionIndex = BdGeo.unionIndex(
+                            divisionName, districtName, upazilaName, unionName
+                        )
+                        if (unionIndex >= 0) BdVillages.villagesFor(context, unionIndex)
+                        else emptyList()
+                    }
                 }
                 OutlinedTextField(
                     value = village,
@@ -358,12 +364,16 @@ fun LocationSheet(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                val suggestions = remember(village, allVillages) {
-                    BdVillages.suggestions(
-                        allVillages,
-                        store.savedVillages(union!!.name),
-                        village
-                    )
+                val suggestions by produceState<List<String>>(
+                    emptyList(), village, allVillages, unionName
+                ) {
+                    value = withContext(Dispatchers.IO) {
+                        BdVillages.suggestions(
+                            allVillages,
+                            store.savedVillages(unionName),
+                            village
+                        )
+                    }
                 }
                 suggestions.forEach { name ->
                     Text(
@@ -540,91 +550,59 @@ private fun searchGeo(context: Context, query: String): List<GeoHit> {
     return hits.take(12)
 }
 
-private sealed class GpsResult {
-    data class Success(val location: Location) : GpsResult()
-    data class Failure(val message: String) : GpsResult()
-}
+/**
+ * GPS স্থানাঙ্ক থেকে এলাকার নাম + hierarchy মেলানো: Geocoder-এর নাম
+ * BdGeo তালিকার সঙ্গে হুবহু মিললেই বিভাগ/জেলা/উপজেলা বসে; না মিললে
+ * ওই ধাপ খালি থাকে (আগেই মোছা হয়েছে), তাই ভুল এলাকার নাম দেখায় না।
+ * ফেরত: দেখানোর মতো তাজা নাম, না পেলে খালি।
+ */
+private suspend fun reverseGeocodeHierarchy(
+    context: Context,
+    store: TaqwaStore,
+    fix: PreciseFix
+): String = withContext(Dispatchers.IO) {
+    runCatching {
+        @Suppress("DEPRECATION")
+        val addresses = Geocoder(context, Locale("bn", "BD"))
+            .getFromLocation(fix.latitude, fix.longitude, 1)
+        val a = addresses?.firstOrNull() ?: return@runCatching ""
 
-/** একবারের GPS অবস্থান; ব্যর্থতায় স্পষ্ট বাংলা কারণ। */
-private suspend fun fetchGpsLocation(context: Context): GpsResult {
-    val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        ?: return GpsResult.Failure("এই ফোনে অবস্থান সেবা পাওয়া যায়নি। নিচে এলাকা বেছে নিন।")
-    val gpsOn = runCatching {
-        manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-    }.getOrDefault(false)
-    val networkOn = runCatching {
-        manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-    }.getOrDefault(false)
-    if (!gpsOn && !networkOn) {
-        return GpsResult.Failure(
-            "ফোনের GPS বন্ধ আছে। অবস্থান সেটিংস থেকে চালু করে আবার চেষ্টা করুন, " +
-                "অথবা নিচে এলাকা বেছে নিন।"
-        )
-    }
-    val providers = listOf(
-        LocationManager.GPS_PROVIDER,
-        LocationManager.NETWORK_PROVIDER
-    ).filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+        fun clean(name: String?): String = (name ?: "").trim()
+            .removeSuffix(" বিভাগ").removeSuffix(" জেলা")
+            .removeSuffix(" উপজেলা").removeSuffix(" Division")
+            .removeSuffix(" District").trim()
 
-    // সাম্প্রতিক জানা অবস্থান থাকলে সেটাই (দ্রুত)
-    for (provider in providers) {
-        val last = runCatching {
-            @Suppress("MissingPermission")
-            manager.getLastKnownLocation(provider)
-        }.getOrNull()
-        if (last != null &&
-            System.currentTimeMillis() - last.time < 5 * 60 * 1000
-        ) {
-            return GpsResult.Success(last)
+        val countryCode = a.countryCode?.uppercase(Locale.US) ?: ""
+        if (countryCode == "BD") {
+            store.country = "বাংলাদেশ"; store.countryCode = "BD"
+            val division = BdGeo.divisions.firstOrNull {
+                it.name == clean(a.adminArea)
+            }
+            val district = division?.districts?.firstOrNull {
+                it.name == clean(a.subAdminArea)
+            }
+            val upazila = district?.upazilas?.firstOrNull {
+                it.name == clean(a.locality) || it.name == clean(a.subLocality)
+            }
+            if (division != null) store.division = division.name
+            if (district != null) store.district = district.name
+            if (upazila != null) store.upazila = upazila.name
+            val locality = clean(a.locality)
+            if (upazila != null && locality.isNotBlank() &&
+                locality != upazila.name
+            ) {
+                store.village = locality
+            }
+        } else if (countryCode.isNotBlank()) {
+            store.countryCode = "OTHER"
+            store.country = a.countryName?.takeIf { it.isNotBlank() } ?: countryCode
         }
-    }
-
-    val location = withTimeoutOrNull(20_000) {
-        suspendCancellableCoroutine<Location?> { cont ->
-            val listener = object : LocationListener {
-                override fun onLocationChanged(loc: Location) {
-                    if (cont.isActive) cont.resume(loc)
-                }
-                @Deprecated("Deprecated in Java")
-                override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-                override fun onProviderEnabled(provider: String) {}
-                override fun onProviderDisabled(provider: String) {}
-            }
-            try {
-                for (provider in providers) {
-                    @Suppress("MissingPermission")
-                    manager.requestLocationUpdates(provider, 0L, 0f, listener)
-                }
-            } catch (e: SecurityException) {
-                if (cont.isActive) cont.resume(null)
-            }
-            cont.invokeOnCancellation {
-                runCatching { manager.removeUpdates(listener) }
-            }
-        }
-    }
-    return if (location != null) {
-        GpsResult.Success(location)
-    } else {
-        GpsResult.Failure(
-            "GPS অবস্থান পাওয়া যায়নি। খোলা জায়গায় গিয়ে আবার চেষ্টা করুন, " +
-                "অথবা নিচে এলাকা বেছে নিন।"
-        )
-    }
+        val name = listOfNotNull(a.locality, a.subAdminArea, a.adminArea)
+            .firstOrNull { it.isNotBlank() } ?: ""
+        if (name.isNotBlank()) store.placeName = name
+        name
+    }.getOrDefault("")
 }
-
-/** GPS স্থানাঙ্ক থেকে এলাকার নাম (পাওয়া গেলে); না পেলে খালি। */
-private suspend fun reverseGeocodeName(context: Context, loc: Location): String =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            @Suppress("DEPRECATION")
-            val addresses = Geocoder(context, Locale("bn", "BD"))
-                .getFromLocation(loc.latitude, loc.longitude, 1)
-            val a = addresses?.firstOrNull() ?: return@runCatching ""
-            listOfNotNull(a.locality, a.subAdminArea, a.adminArea)
-                .firstOrNull { it.isNotBlank() } ?: ""
-        }.getOrDefault("")
-    }
 
 // ------------------------------------------------------------- কিবলা কম্পাস
 

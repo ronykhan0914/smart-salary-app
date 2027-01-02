@@ -12,14 +12,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -192,19 +188,19 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 /**
- * মসজিদ foreground service — মূল MosqueMonitorService হুবহু আচরণ:
- * GPS ৩০ সেকেন্ড/১০ মিটার, জিওফেন্সে প্রবেশ/বাহির রেকর্ড, ভেতরে থাকলে
+ * মসজিদ foreground service — জিওফেন্সে প্রবেশ/বাহির রেকর্ড, ভেতরে থাকলে
  * DND (আগের filter মনে রেখে বাহিরে ফেরত), স্থায়ী notification 9137,
  * channel taqwa_mosque_monitor (IMPORTANCE_LOW)।
  *
- * সতর্কতা: AndroidManifest-এ এই service ও FOREGROUND_SERVICE /
- * FOREGROUND_SERVICE_LOCATION / ACCESS_BACKGROUND_LOCATION অনুমতি
- * ঘোষণা না থাকলে service চলবে না। MosqueMonitor.start() ঘোষণা যাচাই
- * করে তবেই চালু করে, তাই ঘোষণা ছাড়া crash হয় না — তখন শুধু স্ক্রিন
- * খোলা অবস্থার polling চলে (MosquesScreen)।
+ * অবস্থান একমাত্র shared engine (PreciseLocation.startContinuous:
+ * Fused প্রাথমিক, Play services না থাকলে LocationManager), ৩০
+ * সেকেন্ড/১০ মিটার। দ্বৈত polling নেই — স্ক্রিন আলাদা করে GPS টানে না।
+ * প্রতিটি পাঠে accuracy gate + hysteresis
+ * (PreciseLocationScoring.mosqueInside): mock/অজানা/>±৫০মি পাঠে
+ * সিদ্ধান্ত বদলায় না, সীমানার কাছে কাঁপুনিতে দ্বৈত রেকর্ড হয় না।
  */
-class MosqueMonitorService : Service(), LocationListener {
-    private var locations: LocationManager? = null
+class MosqueMonitorService : Service() {
+    private var watch: PreciseLocation.LocationWatch? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -235,63 +231,66 @@ class MosqueMonitorService : Service(), LocationListener {
     override fun onStartCommand(intent: Intent?, flags: Int,
                                 startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        return try {
-            val lm = getSystemService(Context.LOCATION_SERVICE)
-                as? LocationManager ?: throw IllegalStateException("no location")
-            if (!packageManager.hasSystemFeature(
-                    PackageManager.FEATURE_LOCATION_GPS))
-                throw IllegalStateException("GPS provider unavailable")
-            if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
-                throw IllegalStateException("GPS_DISABLED")
-            if (checkSelfPermission(android.Manifest.permission
-                    .ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
-                throw SecurityException("Precise location permission required")
-            locations = lm
-            lm.removeUpdates(this)
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,
-                30000L, 10f, this)
-            // আগের প্রবেশ অবস্থা থাকলে Silent ফেরত
-            if (TaqwaStore(this).mosques().any { it.enteredAt != null })
-                setSilent(true)
-            START_STICKY
-        } catch (e: Exception) {
-            stopSelf(); START_NOT_STICKY
+        if (checkSelfPermission(android.Manifest.permission
+                .ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            stopSelf(); return START_NOT_STICKY
         }
+        // আগের watch বন্ধ করে একটাই polling (দ্বৈত নয়)।
+        watch?.close()
+        watch = PreciseLocation.startContinuous(
+            this, intervalMs = 30_000L, minDistanceMeters = 10f
+        ) { fix -> onFix(fix) }
+        if (watch == null) { stopSelf(); return START_NOT_STICKY }
+        // আগের প্রবেশ অবস্থা থাকলে Silent ফেরত
+        if (TaqwaStore(this).mosques().any { it.enteredAt != null })
+            setSilent(true)
+        return START_STICKY
     }
 
-    override fun onLocationChanged(location: Location) {
+    private fun onFix(fix: PreciseFix) {
         val store = TaqwaStore(this)
         val now = System.currentTimeMillis()
-        var insideAny = false
+        // রেকর্ডের সময় fix-এর নিজের সময় (ভবিষ্যতের হলে এখনকার ঘড়ি)।
+        val fixTime = if (fix.timeMs in 1..now) fix.timeMs else now
+        var changed = false
+        var anyDecision = false
         val updated = store.mosques().map { m ->
-            val result = FloatArray(1)
-            Location.distanceBetween(location.latitude, location.longitude,
-                m.lat, m.lon, result)
-            val inside = result[0] <= m.radius.coerceIn(30, 1000)
-            if (inside) insideAny = true
+            val distance = PreciseLocationScoring.distanceMeters(
+                fix.latitude, fix.longitude, m.lat, m.lon)
+            val inside = PreciseLocationScoring.mosqueInside(
+                distanceMeters = distance,
+                radiusMeters = m.radius,
+                accuracyMeters = fix.accuracyMeters,
+                isMock = fix.isMock,
+                wasInside = m.enteredAt != null
+            ) ?: return@map m // gate-এ আটকানো পাঠ: অবস্থা অপরিবর্তিত
+            anyDecision = true
             when {
-                inside && m.enteredAt == null -> m.copy(enteredAt = now,
-                    enterDate = TaqwaCalendar.today().toString())
-                !inside && m.enteredAt != null -> m.copy(
-                    enteredAt = null, enterDate = null,
-                    sessions = m.sessions + TaqwaStore.MosqueSession(
-                        m.enterDate ?: TaqwaCalendar.today().toString(),
-                        m.enteredAt, now, maxOf(0L, now - m.enteredAt)))
+                inside && m.enteredAt == null -> {
+                    changed = true
+                    m.copy(enteredAt = fixTime,
+                        enterDate = TaqwaCalendar.today().toString())
+                }
+                !inside && m.enteredAt != null -> {
+                    changed = true
+                    m.copy(
+                        enteredAt = null, enterDate = null,
+                        sessions = m.sessions + TaqwaStore.MosqueSession(
+                            m.enterDate ?: TaqwaCalendar.today().toString(),
+                            m.enteredAt, fixTime,
+                            maxOf(0L, fixTime - m.enteredAt)))
+                }
                 else -> m
             }
         }
-        store.saveMosques(updated)
-        setSilent(insideAny)
+        if (!anyDecision) return
+        if (changed) store.saveMosques(updated)
+        setSilent(updated.any { it.enteredAt != null })
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onStatusChanged(provider: String?, status: Int,
-                                 extras: Bundle?) {}
-    override fun onProviderEnabled(provider: String) {}
-    override fun onProviderDisabled(provider: String) {}
-
     override fun onDestroy() {
-        locations?.removeUpdates(this)
+        watch?.close()
+        watch = null
         setSilent(false)
         super.onDestroy()
     }

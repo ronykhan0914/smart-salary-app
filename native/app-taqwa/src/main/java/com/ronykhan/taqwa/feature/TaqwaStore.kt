@@ -62,12 +62,22 @@ class TaqwaStore(private val context: Context) {
         }
     }
 
+    // স্থানাঙ্ক Double নির্ভুলতায়: SharedPreferences-এ Double নেই বলে
+    // bit-আকারে Long-এ থাকে; পুরোনো Float মান থাকলে সেখান থেকে পড়া হয়
+    // (আগের সংস্করণ/backup-এর সঙ্গে সামঞ্জস্য)। লেখার সময় দুটোই হালনাগাদ
+    // হয়, যাতে পুরোনো পাঠকও কাছাকাছি মান পায়।
     var lat: Double
-        get() = prefs.getFloat("lat", 23.8103f).toDouble()
-        set(v) = prefs.edit().putFloat("lat", v.toFloat()).apply()
+        get() = if (prefs.contains("lat_bits"))
+            Double.fromBits(prefs.getLong("lat_bits", 0L))
+        else prefs.getFloat("lat", 23.8103f).toDouble()
+        set(v) = prefs.edit()
+            .putLong("lat_bits", v.toBits()).putFloat("lat", v.toFloat()).apply()
     var lon: Double
-        get() = prefs.getFloat("lon", 90.4125f).toDouble()
-        set(v) = prefs.edit().putFloat("lon", v.toFloat()).apply()
+        get() = if (prefs.contains("lon_bits"))
+            Double.fromBits(prefs.getLong("lon_bits", 0L))
+        else prefs.getFloat("lon", 90.4125f).toDouble()
+        set(v) = prefs.edit()
+            .putLong("lon_bits", v.toBits()).putFloat("lon", v.toFloat()).apply()
     var placeName: String
         get() = prefs.getString("place", "ঢাকা (ডিফল্ট)") ?: "ঢাকা (ডিফল্ট)"
         set(v) = prefs.edit().putString("place", v).apply()
@@ -148,6 +158,30 @@ class TaqwaStore(private val context: Context) {
     var gpsTimestamp: Long
         get() = prefs.getLong("loc_gpsTimestamp", 0L)
         set(v) = prefs.edit().putLong("loc_gpsTimestamp", v).apply()
+
+    /**
+     * পুরোনো এলাকার নাম মোছা — নতুন স্থানাঙ্ক বসলে আগের বিভাগ/জেলা/
+     * উপজেলা/ইউনিয়ন/গ্রামের নাম যেন ভুল এলাকা না দেখায়। Reverse geocode
+     * থেকে মিল পেলে caller আবার বসায় (hierarchy মিলিয়ে)।
+     */
+    fun clearLocationHierarchy() {
+        division = ""; district = ""; upazila = ""; union = ""; village = ""
+    }
+
+    /**
+     * Gate-পেরোনো GPS fix সংরক্ষণ: স্থানাঙ্ক Double, gpsTimestamp =
+     * fix-এর নিজের সময় (এখনকার ঘড়ি নয়), পুরোনো এলাকার নাম মোছা,
+     * placeName আপাতত "GPS অবস্থান" (geocode মিললে caller বদলায়)।
+     */
+    fun applyPreciseGpsFix(fix: PreciseFix) {
+        lat = fix.latitude
+        lon = fix.longitude
+        gpsVerified = true
+        gpsAccuracy = fix.accuracyMeters?.toDouble() ?: 0.0
+        gpsTimestamp = fix.timeMs
+        clearLocationHierarchy()
+        placeName = "GPS অবস্থান"
+    }
 
     /** মূল locationSummary() হুবহু। */
     fun locationSummary(): String = listOf(village, union, upazila, district)

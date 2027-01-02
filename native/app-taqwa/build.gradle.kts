@@ -98,6 +98,9 @@ android {
         // ভুয়া সাইন-ইন দেখানো হবে না।
         val googleWebClientId = System.getenv("TAQWA_GOOGLE_WEB_CLIENT_ID") ?: ""
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        // অ্যাপের ভাষা বাংলা (সঙ্গে ইংরেজি fallback); dependency-র অন্য
+        // ভাষার resource APK-তে ঢুকবে না — আকার কম, সব ফোনে হালকা।
+        resConfigs("bn", "en")
     }
 
     signingConfigs {
@@ -128,6 +131,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time (LocalDate/HijrahChronology ইত্যাদি) API 26+; minSdk 24
+        // কার্যকর রাখতে core library desugaring — Android 7/7.1 (API 24-25)
+        // ফোনে NoClassDefFoundError crash হবে না।
+        isCoreLibraryDesugaringEnabled = true
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures {
@@ -166,5 +173,10 @@ dependencies {
     // বাদ: ML Kit OCR (পে-স্লিপের কাজ, তাকওয়ায় নয়), Firebase/FCM (তাকওয়ার
     // নিজস্ব google-services.json না আসা পর্যন্ত নয়), material-icons-extended
     // (আইকন অনুমোদিত ডেমোর নিজস্ব vector drawable)।
+    // নির্ভুল অবস্থান: FusedLocationProvider (feature/PreciseLocation)।
+    // Play services না থাকলে একই engine LocationManager-এ fallback করে,
+    // তাই সব ফোনেই চলে। সংস্করণ pinned।
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     testImplementation("junit:junit:4.13.2")
 }

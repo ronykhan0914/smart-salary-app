@@ -116,8 +116,25 @@ fun UserAvatar(
     ) {
         value = if (photoUri.isBlank()) null else withContext(Dispatchers.IO) {
             runCatching {
-                context.contentResolver.openInputStream(Uri.parse(photoUri))?.use { input ->
-                    BitmapFactory.decodeStream(input)?.asImageBitmap()
+                // বড় ছবি পুরো decode নয়: আগে bounds, তারপর inSampleSize
+                // দিয়ে সর্বোচ্চ ২৫৬px — কম মেমরি, স্লো ফোনেও হ্যাং নয়।
+                val uri = Uri.parse(photoUri)
+                val bounds = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                }
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, bounds)
+                }
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 256) {
+                    sample *= 2
+                }
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                }
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, options)
+                        ?.asImageBitmap()
                 }
             }.getOrNull()
         }
