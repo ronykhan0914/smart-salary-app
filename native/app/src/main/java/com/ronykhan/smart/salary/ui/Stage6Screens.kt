@@ -626,6 +626,25 @@ fun GuideScreen(onBack: () -> Unit) {
                                     lineHeight = 21.sp)
                             }
                         }
+                        // অফলাইন পূর্ণ পাঠ (privacy.html/terms.html হুবহু)
+                        val offline = when {
+                            title.contains("Privacy Policy") ->
+                                PRIVACY_OFFLINE_TEXT
+                            title.contains("Terms of Service") ->
+                                TERMS_OFFLINE_TEXT
+                            else -> null
+                        }
+                        if (offline != null) {
+                            Spacer(Modifier.height(10.dp))
+                            Text("অফলাইন পূর্ণ পাঠ (ইন্টারনেট ছাড়াই):",
+                                color = Mint, fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp)
+                            offline.split("\n\n").forEach { para ->
+                                Text(para, color = TextMuted, fontSize = 14.sp,
+                                    lineHeight = 21.sp)
+                                Spacer(Modifier.height(6.dp))
+                            }
+                        }
                     }
                 }
                 item {
