@@ -107,6 +107,9 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
     // সফলভাবে মিশলেই pending মুছবে; ব্যর্থ হলে পরের খোলায় আবার চেষ্টা হবে।
     LaunchedEffect(account) {
         if (account.isNotBlank()) runCatching {
+            // পুরোনো অ্যাপের একাধিক account snapshot থাকলে প্রথমবার account
+            // সক্রিয় হওয়ার সময় তার নিজস্ব Room records import হয়।
+            MigrationImporter.importAccount(appContext, db, store, account)
             db.dailyRecordDao().claimLegacy(account)
             db.prayerDao().claimLegacyPrayer(account)
             db.prayerDao().claimLegacyQada(account)
