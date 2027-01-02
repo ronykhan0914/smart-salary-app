@@ -1,6 +1,5 @@
 // তাকওয়া — সম্পূর্ণ আলাদা Native Android অ্যাপ (মালিক: আব্দুর রহিম খান)।
 // মূল যৌথ অ্যাপ (:app / Smart Salary) অক্ষত; এই module তার কোনো কোড ব্যবহার করে না।
-// xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -62,7 +61,7 @@ val decodeTaqwaAssets by tasks.registering {
                     if (expected == null) {
                         throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
                     }
-                    println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
+                    println(rel + " " + expected + " " + f.length() + " " + outDir.path + " " + mainResDir.path)
                 }
             }
         }
