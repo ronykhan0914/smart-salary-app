@@ -7,6 +7,79 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// --- Base64 asset decode -----------------------------------------------------
+// GitHub connector দিয়ে binary (PNG/JPG/WebP/MP3) push করা যায় না, তাই অনুমোদিত
+// ছবি/অডিও assets-src/*.b64 (UTF-8 text) হিসেবে থাকে। Build-এর আগে এই task
+// সেগুলো decode করে generated res-এ বসায় এবং SHA-256 মিলিয়ে যাচাই করে;
+// hash না মিললে build fail হবে (নষ্ট/বদলে যাওয়া asset চুপচাপ ঢুকবে না)।
+// ফাইলের নামে "__" = ফোল্ডার বিভাজক, যেমন res__drawable-nodpi__taqwa_logo.png.b64
+// -> generated/taqwaRes/drawable-nodpi/taqwa_logo.png
+val taqwaAssetsSrcDir = file("assets-src")
+val taqwaGeneratedResDir = file("build/generated/taqwaRes")
+val taqwaMainResDir = file("src/main/res")
+val taqwaAssetHashes = mapOf(
+    "drawable-nodpi/taqwa_logo.png" to "0bd00ea55d9943c46a47a1037b5429e8db71d0218b704b0108680984911c1ffe",
+    "drawable-nodpi/mosque_bg.jpg" to "239e1df691d4132ba393791763b4916a327b8f55ffdadc371cabed0ade031294",
+    "drawable-nodpi/nasa_sun.webp" to "6e0ded014da9d8260fea0b0e390a1f31279a84503ca8eeaeff1c421b8057bbe3",
+    "drawable-nodpi/editor_roni.jpg" to "cf8ef89517499ebdf7f4af543094a63bca3e56f52cc40ad752060ea9ac845c8b",
+    "drawable/ic_launcher_foreground.png" to "c9e403fdb367718391c139ef47bb467fd9df0ecac55731aaf699d6bdf807761a",
+    "raw/subhanallah.mp3" to "e01c4b84bc4a661d7fbf93b98b86114ed3ce2f79a3a4eb38d3ece32dfec70a64",
+    "mipmap-mdpi/ic_launcher.png" to "4c50966fd5d71aa2b3d0badef788f99aee47c1bdb582310c302f627857739fb2",
+    "mipmap-mdpi/ic_launcher_round.png" to "8142645c61b315e844bacc2765389cd0b23c89865cdd62714c6612a9c09a6881",
+    "mipmap-hdpi/ic_launcher.png" to "e90a2c039a1a601b73bc53e491f05400972cdff6db29c4f50287572b1e1a1b83",
+    "mipmap-hdpi/ic_launcher_round.png" to "57cd08751306084049ac13eb490a6523db1876f9d001d76f725c5d90826990e3",
+    "mipmap-xhdpi/ic_launcher.png" to "49fd531f30789cb82fc830df5e2fbfe0aa3854f67ff5f56bf3f52a479d2b5040",
+    "mipmap-xhdpi/ic_launcher_round.png" to "e3c284f54ba2384c452b1a9dfaff3459bf51ebcce0efcfdb0bb5908bde83b19e",
+    "mipmap-xxhdpi/ic_launcher.png" to "5fe4adad30ea6affa837a9408aa23bb2c51a118af2d69ab0fce273135a78994c",
+    "mipmap-xxhdpi/ic_launcher_round.png" to "a788a3f2c611aad6158e073ae6720d703b8b20e0058bf6ce236f92663ed6a5eb",
+    "mipmap-xxxhdpi/ic_launcher.png" to "22efb61b68fd5ed34ea8c3c0b94c5a9f00ccf2955c1ea0bc6268f8d8a149b882",
+    "mipmap-xxxhdpi/ic_launcher_round.png" to "565a22bc36f3c38412a104326b6ce0a10c8a51f454888f05966e79dfc333ee3c",
+    // বাংলা ফন্ট (Noto, OFL) ও আজানের শব্দ — feature অংশের resource
+    "font/noto_sans_bengali_regular.ttf" to "9bb35b3547829ecc42041b6017e87fd4c5f1da1edcd00f59171777050f346018",
+    "font/noto_sans_bengali_bold.ttf" to "22c9ff99baca4d31c531ce450a1369beed889467e1ad964f4b8a6f810aa46955",
+    "font/noto_serif_bengali_regular.ttf" to "32b4aeb731e3819d7a31216c885208a96e402ceeebb30fc39723b99220708fef",
+    "font/noto_serif_bengali_bold.ttf" to "96cc17640329810e2ac1b53d61ec4f429ba9bf729d4f37623a296581d79a5133",
+    "raw/allahu_akbar.mp3" to "6c12f9b1734328e3ed84ab77aa34ab4fd2eacc39bf5c113c7dcfd52fe95cc973"
+)
+
+val decodeTaqwaAssets by tasks.registering {
+    inputs.dir(taqwaAssetsSrcDir)
+    outputs.dir(taqwaGeneratedResDir)
+    doLast {
+        val src = taqwaAssetsSrcDir
+        val out = taqwaGeneratedResDir
+        if (out.exists()) out.deleteRecursively()
+        val files = src.listFiles { f -> f.isFile && f.extension == "b64" }?.sortedBy { it.name }
+            ?: throw GradleException("assets-src ফোল্ডার পাওয়া যায়নি: $src")
+        val seen = mutableSetOf<String>()
+        for (f in files) {
+            // res__drawable-nodpi__taqwa_logo.png.b64 -> drawable-nodpi/taqwa_logo.png
+            val rel = f.name.removeSuffix(".b64").removePrefix("res__").replace("__", "/")
+            val expected = taqwaAssetHashes[rel]
+                ?: throw GradleException("অজানা asset (hash তালিকায় নেই): ${f.name} -> $rel")
+            val bytes = java.util.Base64.getMimeDecoder().decode(f.readText())
+            val actual = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(bytes).joinToString("") { "%02x".format(it) }
+            if (actual != expected) {
+                throw GradleException("Asset hash মেলেনি: $rel (প্রত্যাশিত $expected, পাওয়া $actual)")
+            }
+            // src/main/res-এ আসল binary ফাইল থাকলে (স্থানীয় staging) generated
+            // কপি বসানো হয় না, নইলে duplicate resource error হবে। Repo-তে
+            // binary থাকে না, সেখানে generated কপিই resource হয়।
+            val existing = taqwaMainResDir.resolve(rel)
+            if (!existing.exists()) {
+                val target = out.resolve(rel)
+                target.parentFile.mkdirs()
+                target.writeBytes(bytes)
+            }
+            seen.add(rel)
+        }
+        val missing = taqwaAssetHashes.keys - seen
+        if (missing.isNotEmpty()) {
+            throw GradleException("assets-src-এ অনুপস্থিত asset: $missing")
+        }
+    }
+}
 
 android {
     namespace = "com.ronykhan.taqwa"
@@ -70,8 +143,14 @@ android {
         buildConfig = true
     }
 
+    sourceSets["main"].res.srcDir(taqwaGeneratedResDir)
 }
 
+// decode task preBuild-এর আগে চলবে (merge/package Resources তার পরেই হয়);
+// tasks.matching configureEach wiring configuration পর্যায়ে ভাঙছিল বলে বদলানো।
+afterEvaluate {
+    tasks.named("preBuild") { dependsOn(decodeTaqwaAssets) }
+}
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
