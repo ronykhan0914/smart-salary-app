@@ -435,18 +435,22 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
                 val translation = x.optString("translation")
                 if (translation.isNotEmpty())
                     Text(translation, color = TextMain, fontSize = 15.sp, lineHeight = 26.sp)
-                // রনির সংশোধন (2027-01-02): কুরআনের আয়াতে সূত্র শুধু
-                // সূরা ও আয়াত নম্বর, হাদিসে শুধু উৎস গ্রন্থের নাম (reference-এই
-                // আছে)। ওয়েবসাইটের নাম/লিংক/টীকা (source_name, footnotes)
-                // দেখানো হবে না।
-                val reference = x.optString("reference")
-                if (reference.isNotEmpty()) Text(
-                    if (isQuran) reference
-                    else "উৎস: " + reference.substringBefore(",").trim() +
-                        reference.substringAfter(",", "")
-                            .takeIf { it.isNotBlank() }
-                            ?.let { ",$it" }.orEmpty(),
-                    color = Mint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                // রনির নির্দেশ: কুরআনে সূত্র হিসেবে শুধু সূরা ও আয়াত নম্বর,
+                // হাদিসে শুধু উৎস গ্রন্থের নাম। ওয়েবসাইটের নাম/লিংক/টীকা নয়।
+                if (isQuran) {
+                    val reference = x.optString("reference")
+                    if (reference.isNotEmpty()) Text(reference,
+                        color = Mint, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp)
+                } else {
+                    // উৎস গ্রন্থের নাম reference-এই আছে (সহিহ বুখারি/
+                    // সহিহ মুসলিম, হাদিস নম্বর); source_name ওয়েবসাইটের
+                    // তথ্য, দেখানো হবে না।
+                    val reference = x.optString("reference")
+                    if (reference.isNotEmpty()) Text("উৎস: $reference",
+                        color = Mint, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp)
+                }
             }
         }
     }
