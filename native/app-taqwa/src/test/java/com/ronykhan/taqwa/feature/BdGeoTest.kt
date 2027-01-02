@@ -73,6 +73,19 @@ class BdGeoTest {
             BdNameNorm.normalize("mohamadpur")
         )
         assertEquals("কযা", BdNameNorm.normalize("১ নং কয়া ইউনিয়ন"))
+        // ওয়ার্ড খোঁজা: শুরুর শূন্য থাকা/না-থাকা দুটোতেই মিল
+        assertEquals(
+            BdNameNorm.normalize("ওয়ার্ড ০৩"),
+            BdNameNorm.normalize("ওয়ার্ড ৩")
+        )
+        assertEquals(
+            BdNameNorm.normalize("Ward 03"),
+            BdNameNorm.normalize("ward 3")
+        )
+        assertTrue(
+            BdNameNorm.normalize("ওয়ার্ড ০১ · পশ্চিম কালিবাড়ি")
+                .contains(BdNameNorm.normalize("ওয়ার্ড ১"))
+        )
     }
 
     @Test
@@ -99,6 +112,18 @@ class BdGeoTest {
         assertEquals("Batikamara (Part)", mouza.name)
         assertEquals('M', mouza.kind)
         assertEquals(null, mouza.lat)
+        // ওয়ার্ডসহ পৌর এলাকা: বাংলা নাম থাকলে ওয়ার্ড + বাংলা নাম
+        val wardBn = BdVillages.parsePlaceLine(
+            "A\t0\tওয়ার্ড ০১ · পশ্চিম কালিবাড়ি\tWard 01 · Pashchim Kalibari"
+        )!!
+        assertEquals("ওয়ার্ড ০১ · পশ্চিম কালিবাড়ি", wardBn.name)
+        // বাংলা নাম না থাকলে বাংলা ক্ষেত্রে শুধু ওয়ার্ড; প্রদর্শনে
+        // ওয়ার্ডের সঙ্গে ইংরেজি নাম (এলাকা আলাদা করে চেনা যায়)
+        val wardOnly = BdVillages.parsePlaceLine(
+            "A\t0\tওয়ার্ড ০১\tWard 01 · Baithaghat (Part)"
+        )!!
+        assertEquals("ওয়ার্ড ০১ · Baithaghat (Part)", wardOnly.name)
+        assertEquals("Ward 01 · Baithaghat (Part)", wardOnly.nameEn)
         val village = BdVillages.parsePlaceLine("V\t2\tসুবিল\tSubil\t1eatq\t5ffeg")!!
         assertEquals("সুবিল", village.name)
         assertEquals(23.4683, village.lat!!, 0.00001)

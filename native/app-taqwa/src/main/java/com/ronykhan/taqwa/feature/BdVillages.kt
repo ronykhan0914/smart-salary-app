@@ -28,6 +28,16 @@ data class BdPlace(
  * বাকি ২,৮৬৬) — মোট ১,৬৮,৪৪০টি স্থান। বাংলা নাম না থাকলে ইংরেজি
  * নামই দেখানো হয়; অনুমানী নাম বসানো হয়নি।
  *
+ * পৌর/সিটি এলাকার নামের আগে ওয়ার্ড বসানো আছে (উৎসের
+ * municipality_areas/city_areas-এর ward ক্ষেত্র, BBS Census 2022
+ * ভিত্তিক): ৩২৫ পৌরসভার সবকটিতে মোট ৩,০৫২টি ওয়ার্ডে ১০,৬৩৬টি
+ * পৌর এলাকা, ১৩ সিটি কর্পোরেশনে ৪৮৭টি ওয়ার্ডে ৪,৫০৯টি সিটি
+ * এলাকা ও ওয়ার্ড-নম্বরহীন ৮টি ক্যান্টনমেন্ট এলাকা। যেমন বাংলা
+ * "ওয়ার্ড ০১ · পশ্চিম কালিবাড়ি", ইংরেজি "Ward 01 · Pashchim
+ * Kalibari"; বাংলা নাম না থাকলে বাংলা ক্ষেত্রে শুধু "ওয়ার্ড ০১"
+ * (তা বাংলা নাম হিসেবে গোনা হয় না) আর প্রদর্শনে ওয়ার্ডের সঙ্গে
+ * ইংরেজি নাম দেখানো হয় (parsePlaceLine)।
+ *
  * Asset bangladesh-places-1..4.txt (একটি যৌক্তিক ফাইলের ৪ খণ্ড,
  * পরপর জুড়লেই পূর্ণ তালিকা) ইউনিয়ন-স্তরের index অনুযায়ী সাজানো;
  * নির্দিষ্ট ইউনিয়নের তালিকা byte-offset ধরে শুধু সেই অংশ পড়ে আনা হয়।
@@ -41,7 +51,7 @@ object BdVillages {
     )
 
     /** প্রতিটি খণ্ডের byte আকার (offset থেকে খণ্ড বের করতে)। */
-    val ASSET_PART_SIZES = longArrayOf(2222133L, 2222056L, 2222111L, 2222039L)
+    val ASSET_PART_SIZES = longArrayOf(2381349L, 2381322L, 2381337L, 2381306L)
     const val VILLAGE_COUNT = 90049
     const val MOUZA_COUNT = 63238
     const val MUNICIPALITY_AREA_COUNT = 10636
@@ -121,8 +131,19 @@ object BdVillages {
         val bn = p.getOrNull(2)?.trim().orEmpty()
         val en = p.getOrNull(3)?.trim().orEmpty()
         if (bn.isEmpty() && en.isEmpty()) return null
+        // বাংলা নামহীন পৌর/সিটি এলাকা: বাংলা ক্ষেত্রে শুধু ওয়ার্ড
+        // ("ওয়ার্ড ০১"/"ক্যান্টনমেন্ট") — প্রদর্শনে ওয়ার্ড + ইংরেজি নাম,
+        // যাতে একই ওয়ার্ডের এলাকাগুলো আলাদা করে চেনা যায়।
+        val wardOnly = bn == "ক্যান্টনমেন্ট" ||
+            Regex("^ওয়ার্ড [০-৯]+( \\(.*\\))?$").matches(bn)
+        val display = when {
+            bn.isEmpty() -> en
+            wardOnly && en.contains(" · ") ->
+                bn + " · " + en.substringAfter(" · ")
+            else -> bn
+        }
         return BdPlace(
-            name = bn.ifEmpty { en },
+            name = display,
             nameEn = en,
             kind = p[0][0],
             lat = BdGeo.parseCoord(p.getOrNull(4)),

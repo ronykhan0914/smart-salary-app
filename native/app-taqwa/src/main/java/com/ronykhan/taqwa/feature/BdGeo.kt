@@ -159,6 +159,15 @@ internal object BdNameNorm {
             }
         }
         s = sb.toString().trim()
+        // সংখ্যার শুরুর শূন্য বাদ ("ওয়ার্ড ০৩"/"Ward 03" খুঁজতে
+        // "ওয়ার্ড ৩"/"ward 3" লিখলেও মিলবে)
+        if (s.any { it.isDigit() }) {
+            s = s.split(' ').joinToString(" ") { tok ->
+                if (tok.isNotEmpty() && tok.all { it.isDigit() }) {
+                    tok.trimStart('0').ifEmpty { "0" }
+                } else tok
+            }
+        }
         if (s.any { it in 'a'..'z' }) {
             s = s.replace("ph", "f").replace("bh", "v")
                 .replace('v', 'b').replace('z', 'j')
