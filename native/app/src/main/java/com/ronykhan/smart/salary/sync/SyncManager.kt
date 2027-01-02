@@ -291,6 +291,21 @@ object SyncManager {
         val rec = b.optJSONArray("rec")!!
         if (rec.length() > 20000)
             throw IllegalArgumentException("ব্যাকআপের বেতন-তথ্যের গঠন সঠিক নয়")
+        for (i in 0 until rec.length()) {
+            val row = rec.optJSONObject(i)
+                ?: throw IllegalArgumentException("ব্যাকআপের বেতন রেকর্ড সঠিক নয়")
+            if (row.optInt("y") <= 0 || row.optInt("m") !in 1..12)
+                throw IllegalArgumentException("ব্যাকআপের বেতন রেকর্ডের মাস/বছর সঠিক নয়")
+        }
+        val leaveRows = b.optJSONArray("leave") ?: JSONArray()
+        if (leaveRows.length() > 20000)
+            throw IllegalArgumentException("ব্যাকআপের ছুটির রেকর্ডের সংখ্যা সীমা অতিক্রম করেছে")
+        for (i in 0 until leaveRows.length()) {
+            val row = leaveRows.optJSONObject(i)
+                ?: throw IllegalArgumentException("ব্যাকআপের ছুটির রেকর্ড সঠিক নয়")
+            if (row.optJSONArray("dates") == null)
+                throw IllegalArgumentException("ব্যাকআপের ছুটির তারিখের তালিকা সঠিক নয়")
+        }
         if (b.has("day") && !b.isNull("day") && b.optJSONArray("day") == null)
             throw IllegalArgumentException("ব্যাকআপের দৈনিক তথ্য সঠিক নয়")
         if (b.has("leave") && !b.isNull("leave") && b.optJSONArray("leave") == null)
