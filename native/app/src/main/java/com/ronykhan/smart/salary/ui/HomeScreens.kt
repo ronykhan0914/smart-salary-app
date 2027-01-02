@@ -280,7 +280,7 @@ fun HomeScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().homeRadialBackground()
+        Modifier.fillMaxSize().appBackground()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -369,6 +369,32 @@ fun HomeScreen(
                 "প্রোফাইল ও ব্যক্তিগত তথ্য দেখতে স্পর্শ করুন →",
                 color = Color(0xFF6EB58C), fontSize = 12.sp
             )
+            // আমার চাকরির বয়স: দিন / মাস / বছর বাক্স (মূল tenureBoxesHTML ক্রম)
+            val tenure = jobTenureParts(profile.doj, today)
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("আমার চাকরির বয়স", color = Color(0xFFA5F0C1),
+                    fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(7.dp))
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(tenure.first to "দিন", tenure.second to "মাস",
+                        tenure.third to "বছর").forEach { (value, label) ->
+                        Column(Modifier.weight(1f)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(Brush.linearGradient(listOf(
+                                Color(0xFF6EE7A0).copy(alpha = 0.13f),
+                                Color.White.copy(alpha = 0.025f))))
+                            .border(1.dp, Color(0xFF6EE7A0).copy(alpha = 0.30f),
+                                RoundedCornerShape(15.dp))
+                            .padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(bn(value), color = Color(0xFFA7F3C4),
+                                fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(label, color = TextMuted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
         }
 
         /* ২. প্রোফাইল ছবি পরিবর্তন (ডানদিকে) */
@@ -380,6 +406,139 @@ fun HomeScreen(
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             )
         }
+
+        /* চলতি মাসের live summary (মূল home-live-summary ক্রম):
+           অর্জিত + চোখে লুকানো, duty %, ৩ দিন-বাক্স, OT কার্ড */
+        // live summary অবস্থা
+        var salaryHidden by remember { mutableStateOf(false) }
+        val enteredDays = records.map { it.date }.distinct().size
+        val dutyProgress = if (dim > 0)
+            minOf(100, Math.round(enteredDays * 100.0 / dim).toInt()) else 0
+        val workingDays = SalaryLogic.workCalendar(
+            records, ym, holidays.first, holidays.second).workingDays
+        val remainingDays = maxOf(0, dim - enteredDays)
+        val otTotal = records.sumOf { it.overtimeHours }
+        Column(Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(
+                Color(0xFF173E28), Color(0xFF102519), Color(0xFF0B1B11))))
+            .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.42f),
+                RoundedCornerShape(20.dp))
+            .padding(17.dp)) {
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("আজ পর্যন্ত মোট অর্জিত বেতন", color = Color(0xFFC8F5D8),
+                    fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (salaryHidden) "◉" else "👁",
+                    color = Color(0xFFC8F5D8), fontSize = 18.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .clickable { salaryHidden = !salaryHidden }
+                        .padding(horizontal = 10.dp, vertical = 6.dp))
+            }
+            Text(if (salaryHidden) "••••••" else BnFormat.tk(earned),
+                color = Color(0xFFA7F3C4), fontSize = 36.sp,
+                fontWeight = FontWeight.ExtraBold)
+            Row(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("সম্পন্ন ডিউটির হিসাব", color = Color(0xFFA4CBB1),
+                    fontSize = 11.sp)
+                Text("${bn(dutyProgress)}%", color = Color(0xFFA4CBB1),
+                    fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(7.dp))
+            Box(Modifier.fillMaxWidth().height(7.dp)
+                .clip(RoundedCornerShape(99.dp))
+                .background(Color.White.copy(alpha = 0.12f))) {
+                Box(Modifier.fillMaxWidth(dutyProgress / 100f).fillMaxHeight()
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Brush.horizontalGradient(listOf(
+                        Color(0xFF38C978), Color(0xFFB0F5C9)))))
+            }
+        }
+        Row(Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(dim to "মাসের মোট দিন", workingDays to "মোট কার্যদিবস",
+                remainingDays to "অবশিষ্ট দিন").forEach { (value, label) ->
+                Column(Modifier.weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.linearGradient(listOf(
+                        Color(0xFF35D076).copy(alpha = 0.11f),
+                        Color.White.copy(alpha = 0.025f))))
+                    .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.22f),
+                        RoundedCornerShape(16.dp))
+                    .padding(vertical = 13.dp, horizontal = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(bn(value), color = Color(0xFFA7F3C4),
+                        fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(label, color = TextMuted, fontSize = 11.sp,
+                        textAlign = TextAlign.Center)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(listOf(
+                Color(0xFF35D076).copy(alpha = 0.11f),
+                Color.White.copy(alpha = 0.025f))))
+            .border(1.dp, Color(0xFF68EF9D).copy(alpha = 0.22f),
+                RoundedCornerShape(16.dp))
+            .padding(horizontal = 15.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("এখন পর্যন্ত মোট ওভারটাইম", color = TextMuted,
+                    fontSize = 12.sp)
+                Text("${bn(otTotal)} ঘণ্টা", color = Color(0xFFA7F3C4),
+                    fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text("⏱", fontSize = 22.sp)
+        }
+
+        /* মাসিক সম্ভাব্য বেতন (ssForecast, OT কার্ডের পরে) */
+        HomeCard {
+            Text("MONTHLY ESTIMATE", color = Mint, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন", color = TextMain,
+                fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(BnFormat.tk(forecast.total), color = Mint,
+                fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text("আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের " +
+                "অবশিষ্ট কার্যদিবস ধরে হিসাব। দৈনিক ইনপুট বদলালে হিসাবও বদলাবে।",
+                color = TextMuted, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(forecast.progress / 100f).fillMaxHeight()
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(Brush.horizontalGradient(listOf(Mint, Mint2)))
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("ইনপুট সম্পন্ন ${bn(forecast.recorded)} দিন",
+                    color = TextMuted, fontSize = 13.sp)
+                Text("বাকি ${bn(forecast.remaining)} কার্যদিবস", color = TextMain,
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            SalaryRow("মাসিক বেতন ও ভাতা", BnFormat.tk(forecast.base), TextMain)
+            SalaryRow("এখন পর্যন্ত OT", BnFormat.tk(forecast.actualOt), TextMain)
+            SalaryRow("বাকি দিনের সম্ভাব্য OT (${bn(forecast.projectedOtHours)} ঘণ্টা)",
+                BnFormat.tk(forecast.projectedOtHours * rate), TextMain)
+            SalaryRow("নাইট ও টিফিন বিল",
+                BnFormat.tk(forecast.actualBills + forecast.projectedBills), TextMain)
+            SalaryRow("বোনাস",
+                BnFormat.tk(forecast.attendance + forecast.shift + forecast.festival),
+                TextMain)
+            SalaryRow("কর্তন", "− " + BnFormat.tk(forecast.deductions), TextMain)
+        }
+
 
         /* ৩. প্রধান মেন্যু — ৮ টাইল */
         Row(
@@ -516,156 +675,24 @@ fun HomeScreen(
             }
         }
 
-        /* ৬. এক নজরে — ৪ টাইল + অগ্রগতি বার */
+        /* দৈনিক মোট টাকা (মূল home-daily-summary, Admin-এর পরে) */
         HomeCard {
-            Text(
-                "${BN_MONTHS[ym.monthValue - 1]} ${bn(ym.year)} — এক নজরে",
-                color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlanceTile(
-                    "আজ পর্যন্ত মোট বেতন (ওটিসহ)", BnFormat.tk(earned),
-                    Modifier.weight(1f)
-                )
-                GlanceTile("এই মাসের ওভারটাইম", bn(otH) + " ঘণ্টা", Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlanceTile("কাজের দিন (এখন পর্যন্ত)", bn(worked), Modifier.weight(1f))
-                GlanceTile("এই মাসে বাকি দিন", bn(left), Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("মাসের অগ্রগতি", color = TextMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(6.dp))
-            Box(
-                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(td.toFloat() / dim).fillMaxHeight()
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Brush.horizontalGradient(listOf(Mint, Mint2)))
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text("${bn(td)} / ${bn(dim)} দিন পার হয়েছে", color = TextMuted, fontSize = 13.sp)
-        }
-
-        /* ৬খ. মাসিক সম্ভাব্য বেতন (ssForecast) */
-        HomeCard {
-            Text("MONTHLY ESTIMATE", color = Mint, fontSize = 11.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("ইনশাআল্লাহ, চলতি মাসে সম্ভাব্য বেতন", color = TextMain,
+            Text("দৈনিক মোট টাকা", color = TextMain,
                 fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text(BnFormat.tk(forecast.total), color = Mint,
-                fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-            Text("আনুমানিক হিসাব—এখন পর্যন্ত দেওয়া দৈনিক ইনপুটের গড় ও মাসের " +
-                "অবশিষ্ট কার্যদিবস ধরে হিসাব। দৈনিক ইনপুট বদলালে হিসাবও বদলাবে।",
-                color = TextMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            Box(
-                Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(forecast.progress / 100f).fillMaxHeight()
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(Brush.horizontalGradient(listOf(Mint, Mint2)))
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("ইনপুট সম্পন্ন ${bn(forecast.recorded)} দিন",
-                    color = TextMuted, fontSize = 13.sp)
-                Text("বাকি ${bn(forecast.remaining)} কার্যদিবস", color = TextMain,
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            SalaryRow("মাসিক বেতন ও ভাতা", BnFormat.tk(forecast.base), TextMain)
-            SalaryRow("এখন পর্যন্ত OT", BnFormat.tk(forecast.actualOt), TextMain)
-            SalaryRow("বাকি দিনের সম্ভাব্য OT (${bn(forecast.projectedOtHours)} ঘণ্টা)",
-                BnFormat.tk(forecast.projectedOtHours * rate), TextMain)
-            SalaryRow("নাইট ও টিফিন বিল",
-                BnFormat.tk(forecast.actualBills + forecast.projectedBills), TextMain)
-            SalaryRow("বোনাস",
-                BnFormat.tk(forecast.attendance + forecast.shift + forecast.festival),
+            SalaryRow("আজ পর্যন্ত মোট আয়",
+                BnFormat.tk(records.filter {
+                    (it.date.takeLast(2).toIntOrNull() ?: 99) <= td
+                }.sumOf { SalaryLogic.dayResult(it, salaryStructure).total }),
                 TextMain)
-            SalaryRow("কর্তন", "− " + BnFormat.tk(forecast.deductions), TextMain)
-        }
-
-        /* ৭. বেতন হিসাব বাটন */
-        HomeCard {
-            GradientButton("🧮 বেতন হিসাব") { onNavigate("calculator") }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "গ্রেড ও মোট বেতন দিয়ে আনুমানিক বেতন বিভাজন দেখুন",
-                color = TextMuted, fontSize = 13.sp
-            )
-        }
-
-        /* ৮. মাসের মোট বেতন */
-        HomeCard {
-            Text(
-                "মাসের মোট বেতন", color = TextMain,
-                fontSize = 17.sp, fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(10.dp))
-            SalaryRow("মাসিক মোট বেতন (ভাতাসহ)", BnFormat.tk(sal), Mint)
-            SalaryRow("দৈনিক মজুরি (মোট ÷ ৩০)", BnFormat.tk(perDay), TextMain)
-            SalaryRow(
-                "ওভারটাইমের ঘণ্টার দাম", BnFormat.tk(rate) + " / ঘণ্টা", TextMain
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    "আজ পর্যন্ত মোট (ওটিসহ)", color = TextMain,
-                    fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    BnFormat.tk(earned), color = Mint,
-                    fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
-                )
+            if (records.isEmpty())
+                Text("এ মাসে এখনো কোনো ডিউটি এন্ট্রি নেই।", color = TextMuted)
+            records.sortedBy { it.date }.forEach { r ->
+                val d = r.date.takeLast(2).toIntOrNull() ?: 0
+                SalaryRow("${bn(d)} ${BN_MONTHS[ym.monthValue - 1]}",
+                    BnFormat.tk(SalaryLogic.dayResult(r, salaryStructure).total),
+                    TextMain)
             }
-        }
-
-        /* ৯. গ্রাফিক সারাংশ — donut + বার (মূল donut()/bar() হুবহু রঙে) */
-        HomeCard {
-            Text(
-                "গ্রাফিক সারাংশ", color = TextMain,
-                fontSize = 17.sp, fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DonutChart(
-                    listOf(
-                        wageSum to Color(0xFF5BE494),
-                        otSum to Color(0xFF74E8A4),
-                        tnSum to Color(0xFF8DECB5)
-                    )
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LegendRow(Color(0xFF5BE494), "মূল মজুরি: " + BnFormat.tk(wageSum))
-                    LegendRow(Color(0xFF74E8A4), "ওভারটাইম: " + BnFormat.tk(otSum))
-                    LegendRow(Color(0xFF8DECB5), "টিফিন ও নাইট: " + BnFormat.tk(tnSum))
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("দৈনিক আয় (এই মাস)", color = TextMuted, fontSize = 13.sp)
-            Spacer(Modifier.height(6.dp))
-            DailyBarChart(dailyVals)
-        }
-
-        /* ১০. পে স্লিপ বাটন */
-        HomeCard {
-            GradientButton("🧾 পে স্লিপ দেখুন") { onNavigate("payslip") }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "সর্বশেষ সংরক্ষিত মাসের পে স্লিপ সরাসরি খুলুন",
-                color = TextMuted, fontSize = 13.sp
-            )
         }
 
         /* ১১. ফুটার — দুই লাইন */
