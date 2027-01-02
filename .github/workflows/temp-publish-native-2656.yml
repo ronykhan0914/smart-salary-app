@@ -14,7 +14,7 @@ jobs:
       - name: Download signed Native APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: smart-salary-native-1.0.2656
+          name: smart-salary-native-release-apk
           path: artifact
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: 53321299097
@@ -28,7 +28,7 @@ jobs:
           APK="$(find artifact -name '*.apk' -type f | head -n 1)"
           test -n "$APK"
           cp "$APK" Smart-Salary.apk
-          ls -lh Smart-Salary.apk
+          ls -lh Smart-Salary.apk; AAPT="$(ls ${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/*/aapt2 | sort -V | tail -n 1)"; "$AAPT" dump badging Smart-Salary.apk | head -n 1; "$AAPT" dump badging Smart-Salary.apk | grep -F "versionCode='2656' versionName='1.0.2656'"
           cat > notes.md <<'EOF'
           Smart Salary Native Android app version 1.0.2656.
 
