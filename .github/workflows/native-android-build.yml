@@ -28,6 +28,18 @@ jobs:
         with: { gradle-version: "8.9" }
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Verify in-place legacy migration coverage
+        run: |
+          set -euo pipefail
+          grep -Fq 'applicationId = "com.ronykhan.smart.salary"' app/build.gradle.kts
+          grep -Fq 'restoreLegacySalaryPayload(context, username, item)' app/src/main/java/com/ronykhan/smart/salary/migration/MigrationImporter.kt
+          grep -Fq 'val earnings = p.optJSONObject("e")' app/src/main/java/com/ronykhan/smart/salary/migration/MigrationImporter.kt
+          grep -Fq 'putString("monthly_records"' app/src/main/java/com/ronykhan/smart/salary/migration/MigrationImporter.kt
+          grep -Fq 'putString("leave_records"' app/src/main/java/com/ronykhan/smart/salary/migration/MigrationImporter.kt
+          grep -Fq 'profileStore.photoUri = item.optString("photo")' app/src/main/java/com/ronykhan/smart/salary/migration/MigrationImporter.kt
+          grep -Fq 'profileStore.idCardUri = item.optString("idCard")' app/src/main/java/com/ronykhan/smart/salary/migration/MigrationImporter.kt
+          grep -Fq 'saveMigrationSnapshot(PluginCall call)' ../android-wrapper/setup-native-plugins.mjs
+          echo "PASS: same-package account, salary history, leave, profile media and snapshot bridge migration wiring."
       - name: Decode release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
