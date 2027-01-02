@@ -1,0 +1,361 @@
+package com.ronykhan.taqwa.feature
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+
+/**
+ * তাকওয়া সেটিংস ও তথ্য — মূল অ্যাপের namaz_location, ss_prayer05_calc_v1,
+ * ss_prayer05_alarm_v1, store.goals, store.ramadanPlan, namaz_mosques,
+ * ss_talim_history/read_state ও ss_daily_quran_archive-এর Native রূপ।
+ * (SharedPreferences-এ একই কাঠামোতে সংরক্ষণ; নামাজ/কাজা রেকর্ড
+ * Room-এ — TaqwaDatabase।)
+ * ডিফল্ট অবস্থান ঢাকা (ব্যবহারকারী GPS/তালিকা থেকে বদলাতে পারবেন)।
+ */
+class TaqwaStore(private val context: Context) {
+    /**
+     * তাকওয়া স্বাধীন অ্যাপ: অফলাইন একক ব্যবহারকারী (ঐচ্ছিক Google পরে)।
+     * বেতন অ্যাপের account-scoped prefs এখানে নেই — একটাই ফাইল [PREFS_NAME]।
+     * [activeAccount] শুধু পুরোনো স্ক্রিন/DAO signature-এর সামঞ্জস্যের জন্য
+     * সবসময় "" (একক ব্যবহারকারীর accountKey)।
+     */
+    val activeAccount: String get() = ""
+
+    private val prefs: android.content.SharedPreferences
+        get() = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** Backup-এর জন্য সব prefs-এর snapshot (TaqwaBackup ব্যবহার করে)। */
+    fun exportPrefs(): Map<String, Any?> = prefs.all.toMap()
+
+    /** Backup restore: বিদ্যমান prefs মুছে snapshot বসায় (type অক্ষত)। */
+    fun importPrefs(values: Map<String, Any?>) {
+        val editor = prefs.edit().clear()
+        for ((key, value) in values) {
+            when (value) {
+                is String -> editor.putString(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Set<*> -> editor.putStringSet(key,
+                    value.filterIsInstance<String>().toSet())
+            }
+        }
+        editor.apply()
+    }
+
+    companion object {
+        const val PREFS_NAME = "taqwa_store"
+
+        /**
+         * গ্রামের সাজেশন ছাঁকনি (মূল datalist আচরণ): লেখা অংশ মিললে
+         * সাজেশন, হুবহু মিল বাদ, সর্বোচ্চ ৮টি। বিশুদ্ধ function — test হয়।
+         */
+        fun filterVillageSuggestions(names: List<String>,
+                                     query: String): List<String> {
+            val q = query.trim()
+            val distinct = names.map { it.trim() }.filter { it.isNotEmpty() }
+                .distinct()
+            if (q.isEmpty()) return distinct.take(8)
+            return distinct.filter { it != q && it.contains(q) }.take(8)
+        }
+    }
+
+    // স্থানাঙ্ক Double নির্ভুলতায়: SharedPreferences-এ Double নেই বলে
+    // bit-আকারে Long-এ থাকে; পুরোনো Float মান থাকলে সেখান থেকে পড়া হয়
+    // (আগের সংস্করণ/backup-এর সঙ্গে সামঞ্জস্য)। লেখার সময় দুটোই হালনাগাদ
+    // হয়, যাতে পুরোনো পাঠকও কাছাকাছি মান পায়।
+    var lat: Double
+        get() = if (prefs.contains("lat_bits"))
+            Double.fromBits(prefs.getLong("lat_bits", 0L))
+        else prefs.getFloat("lat", 23.8103f).toDouble()
+        set(v) = prefs.edit()
+            .putLong("lat_bits", v.toBits()).putFloat("lat", v.toFloat()).apply()
+    var lon: Double
+        get() = if (prefs.contains("lon_bits"))
+            Double.fromBits(prefs.getLong("lon_bits", 0L))
+        else prefs.getFloat("lon", 90.4125f).toDouble()
+        set(v) = prefs.edit()
+            .putLong("lon_bits", v.toBits()).putFloat("lon", v.toFloat()).apply()
+    var placeName: String
+        get() = prefs.getString("place", "ঢাকা (ডিফল্ট)") ?: "ঢাকা (ডিফল্ট)"
+        set(v) = prefs.edit().putString("place", v).apply()
+    var method: Int
+        get() = prefs.getInt("method", 1)
+        set(v) = prefs.edit().putInt("method", v).apply()
+    var school: Int // 1 হানাফি, 0 শাফিঈ
+        get() = prefs.getInt("school", 1)
+        set(v) = prefs.edit().putInt("school", v).apply()
+
+    fun offset(prayerKey: String): Int = prefs.getInt("offset_$prayerKey", 0)
+    fun setOffset(prayerKey: String, value: Int) =
+        prefs.edit().putInt("offset_$prayerKey", value.coerceIn(-15, 15)).apply()
+    fun offsets(): Map<String, Int> = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+        .associateWith { offset(it) }
+
+    fun timings(date: LocalDate): PrayerTimings =
+        PrayerTimes.calculate(date, lat, lon, method, school, offsets())
+    fun timingsToday(): PrayerTimings = timings(TaqwaCalendar.today())
+
+    // ---------- অবস্থান (মূল namaz_location হুবহু ক্ষেত্র) ----------
+    private fun str(key: String, def: String = ""): String =
+        prefs.getString(key, def) ?: def
+    private fun putStr(key: String, v: String) = prefs.edit().putString(key, v).apply()
+
+    var countryCode: String
+        get() = str("loc_countryCode", "BD"); set(v) = putStr("loc_countryCode", v)
+    var country: String
+        get() = str("loc_country", "বাংলাদেশ"); set(v) = putStr("loc_country", v)
+    var division: String
+        get() = str("loc_division"); set(v) = putStr("loc_division", v)
+    var district: String
+        get() = str("loc_district"); set(v) = putStr("loc_district", v)
+    var upazila: String
+        get() = str("loc_upazila"); set(v) = putStr("loc_upazila", v)
+    var union: String
+        get() = str("loc_union"); set(v) = putStr("loc_union", v)
+    var village: String
+        get() = str("loc_village"); set(v) = putStr("loc_village", v)
+
+    /** ইউনিয়ন অনুযায়ী ব্যবহারকারীর সংরক্ষিত গ্রাম (আগের আচরণ)। */
+    fun savedVillages(unionName: String): List<String> = try {
+        val arr = JSONArray(prefs.getString(
+            "village_history_" + unionName.trim(), "[]") ?: "[]")
+        (0 until arr.length()).map { arr.optString(it) }
+    } catch (e: Exception) { emptyList() }
+
+    /**
+     * গ্রামের নামের সাজেশন: পূর্ণ তালিকা (৯০,০৪৯ গ্রাম, ৬৩,২৩৮ মৌজা,
+     * পৌর/সিটি এলাকাসহ ১,৬৮,৪৪০ স্থান) BdVillages asset-এ আছে
+     * (Bangladesh Geo, CC BY 4.0)। fullList দিলে তালিকার ক্রমে সাজেশন, সঙ্গে
+     * সংরক্ষিত গ্রাম; না দিলে আগের সংরক্ষিত-মাত্র আচরণ।
+     */
+    fun villageSuggestions(unionName: String, query: String,
+                           fullList: List<String> = emptyList()): List<String> {
+        val saved = savedVillages(unionName) + listOf(village)
+        return if (fullList.isEmpty()) filterVillageSuggestions(saved, query)
+        else BdVillages.suggestions(fullList, saved, query)
+    }
+
+    fun rememberVillage(unionName: String, villageName: String) {
+        val name = villageName.trim()
+        if (name.isEmpty()) return
+        val key = "village_history_" + unionName.trim()
+        val saved = try {
+            val arr = JSONArray(prefs.getString(key, "[]") ?: "[]")
+            (0 until arr.length()).map { arr.optString(it) }
+        } catch (e: Exception) { emptyList() }
+        val updated = (listOf(name) + saved.filter { it != name }).take(30)
+        prefs.edit().putString(key, JSONArray(updated).toString()).apply()
+    }
+    var gpsVerified: Boolean
+        get() = prefs.getBoolean("loc_gpsVerified", false)
+        set(v) = prefs.edit().putBoolean("loc_gpsVerified", v).apply()
+    var gpsAccuracy: Double
+        get() = prefs.getFloat("loc_gpsAccuracy", 0f).toDouble()
+        set(v) = prefs.edit().putFloat("loc_gpsAccuracy", v.toFloat()).apply()
+    var gpsTimestamp: Long
+        get() = prefs.getLong("loc_gpsTimestamp", 0L)
+        set(v) = prefs.edit().putLong("loc_gpsTimestamp", v).apply()
+
+    /**
+     * পুরোনো এলাকার নাম মোছা — নতুন স্থানাঙ্ক বসলে আগের বিভাগ/জেলা/
+     * উপজেলা/ইউনিয়ন/গ্রামের নাম যেন ভুল এলাকা না দেখায়। Reverse geocode
+     * থেকে মিল পেলে caller আবার বসায় (hierarchy মিলিয়ে)।
+     */
+    fun clearLocationHierarchy() {
+        division = ""; district = ""; upazila = ""; union = ""; village = ""
+    }
+
+    /**
+     * Gate-পেরোনো GPS fix সংরক্ষণ: স্থানাঙ্ক Double, gpsTimestamp =
+     * fix-এর নিজের সময় (এখনকার ঘড়ি নয়), পুরোনো এলাকার নাম মোছা,
+     * placeName আপাতত "GPS অবস্থান" (geocode মিললে caller বদলায়)।
+     */
+    fun applyPreciseGpsFix(fix: PreciseFix) {
+        lat = fix.latitude
+        lon = fix.longitude
+        gpsVerified = true
+        gpsAccuracy = fix.accuracyMeters?.toDouble() ?: 0.0
+        gpsTimestamp = fix.timeMs
+        clearLocationHierarchy()
+        placeName = "GPS অবস্থান"
+    }
+
+    /** মূল locationSummary() হুবহু। */
+    fun locationSummary(): String = listOf(village, union, upazila, district)
+        .firstOrNull { it.isNotBlank() }
+        ?: if (gpsVerified) "GPS অবস্থান" else placeName
+
+    // ---------- অ্যালার্ম (মূল ss_prayer05_alarm_v1 হুবহু, ওয়াক্তভিত্তিক) ----------
+    fun alarmEnabled(prayerId: String): Boolean = prefs.getBoolean("alarm_$prayerId", true)
+    fun setAlarmEnabled(prayerId: String, on: Boolean) =
+        prefs.edit().putBoolean("alarm_$prayerId", on).apply()
+
+    /** পুরোনো বৈশ্বিক ব্যবধান (আগের Native সংস্করণের সঙ্গে সামঞ্জস্য)। */
+    var alarmDelayAfter: Int
+        get() = prefs.getInt("alarm_delay", 5)
+        set(v) = prefs.edit().putInt("alarm_delay", v).apply()
+
+    fun alarmDelay(prayerId: String): Int =
+        prefs.getInt("alarm_delay_$prayerId", alarmDelayAfter).coerceIn(0, 15)
+    fun setAlarmDelay(prayerId: String, v: Int) =
+        prefs.edit().putInt("alarm_delay_$prayerId", v.coerceIn(0, 15)).apply()
+    fun alarmManual(prayerId: String): Boolean =
+        prayerId != "dhuhr" && prefs.getBoolean("alarm_manual_$prayerId", false)
+    fun setAlarmManual(prayerId: String, on: Boolean) =
+        prefs.edit().putBoolean("alarm_manual_$prayerId", on).apply()
+    fun alarmManualTime(prayerId: String): String = str("alarm_time_$prayerId")
+    fun setAlarmManualTime(prayerId: String, v: String) = putStr("alarm_time_$prayerId", v)
+    fun jamaatEnabled(prayerId: String): Boolean =
+        prefs.getBoolean("jamaat_on_$prayerId", false)
+    fun setJamaatEnabled(prayerId: String, on: Boolean) =
+        prefs.edit().putBoolean("jamaat_on_$prayerId", on).apply()
+    fun jamaatTime(prayerId: String): String = str("jamaat_time_$prayerId")
+    fun setJamaatTime(prayerId: String, v: String) = putStr("jamaat_time_$prayerId", v)
+    var alarmRingtoneUri: String
+        get() = str("alarm_ringtone"); set(v) = putStr("alarm_ringtone", v)
+
+    // ---------- লক্ষ্য (মূল store.goals হুবহু) ----------
+    var goalQuranMinutes: Int
+        get() = prefs.getInt("goal_quranMinutes", 20)
+        set(v) = prefs.edit().putInt("goal_quranMinutes", v.coerceIn(0, 1440)).apply()
+    var goalDhikrMinutes: Int
+        get() = prefs.getInt("goal_dhikrMinutes", 10)
+        set(v) = prefs.edit().putInt("goal_dhikrMinutes", v.coerceIn(0, 1440)).apply()
+    var goalCharityTarget: Int
+        get() = prefs.getInt("goal_charityTarget", 20)
+        set(v) = prefs.edit().putInt("goal_charityTarget", v.coerceIn(0, 1000000)).apply()
+    var goalWeeklyTarget: Int
+        get() = prefs.getInt("goal_weeklyTarget", 35)
+        set(v) = prefs.edit().putInt("goal_weeklyTarget", v.coerceIn(1, 35)).apply()
+    var goalCarryForward: Int
+        get() = prefs.getInt("goal_carryForward", 0)
+        set(v) = prefs.edit().putInt("goal_carryForward", maxOf(0, v)).apply()
+    var goalActiveWeekStart: String
+        get() = str("goal_activeWeekStart"); set(v) = putStr("goal_activeWeekStart", v)
+
+    fun goalDone(date: String, key: String): Int =
+        prefs.getInt("goal_done_${date}_$key", 0)
+    fun setGoalDone(date: String, key: String, v: Int) =
+        prefs.edit().putInt("goal_done_${date}_$key", v.coerceIn(0, 1000000)).apply()
+
+    // ---------- রমজান প্রস্তুতি (মূল store.ramadanPlan.days হুবহু) ----------
+    fun ramadanItem(date: String, key: String): Boolean =
+        prefs.getBoolean("ramadan_${date}_$key", false)
+    fun setRamadanItem(date: String, key: String, on: Boolean) =
+        prefs.edit().putBoolean("ramadan_${date}_$key", on).apply()
+
+    // ---------- মসজিদ (মূল namaz_mosques হুবহু কাঠামো) ----------
+    data class MosqueSession(val date: String, val enteredAt: Long,
+                             val exitedAt: Long, val durationMs: Long)
+    data class Mosque(
+        val id: String, val name: String, val lat: Double, val lon: Double,
+        val radius: Int, val enteredAt: Long?, val enterDate: String?,
+        val sessions: List<MosqueSession>
+    )
+
+    fun mosques(): List<Mosque> = try {
+        val arr = JSONArray(prefs.getString("mosques", "[]") ?: "[]")
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            val sArr = o.optJSONArray("sessions") ?: JSONArray()
+            Mosque(
+                id = o.optString("id"), name = o.optString("name"),
+                lat = o.optDouble("lat"), lon = o.optDouble("lon"),
+                radius = o.optInt("radius", 100),
+                enteredAt = if (o.has("enteredAt") && !o.isNull("enteredAt"))
+                    o.optLong("enteredAt") else null,
+                enterDate = if (o.has("enterDate") && !o.isNull("enterDate"))
+                    o.optString("enterDate") else null,
+                sessions = (0 until sArr.length()).map { j ->
+                    val s = sArr.getJSONObject(j)
+                    MosqueSession(s.optString("date"), s.optLong("enteredAt"),
+                        s.optLong("exitedAt"), s.optLong("durationMs"))
+                }
+            )
+        }
+    } catch (e: Exception) { emptyList() }
+
+    fun saveMosques(list: List<Mosque>) {
+        val arr = JSONArray()
+        list.forEach { m ->
+            val o = JSONObject()
+                .put("id", m.id).put("name", m.name)
+                .put("lat", m.lat).put("lon", m.lon).put("radius", m.radius)
+            if (m.enteredAt != null) o.put("enteredAt", m.enteredAt)
+            if (m.enterDate != null) o.put("enterDate", m.enterDate)
+            val sArr = JSONArray()
+            m.sessions.forEach { s ->
+                sArr.put(JSONObject().put("date", s.date)
+                    .put("enteredAt", s.enteredAt).put("exitedAt", s.exitedAt)
+                    .put("durationMs", s.durationMs))
+            }
+            o.put("sessions", sArr); arr.put(o)
+        }
+        prefs.edit().putString("mosques", arr.toString()).apply()
+    }
+
+    var mosqueMonitoring: Boolean
+        get() = prefs.getBoolean("mosque_monitoring", false)
+        set(v) = prefs.edit().putBoolean("mosque_monitoring", v).apply()
+
+    // ---------- তালিম (মূল ss_talim_history / read_state / font) ----------
+    fun talimHistory(): MutableMap<String, String> = try {
+        val o = JSONObject(prefs.getString("talim_history", "{}") ?: "{}")
+        o.keys().asSequence().associateWith { o.optString(it) }.toMutableMap()
+    } catch (e: Exception) { mutableMapOf() }
+
+    fun saveTalimHistory(map: Map<String, String>) {
+        val o = JSONObject(); map.forEach { (k, v) -> o.put(k, v) }
+        prefs.edit().putString("talim_history", o.toString()).apply()
+    }
+
+    fun talimRead(date: String): Boolean = prefs.getBoolean("talim_read_$date", false)
+    fun setTalimRead(date: String) =
+        prefs.edit().putBoolean("talim_read_$date", true).apply()
+
+    /** মূল nmTalimStreak হুবহু। */
+    fun talimStreak(): Int {
+        var day = TaqwaCalendar.today(); var count = 0
+        while (talimRead(day.toString())) { count++; day = day.minusDays(1) }
+        return count
+    }
+
+    var talimFontSize: Int
+        get() = prefs.getInt("talim_font", 20).coerceIn(17, 25)
+        set(v) = prefs.edit().putInt("talim_font", v.coerceIn(17, 25)).apply()
+
+    // ---------- প্রতিদিনের কুরআন (মূল ss_daily_quran_archive_v1) ----------
+    data class QuranItem(
+        val date: String, val arabic: String, val transliteration: String,
+        val translation: String, val footnotes: String, val reference: String,
+        val sourceName: String, val sourceUrl: String
+    )
+
+    fun quranCache(): Map<String, QuranItem> = try {
+        val o = JSONObject(prefs.getString("quran_cache", "{}") ?: "{}")
+        o.keys().asSequence().associateWith { key ->
+            val it = o.getJSONObject(key)
+            QuranItem(key, it.optString("arabic"), it.optString("transliteration"),
+                it.optString("translation"), it.optString("footnotes"),
+                it.optString("reference"), it.optString("source_name"),
+                it.optString("source_url"))
+        }
+    } catch (e: Exception) { emptyMap() }
+
+    /** সর্বোচ্চ ৪২০টি (মূল nmSaveQuranCache হুবহু)। */
+    fun saveQuranCache(map: Map<String, QuranItem>) {
+        val kept = map.entries.sortedBy { it.key }.takeLast(420)
+        val o = JSONObject()
+        kept.forEach { (key, it) ->
+            o.put(key, JSONObject()
+                .put("arabic", it.arabic).put("transliteration", it.transliteration)
+                .put("translation", it.translation).put("footnotes", it.footnotes)
+                .put("reference", it.reference).put("source_name", it.sourceName)
+                .put("source_url", it.sourceUrl))
+        }
+        prefs.edit().putString("quran_cache", o.toString()).apply()
+    }
+}

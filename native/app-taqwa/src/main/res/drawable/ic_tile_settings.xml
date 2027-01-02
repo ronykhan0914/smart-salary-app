@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- অনুমোদিত ডেমোর আইকন: মডেল/অবস্থান/আকার হুবহু, পেশাদার মানের জন্য
+     কিনারা (সূক্ষ্ম stroke), গোল জোড় ও হালকা gloss উন্নত; ব্যাকগ্রাউন্ড নেই। -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M15,57 a17,4 0 1,0 34,0 a17,4 0 1,0 -34,0 Z"
+        android:fillColor="#000"
+        android:fillAlpha=".18" />
+    <path android:pathData="M32 12l3 6 7-2 2 7 7 2-2 7 5 5-5 5 2 7-7 2-2 7-7-2-3 6-3-6-7 2-2-7-7-2 2-7-5-5 5-5-2-7 7-2 2-7 7 2z" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="0" android:endX="0" android:endY="64">
+                <item android:offset="0" android:color="#cbd5e1" />
+                <item android:offset="1" android:color="#64748b" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M23,32 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z"
+        android:fillColor="#f8fafc" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round" />
+    <path android:pathData="M27.5,32 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 Z"
+        android:fillColor="#475569" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round" />
+    <path android:pathData="M19,15 a11,4.5 0 1,0 22,0 a11,4.5 0 1,0 -22,0 Z"
+        android:fillColor="#ffffff" android:fillAlpha=".10" />
+</vector>

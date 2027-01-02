@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- উইজেটের পটভূমি সম্পূর্ণ স্বচ্ছ (মালিকের নির্দেশ 2027-01-02):
+     কোনো কার্ড/gradient/কিনারা নয়, ওয়ালপেপারের উপরেই লেখা বসে,
+     ফোনের নিজের উইজেটের মতো মিশে যায়। -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#00000000" />
+</shape>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- শুরুর ইন্টারফেসের গাঢ় সবুজ পটভূমি, যাতে অ্যাপ খোলার মুহূর্তে সাদা ঝলক না আসে।
+         আসল থিম (লাইট/ডার্ক/সিস্টেম) Compose-এ অনুমোদিত ডিজাইন অনুযায়ী। -->
+    <style name="Theme.Taqwa" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#04120A</item>
+        <item name="android:statusBarColor">#04120A</item>
+        <item name="android:navigationBarColor">#04120A</item>
+    </style>
+</resources>

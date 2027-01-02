@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shrinkResources চালু থাকলেও splash অডিও যেন বাদ না যায়:
+     HomeScreens-এ wiring না হওয়া পর্যন্ত R.raw.allahu_akbar কোড থেকে
+     সরাসরি ব্যবহৃত নাও হতে পারে (util/SplashAudio.kt ব্যবহার করে)। -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/allahu_akbar,@raw/subhanallah" />

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- যোহর: মাথার উপরে পূর্ণ সূর্য -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#F3D97B"
+        android:pathData="M12,7 a5,5 0 1,0 0.001,0 Z" />
+    <path android:strokeColor="#F3D97B" android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M12,2 v2.6 M12,19.4 V22 M2,12 h2.6 M19.4,12 H22 M4.9,4.9 l1.9,1.9 M17.2,17.2 l1.9,1.9 M19.1,4.9 l-1.9,1.9 M6.8,17.2 l-1.9,1.9" />
+</vector>

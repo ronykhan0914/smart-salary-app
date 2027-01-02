@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ঐচ্ছিক অ্যাপ লকের তথ্য (PIN hash/salt) ব্যাকআপে যাবে না —
+     অন্য ফোনে ফিরিয়ে আনলে অজানা PIN-এ আটকে যাওয়ার ঝুঁকি থাকে। -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="taqwa_app_lock.xml" />
+</full-backup-content>

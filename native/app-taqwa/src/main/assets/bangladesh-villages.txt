@@ -1,0 +1,10 @@
+বাংলাদেশের অবস্থান-তালিকা এখন দুটি asset-এ আছে:
+- bangladesh-geo.txt — বিভাগ/জেলা/উপজেলা/সিটি কর্পোরেশন/ইউনিয়ন/পৌরসভা/থানা
+- bangladesh-places-1..4.txt — গ্রাম/মৌজা/পৌর এলাকা/সিটি এলাকা (বাংলা + ইংরেজি নাম)
+
+আগের bangladesh-villages.txt (৬৯,৭২৩টি ইংরেজি গ্রামের নাম) আর ব্যবহার হয় না;
+snapshot push-এ ফাইল মোছা যায় না বলে এই নির্দেশিকা রাখা হয়েছে।
+
+ডেটা উৎস: Bangladesh Geo by Sharif Uddin Jumman (Jummania),
+https://geo.jummania.com/, licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/)।

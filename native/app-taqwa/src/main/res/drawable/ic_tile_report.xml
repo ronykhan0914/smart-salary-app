@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- অনুমোদিত ডেমোর আইকন: মডেল/অবস্থান/আকার হুবহু, পেশাদার মানের জন্য
+     কিনারা (সূক্ষ্ম stroke), গোল জোড় ও হালকা gloss উন্নত; ব্যাকগ্রাউন্ড নেই। -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:pathData="M14,57 a18,4 0 1,0 36,0 a18,4 0 1,0 -36,0 Z"
+        android:fillColor="#000"
+        android:fillAlpha=".18" />
+    <path android:pathData="M19,10 h26 a6,6 0 0,1 6,6 v32 a6,6 0 0,1 -6,6 h-26 a6,6 0 0,1 -6,-6 v-32 a6,6 0 0,1 6,-6 Z"
+        android:fillColor="#fff" android:strokeColor="#0b3d2a" android:strokeAlpha=".20" android:strokeWidth=".7" android:strokeLineJoin="round" />
+    <path android:pathData="M19 44V32M28 44V24M37 44V28M46 44V18"
+        android:fillColor="#00000000"
+        android:strokeColor="#149a5c"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M18 26l10-6 8 4 10-9"
+        android:fillColor="#00000000"
+        android:strokeColor="#0e7a45"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M19,15 a11,4.5 0 1,0 22,0 a11,4.5 0 1,0 -22,0 Z"
+        android:fillColor="#ffffff" android:fillAlpha=".10" />
+</vector>

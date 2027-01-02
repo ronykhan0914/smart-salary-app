@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- উইজেটের রঙ — লাইট মোড (ফোন/অ্যাপ সেটিংস)। পটভূমি সম্পূর্ণ স্বচ্ছ,
+     তাই লেখা গাঢ় সবুজ ও হালকা সাদা ছায়াসহ, যাতে হালকা ওয়ালপেপারেও
+     স্পষ্ট পড়া যায়। ডার্ক রূপ values-night/widget_colors.xml-এ।
+     অ্যাপে জোর করে লাইট/ডার্ক বাছলে TaqwaWidgetControl একই রঙ
+     প্রোগ্রাম দিয়ে বসায় (theme_mode অনুযায়ী)। -->
+<resources>
+    <color name="widget_ink">#0B2E23</color>
+    <color name="widget_muted">#2F5747</color>
+    <color name="widget_accent">#065F46</color>
+    <color name="widget_gold">#7A5C14</color>
+    <color name="widget_shadow">#B3FFFFFF</color>
+    <color name="widget_banner_bg">#2E065F46</color>
+    <color name="widget_banner_stroke">#80065F46</color>
+    <color name="widget_row_current_bg">#33065F46</color>
+    <color name="widget_row_current_stroke">#99065F46</color>
+    <color name="widget_row_normal_bg">#00000000</color>
+</resources>

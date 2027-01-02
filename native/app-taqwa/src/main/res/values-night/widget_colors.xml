@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- উইজেটের রঙ — ডার্ক মোড (ফোনের ডার্ক সেটিংস)। পটভূমি সম্পূর্ণ স্বচ্ছ,
+     লেখা সাদা/সোনালি ও গাঢ় ছায়াসহ, যাতে গাঢ় ওয়ালপেপারেও স্পষ্ট
+     পড়া যায়। লাইট রূপ values/widget_colors.xml-এ। -->
+<resources>
+    <color name="widget_ink">#FFFFFF</color>
+    <color name="widget_muted">#D7E8DE</color>
+    <color name="widget_accent">#F3D97B</color>
+    <color name="widget_gold">#F3D97B</color>
+    <color name="widget_shadow">#99000000</color>
+    <color name="widget_banner_bg">#26F3D97B</color>
+    <color name="widget_banner_stroke">#66F3D97B</color>
+    <color name="widget_row_current_bg">#33F3D97B</color>
+    <color name="widget_row_current_stroke">#80F3D97B</color>
+    <color name="widget_row_normal_bg">#00000000</color>
+</resources>
