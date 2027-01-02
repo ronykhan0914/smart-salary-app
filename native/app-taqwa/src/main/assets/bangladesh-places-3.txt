@@ -1,3 +1,8 @@
+V	2730	বড় নং	Bara No. 5	1azk4	5dhkq
+V	2730	বানাতিপাড়া	Banatipara	1b20y	5dipq
+V	2730	মঞ্জুপাড়া	Manjupara	1ay9q	5dhyl
+V	2730	মণিরগুটিয়া	Manirgutia	1b2xt	5dica
+V	2730	মহল্লাপাড়া	Mahallahpara	1b292	5dhzi
 V	2730	মাঝের হাওলা	Majher Haola	1b463	5dj5g
 V	2730	মুন্সীপাড়া	Munsipara	1az67	5dioh
 V	2730	মেরাউপাড়া	Meraupara	1b2wy	5dh8r
@@ -467,9 +472,6 @@ V	2758	দক্ষিণ চৌদ্দবুড়িয়া	Dakkhin Choudd
 V	2758	দক্ষিণ ধরান্দি	Dakkhin Dharandi
 V	2758	বট বলইকাঠি	Bat Balaikathi
 V	2758	বাহেরমৌজ	Bahermouz
-V	2758	ভায়লা	Bhayla	1byet	5dskf
-V	2758	ভুরিয়া	Bhuria	1bww6	5dst3
-V	2758	শৌলা	Shoula	1bxb4	5drig
 M	2758		Akhaibaria
 M	2758	উত্তর চৌদ্দবুড়িয়া	Uttar Chouddaburia
 M	2758	উত্তর ধরান্দি	Uttar Dharandi
@@ -482,9 +484,6 @@ M	2758	দক্ষিণ চৌদ্দবুড়িয়া	Dakkhin Choudd
 M	2758	দক্ষিণ ধরান্দি	Dakkhin Dharandi
 M	2758	বট বলইকাঠি	Bat Balaikathi
 M	2758	বাহেরমৌজ	Bahermouz
-M	2758	ভায়লা	Bhayla
-M	2758	ভুরিয়া	Bhuria
-M	2758	শৌলা	Shoula
 V	2759	ডিবুয়াপুর	Dibuapur	1bvo8	5dlm1
 V	2759	পশারীবুনিয়া	Pasharibunia	1buy8	5dm27
 V	2759	পূর্ব শারিকখালী	Purba Sharikkhali	1btxe	5dmfl
@@ -597,6 +596,12 @@ M	2764	গাবুয়া	Gabua
 M	2764	টেংরাখালী	Tengrakhali
 M	2764	বদরপুর	Badarpur
 M	2764	মিঠাপুর	Mithapur
+V	2765	ভায়লা	Bhayla	1byet	5dskf
+V	2765	ভুরিয়া	Bhuria	1bww6	5dst3
+V	2765	শৌলা	Shoula	1bxb4	5drig
+M	2765	ভায়লা	Bhayla
+M	2765	ভুরিয়া	Bhuria
+M	2765	শৌলা	Shoula
 V	2766	আরজি গেরাখালী	Arji Gerakhali	1bqv1	5dkj7
 V	2766	উত্তর বাজারঘোনা	Uttar Bazarghona	1bqgi	5djv8
 V	2766	গুয়াবাড়িয়া	Guabaria	1bt60	5dgph
@@ -1352,6 +1357,17 @@ M	2803	বেতকা	Betka
 M	2803	সয়না রঘুনাথপুর	Sayna Raghunathpur
 M	2803	সিরসা	Sirsa
 M	2803	হোগলা	Hogla
+V	2804	ইন্দুরকানী	Indurkani	1c684	5ctsq
+V	2804	উত্তর কালাইয়া	Uttar Kalaia	1c69b	5cues
+V	2804	চাড়াখালি	Charakhali	1c76q	5ct1t
+V	2804	দক্ষিণ কালাইয়া	Dakkhin Kalaia	1c56i	5cubj
+V	2804	ভবানীপুর	Bhabanipur	1c58n	5cs5h
+V	2804	সেউতিবাড়িয়া	Seutibaria	1c6fc	5csh8
+M	2804	ইন্দুরকানী	Indurkani
+M	2804	কালাইয়া	Kalaia
+M	2804	চাড়াখালি	Charakhali
+M	2804	ভবানীপুর	Bhabanipur
+M	2804	সেউতিবাড়িয়া	Seutibaria
 V	2805	উত্তর কলারন	Uttar Kalaran	1c2fa	5cnze
 V	2805	উত্তর চণ্ডীপুর	Uttar Chandipur	1c1nv	5cqs3
 V	2805	দক্ষিণ কলারন	Dakkhin Kalaran	1c14j	5cnq0
@@ -1364,27 +1380,16 @@ V	2805	মধ্য কলারন	Madhya Kalaran	1c1m5	5cogc
 M	2805		Char Kholpatua
 M	2805		Kalaran
 M	2805	চন্ডিপুর	Chandipur
-V	2806	ইন্দুরকানী	Indurkani	1c684	5ctsq
-V	2806	উত্তর কালাইয়া	Uttar Kalaia	1c69b	5cues
 V	2806	উত্তর পত্তাশী	Uttar Pattashi
 V	2806	গাবগাছিয়া	Gabgachia
 V	2806	চরনী পত্তাশী	Charni Pattashi
-V	2806	চাড়াখালি	Charakhali	1c76q	5ct1t
-V	2806	দক্ষিণ কালাইয়া	Dakkhin Kalaia	1c56i	5cubj
 V	2806	দক্ষিণ পত্তাশী	Dakkhin Pattashi
 V	2806	দেবীপুর	Debipur
-V	2806	ভবানীপুর	Bhabanipur	1c58n	5cs5h
 V	2806	রামচন্দ্রপুর	Ramchandrapur
-V	2806	সেউতিবাড়িয়া	Seutibaria	1c6fc	5csh8
-M	2806	ইন্দুরকানী	Indurkani
-M	2806	কালাইয়া	Kalaia
 M	2806	গাবগাছিয়া	Gabgachia
 M	2806	চরনী পত্তাশী	Charni Pattashi
-M	2806	চাড়াখালি	Charakhali
 M	2806	পত্তাশি	Pattashi
-M	2806	ভবানীপুর	Bhabanipur
 M	2806	রামচন্দ্রপুর	Ramchandrapur
-M	2806	সেউতিবাড়িয়া	Seutibaria
 V	2807	ইকরবুনিয়া	Ikarbunia	1ca2y	5cst7
 V	2807	উমেদপুর	Umedpur	1c8ps	5cv2v
 V	2807	গদার হাওলা	Gadar Haola	1cas2	5cu43
@@ -6068,6 +6073,13 @@ V	3002	হালিমাবাদ	Halimabad	1blb9	5egck
 M	3002	আমিনাবাদ	Aminabad (Part)
 M	3002	কুলসুমবাগ	Kulsumbag (Part)
 M	3002	হালিমাবাদ	Halimabad
+V	3003		Ahammadpur (Part)	1bhp9	5eayv
+V	3003	আহমদপুর	Ahmedpur
+V	3003	ফরিদাবাদ	Faridabad	1bgkp	5e9mu
+V	3003	ফরিদাবাদ	Faridabad
+M	3003	আহমদপুর	Ahmedpur
+M	3003	ফরিদাবাদ	Faridabad (Part)
+M	3003	ফরিদাবাদ	Faridabad (Part)
 V	3004	আলীগাঁও	Aligaon(Part)	1bnsm	5eirn
 V	3004	ওমরপুর	Omarpur(Part)	1book	5ekg3
 V	3004	খোদেজাবাগ	Khodejabag (Part)	1bneg	5el8b
@@ -6163,21 +6175,14 @@ V	3014	চর যমুনা (১)	Char Jamuna (1)	1bl6y	5ec5j
 M	3014	চর নীলকমল	Char Nilkamal
 M	3014	চর নুরুল আমিন	Char Nurul Amin
 M	3014	চর যমুনা	Char Jamuna
-V	3015		Ahammadpur (Part)	1bhp9	5eayv
-V	3015	আহমদপুর	Ahmedpur
 V	3015	চর তোফাজ্জল	Char Tofazzal
 V	3015	চর নীলকমল	Char Nilkamal (Part)
 V	3015	নুরাবাদ	Nurabad	1bi3p	5eba4
 V	3015	নুরাবাদ	Nurabad
-V	3015	ফরিদাবাদ	Faridabad	1bgkp	5e9mu
-V	3015	ফরিদাবাদ	Faridabad
-M	3015	আহমদপুর	Ahmedpur
 M	3015	চর তোফাজ্জল	Char Tofazzal
 M	3015	চর নীলকমল	Char Nilkamal (Part)
 M	3015	নুরাবাদ	Nurabad
 M	3015	নুরাবাদ	Nurabad (Part)
-M	3015	ফরিদাবাদ	Faridabad (Part)
-M	3015	ফরিদাবাদ	Faridabad (Part)
 V	3016	চর মনোহর	Char Manohar	1bdr2	5e60i
 V	3016	চর মনোহর সিকদারেরচর	Char Manohar Sikdarerchar	1bdys	5e760
 V	3016	চর মোতাহার	Char Motahar	1bi24	5e6q2
@@ -41442,7 +41447,3 @@ V	4059	পার কালিনগর	Par Kalinagar	1gozr	593gc
 V	4059	পার কৃষ্ণগোবিন্দপুর	Par Krishnagobindpur	1gp3y	591tn
 V	4059	পার ধুমি হায়াতপুর	Par Dhumi Hayatpur	1gq2c	591r9
 V	4059	বহরমপুর	Baharampur	1gpb0	590z9
-V	4059	ভবানীপুর	Bhabanipur	1goz3	592dx
-V	4059	রূপনগর	Rupnagar	1gp5c	591gf
-V	4059	সতেররশিয়া চোমা	Saterarashia Choma	1gpcv	592qe
-V	4059	সুন্দরনগর	Sundarnagar	1gpd7	592bl
