@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -98,6 +99,8 @@ fun DailyInputScreen(
     var ym by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf(today.dayOfMonth) }
     var calendarOpen by remember { mutableStateOf(false) }
+    // একধাপ পিছনে: খোলা ক্যালেন্ডার আগে বন্ধ, তারপর স্ক্রিন থেকে ফেরত
+    BackHandler(enabled = calendarOpen) { calendarOpen = false }
     var localSaved by remember { mutableStateOf<List<DailyRecord>>(emptyList()) }
     var localDeleted by remember { mutableStateOf<Set<String>>(emptySet()) }
     var notice by remember { mutableStateOf("") }
