@@ -27,7 +27,7 @@ android {
         // CI env, and it goes stale after the next release: check the latest
         // published serial before distributing a default build. Signing
         // identity অপরিবর্তিত (নিচে)।
-        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2655
+        versionCode = System.getenv("NATIVE_VERSION_CODE")?.toIntOrNull() ?: 2654
         versionName = System.getenv("NATIVE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.2654"
     }
     signingConfigs {
