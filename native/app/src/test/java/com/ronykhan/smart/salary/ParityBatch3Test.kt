@@ -1,7 +1,6 @@
 package com.ronykhan.smart.salary
 
 import com.ronykhan.smart.salary.payslip.TextPdf
-import com.ronykhan.smart.salary.salary.SalaryStore
 import com.ronykhan.smart.salary.sync.SyncManager
 import com.ronykhan.smart.salary.ui.jobTenureParts
 import com.ronykhan.smart.salary.ui.validBgDesign
