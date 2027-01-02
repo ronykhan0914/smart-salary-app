@@ -12,6 +12,7 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 import { timingSafeEqual, createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { loginIdentifier, registerTaqwaAuth } from './taqwa-auth.js';
 
 const { Pool } = pg;
 
@@ -156,6 +157,16 @@ async function bearer(req, res, next) {
       // Super Admin status comes from the database, not only the token claim,
       // so a demotion takes effect immediately (audit S1).
       req.claims.superadmin = Boolean(q.rows[0].is_superadmin);
+    } else if (req.claims.role === 'taqwa-user' && req.claims.app === 'taqwa') {
+      // তাকওয়া (আলাদা অ্যাপ) টোকেন শুধু /api/taqwa/* পথে চলবে; Smart
+      // Salary-র কোনো পথে এই টোকেন দিয়ে ঢোকা যাবে না।
+      if (!req.path.startsWith('/api/taqwa/')) {
+        return res.status(403).json({ error: 'এই হিসাবটি তাকওয়া অ্যাপের; Smart Salary-তে চলবে না' });
+      }
+      const q = await pool.query('SELECT is_active FROM taqwa_users WHERE id = $1', [req.claims.sub]);
+      if (!q.rowCount || !q.rows[0].is_active) {
+        return res.status(403).json({ error: 'এই অ্যাকাউন্টটি নিষ্ক্রিয়।' });
+      }
     } else {
       // Tokens minted for other purposes (e.g. Drive OAuth state) must not
       // pass as API credentials (audit S1).
@@ -211,6 +222,8 @@ app.get('/api/health', asyncRoute(async (_req, res) => {
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, service: 'smart-salary-api', database: 'schema_not_ready' });
     await pool.query('SELECT id, username, employee_code, password_hash, profile, email, is_active, created_at, updated_at FROM app_users LIMIT 0');
     await pool.query('SELECT user_id, payload, updated_at FROM user_data LIMIT 0');
+    await pool.query('SELECT id, email, name, password_hash, is_active FROM taqwa_users LIMIT 0');
+    await pool.query('SELECT user_id, payload, updated_at FROM taqwa_user_data LIMIT 0');
     await pool.query('SELECT user_id, storage_key, payload, revision, updated_at FROM user_sync_state LIMIT 0');
     await pool.query('SELECT id, user_id, operation_id, storage_key, created_at FROM user_sync_operations LIMIT 0');
     // Verify notification schema too; ensureSchema applies these additive tables safely.
@@ -320,15 +333,20 @@ app.post('/api/auth/register', registerLimit, asyncRoute(async (req, res) => {
 
 app.post('/api/auth/login', authLimit, asyncRoute(async (req, res) => {
   const body = asObject(req.body);
-  const username = String(body.username || '').trim().toLowerCase();
+  // ইউজারনেম অথবা ইমেইল — দুটো দিয়েই লগইন চলবে (username বা email ক্ষেত্রে)।
+  const identifier = loginIdentifier(body);
   const password = String(body.password || '');
-  if (!username || username.length > 80 || !password || password.length > 200) return res.status(400).json({ error: 'সঠিক ইউজারনেম ও পাসওয়ার্ড দিন' });
-  const q = await pool.query('SELECT id, username, employee_code, password_hash, profile, is_active FROM app_users WHERE username = $1', [username]);
+  if (!identifier || !password || password.length > 200) return res.status(400).json({ error: 'সঠিক ইউজারনেম/ইমেইল ও পাসওয়ার্ড দিন' });
+  const column = identifier.kind === 'email' ? 'email' : 'username';
+  const q = await pool.query(
+    `SELECT id, username, employee_code, password_hash, profile, email, is_active FROM app_users WHERE ${column} = $1`,
+    [identifier.value]
+  );
   if (!q.rowCount || !q.rows[0].is_active || !(await passwordMatches(password, q.rowCount ? q.rows[0].password_hash : ''))) {
-    return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়' });
+    return res.status(401).json({ error: 'ইউজারনেম/ইমেইল বা পাসওয়ার্ড সঠিক নয়' });
   }
   const user = q.rows[0];
-  return res.json({ token: sign({ sub: user.id, role: 'user' }), user: { id: user.id, username: user.username, employeeCode: user.employee_code, profile: user.profile } });
+  return res.json({ token: sign({ sub: user.id, role: 'user', app: 'smart-salary' }), user: { id: user.id, username: user.username, employeeCode: user.employee_code, email: user.email || null, profile: user.profile } });
 }));
 
 app.post('/api/auth/change-password', bearer, authLimit, asyncRoute(async (req, res) => {
@@ -348,6 +366,12 @@ app.post('/api/auth/change-password', bearer, authLimit, asyncRoute(async (req, 
   if (!updated.rowCount) return res.status(404).json({ error: 'অ্যাকাউন্ট পাওয়া যায়নি' });
   return res.json({ ok: true, message: 'পাসওয়ার্ড পরিবর্তন হয়েছে' });
 }));
+
+// তাকওয়া (আলাদা অ্যাপ) মেইল লগইন/নিবন্ধন/পুনরুদ্ধার ও নিজস্ব ডেটা —
+// taqwa-auth.js-এ; হিসাব ও ডেটা Smart Salary থেকে সম্পূর্ণ আলাদা টেবিলে।
+registerTaqwaAuth(app, {
+  pool, bcrypt, sign, bearer, authLimit, registerLimit, asyncRoute, passwordMatches, logDbError
+});
 
 app.get('/api/me', bearer, asyncRoute(async (req, res) => {
   if (req.claims.role !== 'user') return res.status(403).json({ error: 'ব্যবহারকারী অনুমোদন প্রয়োজন' });
