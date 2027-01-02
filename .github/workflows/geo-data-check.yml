@@ -53,7 +53,7 @@ jobs:
         run: |
           python tools/export_village_gpkg_csv.py "$GPKG_PATH" village-source.csv
           python tools/build_bangladesh_geo.py --csv village-source.csv --geo bangladesh-geo.json --out bangladesh-geo.candidate.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: village-data-candidate-and-source-report
           path: |

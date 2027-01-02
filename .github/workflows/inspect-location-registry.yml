@@ -104,7 +104,7 @@ jobs:
             git commit -m "Add verified BBS 2022 village names"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: verified-bangladesh-location-registry-json
           path: |
