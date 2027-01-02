@@ -16,11 +16,14 @@ import com.ronykhan.taqwa.R
 import com.ronykhan.taqwa.feature.Hijri
 import com.ronykhan.taqwa.feature.TaqwaCalendar
 import com.ronykhan.taqwa.feature.TaqwaStore
+import com.ronykhan.taqwa.feature.TemperatureLogic
+import com.ronykhan.taqwa.feature.TemperatureRepository
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * তাকওয়া হোম স্ক্রিন উইজেট (মালিকের নির্দেশ 2027-01-02)।
  *
- * যা দেখায়: লোগো, অবস্থান, বড় হিজরি তারিখ, বাংলা তারিখ ও ঋতু,
+ * যা দেখায়: লোগো, অবস্থান, বড় হিজরি তারিখ, বাংলা তারিখ ও ঋতু, তাপমাত্রা,
  * বারসহ ইংরেজি তারিখ, সূর্যোদয়–সূর্যাস্ত ও দিনের দৈর্ঘ্য, পাঁচ
  * ওয়াক্তের আইকনসহ সময়ের পরিসর, চলমান ওয়াক্তের বাকি সময়, নফল
  * ও নিষিদ্ধ সময় — অল্প জায়গায় ঘন কিন্তু পরিষ্কার। উইজেটে চাপ
@@ -32,8 +35,12 @@ import com.ronykhan.taqwa.feature.TaqwaStore
  * বাছলে ফোনের ডার্ক সেটিংস (uiMode / values-night) অনুসরণ করে।
  * লেখায় হালকা ছায়া, যাতে দুই মোডেই স্পষ্ট পড়া যায়।
  *
- * অফলাইন: বিদ্যমান নামাজের সময় হিসাব (PrayerTimes) ও সংরক্ষিত অবস্থান
- * (TaqwaStore) দিয়েই সব হয়, ইন্টারনেট লাগে না।
+ * নামাজের সময় অফলাইন হিসাব (PrayerTimes) ও সংরক্ষিত অবস্থান
+ * (TaqwaStore) দিয়ে হয়। একমাত্র অনলাইন অংশ তাপমাত্রা (Open-Meteo,
+ * API key ছাড়া): সংরক্ষিত স্থানাঙ্কে সর্বোচ্চ প্রতি ৩০ মিনিটে একবার
+ * হালনাগাদ (প্রতি মিনিটের ছন্দে নয়); অফলাইনে শেষ মান পুরোনো
+ * চিহ্নসহ ("৩ ঘণ্টা আগের"), তথ্য না থাকলে স্পষ্ট বার্তা — অনুমানী
+ * তাপমাত্রা কখনো নয় (TemperatureRepository)।
  *
  * হালনাগাদ: updatePeriodMillis-এর সর্বনিম্ন সীমা ৩০ মিনিট, তাই সেটা
  * শুধু ব্যাকআপ। আসল ছন্দ AlarmManager-এর একবারের non-wakeup (RTC)
@@ -118,10 +125,45 @@ object TaqwaWidgetControl {
     }
 
     fun updateWidgets(context: Context, ids: IntArray) {
+        updateWidgets(context, ids, allowTemperatureRefresh = true)
+    }
+
+    private fun updateWidgets(
+        context: Context, ids: IntArray, allowTemperatureRefresh: Boolean
+    ) {
         if (ids.isEmpty()) return
         val manager = AppWidgetManager.getInstance(context)
         val views = buildViews(context)
         ids.forEach { manager.updateAppWidget(it, views) }
+        if (allowTemperatureRefresh) maybeRefreshTemperature(context, ids)
+    }
+
+    private val temperatureRefreshing = AtomicBoolean(false)
+
+    /**
+     * তাপমাত্রা ৩০ মিনিটের বেশি পুরোনো হলে background thread-এ
+     * হালনাগাদ করে উইজেট আবার আঁকে। প্রতি মিনিটের tick-এ নেটওয়ার্ক
+     * নয় — TemperatureRepository-এর ছন্দই ঠিক করে কখন যাবে, ব্যর্থ
+     * হলে ১৫ মিনিটের আগে আবার চেষ্টা নয়। একসঙ্গে একটাই চেষ্টা।
+     */
+    private fun maybeRefreshTemperature(context: Context, ids: IntArray) {
+        if (!isEnabled(context)) return
+        val appContext = context.applicationContext
+        val store = TaqwaStore(appContext)
+        val lat = store.lat
+        val lon = store.lon
+        val current = TemperatureRepository.load(appContext)
+        if (!TemperatureLogic.needsRefresh(
+                current, System.currentTimeMillis(), lat, lon)) return
+        if (!temperatureRefreshing.compareAndSet(false, true)) return
+        Thread {
+            try {
+                TemperatureRepository.refreshIfNeeded(appContext, lat, lon)
+                updateWidgets(appContext, ids, allowTemperatureRefresh = false)
+            } finally {
+                temperatureRefreshing.set(false)
+            }
+        }.apply { isDaemon = true }.start()
     }
 
     /**
@@ -229,6 +271,12 @@ object TaqwaWidgetControl {
         views.setTextViewText(R.id.widget_english,
             "${TaqwaWidgetLogic.weekdayBn(today)} · " +
                 "ইংরেজি: ${TaqwaCalendar.fmtDate(today)}")
+        // তাপমাত্রা: সংরক্ষিত মান (তাজা হলে শুধু মান, পুরোনো হলে
+        // চিহ্নসহ, না থাকলে স্পষ্ট বার্তা); হালনাগাদ background-এ।
+        views.setTextViewText(R.id.widget_temperature,
+            TemperatureLogic.displayText(
+                TemperatureRepository.load(context),
+                System.currentTimeMillis(), store.lat, store.lon))
 
         views.setTextViewText(R.id.widget_sunrise,
             "সূর্যোদয় ${TaqwaCalendar.clock(timings.sunrise)}")
@@ -317,6 +365,7 @@ object TaqwaWidgetControl {
         views.setTextColor(R.id.widget_hijri, ink(dark))
         views.setTextColor(R.id.widget_bangla, muted(dark))
         views.setTextColor(R.id.widget_english, muted(dark))
+        views.setTextColor(R.id.widget_temperature, accent(dark))
         views.setTextColor(R.id.widget_sunrise, ink(dark))
         views.setTextColor(R.id.widget_sunset, ink(dark))
         views.setTextColor(R.id.widget_daylength, muted(dark))
