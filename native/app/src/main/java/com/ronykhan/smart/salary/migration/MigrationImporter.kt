@@ -143,32 +143,39 @@ object MigrationImporter {
 
 
     /** rec_/leave_/sal_ তথ্য Native SalaryStore-এ মেশায় এবং account অনুযায়ী snapshot রাখে। */
+    /** rec_/leave_/sal_ তথ্য Native SalaryStore-এ মেশায় এবং account অনুযায়ী snapshot রাখে। */
     private fun restoreLegacySalaryPayload(context: Context, username: String, item: JSONObject) {
         val safeName = username.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
         val prefs = context.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
         val editor = prefs.edit()
         val settings = item.optJSONObject("salarySettings") ?: JSONObject()
-        val earnings = settings.optJSONObject("e") ?: JSONObject()
+        val profile = item.optJSONObject("profile") ?: JSONObject()
+        val earnings = settings.optJSONObject("e") ?: profile.optJSONObject("e") ?: JSONObject()
+        fun number(key: String) = if (settings.has(key) && !settings.isNull(key))
+            settings.optDouble(key, 0.0) else profile.optDouble(key, 0.0)
         val structure = JSONObject()
             .put("basic", earnings.optDouble("basic", 0.0))
             .put("house", earnings.optDouble("house", 0.0))
             .put("medical", earnings.optDouble("medical", 0.0))
             .put("travel", earnings.optDouble("travel", 0.0))
             .put("food", earnings.optDouble("food", 0.0))
-            .put("adj", settings.optDouble("adj", 0.0))
-            .put("attB", settings.optDouble("attB", 0.0))
-            .put("shiftB", settings.optDouble("shiftB", 0.0))
-            .put("festivalBonus", settings.optDouble("festivalBonus", 0.0))
-            .put("festivalMonths", settings.optString("festivalMonths", ""))
-            .put("fundDed", settings.optDouble("fundDed", 0.0))
-            .put("busDed", settings.optDouble("busDed", 0.0))
-        settings.optJSONArray("nightTiffinRules")?.let { structure.put("nightTiffinRules", it) }
+            .put("adj", number("adj"))
+            .put("attB", number("attB"))
+            .put("shiftB", number("shiftB"))
+            .put("festivalBonus", number("festivalBonus"))
+            .put("festivalMonths", settings.optString("festivalMonths", profile.optString("festivalMonths", "")))
+            .put("fundDed", number("fundDed"))
+            .put("busDed", number("busDed"))
+        (settings.optJSONArray("nightTiffinRules") ?: profile.optJSONArray("nightTiffinRules"))
+            ?.let { structure.put("nightTiffinRules", it) }
         editor.putString("legacy_snapshot_$safeName", item.toString())
-        if (settings.length() > 0) editor.putString("structure", structure.toString())
-        item.optJSONArray("rec")?.let { editor.putString("monthly_records", it.toString()) }
-        item.optJSONArray("leave")?.let { editor.putString("leave_records", it.toString()) }
-        item.optString("slipTheme").takeIf { it.isNotBlank() }?.let { editor.putString("slip_theme", it) }
-        editor.commit()
+        editor.putString("structure", structure.toString())
+        editor.putString("monthly_records", (item.optJSONArray("rec") ?: JSONArray()).toString())
+        editor.putString("leave_records", (item.optJSONArray("leave") ?: JSONArray()).toString())
+        editor.putString("slip_theme", item.optString("slipTheme").ifBlank { "emerald" })
+        // ছুটির ক্যালেন্ডারের মূল JSON-ও account snapshot-এ অক্ষত থাকে।
+        editor.putString("legacy_calendar_holidays", item.optJSONObject("calendarHolidays")?.toString() ?: "{}")
+        check(editor.commit()) { "Legacy salary data could not be restored for $username" }
     }
 
     private fun accountKey(username: String) =
