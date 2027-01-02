@@ -22,9 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -39,7 +36,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -220,74 +220,110 @@ fun SplashScreen(onEnter: () -> Unit) {
 
 /* ================= হোম ================= */
 
-private data class HomeTile(
-    val title: String, val route: String,
-    val paths: List<String>,
-    val rect: List<Float>? = null,   // x, y, w, h, rx (মূল SVG rect)
-    val circle: List<Float>? = null  // cx, cy, r (মূল SVG circle)
-)
+private data class HomeTile(val title: String, val route: String)
 
-// মূল ৮ টাইল হুবহু ক্রমে ও হুবহু SVG path-এ (homeView-এর home-menu-grid;
-// stroke 1.7, round cap/join, 27px — .home-menu-icon svg)
+// মূল ৮ টাইল হুবহু ক্রমে (homeView-এর home-menu-grid)। আইকন মূল ওয়েব
+// অ্যাপের outline SVG হুবহু (index.html home-menu-tile, stroke 1.7,
+// round cap/join, 27px) — Native-এ বদলে দেওয়া Material filled আইকন
+// রনির সংশোধনে (2027-01-02) সরিয়ে মূল আইকন ফিরিয়ে দেওয়া হলো।
 private val HOME_TILES = listOf(
-    HomeTile("দৈনিক ইনপুট", "input",
-        listOf("M8 3v4m8-4v4M4 10h16m-11 4h3"),
-        rect = listOf(4f, 5f, 16f, 15f, 2f)),
-    HomeTile("বেতন ব্যবস্থাপনা", "hub",
-        listOf("M3 10h18m-13 5h4"),
-        rect = listOf(3f, 6f, 18f, 13f, 2f)),
-    HomeTile("ছুটির হিসাব", "leave",
-        listOf("M8 3v4m8-4v4M4 10h16m4 4-3 3-2-2"),
-        rect = listOf(4f, 5f, 16f, 15f, 2f)),
-    HomeTile("রিপোর্ট", "report",
-        listOf("M4 20V5m0 15h17M8 16v-4m5 4V8m5 8V4")),
-    HomeTile("ব্যাকআপ", "backup",
-        listOf("M4 16.5A4.5 4.5 0 0 1 5.5 8a6.5 6.5 0 0 1 12.6 1.2" +
-            "A3.8 3.8 0 0 1 19 16.5H14m-2-7v11m-4-4 4 4 4-4")),
-    HomeTile("সেটিংস", "settings",
-        listOf("m12 3 1.5 1 2-.1 1 1.8 1.8.8.1 2 1.2 1.5-.7 1.8.7 1.8" +
-            "-1.2 1.5-.1 2-1.8.8-1 1.8-2-.1L12 21l-1.5-1-2 .1-1-1.8" +
-            "-1.8-.8-.1-2-1.2-1.5.7-1.8-.7-1.8 1.2-1.5.1-2 1.8-.8" +
-            " 1-1.8 2 .1Z"),
-        circle = listOf(12f, 12f, 3f)),
-    HomeTile("অ্যাডমিন প্যানেল", "admin",
-        listOf("M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z",
-            "m9 12 2 2 4-4")),
-    HomeTile("অ্যাপ ব্যবহার নির্দেশিকা", "guide",
-        listOf("M5 4.5A3.5 3.5 0 0 1 8.5 4H20v16H8.5A3.5 3.5 0 0 0 5 21V4.5Z",
-            "M5 5v16m4-12h7m-7 4h7"))
+    HomeTile("দৈনিক ইনপুট", "input"),
+    HomeTile("বেতন ব্যবস্থাপনা", "hub"),
+    HomeTile("ছুটির হিসাব", "leave"),
+    HomeTile("রিপোর্ট", "report"),
+    HomeTile("ব্যাকআপ", "backup"),
+    HomeTile("সেটিংস", "settings"),
+    HomeTile("অ্যাডমিন প্যানেল", "admin"),
+    HomeTile("অ্যাপ ব্যবহার নির্দেশিকা", "guide")
 )
 
-/** মূল ওয়েব SVG আইকন হুবহু: fill নেই, stroke 1.7, round cap/join। */
+/** মূল SVG path (viewBox 24) হুবহু আঁকা হোম মেনু আইকন। */
 @Composable
-private fun HomeTileIcon(tile: HomeTile) {
-    val parsed = remember(tile) {
-        tile.paths.map { PathParser().parsePathString(it).toPath() }
-    }
-    Canvas(
-        Modifier.size(27.dp)
-            .semantics { contentDescription = tile.title }
-    ) {
-        val stroke = Stroke(
-            width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        scale(size.minDimension / 24f, pivot = Offset.Zero) {
-            tile.rect?.let { r ->
-                drawRoundRect(
-                    color = TileIconGreen,
-                    topLeft = Offset(r[0], r[1]),
-                    size = Size(r[2], r[3]),
-                    cornerRadius = CornerRadius(r[4], r[4]),
-                    style = stroke
-                )
+private fun OriginalHomeIcon(route: String) {
+    Canvas(Modifier.size(27.dp)) {
+        val scale = size.minDimension / 24f
+        withTransform({ scale(scale, scale, Offset.Zero) }) {
+            val stroke = Stroke(width = 1.7f, cap = StrokeCap.Round,
+                join = StrokeJoin.Round)
+            fun path(block: Path.() -> Unit) {
+                drawPath(Path().apply(block), TileIconGreen, style = stroke)
             }
-            tile.circle?.let { c ->
-                drawCircle(
-                    color = TileIconGreen, radius = c[2],
-                    center = Offset(c[0], c[1]), style = stroke
-                )
-            }
-            parsed.forEach { path ->
-                drawPath(path, color = TileIconGreen, style = stroke)
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+                drawLine(TileIconGreen, Offset(x1, y1), Offset(x2, y2),
+                    strokeWidth = 1.7f, cap = StrokeCap.Round)
+            fun rrect(x: Float, y: Float, w: Float, h: Float) =
+                drawRoundRect(TileIconGreen, Offset(x, y), Size(w, h),
+                    CornerRadius(2f, 2f), style = stroke)
+            when (route) {
+                "input" -> { // rect 4,5,16,15 + M8 3v4m8-4v4M4 10h16m-11 4h3
+                    rrect(4f, 5f, 16f, 15f)
+                    line(8f, 3f, 8f, 7f); line(16f, 3f, 16f, 7f)
+                    line(4f, 10f, 20f, 10f); line(9f, 14f, 12f, 14f)
+                }
+                "hub" -> { // rect 3,6,18,13 + M3 10h18m-13 5h4
+                    rrect(3f, 6f, 18f, 13f)
+                    line(3f, 10f, 21f, 10f); line(8f, 15f, 12f, 15f)
+                }
+                "leave" -> { // rect 4,5,16,15 + ক্যালেন্ডার + টিক চিহ্ন
+                    rrect(4f, 5f, 16f, 15f)
+                    line(8f, 3f, 8f, 7f); line(16f, 3f, 16f, 7f)
+                    line(4f, 10f, 20f, 10f)
+                    path { moveTo(19f, 15f); lineTo(21f, 17f); lineTo(24f, 14f) }
+                }
+                "report" -> { // M4 20V5m0 15h17M8 16v-4m5 4V8m5 8V4
+                    line(4f, 20f, 4f, 5f); line(4f, 20f, 21f, 20f)
+                    line(8f, 16f, 8f, 12f); line(13f, 16f, 13f, 8f)
+                    line(18f, 16f, 18f, 4f)
+                }
+                "backup" -> { // মেঘ + নিচের তীর (মূল cloud path)
+                    path {
+                        moveTo(4f, 16.5f)
+                        cubicTo(2.4f, 13f, 3f, 9.4f, 5.5f, 8f)
+                        cubicTo(8f, 3.6f, 16f, 4.4f, 18.1f, 9.2f)
+                        cubicTo(20.6f, 11f, 20.8f, 14.4f, 19f, 16.5f)
+                        lineTo(14f, 16.5f)
+                    }
+                    line(12f, 9.5f, 12f, 20.5f)
+                    path { moveTo(8f, 16.5f); lineTo(12f, 20.5f); lineTo(16f, 16.5f) }
+                }
+                "settings" -> { // গিয়ার বহুভুজ + মাঝের বৃত্ত r3
+                    val pts = listOf(
+                        12f to 3f, 13.5f to 4f, 15.5f to 3.9f, 16.5f to 5.7f,
+                        18.3f to 6.5f, 18.4f to 8.5f, 19.6f to 10f, 18.9f to 11.8f,
+                        19.6f to 13.6f, 18.4f to 15.1f, 18.3f to 17.1f,
+                        16.5f to 17.9f, 15.5f to 19.7f, 13.5f to 19.6f,
+                        12f to 21f, 10.5f to 20f, 8.5f to 20.1f, 7.5f to 18.3f,
+                        5.7f to 17.5f, 5.6f to 15.5f, 4.4f to 14f, 5.1f to 12.2f,
+                        4.4f to 10.4f, 5.6f to 8.9f, 5.7f to 6.9f, 7.5f to 6.1f,
+                        8.5f to 4.3f, 10.5f to 4.4f)
+                    path {
+                        moveTo(pts[0].first, pts[0].second)
+                        pts.drop(1).forEach { lineTo(it.first, it.second) }
+                        close()
+                    }
+                    drawCircle(TileIconGreen, radius = 3f,
+                        center = Offset(12f, 12f), style = stroke)
+                }
+                "admin" -> { // ঢাল + টিক (M12 3 20 6v5c0 5-3.5 8-8 10…)
+                    path {
+                        moveTo(12f, 3f); lineTo(20f, 6f); lineTo(20f, 11f)
+                        cubicTo(20f, 16f, 16.5f, 19f, 12f, 21f)
+                        cubicTo(7.5f, 19f, 4f, 16f, 4f, 11f)
+                        lineTo(4f, 6f); close()
+                    }
+                    path { moveTo(9f, 12f); lineTo(11f, 14f); lineTo(15f, 10f) }
+                }
+                else -> { // guide: বই (M5 4.5A3.5…H20v16H8.5…V4.5Z) + লাইন
+                    path {
+                        moveTo(5f, 4.5f)
+                        quadraticBezierTo(5f, 4f, 8.5f, 4f)
+                        lineTo(20f, 4f); lineTo(20f, 20f); lineTo(8.5f, 20f)
+                        quadraticBezierTo(5f, 20f, 5f, 21f)
+                        close()
+                    }
+                    line(5f, 5f, 5f, 21f)
+                    line(9f, 9f, 16f, 9f); line(9f, 13f, 16f, 13f)
+                }
             }
         }
     }
@@ -669,7 +705,7 @@ fun HomeScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            HomeTileIcon(tile)
+                            OriginalHomeIcon(tile.route)
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(

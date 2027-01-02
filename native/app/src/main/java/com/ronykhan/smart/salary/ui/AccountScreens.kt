@@ -365,13 +365,17 @@ fun ColumnScope.NotificationSettingsContent(store: ProfileStore) {
                 OutlinedButton(onClick = {
                     quran = false; hadith = false
                     store.quranNotif = false; store.hadithNotif = false
+                    // মূল unregister: এই ফোনের push token সার্ভার থেকে
+                    // সরানো হয়, শুধু পছন্দ বন্ধ নয় (admin push-ও আসবে না)
+                    com.ronykhan.smart.salary.push.PushNotifications
+                        .unregister(context)
                     val token = store.token()
                     if (token != null) scope.launch {
                         try { withContext(Dispatchers.IO) {
                             ApiClient.setNotifPrefs(token, false, false) } }
                         catch (e: Exception) { }
                     }
-                    msg = "এই ফোনে সব নোটিফিকেশন বন্ধ করা হয়েছে।"
+                    msg = "এই ফোনে সব নোটিফিকেশন বন্ধ করা হয়েছে এবং এই ফোনের push token সার্ভার থেকে সরানো হচ্ছে।"
                 }, modifier = Modifier.fillMaxWidth()) {
                     Text("এই ফোনে সব নোটিফিকেশন বন্ধ করুন")
                 }
@@ -455,13 +459,22 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
                 val translation = x.optString("translation")
                 if (translation.isNotEmpty())
                     Text(translation, color = TextMain, fontSize = 15.sp, lineHeight = 26.sp)
-                val footnotes = x.optString("footnotes")
-                if (footnotes.isNotEmpty()) AcctMuted("অনুবাদের টীকা: $footnotes")
-                val reference = x.optString("reference")
-                if (reference.isNotEmpty()) AcctMuted(reference)
-                val source = x.optString("source_name")
-                if (source.isNotEmpty()) Text("সূত্র: $source",
-                    color = TextMuted, fontSize = 12.sp)
+                // রনির নির্দেশ: কুরআনে সূত্র হিসেবে শুধু সূরা ও আয়াত নম্বর,
+                // হাদিসে শুধু উৎস গ্রন্থের নাম। ওয়েবসাইটের নাম/লিংক/টীকা নয়।
+                if (isQuran) {
+                    val reference = x.optString("reference")
+                    if (reference.isNotEmpty()) Text(reference,
+                        color = Mint, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp)
+                } else {
+                    // উৎস গ্রন্থের নাম reference-এই আছে (সহিহ বুখারি/
+                    // সহিহ মুসলিম, হাদিস নম্বর); source_name ওয়েবসাইটের
+                    // তথ্য, দেখানো হবে না।
+                    val reference = x.optString("reference")
+                    if (reference.isNotEmpty()) Text("উৎস: $reference",
+                        color = Mint, fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp)
+                }
             }
         }
     }
@@ -472,7 +485,8 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
 fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
                          onAddAccount: () -> Unit, onLogout: () -> Unit,
                          plain: Boolean = false,
-                         onDeletedCurrent: () -> Unit = {}) {
+                         onDeletedCurrent: () -> Unit = {},
+                         onDeleteAccount: (String) -> Unit = {}) {
     var accounts by remember { mutableStateOf(store.knownAccounts()) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     val body: @Composable ColumnScope.() -> Unit = {
@@ -552,9 +566,12 @@ fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
                 TextButton(onClick = {
                     val wasCurrent = username == store.activeAccount
                     store.forgetAccount(username)
+                    // Room-এর ওই account-এর দৈনিক/নামাজ/কাজা রেকর্ডও মোছা
+                    onDeleteAccount(username)
                     accounts = store.knownAccounts(); confirmDelete = null
-                    // মূল deletePhoneAccount: বর্তমান হিসাব মুছলে লগআউট
-                    if (wasCurrent) onDeletedCurrent()
+                    // মূল deletePhoneAccount: বর্তমান হিসাব মুছলে
+                    // শিট বন্ধ (onDeletedCurrent) + লগআউট (onLogout)
+                    if (wasCurrent) { onDeletedCurrent(); onLogout() }
                 }) { Text("ডিলিট") }
             },
             dismissButton = {

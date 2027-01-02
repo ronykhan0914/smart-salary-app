@@ -69,12 +69,8 @@ fun Field(label: String, value: String, onChange: (String) -> Unit,
         modifier = Modifier.fillMaxWidth())
 }
 
-/**
- * তারিখ ক্ষেত্র — আগের মতো ছোট ডায়নামিক ক্যালেন্ডার:
- * মাস বদলানো যায় (‹ ›), আকারে ছোট, তারিখে চাপ দিলেই
- * নির্বাচন হয়ে সঙ্গে সঙ্গে বন্ধ হয়ে যায় (ঠিক আছে বাটন নেই)।
- * মূল type="date" ক্ষেত্রের আচরণ হুবহু।
- */
+/** যোগদানের তারিখ: মূল ক্যালেন্ডার পদ্ধতি — ছোট, ডায়নামিক,
+ *  তারিখ নির্বাচন করলেই বন্ধ (CompactDatePickerDialog)। */
 @Composable
 fun DateField(label: String, value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -88,110 +84,11 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit) {
         },
         modifier = Modifier.fillMaxWidth())
     if (open) {
-        val selected = remember(value) {
-            runCatching { LocalDate.parse(value.trim()) }.getOrNull()
-        }
-        var ym by remember(value) {
-            mutableStateOf(
-                java.time.YearMonth.from(selected ?: LocalDate.now()))
-        }
-        val today = LocalDate.now()
-        androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Card),
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-                    .semantics { contentDescription = "$label ক্যালেন্ডার" }
-            ) {
-                Column(
-                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { ym = ym.minusMonths(1) },
-                            modifier = Modifier.semantics {
-                                contentDescription = "আগের মাস"
-                            }) { Text("‹", fontSize = 20.sp) }
-                        Text(
-                            "${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}",
-                            color = TextMain, fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        TextButton(onClick = { ym = ym.plusMonths(1) },
-                            modifier = Modifier.semantics {
-                                contentDescription = "পরের মাস"
-                            }) { Text("›", fontSize = 20.sp) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি")
-                            .forEach { day ->
-                                Text(day, color = TextMuted, fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f),
-                                    textAlign = TextAlign.Center)
-                            }
-                    }
-                    val firstDow = ym.atDay(1).dayOfWeek.value % 7
-                    val cells: List<Int?> =
-                        List(firstDow) { null } + (1..ym.lengthOfMonth()).toList()
-                    cells.chunked(7).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            row.forEach { d ->
-                                if (d == null) {
-                                    Spacer(Modifier.weight(1f).height(36.dp))
-                                } else {
-                                    val date = ym.atDay(d)
-                                    val isSelected = date == selected
-                                    val isToday = date == today
-                                    Box(
-                                        Modifier.weight(1f).height(36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(
-                                                if (isSelected) Mint
-                                                else Color.Transparent)
-                                            .clickable {
-                                                // নির্বাচন করলেই বন্ধ
-                                                onChange(date.toString())
-                                                open = false
-                                            }
-                                            .semantics {
-                                                contentDescription =
-                                                    "${bn(d)} " +
-                                                        "${BN_MONTHS[ym.monthValue - 1]} " +
-                                                        bnYear(ym.year)
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            bn(d),
-                                            color = if (isSelected)
-                                                Color(0xFF07130B)
-                                            else if (isToday) Mint
-                                            else TextMain,
-                                            fontSize = 13.sp,
-                                            fontWeight = if (isSelected || isToday)
-                                                FontWeight.ExtraBold
-                                            else FontWeight.Normal
-                                        )
-                                    }
-                                }
-                            }
-                            repeat(7 - row.size) {
-                                Spacer(Modifier.weight(1f).height(36.dp))
-                            }
-                        }
-                    }
-                    TextButton(onClick = { open = false },
-                        modifier = Modifier.align(Alignment.End)) {
-                        Text("বাতিল")
-                    }
-                }
-            }
-        }
+        CompactDatePickerDialog(
+            initial = runCatching { LocalDate.parse(value.trim()) }
+                .getOrElse { LocalDate.now() },
+            onDismiss = { open = false },
+            onPick = { onChange(it.toString()) })
     }
 }
 
@@ -220,18 +117,35 @@ private fun applyNightTiffinRules(context: android.content.Context,
 }
 
 /**
+ * সার্ভার/backup profile এলে বেতন কাঠামোও হালনাগাদ (মূল getU
+ * মিশ্রণের মতো) — শুধু নাইট/টিফিন সূত্র নয়।
+ */
+private fun applyProfileStructure(context: android.content.Context,
+                                  prof: JSONObject,
+                                  rules: List<com.ronykhan.smart.salary
+                                      .salary.SalaryCalculator
+                                      .NightTiffinRule>?) {
+    SalaryStore(context).applyProfileStructure(prof, rules)
+}
+
+/**
  * লগইন / নতুন হিসাব খুলুন / পাসওয়ার্ড পুনরুদ্ধার — মূল অ্যাপের ট্যাব ও ধাপ হুবহু
  * (loginForm/regForm/showCreated/showRecover)। সার্ভার লগইন + অফলাইন
  * PBKDF2 যাচাই; মনে রাখুন = ৩০ দিনের সেশন।
  */
 @Composable
 fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
-                initialUsername: String = "") {
-    var tab by remember { mutableStateOf("login") } // login|register|recover|created
+                initialUsername: String = "",
+                initialTab: String = "login",
+                initialNotice: String = "") {
+    var tab by remember(initialTab) {
+        mutableStateOf(initialTab) } // login|register|recover|created
+    // একধাপ পিছনে: register/recover/created থেকে back দিলে লগইন ট্যাবে
+    BackHandler(enabled = tab != "login") { tab = "login" }
     // account বদলাতে goLogin(k): লক্ষ্য username আগে থেকে বসানো (PR #112)
-    var username by remember {
+    var username by remember(initialUsername) {
         mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
-    var notice by remember { mutableStateOf("") }
+    var notice by remember(initialNotice) { mutableStateOf(initialNotice) }
     AcctShell("", onBack, showBack = true) {
         // মূল লোগো + SMART SALARY + tagline (login brand)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -284,9 +198,13 @@ fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
                 AcctCard {
                     Text("হিসাব খোলা হয়েছে ✓", color = TextMuted,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                    Text("ইউজারনেম: $username", color = TextMain, fontSize = 18.sp,
+                    Text("ইমেইল: $username", color = TextMain, fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    Text("এই ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।",
+                        color = TextMuted, fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center)
                     Text("পুনরুদ্ধার কোড (এখানে একবারই দেখানো হবে)", color = TextMuted,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     Text(code, color = Mint, fontSize = 20.sp, fontWeight = FontWeight.Bold,
@@ -316,7 +234,8 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Field("User Name", username, onUsername, placeholder = "ইউজারনেম লিখুন") }
+        item { Field("ইমেইল / ইউজারনেম", username, onUsername,
+            KeyboardType.Email, placeholder = "ইমেইল ঠিকানা লিখুন") }
         item { Field("Password", password, { password = it },
             password = true, placeholder = "পাসওয়ার্ড") }
         item {
@@ -335,21 +254,31 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                 scope.launch {
                     try {
                         val res = withContext(Dispatchers.IO) {
-                            ApiClient.login(user, password) }
-                        if (rememberMe) store.saveToken(res.getString("token"))
-                        else store.clearToken()
+                            ApiClient.login(user, password, rememberMe) }
+                        // মনে রাখুন: access+refresh (৩০ দিন নবায়ন);
+                        // না হলে শুধু access, মেমরি session-এ sync চলবে
+                        store.saveToken(res.getString("token"),
+                            refreshToken = if (rememberMe)
+                                res.optString("refreshToken")
+                                    .takeIf { it.isNotBlank() } else null)
                         val u = res.optJSONObject("user") ?: JSONObject()
                         val serverProfile =
                             u.optJSONObject("profile") ?: JSONObject()
+                        // নতুন হিসাবে username-এর জায়গায় ইমেইল আসে;
+                        // পুরোনো হিসাবে username অক্ষত থাকে।
+                        val canonical = u.optString("username")
+                            .ifEmpty { u.optString("email", user) }
                         store.saveFromServerJson(serverProfile,
-                            u.optString("username", user), u.optString("employeeCode", ""),
+                            canonical,
+                            u.optString("employeeCode")
+                                .ifEmpty { serverProfile.optString("id") },
                             rememberSession = rememberMe)
-                        // sync থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
-                        applyNightTiffinRules(context,
+                        // sync থেকে কাঠামো + নাইট/টিফিন সূত্র ফেরত
+                        applyProfileStructure(context, serverProfile,
                             SyncManager.parseNightTiffinRules(
                                 serverProfile.optJSONArray("nightTiffinRules")))
                         withContext(Dispatchers.IO) {
-                            store.saveOfflineCredential(user, password) }
+                            store.saveOfflineCredential(canonical, password) }
                         onDone()
                     } catch (e: ApiException) {
                         // সার্ভার উত্তর দিয়েছে (ভুল পাসওয়ার্ড/বন্ধ অ্যাকাউন্ট) — অফলাইন bypass নয়
@@ -370,7 +299,7 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
         }
         item {
             TextButton(onForgot, Modifier.fillMaxWidth()) {
-                Text("ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?")
+                Text("পাসওয়ার্ড ভুলে গেছেন?")
             }
         }
     }
@@ -386,7 +315,6 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
     var empId by remember { mutableStateOf("") }
     var doj by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
-    var user by remember { mutableStateOf("") }
     var pw by remember { mutableStateOf("") }
     var pw2 by remember { mutableStateOf("") }
     var question by remember { mutableStateOf(RECOVERY_QUESTIONS[0]) }
@@ -411,9 +339,7 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
             placeholder = "কর্মী আইডি / কার্ড নম্বর") }
         item { DateField("চাকরিতে যোগদানের তারিখ *", doj, { doj = it }) }
         item { Field("ইমেইল / জিমেইল *", email, { email = it },
-            KeyboardType.Email, placeholder = "ব্যাকআপের জন্য ব্যবহৃত ইমেইল") }
-        item { Field("User Name *", user, { user = it },
-            placeholder = "ইংরেজি অক্ষর ও সংখ্যা") }
+            KeyboardType.Email, placeholder = "এই ইমেইল দিয়েই লগইন হবে") }
         item { Field("পাসওয়ার্ড *", pw, { pw = it },
             password = true, placeholder = "কমপক্ষে ৮ অক্ষর") }
         item { Field("পাসওয়ার্ড নিশ্চিত করুন *", pw2, { pw2 = it },
@@ -462,14 +388,12 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                     name to "নাম", company to "অফিসের নাম", desig to "পদবী",
                     dept to "বিভাগ", empId to "আইডি কার্ড নাম্বার",
                     doj to "চাকরিতে যোগদানের তারিখ", email to "ইমেইল / জিমেইল",
-                    user to "User Name", pw to "পাসওয়ার্ড",
+                    pw to "পাসওয়ার্ড",
                     pw2 to "পাসওয়ার্ড নিশ্চিতকরণ", answer to "উদ্ধারের প্রশ্নের উত্তর")
                 val miss = required.firstOrNull { it.first.isBlank() }
                 err = when {
                     miss != null -> miss.second + " লিখুন"
                     !agree -> "Terms of Service ও Privacy Policy মেনে নিতে টিক চিহ্ন দিন। সম্মতি ছাড়া অ্যাকাউন্ট খোলা যাবে না।"
-                    !Regex("^[a-z0-9._-]{3,80}$").matches(user.trim().lowercase()) ->
-                        "User Name ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)"
                     empId.trim().length > 80 ->
                         "আইডি কার্ড নাম্বার সর্বোচ্চ ৮০ অক্ষরের হতে পারবে"
                     !Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim()) ->
@@ -478,10 +402,12 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                     pw != pw2 -> "পাসওয়ার্ড দুবার মেলেনি"
                     else -> ""
                 }
+                if (err.isEmpty()) err = store.duplicateRegistration(
+                    email, empId, email) ?: ""
                 if (err.isNotEmpty()) return@Button
                 busy = true; err = "নিরাপদ অ্যাকাউন্ট তৈরি হচ্ছে…"
-                val username = user.trim().lowercase()
                 val mail = email.trim().lowercase()
+                val username = mail
                 scope.launch {
                     try {
                         val profile = JSONObject()
@@ -496,18 +422,70 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                             .put("adj", 0).put("attB", 0).put("shiftB", 0)
                             .put("busDed", 0).put("fundDed", 0).put("hist", JSONArray())
                         val res = withContext(Dispatchers.IO) {
-                            try { ApiClient.health() } catch (e: Exception) { }
-                            ApiClient.register(username, empId.trim(), pw, mail, profile)
+                            // মূল waitForRegistrationApi: health ৩ বার
+                            // retry (১.৮ সেকেন্ড ব্যবধান), প্রস্তুত না
+                            // হলে নিবন্ধন শুরুই হয় না
+                            var lastError: Exception? = null
+                            var ready = false
+                            for (attempt in 0 until 3) {
+                                try {
+                                    val health = ApiClient.health()
+                                    if (health.optBoolean("ok") &&
+                                        health.optString("database") == "ready") {
+                                        ready = true; break
+                                    }
+                                    lastError = IllegalStateException(
+                                        if (health.optString("database") ==
+                                            "schema_not_ready")
+                                            "ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+                                        else "কেন্দ্রীয় সার্ভার প্রস্তুত নয়।")
+                                } catch (e: Exception) { lastError = e }
+                                if (attempt < 2)
+                                    kotlinx.coroutines.delay(1800)
+                            }
+                            if (!ready) throw IllegalStateException(
+                                lastError?.message?.takeIf {
+                                    it.contains("ডাটাবেস") ||
+                                        it.contains("সার্ভার প্রস্তুত") }
+                                    ?: "সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।")
+                            try {
+                                ApiClient.register(empId.trim(), pw, mail,
+                                    profile, question, answer)
+                            } catch (e: ApiException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // Network ছিন্ন: হিসাব তৈরি হয়ে থাকতে
+                                // পারে — login দিয়ে reconcile (মূল নিয়ম);
+                                // সফল হলে তৈরি হিসেবেই ধরা হয়
+                                try {
+                                    ApiClient.login(mail, pw,
+                                        remember = false)
+                                } catch (loginError: Exception) { throw e }
+                            }
                         }
                         val token = res.optString("token")
                         if (token.isEmpty())
                             throw IllegalStateException("সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।")
                         store.saveToken(token)
-                        store.saveFromServerJson(profile, username, empId.trim())
-                        val code = ProfileStore.genRecoveryCode()
+                        // মূল নিয়ম: নিবন্ধনের পর session চালু হয় না,
+                        // লগইন পেজে পাসওয়ার্ড দিয়ে লগইন বাধ্যতামূলক
+                        store.saveFromServerJson(profile, username,
+                            empId.trim(), rememberSession = false,
+                            startSession = false)
+                        val code = res.optString("recoveryCode")
+                            .ifEmpty { ProfileStore.genRecoveryCode() }
                         withContext(Dispatchers.IO) {
-                            store.saveOfflineCredential(username, pw) }
+                            store.saveOfflineCredential(username, pw)
+                            // নিবন্ধনের পরপরই cloud sync (মূল cloudSync):
+                            // নতুন হিসাবের profile entity সার্ভারে যায়
+                            runCatching {
+                                SyncManager.uploadProfile(token,
+                                    store.profileJson(store.load()))
+                            }
+                        }
                         store.saveRecovery(question, answer, code)
+                        store.snapshotCurrent(username)
+                        store.clearSession()
                         onCreated(username, code)
                     } catch (e: Exception) {
                         err = "অ্যাকাউন্ট তৈরি হয়নি: ${e.message}"
@@ -528,31 +506,58 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
 private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Unit,
                         onDone: (String) -> Unit) {
     var step by remember { mutableStateOf(1) }
+    // একধাপ পিছনে: পুনরুদ্ধারের পরের ধাপ থেকে আগের ধাপে
+    BackHandler(enabled = step > 1) { step -= 1 }
     var codeNo by remember { mutableStateOf("") }
     var answerInput by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
     var newPw2 by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    // সার্ভার-পুনরুদ্ধার: ইমেইল/ইউজারনেম + প্রশ্ন (নতুন ফোনেও চলবে);
+    // না মিললে ফোনে থাকা হিসাবের স্থানীয় পদ্ধতি আগের মতোই।
+    var serverId by remember { mutableStateOf("") }
+    var serverQuestion by remember { mutableStateOf("") }
+    var newCode by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (step) {
             1 -> {
-                item { Field("কোড নং (Employee ID)", codeNo, { codeNo = it },
-                    placeholder = "কোড নং লিখুন") }
+                item { Field("ইমেইল / ইউজারনেম", codeNo, { codeNo = it },
+                    KeyboardType.Email, placeholder = "ইমেইল ঠিকানা লিখুন") }
                 if (err.isNotEmpty()) item { Text(err, color = Color(0xFFFF8A8A)) }
                 item {
                     Button(onClick = {
-                        val profile = store.load()
-                        err = when {
-                            profile.employeeCode.isEmpty() ||
-                                profile.employeeCode != codeNo.trim() ->
-                                "এই কোড নম্বরে কোনো হিসাব পাওয়া যায়নি"
-                            store.recoveryQuestion == null ->
-                                "এই হিসাবে পুনরুদ্ধার প্রশ্ন নেই। লগইন করে \"ইউজারনেম ও পাসওয়ার্ড বদলান\" থেকে সেট করুন।"
-                            else -> ""
+                        val id = codeNo.trim().lowercase()
+                        busy = true; err = ""
+                        scope.launch {
+                            var question = ""
+                            try {
+                                val res = withContext(Dispatchers.IO) {
+                                    ApiClient.recoveryQuestion(id) }
+                                question = res.optString("question")
+                                    .takeIf { it.isNotEmpty() && it != "null" } ?: ""
+                            } catch (e: Exception) { question = "" }
+                            busy = false
+                            if (question.isNotEmpty()) {
+                                serverId = id; serverQuestion = question; step = 2
+                            } else {
+                                val profile = store.load()
+                                val local = profile.employeeCode == codeNo.trim() ||
+                                    profile.email.lowercase() == id ||
+                                    profile.username.lowercase() == id
+                                err = when {
+                                    !local ->
+                                        "এই ইমেইল/কোড নম্বরে কোনো হিসাব পাওয়া যায়নি"
+                                    store.recoveryQuestion == null ->
+                                        "এই হিসাবে পুনরুদ্ধার প্রশ্ন নেই। লগইন করে পাসওয়ার্ড বদলান, অথবা Admin-এর সঙ্গে যোগাযোগ করুন।"
+                                    else -> ""
+                                }
+                                if (err.isEmpty()) { serverId = ""; step = 2 }
+                            }
                         }
-                        if (err.isEmpty()) step = 2
-                    }, modifier = Modifier.fillMaxWidth()) { Text("পরবর্তী") }
+                    }, enabled = !busy && codeNo.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()) { Text("পরবর্তী") }
                 }
                 item {
                     TextButton(onBackToLogin, Modifier.fillMaxWidth()) {
@@ -564,8 +569,8 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                 item {
                     AcctCard {
                         Text("আপনার পুনরুদ্ধার প্রশ্ন", color = TextMuted, fontSize = 13.sp)
-                        Text(store.recoveryQuestion ?: "", color = TextMain,
-                            fontWeight = FontWeight.Bold)
+                        Text(serverQuestion.ifEmpty { store.recoveryQuestion ?: "" },
+                            color = TextMain, fontWeight = FontWeight.Bold)
                     }
                 }
                 item { Field("উত্তর বা পুনরুদ্ধার কোড", answerInput,
@@ -573,6 +578,13 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                 if (err.isNotEmpty()) item { Text(err, color = Color(0xFFFF8A8A)) }
                 item {
                     Button(onClick = {
+                        if (answerInput.isBlank()) {
+                            err = "উত্তর বা পুনরুদ্ধার কোড লিখুন"; return@Button
+                        }
+                        if (serverId.isNotEmpty()) {
+                            // সার্ভারে উত্তর যাচাই নতুন পাসওয়ার্ডের সঙ্গেই হয়।
+                            err = ""; step = 3; return@Button
+                        }
                         val left = store.recoveryLockMinutesLeft()
                         if (left > 0) {
                             err = "অনেকবার ভুল হয়েছে। ${acctBn(left)} মিনিট পরে আবার চেষ্টা করুন"
@@ -592,11 +604,38 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                         Modifier.fillMaxWidth()) { Text("← ফিরে যান") }
                 }
             }
+            4 -> {
+                item {
+                    AcctCard {
+                        Text("পাসওয়ার্ড বদলানো হয়েছে ✓", color = TextMuted,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                        Text("নতুন পুনরুদ্ধার কোড (এখানে একবারই দেখানো হবে)",
+                            color = TextMuted, modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                        Text(newCode, color = Mint, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                        Text("আগের কোড আর চলবে না। এটি কাগজে লিখে নিরাপদ জায়গায় রাখুন।",
+                            color = TextMuted, fontSize = 12.sp,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                    }
+                }
+                item {
+                    Button(onClick = { onDone(serverId) },
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text("লগইন পেজে যান")
+                    }
+                }
+            }
             else -> {
                 item {
                     AcctCard {
-                        Text("আপনার ইউজারনেম", color = TextMuted, fontSize = 13.sp)
-                        Text(store.load().username, color = TextMain, fontSize = 18.sp,
+                        Text("আপনার ইমেইল / ইউজারনেম", color = TextMuted, fontSize = 13.sp)
+                        Text(serverId.ifEmpty { store.load().username },
+                            color = TextMain, fontSize = 18.sp,
                             fontWeight = FontWeight.Bold)
                     }
                 }
@@ -613,13 +652,33 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                             else -> ""
                         }
                         if (err.isNotEmpty()) return@Button
-                        val username = store.load().username
+                        busy = true
                         scope.launch {
-                            withContext(Dispatchers.IO) {
-                                store.saveOfflineCredential(username, newPw) }
-                            onDone(username)
+                            try {
+                                if (serverId.isNotEmpty()) {
+                                    val res = withContext(Dispatchers.IO) {
+                                        ApiClient.recover(serverId, answerInput, newPw) }
+                                    val u = res.optJSONObject("user") ?: JSONObject()
+                                    val canonical = u.optString("username")
+                                        .ifEmpty { u.optString("email", serverId) }
+                                    withContext(Dispatchers.IO) {
+                                        store.saveOfflineCredential(canonical, newPw) }
+                                    newCode = res.optString("recoveryCode")
+                                    serverId = canonical
+                                    if (newCode.isNotEmpty()) step = 4
+                                    else onDone(canonical)
+                                } else {
+                                    val username = store.load().username
+                                    withContext(Dispatchers.IO) {
+                                        store.saveOfflineCredential(username, newPw) }
+                                    onDone(username)
+                                }
+                            } catch (e: Exception) {
+                                err = e.message ?: "পুনরুদ্ধার হয়নি"
+                            } finally { busy = false }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("পাসওয়ার্ড বদলান") }
+                    }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()) { Text("পাসওয়ার্ড বদলান") }
                 }
             }
         }
@@ -676,20 +735,31 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
     var msg by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    fun persistUri(uri: Uri): String {
+    // মূল অ্যাপের মতো data URL সংরক্ষণ: content URI অন্য ডিভাইসে
+    // চলবে না, data URL sync/backup-এ যায় ও download-এ ফিরে আসে।
+    fun persistUri(uri: Uri, maxDim: Int): String {
         try {
             context.contentResolver.takePersistableUriPermission(
                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (e: Exception) { }
-        return uri.toString()
+        return com.ronykhan.smart.salary.data.MediaDataUrl
+            .fromUri(context, uri.toString(), maxDim) ?: uri.toString()
     }
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { photoUri = persistUri(uri); store.photoUri = photoUri }
+        if (uri != null) scope.launch {
+            val value = withContext(Dispatchers.IO) { persistUri(uri, 512) }
+            photoUri = value; store.photoUri = value
+            store.syncPending = true
+        }
     }
     val idCardPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { idCardUri = persistUri(uri); store.idCardUri = idCardUri }
+        if (uri != null) scope.launch {
+            val value = withContext(Dispatchers.IO) { persistUri(uri, 1024) }
+            idCardUri = value; store.idCardUri = value
+            store.syncPending = true
+        }
     }
 
     AcctShell("প্রোফাইল", onBack) {
@@ -819,22 +889,31 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                         // কাঠামোর বকেয়া/কর্তনও হালনাগাদ (auto-finalize
                         // SalaryStructureData থেকে পড়ে); বাকি কাঠামো অক্ষত
                         runCatching {
+                            // প্রোফাইলের কাঠামো-ক্ষেত্র SalaryStore-এও
+                            // (দ্বৈত সংরক্ষণে পুরোনো কাঠামো থাকবে না)
                             val salaryStore = SalaryStore(context)
                             val current = salaryStore.loadStructure()
-                            if (current != null) salaryStore.saveStructure(
-                                current.copy(
-                                    arrears = p.arrears,
-                                    relativeDed = p.relativeDed,
-                                    loan = p.loan, qsDed = p.qsDed,
-                                    advance = p.advance,
-                                    incomeTax = p.incomeTax,
-                                    stamp = p.stamp,
-                                    unpaidDed = p.unpaidDed,
-                                    maternityAdjustment =
-                                        p.maternityAdjustment,
-                                    extraComponents =
-                                        p.extraComponents.ifEmpty {
-                                            current.extraComponents }))
+                            val base = current
+                                ?: SalaryStructureData.fromTotal(p.monthlyTotal)
+                            salaryStore.saveStructure(base.copy(
+                                basic = p.basic, house = p.house,
+                                medical = p.medical, travel = p.travel,
+                                food = p.food, adj = p.adj,
+                                attB = p.attB, shiftB = p.shiftB,
+                                festivalBonus = p.festivalBonus,
+                                festivalMonths = p.festivalMonths,
+                                fundDed = p.fundDed, busDed = p.busDed,
+                                arrears = p.arrears,
+                                relativeDed = p.relativeDed,
+                                loan = p.loan, qsDed = p.qsDed,
+                                advance = p.advance,
+                                incomeTax = p.incomeTax,
+                                stamp = p.stamp,
+                                unpaidDed = p.unpaidDed,
+                                maternityAdjustment = p.maternityAdjustment,
+                                extraComponents =
+                                    p.extraComponents.ifEmpty {
+                                        base.extraComponents }))
                         }
                         val token = store.token()
                         if (token != null && p.email.contains("@")) {
@@ -848,7 +927,9 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                                         try {
                                             SyncManager.uploadProfile(token,
                                                 store.profileJson(p,
-                                                    nightTiffinRulesJson(context)))
+                                                    nightTiffinRulesJson(context),
+                                                    SalaryStore(context)
+                                                        .loadStructure()))
                                         } catch (e: Exception) { }
                                     }
                                     "প্রোফাইল সংরক্ষিত ও সার্ভারে হালনাগাদ হয়েছে"
@@ -881,13 +962,16 @@ fun acctBnToEn(text: String): String {
  */
 @Composable
 fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
-                   onLogout: () -> Unit = {}) {
+                   onLogout: () -> Unit = {},
+                   onDeleteAccount: (String) -> Unit = {},
+                   onLoginDone: () -> Unit = {}) {
     // সেটিংসের ভিতরের nested পেজেও history stack
     var pageStack by remember { mutableStateOf(listOf("main")) }
     val page = pageStack.last()
     fun openPage(p: String) { pageStack = NavHistory.push(pageStack, p) }
     fun backPage() {
-        if ((page == "login" || page.startsWith("login:")) &&
+        if ((page == "login" || page == "register" ||
+                page.startsWith("login:")) &&
             !store.isLoggedIn) onLogout()
         else if (pageStack.size > 1) pageStack = NavHistory.pop(pageStack)
         else onBack()
@@ -914,18 +998,23 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
                                 openPage("login:$username")
                             }
                         },
-                        onAddAccount = { openPage("login") },
-                        onLogout = { store.clearToken(); onLogout() })
+                        // মূল "আরেকটি হিসাব": সরাসরি register ট্যাব
+                        onAddAccount = { openPage("register") },
+                        onLogout = { store.clearToken(); onLogout() },
+                        onDeleteAccount = onDeleteAccount)
                 }
             }
         }
         else -> if (page.startsWith("login:")) {
-            LoginScreen(store, onDone = { pageStack = listOf("main") },
+            LoginScreen(store, onDone = {
+                    pageStack = listOf("main"); onLoginDone() },
                 onBack = { backPage() },
                 initialUsername = page.removePrefix("login:"))
-        } else if (page == "login") {
-            LoginScreen(store, onDone = { pageStack = listOf("main") },
-                onBack = { backPage() })
+        } else if (page == "login" || page == "register") {
+            LoginScreen(store, onDone = {
+                    pageStack = listOf("main"); onLoginDone() },
+                onBack = { backPage() },
+                initialTab = if (page == "register") "register" else "login")
         } else SettingsMain(store, onOpenThemes = { openPage("themes") },
             onOpenNotifications = { openPage("notifications") },
             onBack = onBack,
@@ -942,6 +1031,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
     var bgPattern by remember { mutableStateOf(store.backgroundPattern) }
     var bgDesign by remember { mutableStateOf(store.backgroundDesign) }
     var pwPanel by remember { mutableStateOf(false) }
+    BackHandler(enabled = pwPanel) { pwPanel = false }
     var curPw by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
     var confirmPw by remember { mutableStateOf("") }
@@ -1045,7 +1135,19 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                             scope.launch {
                                 pwStatus = try {
                                     withContext(Dispatchers.IO) {
-                                        ApiClient.changePassword(token, curPw, newPw)
+                                        val res = ApiClient.changePassword(
+                                            token, curPw, newPw)
+                                        // সার্ভার নতুন জোড়া দেয় (অন্য
+                                        // ডিভাইসের refresh বাতিল হয়েছে)
+                                        res.optString("token")
+                                            .takeIf { it.isNotBlank() }
+                                            ?.let { fresh ->
+                                                store.saveToken(fresh,
+                                                    refreshToken = res
+                                                        .optString("refreshToken")
+                                                        .takeIf { r ->
+                                                            r.isNotBlank() })
+                                            }
                                         store.saveOfflineCredential(
                                             store.load().username, newPw)
                                     }
@@ -1121,8 +1223,9 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
 /**
  * ব্যাকআপ সেন্টার: মূল backupView+backupCard হুবহু — সংখ্যা, ৪টি কাজ, নিয়ম।
  * JSON ফোনে ব্যাকআপ/Restore সত্যিই কাজ করে (v9 আকার); সার্ভার payload থাকলে
- * rec/leave-সহ পুরোটা যায়। Google Drive: native OAuth client কনফিগার না
- * থাকায় মূল অ্যাপের নোট অনুযায়ী JSON পথে পাঠানো হয় (ভুয়া সাফল্য নয়)।
+ * rec/leave-সহ পুরোটা যায়। Google Drive: AuthorizationClient দিয়ে মূল
+ * drive.appdata পথ; Android OAuth client নিবন্ধিত না থাকলে Google-এর
+ * ত্রুটিই সৎভাবে দেখানো হয় (ভুয়া সাফল্য নয়)।
  * records/onRestoreDays MainActivity থেকে দিলে দৈনিক রেকর্ড সরাসরি মিশবে;
  * না দিলে Restore-এর দিনগুলো pending হিসেবে সংরক্ষিত থাকে।
  */
@@ -1133,7 +1236,9 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                  onLogout: () -> Unit = onLogin,
                  records: List<DailyRecord> = emptyList(),
                  salaryRecordCount: Int = 0, leaveRecordCount: Int = 0,
-                 onRestoreDays: ((List<DailyRecord>) -> Unit)? = null) {
+                 onRestoreDays: ((List<DailyRecord>) -> Unit)? = null,
+                 namazJson: suspend () -> JSONObject? = { null },
+                 onRestoreNamaz: (JSONObject) -> Unit = {}) {
     val context = LocalContext.current
     val profile = remember { store.load() }
     var msg by remember { mutableStateOf("") }
@@ -1180,12 +1285,14 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     val salaryStore = SalaryStore(context)
                     SyncManager.buildBackupJson(profile.username, profile.email,
                         store.profileJson(store.load(),
-                            nightTiffinRulesJson(context)), records, payload,
+                            nightTiffinRulesJson(context),
+                            salaryStore.loadStructure()), records, payload,
                         salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson(),
                         localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
                         localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
                         localIdCard = store.idCardUri.takeIf { it.startsWith("data:") },
-                        localFund = salaryStore.exportFundJson())
+                        localFund = salaryStore.exportFundJson(),
+                        localNamaz = namazJson())
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
@@ -1218,10 +1325,104 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
             }
         }
     }
-    fun driveUnavailable() {
-        msg = "Google Drive ব্যাকআপের জন্য এই Native অ্যাপে OAuth Client ID " +
-            "কনফিগার করা নেই। মূল অ্যাপের নিয়ম অনুযায়ী ফোনে JSON ব্যাকআপ " +
-            "ব্যবহার করুন এবং ফাইলটি Google Drive-এ রাখুন।"
+    // Google Drive (মূল gBackup/gRestore): অনুমতি → identity যাচাই
+    // (Google ইমেইল = প্রোফাইল ইমেইল) → appDataFolder-এ একই ফাইল।
+    var driveAction by remember { mutableStateOf("") } // backup|restore
+    fun driveFileName() = "smart-salary-" +
+        profile.employeeCode.ifBlank { profile.username } + ".json"
+    suspend fun buildBackupText(googleEmail: String): String =
+        withContext(Dispatchers.IO) {
+            var payload = serverPayload
+            val token = store.token()
+            if (payload == null && token != null) {
+                payload = try {
+                    ApiClient.restore(token).optJSONObject("payload")
+                } catch (e: Exception) { null }
+            }
+            val salaryStore = SalaryStore(context)
+            SyncManager.buildBackupJson(profile.username, googleEmail,
+                store.profileJson(store.load(), nightTiffinRulesJson(context)),
+                records, payload,
+                salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson(),
+                localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
+                localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
+                localIdCard = store.idCardUri.takeIf { it.startsWith("data:") },
+                localFund = salaryStore.exportFundJson(),
+                localNamaz = namazJson())
+        }
+    fun runDrive(accessToken: String) {
+        val action = driveAction
+        scope.launch {
+            busy = true
+            msg = try {
+                val email = withContext(Dispatchers.IO) {
+                    DriveBackup.verifiedEmail(accessToken) }
+                if (profile.email.isBlank() ||
+                    email != profile.email.lowercase())
+                    throw IllegalStateException(
+                        "Drive ব্যাকআপ হবে প্রোফাইলের ইমেইলের যাচাইকৃত " +
+                            "Google অ্যাকাউন্টে। অন্য ব্যক্তির Google " +
+                            "অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না।")
+                if (action == "backup") {
+                    val text = buildBackupText(email)
+                    withContext(Dispatchers.IO) {
+                        DriveBackup.upload(accessToken, driveFileName(), text) }
+                    markBackup()
+                    "Google Drive-এ ব্যাকআপ সম্পন্ন হয়েছে।"
+                } else {
+                    val text = withContext(Dispatchers.IO) {
+                        DriveBackup.download(accessToken, driveFileName()) }
+                        ?: throw IllegalStateException(
+                            "Google Drive-এ এই অ্যাকাউন্টের কোনো ব্যাকআপ পাওয়া যায়নি।")
+                    val data = SyncManager.parseBackupJson(text, profile.email)
+                    if (data.googleEmail.isNotBlank() &&
+                        data.googleEmail.lowercase() != profile.email.lowercase())
+                        throw IllegalStateException(
+                            "Drive ব্যাকআপের ইমেইল বর্তমান ব্যবহারকারীর সঙ্গে মেলেনি।")
+                    pendingRestore = data
+                    "Drive ব্যাকআপ পাওয়া গেছে। Restore নিশ্চিত করুন।"
+                }
+            } catch (e: Exception) {
+                e.message ?: "Google Drive কাজ হয়নি"
+            } finally { busy = false }
+        }
+    }
+    val driveResolution = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val data = result.data
+        if (data == null) {
+            msg = "Google লগইন বাতিল হয়েছে।"
+        } else try {
+            val authResult = com.google.android.gms.auth.api.identity
+                .Identity.getAuthorizationClient(
+                    context as android.app.Activity)
+                .getAuthorizationResultFromIntent(data)
+            when (val outcome = DriveBackup.outcomeOf(authResult)) {
+                is DriveBackup.AuthOutcome.Token -> runDrive(outcome.accessToken)
+                is DriveBackup.AuthOutcome.Failed -> msg = outcome.message
+                is DriveBackup.AuthOutcome.Resolution ->
+                    msg = "Google অনুমতি সম্পন্ন হয়নি। আবার চেষ্টা করুন।"
+            }
+        } catch (e: Exception) {
+            msg = DriveBackup.friendlyError(e)
+        }
+    }
+    fun startDrive(action: String) {
+        driveAction = action
+        msg = "Google অ্যাকাউন্ট যাচাই হচ্ছে…"
+        DriveBackup.authorize(context) { outcome ->
+            when (outcome) {
+                is DriveBackup.AuthOutcome.Token -> runDrive(outcome.accessToken)
+                is DriveBackup.AuthOutcome.Failed -> msg = outcome.message
+                is DriveBackup.AuthOutcome.Resolution -> try {
+                    driveResolution.launch(
+                        androidx.activity.result.IntentSenderRequest.Builder(
+                            outcome.pendingIntent.intentSender).build())
+                } catch (e: Exception) {
+                    msg = DriveBackup.friendlyError(e)
+                }
+            }
+        }
     }
 
     AcctShell("ব্যাকআপ সেন্টার", onBack) {
@@ -1274,11 +1475,13 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     AcctMuted("প্রোফাইল ইমেইল: ${profile.email.ifEmpty { "যোগ করা হয়নি" }}\n" +
                         "Drive-এ ব্যাকআপ হবে এই ইমেইলের যাচাইকৃত Google অ্যাকাউন্টে।")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { driveUnavailable() },
+                        Button(onClick = { startDrive("backup") },
+                            enabled = !busy,
                             modifier = Modifier.weight(1f)) {
                             Text("☁ Google Drive Backup", fontSize = 12.sp)
                         }
-                        OutlinedButton(onClick = { driveUnavailable() },
+                        OutlinedButton(onClick = { startDrive("restore") },
+                            enabled = !busy,
                             modifier = Modifier.weight(1f)) {
                             Text("↩ Google Drive Restore", fontSize = 12.sp)
                         }
@@ -1298,7 +1501,7 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                             Text("📤 ফাইল থেকে Restore", fontSize = 12.sp)
                         }
                     }
-                    AcctMuted("প্রথমবার Google অ্যাকাউন্ট নির্বাচন ও অনুমতি দিন। অন্য ব্যক্তির Google অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না। OAuth Client ID কনফিগার না থাকলে ফোনে JSON ব্যাকআপ ব্যবহার করুন।")
+                    AcctMuted("প্রথমবার Google অ্যাকাউন্ট নির্বাচন ও অনুমতি দিন। অন্য ব্যক্তির Google অ্যাকাউন্ট দিয়ে ব্যাকআপ নেওয়া যাবে না।")
                     if (!store.isLoggedIn) {
                         Button(onLogin, Modifier.fillMaxWidth()) {
                             Text("আগে লগইন করুন")
@@ -1345,31 +1548,67 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
             },
             confirmButton = {
                 TextButton(onClick = {
-                    data.profile?.let { prof ->
-                        store.saveFromServerJson(prof, profile.username,
-                            prof.optString("id", profile.employeeCode))
-                    }
-                    // backup থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
-                    applyNightTiffinRules(context, data.nightTiffinRules)
-                    // বেতন/ছুটির local records একই backup থেকে restore হয়; কেবল counts নয়।
+                    // মূল applyBk: ব্যর্থতায় আগের তথ্যে rollback;
+                    // leave/fund/calendar থাকলেই প্রতিস্থাপন।
                     val salaryStore = SalaryStore(context)
-                    salaryStore.restoreMonthlyJson(data.rawSalaryJson)
-                    salaryStore.restoreLeaveJson(data.rawLeaveJson)
-                    // restore-এ সব entity: calendarHolidays/photo/idCard/fund
-                    runCatching {
-                        salaryStore.restoreCalendarHolidaysJson(data.rawCalendarJson) }
-                    runCatching { salaryStore.restoreFundJson(data.rawFundJson) }
-                    data.photo?.let { store.photoUri = it }
-                    data.idCard?.let { store.idCardUri = it }
-                    if (onRestoreDays != null) {
-                        onRestoreDays(data.days)
-                        msg = "তথ্য পুনরুদ্ধার হয়েছে।"
-                    } else {
-                        store.pendingRestoreDaysJson = data.rawDayJson
-                        msg = "তথ্য পুনরুদ্ধার হয়েছে। দৈনিক রেকর্ড ${acctBn(data.days.size)}টি " +
-                            "সংরক্ষিত আছে; অ্যাপ আবার খুললে মিশে যাবে।"
+                    val beforeProfile = store.load()
+                    val beforeMonthly = salaryStore.exportMonthlyJson().toString()
+                    val beforeLeave = salaryStore.exportLeaveJson().toString()
+                    val beforeCalendar =
+                        salaryStore.exportCalendarHolidaysJson().toString()
+                    val beforeFund = salaryStore.exportFundJson().toString()
+                    val beforeStructure = salaryStore.loadStructure()
+                    val beforePhoto = store.photoUri
+                    val beforeIdCard = store.idCardUri
+                    try {
+                        data.profile?.let { prof ->
+                            store.saveFromServerJson(prof, profile.username,
+                                prof.optString("id", profile.employeeCode))
+                            applyProfileStructure(context, prof,
+                                data.nightTiffinRules)
+                        } ?: applyNightTiffinRules(context,
+                            data.nightTiffinRules)
+                        salaryStore.restoreMonthlyJson(data.rawSalaryJson)
+                        if (data.hasLeave)
+                            salaryStore.restoreLeaveJson(data.rawLeaveJson)
+                        if (data.hasCalendar)
+                            salaryStore.restoreCalendarHolidaysJson(
+                                data.rawCalendarJson)
+                        if (data.hasFund)
+                            salaryStore.restoreFundJson(data.rawFundJson)
+                        data.photo?.let { store.photoUri = it }
+                        data.idCard?.let { store.idCardUri = it }
+                        data.namaz?.let { onRestoreNamaz(it) }
+                        if (onRestoreDays != null) {
+                            onRestoreDays(data.days)
+                            msg = "তথ্য পুনরুদ্ধার হয়েছে।"
+                        } else {
+                            store.pendingRestoreDaysJson = data.rawDayJson
+                            msg = "তথ্য পুনরুদ্ধার হয়েছে। দৈনিক রেকর্ড " +
+                                "${acctBn(data.days.size)}টি সংরক্ষিত আছে; " +
+                                "অ্যাপ আবার খুললে প্রতিস্থাপিত হবে।"
+                        }
+                        markBackup()
+                    } catch (e: Exception) {
+                        runCatching { store.save(beforeProfile) }
+                        runCatching {
+                            salaryStore.restoreMonthlyJson(beforeMonthly) }
+                        runCatching {
+                            salaryStore.restoreLeaveJson(beforeLeave) }
+                        runCatching {
+                            salaryStore.restoreCalendarHolidaysJson(
+                                beforeCalendar) }
+                        runCatching {
+                            salaryStore.restoreFundJson(beforeFund) }
+                        runCatching {
+                            if (beforeStructure != null)
+                                salaryStore.saveStructure(beforeStructure)
+                            else salaryStore.resetStructure() }
+                        store.photoUri = beforePhoto
+                        store.idCardUri = beforeIdCard
+                        msg = "পুনরুদ্ধার সম্পন্ন হয়নি। আগের তথ্য " +
+                            "পুনরুদ্ধার করা হয়েছে। ${e.message ?: ""}"
                     }
-                    markBackup()
                     pendingRestore = null
                 }) { Text("Restore চালান") }
             },

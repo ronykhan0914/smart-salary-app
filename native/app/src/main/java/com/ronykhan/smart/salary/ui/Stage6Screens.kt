@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +53,10 @@ fun AdminScreen(onBack: () -> Unit) {
     var adminName by remember { mutableStateOf("") }
     var isSuper by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf("overview") }
+    // একধাপ পিছনে: admin-এর ভিতরের পেজ থেকে overview-তে, recovery বন্ধ
+    BackHandler(enabled = showRecovery) { showRecovery = false }
+    BackHandler(enabled = adminToken != null && page != "overview") {
+        page = "overview" }
     var stats by remember { mutableStateOf<JSONObject?>(null) }
     var recent by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var users by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -232,7 +237,7 @@ fun AdminScreen(onBack: () -> Unit) {
                                 Text("● LIVE", color = Mint, fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold)
                             }
-                            fun openPage(key: String) {
+                            val openPage: (String) -> Unit = { key ->
                                 page = key
                                 when (key) {
                                     "overview" -> loadOverview(token)
@@ -740,6 +745,8 @@ private fun AdminRecoveryCard(onBackToLogin: () -> Unit) {
 fun GuideScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(-1) }
+    // একধাপ পিছনে: খোলা অধ্যায় থেকে অধ্যায় তালিকায়
+    BackHandler(enabled = open >= 0) { open = -1 }
     var search by remember { mutableStateOf("") }
     AcctShell("অ্যাপ ব্যবহার নির্দেশিকা", onBack) {
         if (open >= 0) {
@@ -782,6 +789,25 @@ fun GuideScreen(onBack: () -> Unit) {
                             } else {
                                 Text(line, color = TextMuted, fontSize = 14.sp,
                                     lineHeight = 21.sp)
+                            }
+                        }
+                        // অফলাইন পূর্ণ পাঠ (privacy.html/terms.html হুবহু)
+                        val offline = when {
+                            title.contains("Privacy Policy") ->
+                                PRIVACY_OFFLINE_TEXT
+                            title.contains("Terms of Service") ->
+                                TERMS_OFFLINE_TEXT
+                            else -> null
+                        }
+                        if (offline != null) {
+                            Spacer(Modifier.height(10.dp))
+                            Text("অফলাইন পূর্ণ পাঠ (ইন্টারনেট ছাড়াই):",
+                                color = Mint, fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp)
+                            offline.split("\n\n").forEach { para ->
+                                Text(para, color = TextMuted, fontSize = 14.sp,
+                                    lineHeight = 21.sp)
+                                Spacer(Modifier.height(6.dp))
                             }
                         }
                     }

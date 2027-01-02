@@ -9,7 +9,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Parity 2 UI: splash ক্রম/ট্যাপ, exit grace + বন্ধ স্ক্রিন, একাউন্ট শিট,
+ * Parity 2 UI: splash ক্রম/ট্যাপ, exit grace + সঙ্গে সঙ্গে বের, একাউন্ট শিট,
  * রিলিজ পূর্ণ স্ক্রিন, বাড়তি বাটন অপসারণ, admin drawer, হোম আইকন,
  * Lazy/WindowSizeClass, contentDescription, orientation।
  */
@@ -92,16 +92,24 @@ class Parity2UiTest {
             NavHistory.backAction(listOf("login"), loggedIn = false))
     }
 
-    @Test fun exitGraceClosingAndAccountSheet() {
+    @Test fun exitImmediateAndAccountSheet() {
         val main = src("MainActivity.kt")
         assertTrue(main.contains("saveExitGraceSession"))
-        // রনির নিয়ম: হ্যাঁ = বের করবে (finish), না = অ্যাপে বহাল
-        assertTrue(main.contains("আপনি কি অ্যাপ থেকে বের হতে চান?"))
-        assertTrue(main.contains("?.finish()"))
-        assertTrue(main.contains("Text(\"হ্যাঁ\")"))
-        assertTrue(main.contains("Text(\"না\")"))
-        assertTrue(main.contains("অ্যাপ বন্ধ করা হচ্ছে"))
-        assertTrue(main.contains("অ্যাপে ফিরে যান"))
+        // রনির নিয়ম (PR #171): হ্যাঁ = সঙ্গে সঙ্গে বের
+        // (finishAndRemoveTask, closing screen/অপেক্ষা নয়),
+        // না = অ্যাপে বহাল
+        // সতর্কবার্তার লেখা NavHistory ধ্রুবকে (PR #171); মান হুবহু
+        assertEquals("আপনি কি অ্যাপ থেকে বের হতে চান?",
+            NavHistory.EXIT_QUESTION)
+        assertEquals("হ্যাঁ", NavHistory.EXIT_YES)
+        assertEquals("না", NavHistory.EXIT_NO)
+        assertTrue(main.contains("Text(NavHistory.EXIT_QUESTION)"))
+        assertTrue(main.contains("finishAndRemoveTask()"))
+        assertTrue(main.contains("Text(NavHistory.EXIT_YES)"))
+        assertTrue(main.contains("Text(NavHistory.EXIT_NO)"))
+        assertFalse(main.contains("ClosingScreen"))
+        assertFalse(main.contains("showClosing"))
+        assertFalse(main.contains("অ্যাপ বন্ধ করা হচ্ছে"))
         assertTrue(main.contains("ModalBottomSheet"))
         assertTrue(main.contains("ReleaseNoticeScreen"))
         assertTrue(main.contains("ড্যাশবোর্ডে প্রবেশ করুন"))
@@ -143,13 +151,17 @@ class Parity2UiTest {
 
     @Test fun compactCalendarClosesOnSelect() {
         val stage4 = src("ui/Stage4Screens.kt")
-        // বড় Material DatePickerDialog নয়; ছোট ডায়নামিক ক্যালেন্ডার,
-        // তারিখে চাপ দিলেই নির্বাচন + বন্ধ
-        assertFalse(stage4.contains("DatePickerDialog"))
+        // বড় Material DatePickerDialog নয়; main-এর ছোট ডায়নামিক
+        // CompactDatePickerDialog (রনির সংশোধন), তারিখে চাপ দিলেই
+        // নির্বাচন + বন্ধ
+        assertFalse(stage4.contains("rememberDatePickerState"))
+        assertTrue(stage4.contains("CompactDatePickerDialog("))
         assertTrue(stage4.contains("নির্বাচন করলেই বন্ধ"))
-        assertTrue(stage4.contains("ym.minusMonths(1)"))
-        assertTrue(stage4.contains("ym.plusMonths(1)"))
-        assertTrue(stage4.contains("onChange(date.toString())"))
+        val picker = src("ui/CompactDatePicker.kt")
+        assertTrue(picker.contains("ym.minusMonths(1)"))
+        assertTrue(picker.contains("ym.plusMonths(1)"))
+        assertTrue(picker.contains("onPick(date)"))
+        assertTrue(picker.contains("onDismiss()"))
     }
 
     @Test fun originalIconUnchanged() {

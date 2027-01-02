@@ -4,6 +4,8 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.ronykhan.smart.salary.net.ApiClient
+import com.ronykhan.smart.salary.net.ApiException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -44,7 +46,9 @@ data class Profile(
     val stamp: Double = 0.0, val unpaidDed: Double = 0.0,
     val maternityAdjustment: Double = 0.0,
     // মূল u.e-এর বাড়তি উপাদান (৫টি নির্দিষ্টের বাইরে): নাম → টাকা
-    val extraComponents: Map<String, Double> = emptyMap()
+    val extraComponents: Map<String, Double> = emptyMap(),
+    // মূল u.hist ([y,m,pay] সারি) ও u.detail — কাঁচা JSON, recs()-এ যায়
+    val histJson: String = "", val detailJson: String = ""
 ) {
     /** বেতন কাঠামোর যোগফল (মূল ratesOf: basic+house+medical+travel+food+adj) */
     val structureTotal: Double get() = basic + house + medical + travel + food +
@@ -57,6 +61,12 @@ data class Profile(
 
 class ProfileStore(context: Context) {
     private val prefs = context.getSharedPreferences("smart_salary_profile", Context.MODE_PRIVATE)
+
+    init {
+        // যেকোনো ApiClient কলের 401-এ এই store-এর refresh token দিয়ে
+        // নবায়ন হবে (sync/profile/push — সব পথে একই নিয়ম)।
+        ApiClient.unauthorizedHandler = { old -> refreshAccessToken(old) }
+    }
 
     fun load(): Profile = Profile(
         name = s("name"), ename = s("ename"), desig = s("desig"),
@@ -82,7 +92,8 @@ class ProfileStore(context: Context) {
         extraComponents = runCatching {
             val o = JSONObject(s("extraComponents"))
             o.keys().asSequence().associateWith { o.optDouble(it) }
-        }.getOrDefault(emptyMap())
+        }.getOrDefault(emptyMap()),
+        histJson = s("histJson"), detailJson = s("detailJson")
     )
 
     private fun s(k: String) = prefs.getString(k, "") ?: ""
@@ -121,11 +132,14 @@ class ProfileStore(context: Context) {
         .putFloat("unpaidDed", p.unpaidDed.toFloat())
         .putFloat("maternityAdjustment", p.maternityAdjustment.toFloat())
         .putString("extraComponents",
-            JSONObject(p.extraComponents).toString()).apply()
+            JSONObject(p.extraComponents).toString())
+        .putString("histJson", p.histJson)
+        .putString("detailJson", p.detailJson).apply()
 
     /** সার্ভার profile JSON (মূল accts profile আকার) → স্থানীয় Profile-এ মিশিয়ে সংরক্ষণ */
     fun saveFromServerJson(prof: JSONObject, username: String, employeeCode: String,
-                           rememberSession: Boolean = true): Profile {
+                           rememberSession: Boolean = true,
+                           startSession: Boolean = true): Profile {
         val cur = load()
         val e = prof.optJSONObject("e") ?: JSONObject()
         fun str(k: String, old: String) = prof.optString(k, "").ifEmpty { old }
@@ -180,15 +194,31 @@ class ProfileStore(context: Context) {
             festivalBonus = num(prof, "festivalBonus", cur.festivalBonus),
             festivalMonths = prof.optJSONArray("festivalMonths")?.let { arr ->
                 (0 until arr.length()).joinToString(",") { arr.optInt(it).toString() }
-            } ?: cur.festivalMonths
+            } ?: if (prof.has("festivalMonths") &&
+                !prof.isNull("festivalMonths"))
+                prof.optString("festivalMonths") else cur.festivalMonths,
+            // u.hist/u.detail অক্ষত (sync-এ হারাবে না)
+            histJson = prof.optJSONArray("hist")?.toString() ?: cur.histJson,
+            detailJson = prof.optJSONObject("detail")?.toString()
+                ?: cur.detailJson
         )
         val total = merged.structureTotal
         val out = if (total > 0) merged.copy(monthlyTotal = total) else merged
-        // লগইন করা account-ই সক্রিয়; মূল sessSave হুবহু ৩০ দিনের session
+        // লগইন করা account-ই সক্রিয়; মূল sessSave হুবহু ৩০ দিনের session।
+        // নিবন্ধনের পর startSession=false: মূল অ্যাপের মতো লগইন পেজে
+        // ফিরে পাসওয়ার্ড দিয়ে লগইন বাধ্যতামূলক, session চালু হয় না।
         if (out.username.isNotBlank()) {
             prefs.edit().putString("active_account", out.username).apply()
-            if (rememberSession) saveSession(out.username)
-            else prefs.edit().remove("sess_exp").apply()
+            when {
+                !startSession -> prefs.edit().remove("sess_exp").apply()
+                rememberSession -> saveSession(out.username)
+                else -> {
+                    // মনে রাখুন নয়: session শুধু এই প্রসেসের মেমরিতে;
+                    // অ্যাপ বন্ধ হলেই আবার লগইন (token ততক্ষণ sync-এ চলে)
+                    prefs.edit().remove("sess_exp").apply()
+                    memorySessionAccount = out.username
+                }
+            }
         }
         save(out)
         rememberAccount(out)
@@ -201,31 +231,59 @@ class ProfileStore(context: Context) {
      * সেভ/sync-এ সূত্র মুছে না যায়।
      */
     fun profileJson(p: Profile = load(),
-                    nightTiffinRules: JSONArray? = null): JSONObject = JSONObject()
+                    nightTiffinRules: JSONArray? = null,
+                    structure: com.ronykhan.smart.salary.salary
+                        .SalaryStructureData? = null): JSONObject {
+        // কাঠামো দিলে profile-এর বেতন-ক্ষেত্র কাঠামো থেকেই যাবে
+        // (মূল getU: sal_ override মেশানো profile) — পুরোনো basic/
+        // ভাতা/বোনাস/কর্তন sync/backup-এ যাবে না।
+        val basic = structure?.basic ?: p.basic
+        val house = structure?.house ?: p.house
+        val medical = structure?.medical ?: p.medical
+        val travel = structure?.travel ?: p.travel
+        val food = structure?.food ?: p.food
+        val extra = structure?.extraComponents ?: p.extraComponents
+        val fundDed = structure?.fundDed ?: p.fundDed
+        return JSONObject()
         .put("name", p.name).put("ename", p.ename).put("email", p.email)
         .put("id", p.employeeCode).put("desig", p.desig).put("company", p.company)
         .put("dept", p.dept).put("grade", p.grade).put("doj", p.doj)
         .put("days", p.days.toIntOrNull() ?: 0).put("present", p.present.toIntOrNull() ?: 0)
         .put("div", p.div).put("sec", p.sec).put("sub", p.sub).put("unit", p.unit)
         .put("floor", p.floor).put("line", p.line)
-        .put("salaryTotal", p.monthlyTotal).put("pfRate", 7).put("pfDed", p.fundDed)
-        .put("otRate", if (p.basic > 0) p.basic / 208 * 2 else 0.0)
-        .put("e", JSONObject().put("basic", p.basic).put("house", p.house)
-            .put("medical", p.medical).put("travel", p.travel).put("food", p.food)
-            .apply { p.extraComponents.forEach { (k, v) -> put(k, v) } })
-        .put("adj", p.adj).put("attB", p.attB).put("shiftB", p.shiftB)
-        .put("festivalBonus", p.festivalBonus)
-        .put("festivalMonths", JSONArray(p.festivalMonths.split(",")
-            .mapNotNull { it.trim().toIntOrNull() }))
-        .put("busDed", p.busDed).put("fundDed", p.fundDed)
-        .put("arrears", p.arrears).put("relativeDed", p.relativeDed)
-        .put("loan", p.loan).put("qs", p.qs).put("qsDed", p.qsDed)
-        .put("advance", p.advance).put("incomeTax", p.incomeTax)
-        .put("stamp", p.stamp).put("unpaidDed", p.unpaidDed)
-        .put("maternityAdjustment", p.maternityAdjustment)
-        .put("hist", JSONArray())
-        .apply { if (nightTiffinRules != null)
-            put("nightTiffinRules", nightTiffinRules) }
+        .put("salaryTotal", structure?.total ?: p.monthlyTotal)
+        .put("pfRate", 7).put("pfDed", fundDed)
+        .put("otRate", if (basic > 0) basic / 208 * 2 else 0.0)
+        .put("e", JSONObject().put("basic", basic).put("house", house)
+            .put("medical", medical).put("travel", travel).put("food", food)
+            .apply { extra.forEach { (k, v) -> put(k, v) } })
+        .put("adj", structure?.adj ?: p.adj)
+        .put("attB", structure?.attB ?: p.attB)
+        .put("shiftB", structure?.shiftB ?: p.shiftB)
+        .put("festivalBonus", structure?.festivalBonus ?: p.festivalBonus)
+        .put("festivalMonths", JSONArray(
+            (structure?.festivalMonths ?: p.festivalMonths).split(",")
+                .mapNotNull { it.trim().toIntOrNull() }))
+        .put("busDed", structure?.busDed ?: p.busDed).put("fundDed", fundDed)
+        .put("arrears", structure?.arrears ?: p.arrears)
+        .put("relativeDed", structure?.relativeDed ?: p.relativeDed)
+        .put("loan", structure?.loan ?: p.loan).put("qs", p.qs)
+        .put("qsDed", structure?.qsDed ?: p.qsDed)
+        .put("advance", structure?.advance ?: p.advance)
+        .put("incomeTax", structure?.incomeTax ?: p.incomeTax)
+        .put("stamp", structure?.stamp ?: p.stamp)
+        .put("unpaidDed", structure?.unpaidDed ?: p.unpaidDed)
+        .put("maternityAdjustment",
+            structure?.maternityAdjustment ?: p.maternityAdjustment)
+        .put("hist", runCatching { JSONArray(p.histJson) }
+            .getOrDefault(JSONArray()))
+        .apply {
+            if (nightTiffinRules != null)
+                put("nightTiffinRules", nightTiffinRules)
+            runCatching { JSONObject(p.detailJson) }.getOrNull()
+                ?.let { put("detail", it) }
+        }
+    }
 
     // ===== সেটিংস =====
     var theme: String
@@ -246,6 +304,28 @@ class ProfileStore(context: Context) {
     var lastSyncAt: String
         get() = prefs.getString("lastSyncAt", "") ?: ""
         set(v) = prefs.edit().putString("lastSyncAt", v).apply()
+    /** অফলাইন/ব্যর্থ sync জমা আছে (মূল cloud_sync_pending_<k>) */
+    var syncPending: Boolean
+        get() = prefs.getBoolean("cloud_sync_pending", false)
+        set(v) = prefs.edit().putBoolean("cloud_sync_pending", v).apply()
+    var syncAttempts: Int
+        get() = prefs.getInt("cloud_sync_attempts", 0)
+        set(v) = prefs.edit().putInt("cloud_sync_attempts", v).apply()
+    /** শেষ জানা সার্ভার revision (মূল cloud_sync_revision_<k>; poll তুলনা) */
+    var syncRevision: Long
+        get() = prefs.getLong("cloud_sync_revision", 0L)
+        set(v) = prefs.edit().putLong("cloud_sync_revision", v).apply()
+    /** শেষ সফল sync-এর profile/media snapshot: স্থানীয় বদল না হলে
+     *  অন্য ডিভাইসের download প্রয়োগ হয় (মূল preserveLocal নিয়ম) */
+    var syncedProfileJson: String
+        get() = prefs.getString("sync_snapshot_profile", "") ?: ""
+        set(v) = prefs.edit().putString("sync_snapshot_profile", v).apply()
+    var syncedPhoto: String
+        get() = prefs.getString("sync_snapshot_photo", "") ?: ""
+        set(v) = prefs.edit().putString("sync_snapshot_photo", v).apply()
+    var syncedIdCard: String
+        get() = prefs.getString("sync_snapshot_idcard", "") ?: ""
+        set(v) = prefs.edit().putString("sync_snapshot_idcard", v).apply()
     var lastBackupAt: String
         get() = prefs.getString("bk_at", "") ?: ""
         set(v) = prefs.edit().putString("bk_at", v).apply()
@@ -304,13 +384,14 @@ class ProfileStore(context: Context) {
 
     /**
      * মূল confirmAppExit(): বের হওয়ার সময় sessSave(account, 10*60*1000) —
-     * ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ, পরে আবার লগইন।
-     * (৩০ দিনের মনে-রাখা session-ও এই ১০ মিনিটেই নেমে আসে, মূলের মতোই।)
+     * অন্তত ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ।
+     * PR #171 সমন্বয়: লম্বা মনে-রাখা session ছোট করা হয় না।
      */
     fun saveExitGraceSession(minutes: Long = 10) {
         if (activeAccount.isBlank()) return
-        prefs.edit().putLong("sess_exp",
-            System.currentTimeMillis() + minutes * 60_000L).apply()
+        val graceExpiry = System.currentTimeMillis() + minutes * 60_000L
+        if (prefs.getLong("sess_exp", 0L) < graceExpiry)
+            prefs.edit().putLong("sess_exp", graceExpiry).apply()
     }
 
     /** grace session এখনো বৈধ কি না (পরীক্ষা/ভবিষ্যৎ UI-র জন্য) */
@@ -319,8 +400,10 @@ class ProfileStore(context: Context) {
         else maxOf(0L, prefs.getLong("sess_exp", 0L) - now)
 
     /** মূল logout(): শুধু session মোছে; সংরক্ষিত account/snapshot থাকে */
-    fun clearSession() = prefs.edit().remove("active_account")
-        .remove("sess_exp").apply()
+    fun clearSession() {
+        memorySessionAccount = ""
+        prefs.edit().remove("active_account").remove("sess_exp").apply()
+    }
 
     fun knownAccounts(): List<JSONObject> = try {
         val arr = JSONArray(prefs.getString("known_accounts", "[]"))
@@ -332,6 +415,7 @@ class ProfileStore(context: Context) {
         val list = knownAccounts().filter { it.optString("username") != p.username } +
             JSONObject().put("username", p.username).put("name", p.name)
                 .put("desig", p.desig).put("employeeCode", p.employeeCode)
+                .put("email", p.email)
         prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
         if (p.username == activeAccount) snapshotCurrent(p.username)
     }
@@ -391,8 +475,22 @@ class ProfileStore(context: Context) {
      * চালু করা। UI থেকে সরাসরি (পাসওয়ার্ড ছাড়া) ডাকা যাবে না —
      * account বদলাতে আগে লগইন পেজে পাসওয়ার্ড লাগবে (PR #112)।
      */
+    /** ইমেইল বা পুরোনো ইউজারনেম — দুটো থেকেই সংরক্ষিত হিসাবের
+     *  canonical username (নতুন হিসাবে ইমেইলই) বের করা। */
+    fun resolveAccount(identifier: String): String {
+        val id = identifier.trim().lowercase()
+        if (id.isEmpty()) return ""
+        val current = load()
+        if (current.username.lowercase() == id ||
+            current.email.lowercase() == id) return current.username
+        return knownAccounts().firstOrNull {
+            it.optString("username").lowercase() == id ||
+                it.optString("email").lowercase() == id
+        }?.optString("username") ?: identifier.trim()
+    }
+
     fun switchToAccount(username: String): Boolean {
-        val target = username.trim()
+        val target = resolveAccount(username)
         if (target.isBlank()) return false
         val known = knownAccounts().firstOrNull {
             it.optString("username") == target }
@@ -419,6 +517,39 @@ class ProfileStore(context: Context) {
         return true
     }
 
+    /**
+     * নিবন্ধনে স্থানীয় duplicate যাচাই (মূল regForm: username/আইডি/ইমেইল
+     * আগে এই ফোনে আছে কি না)। মিললে বার্তা, না মিললে null।
+     * সার্ভারের 409 যাচাই এর পরেও থাকে (অন্য ফোনের হিসাবের জন্য)।
+     */
+    fun duplicateRegistration(username: String, employeeCode: String,
+                              email: String): String? {
+        val user = username.trim().lowercase()
+        val code = employeeCode.trim()
+        val mail = email.trim().lowercase()
+        val cur = load()
+        val known = knownAccounts()
+        fun snapshotValue(acct: String, key: String): String = try {
+            JSONObject(prefs.getString(snapshotKey(acct), "{}") ?: "{}")
+                .optJSONObject(key)?.optString("v", "") ?: ""
+        } catch (e: Exception) { "" }
+        val usernames = known.map { it.optString("username").lowercase() } +
+            listOf(cur.username.lowercase())
+        if (user.isNotBlank() && user in usernames)
+            return "এই User Name এই ফোনে আগেই আছে। লগইন করুন অথবা অন্য User Name দিন।"
+        val codes = known.map { it.optString("employeeCode") } +
+            listOf(cur.employeeCode) +
+            known.map { snapshotValue(it.optString("username"), "employeeCode") }
+        if (code.isNotBlank() && code in codes)
+            return "এই আইডি কার্ড নাম্বার এই ফোনে আগেই আছে। লগইন করুন।"
+        val emails = listOf(cur.email.lowercase()) +
+            known.map {
+                snapshotValue(it.optString("username"), "email").lowercase() }
+        if (mail.isNotBlank() && mail in emails)
+            return "এই ইমেইল এই ফোনে আগেই ব্যবহৃত হয়েছে। লগইন করুন।"
+        return null
+    }
+
     /** মূল deletePhoneAccount: শুধু এই ফোন থেকে; সার্ভারের তথ্য অক্ষত */
     fun forgetAccount(username: String) {
         val list = knownAccounts().filter { it.optString("username") != username }
@@ -428,6 +559,7 @@ class ProfileStore(context: Context) {
         if (activeAccount == username) {
             editor.remove("active_account").remove("sess_exp")
                 .remove("token_iv").remove("token_enc")
+                .remove("refresh_iv").remove("refresh_enc")
         }
         editor.apply()
     }
@@ -479,37 +611,97 @@ class ProfileStore(context: Context) {
         putLongMap("sync_snapshot_days", map)
 
     // ===== টোকেন ও সেশন (মূল sess: মনে রাখুন = ৩০ দিন) =====
-    fun saveToken(token: String, rememberDays: Int = 30) {
+    private fun encryptTo(ivKey: String, encKey: String, value: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val enc = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
+        val enc = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         prefs.edit()
-            .putString("token_iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString("token_enc", Base64.encodeToString(enc, Base64.NO_WRAP))
+            .putString(ivKey, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(encKey, Base64.encodeToString(enc, Base64.NO_WRAP))
+            .apply()
+    }
+
+    private fun decryptFrom(ivKey: String, encKey: String): String? = try {
+        val iv = Base64.decode(prefs.getString(ivKey, null), Base64.NO_WRAP)
+        val enc = Base64.decode(prefs.getString(encKey, null), Base64.NO_WRAP)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+        String(cipher.doFinal(enc), Charsets.UTF_8)
+    } catch (e: Exception) { null }
+
+    fun saveToken(token: String, rememberDays: Int = 30,
+                  refreshToken: String? = null) {
+        encryptTo("token_iv", "token_enc", token)
+        if (!refreshToken.isNullOrBlank())
+            encryptTo("refresh_iv", "refresh_enc", refreshToken)
+        prefs.edit()
             .putLong("sess_exp", System.currentTimeMillis() + rememberDays * 24L * 3600_000)
             .apply()
     }
 
     fun token(): String? {
         // session না থাকলে (logout/মেয়াদ শেষ) token ব্যবহার নয়;
-        // snapshot-এ token থাকলেও switch-এ session নবায়নের পরই চলবে
-        if (!hasSession) return null
+        // snapshot-এ token থাকলেও switch-এ session নবায়নের পরই চলবে।
+        // মনে-রাখুন-ছাড়া লগইনে মেমরি session থাকলেই token চলবে।
+        if (!hasSession && memorySessionAccount.isBlank()) return null
+        if (memorySessionAccount.isNotBlank() &&
+            memorySessionAccount != activeAccount) return null
+        return decryptFrom("token_iv", "token_enc")
+    }
+
+    private fun refreshToken(): String? =
+        decryptFrom("refresh_iv", "refresh_enc")
+
+    /**
+     * 401-এ নবায়ন: refresh token দিয়ে নতুন জোড়া এনে সংরক্ষণ।
+     * সফল হলে নতুন access token; refresh-ও মেয়াদোত্তীর্ণ/বাতিল হলে
+     * session মুছে null (UI তখন আবার লগইন চাইবে)। নেটওয়ার্ক ব্যর্থতায়
+     * session মোছা হয় না — অফলাইন কাজ অক্ষত থাকে।
+     */
+    @Synchronized
+    fun refreshAccessToken(oldToken: String): String? {
+        val current = token()
+        if (current != null && current != oldToken) return current
+        val refresh = refreshToken() ?: return null
         return try {
-            val iv = Base64.decode(prefs.getString("token_iv", null), Base64.NO_WRAP)
-            val enc = Base64.decode(prefs.getString("token_enc", null), Base64.NO_WRAP)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-            String(cipher.doFinal(enc), Charsets.UTF_8)
+            val res = ApiClient.refresh(refresh)
+            val fresh = res.optString("token")
+            if (fresh.isBlank()) return null
+            encryptTo("token_iv", "token_enc", fresh)
+            res.optString("refreshToken").takeIf { it.isNotBlank() }
+                ?.let { encryptTo("refresh_iv", "refresh_enc", it) }
+            // ৩০ দিনের মনে-রাখুন session নবায়নের সঙ্গে এগিয়ে যায়
+            if (hasSession) prefs.edit().putLong("sess_exp",
+                System.currentTimeMillis() + 30L * 24 * 3600_000).apply()
+            if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
+            fresh
+        } catch (e: ApiException) {
+            if (e.code == 401 || e.code == 403) {
+                prefs.edit().remove("refresh_iv").remove("refresh_enc")
+                    .remove("token_iv").remove("token_enc").apply()
+                clearSession()
+            }
+            null
         } catch (e: Exception) { null }
     }
 
-    /** Logout: session মোছে; snapshot থাকে, তবে ফিরতে পাসওয়ার্ড লাগবে */
+    /** Logout: সার্ভারে refresh বাতিল + session মোছা; snapshot থাকে,
+     *  তবে ফিরতে পাসওয়ার্ড লাগবে। সার্ভার বাতিল ব্যর্থ হলেও স্থানীয়
+     *  লগআউট আটকায় না (refresh token ৩০ দিনে নিজে মেয়াদোত্তীর্ণ)। */
     fun clearToken() {
+        val refresh = refreshToken()
         if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
+        prefs.edit().remove("refresh_iv").remove("refresh_enc").apply()
         clearSession()
+        if (!refresh.isNullOrBlank()) {
+            Thread { runCatching { ApiClient.logout(refresh) } }.start()
+        }
     }
     /** মূল sessGet: বৈধ session থাকলেই প্রবেশ (token সিঙ্কের জন্য আলাদা) */
-    val isLoggedIn: Boolean get() = hasSession || token() != null
+    val isLoggedIn: Boolean
+        get() = hasSession ||
+            (memorySessionAccount.isNotBlank() &&
+                memorySessionAccount == activeAccount)
 
     // ===== অফলাইন লগইন credential (মূল offline_credential_<key>) =====
     fun saveOfflineCredential(username: String, password: String) {
@@ -528,7 +720,8 @@ class ProfileStore(context: Context) {
      * পাসওয়ার্ড, PR #112): লক্ষ্য account-এর snapshot থেকে credential
      * পড়ে যাচাই হয়, session বসে না। সফল হলে switchToAccount ডাকতে হয়।
      */
-    fun verifyOfflineLoginFor(username: String, password: String): Boolean {
+    fun verifyOfflineLoginFor(identifier: String, password: String): Boolean {
+        val username = resolveAccount(identifier)
         if (username.lowercase() == activeAccount.lowercase() ||
             prefs.getString("offline_user", "") == username.lowercase())
             return verifyOfflineLogin(username, password)
@@ -563,7 +756,8 @@ class ProfileStore(context: Context) {
     // ===== পাসওয়ার্ড পুনরুদ্ধার (মূল rq_<key> ও lock_<key>) =====
     fun saveRecovery(question: String, answer: String, code: String) {
         prefs.edit().putString("rq_q", question)
-            .putString("rq_h", sha256(answer.trim().lowercase()))
+            .putString("rq_h", sha256(
+                answer.trim().lowercase().replace(Regex("\\s+"), " ")))
             .putString("rq_hc", sha256(normCode(code))).apply()
         if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
     }
@@ -572,7 +766,8 @@ class ProfileStore(context: Context) {
 
     fun verifyRecovery(input: String): Boolean {
         val h = prefs.getString("rq_h", null); val hc = prefs.getString("rq_hc", null)
-        return (h != null && sha256(input.trim().lowercase()) == h) ||
+        return (h != null && sha256(
+                input.trim().lowercase().replace(Regex("\\s+"), " ")) == h) ||
             (hc != null && sha256(normCode(input)) == hc)
     }
 
@@ -598,6 +793,9 @@ class ProfileStore(context: Context) {
 
     companion object {
         const val OFFLINE_ITERATIONS = 210000
+
+        /** মনে-রাখুন-ছাড়া লগইনের মেমরি session (প্রসেস মরলেই শেষ) */
+        @Volatile var memorySessionAccount: String = ""
 
         /**
          * কোন pref key account-নির্দিষ্ট (snapshot/switch-এ আলাদা থাকবে)।
