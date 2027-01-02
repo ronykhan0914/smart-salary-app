@@ -25,7 +25,7 @@ jobs:
           echo "NATIVE_VERSION_NAME=1.0.$SERIAL" >> "$GITHUB_ENV"
           echo "NATIVE_VERSION_CODE=$SERIAL" >> "$GITHUB_ENV"
           echo "Existing latest serial $LATEST_SERIAL; using versionName 1.0.$SERIAL versionCode $SERIAL"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
