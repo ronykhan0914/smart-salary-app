@@ -77,6 +77,8 @@ private fun GoalDivider() {
  * স্বয়ংক্রিয় ব্যাকআপ), ভাষা/লেখার আকার ও Drive নমুনা প্রবাহ মুছে ফেলা হয়েছে;
  * নামাজের সেটিংস মূল অ্যাপের সেটিংস পেজেই আছে।
  * এখানে মাজহাব সেটিংস নেই, সম্পাদকের পরিচয়ও নেই (মালিকের নির্দেশ)।
+ * নিজে যোগ করা "সব তথ্য মুছে নতুন করে শুরু" সরানো হয়েছে —
+ * বিদ্যমান অ্যাপে এমন কাজ নেই; তথ্য ব্যবস্থাপনায় শুধু শেষ ব্যাকআপ।
  */
 @Composable
 fun ProfileScreen(
@@ -93,7 +95,6 @@ fun ProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var legalDoc by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
     var nameDraft by remember(state.userName) { mutableStateOf(state.userName) }
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -327,16 +328,6 @@ fun ProfileScreen(
                         .format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"))
                 )
             )
-            GoalDivider()
-            Text(
-                "🗑️ সব তথ্য মুছে নতুন করে শুরু করুন",
-                color = Color(0xFFB91C1C), fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { confirmDelete = true }
-                    .padding(vertical = 12.dp)
-            )
         }
 
         // শর্তাবলি / গোপনীয়তা / সম্পর্কে
@@ -355,28 +346,6 @@ fun ProfileScreen(
         }
     }
 
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("সব তথ্য মুছবেন?", fontWeight = FontWeight.ExtraBold) },
-            text = {
-                Text(
-                    "প্রোফাইল, সেটিংস ও লক্ষ্যের তথ্য মুছে যাবে এবং অ্যাপ প্রথমবারের " +
-                        "মতো শুরু হবে। এই কাজ ফেরানো যাবে না। আগে ব্যাকআপ রাখা ভালো।",
-                    fontSize = 14.sp, lineHeight = 21.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onResetAll()
-                }) { Text("মুছে ফেলুন", color = Color(0xFFB91C1C)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("বাতিল") }
-            }
-        )
-    }
 
     legalDoc?.let { LegalDialog(assetName = it, onClose = { legalDoc = null }) }
 }

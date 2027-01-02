@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
@@ -20,6 +21,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.ronykhan.taqwa.MainActivity
+import com.ronykhan.taqwa.R
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -137,14 +139,27 @@ object PrayerAlarmScheduler {
         val fullScreen = PendingIntent.getActivity(context,
             ((prayerId + kind).hashCode() + 1) and 0x7fffffff, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // পূর্ণাঙ্গ ছবিসহ অ্যালার্ম — মূল অ্যাপের BigPictureStyle বহাল
+        val alarmPicture = try {
+            BitmapFactory.decodeResource(context.resources, R.drawable.mosque_bg)
+        } catch (e: Exception) { null }
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setStyle(
+                if (alarmPicture != null)
+                    NotificationCompat.BigPictureStyle()
+                        .bigPicture(alarmPicture)
+                        .bigLargeIcon(null as android.graphics.Bitmap?)
+                        .setBigContentTitle(title)
+                        .setSummaryText(body)
+                else NotificationCompat.BigTextStyle().bigText(body)
+            )
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setAutoCancel(true)
+            .apply { if (alarmPicture != null) setLargeIcon(alarmPicture) }
             .setDefaults(NotificationCompat.DEFAULT_SOUND or
                 NotificationCompat.DEFAULT_VIBRATE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
