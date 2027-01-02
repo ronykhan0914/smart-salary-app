@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -67,8 +68,12 @@ import com.ronykhan.taqwa.feature.PrayerTimings
 import com.ronykhan.taqwa.feature.PrayerTimes
 import com.ronykhan.taqwa.feature.TaqwaCalendar
 import com.ronykhan.taqwa.feature.TaqwaStore
+import com.ronykhan.taqwa.feature.TemperatureLogic
+import com.ronykhan.taqwa.feature.TemperatureRepository
 import com.ronykhan.taqwa.feature.data.TaqwaDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -179,6 +184,20 @@ fun HomeScreen(
     val qadaPending = qada.count { it.status != "done" }
     val qadaDone = qada.count { it.status == "done" }
 
+    // তাপমাত্রা (মালিকের নির্দেশ 2027-01-02): সংরক্ষিত অবস্থানে
+    // Open-Meteo থেকে সর্বোচ্চ প্রতি ৩০ মিনিটে হালনাগাদ; অফলাইনে
+    // শেষ মান পুরোনো চিহ্নসহ, তথ্য না থাকলে স্পষ্ট বার্তা। উইজেটের
+    // সঙ্গে একই সংরক্ষণ (TemperatureRepository)।
+    val context = LocalContext.current
+    var temperature by remember {
+        mutableStateOf(TemperatureRepository.load(context))
+    }
+    LaunchedEffect(store.lat, store.lon, today, now.hour, now.minute >= 30) {
+        temperature = withContext(Dispatchers.IO) {
+            TemperatureRepository.refreshIfNeeded(context, store.lat, store.lon)
+        }
+    }
+
     var search by remember { mutableStateOf("") }
 
     Column(
@@ -281,7 +300,10 @@ fun HomeScreen(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "${BN_WEEKDAYS[today.dayOfWeek]}, ${bnMonthDay(today)} " +
-                    "${bnNum(today.year)} • ${TaqwaCalendar.season(today)} • অফলাইনে চলছে",
+                    "${bnNum(today.year)} • ${TaqwaCalendar.season(today)} • অফলাইনে চলছে" +
+                    " • " + TemperatureLogic.displayText(
+                        temperature, System.currentTimeMillis(),
+                        store.lat, store.lon),
                 color = Color.White.copy(alpha = 0.92f),
                 fontSize = 13.5.sp,
                 textAlign = TextAlign.Center
