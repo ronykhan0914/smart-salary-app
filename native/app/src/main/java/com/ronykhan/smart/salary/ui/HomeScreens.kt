@@ -22,9 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.graphics.StrokeCap as PathStrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.style.TextOverflow
@@ -270,8 +268,8 @@ private fun HomeTileIcon(tile: HomeTile) {
         Modifier.size(27.dp)
             .semantics { contentDescription = tile.title }
     ) {
-        val stroke = DrawStroke(
-            width = 1.7f, cap = PathStrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(
+            width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         scale(size.minDimension / 24f, pivot = Offset.Zero) {
             tile.rect?.let { r ->
                 drawRoundRect(

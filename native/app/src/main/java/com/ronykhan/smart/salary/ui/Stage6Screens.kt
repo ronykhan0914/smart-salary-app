@@ -39,6 +39,7 @@ import org.json.JSONObject
  * Activity, নোটিফিকেশন/Push/Drive, নিজের পাসওয়ার্ড পরিবর্তন)
  * AdminExtraScreens.kt-তে মূল admin.html হুবহু endpoint-এ আছে।
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(onBack: () -> Unit) {
     val context = LocalContext.current
