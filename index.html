@@ -225,7 +225,7 @@ html.ss-startup-boot #splash #splashPortrait,html.ss-startup-boot #splash .iline
     <div class="header-actions">
       <button class="notification-btn" type="button" onclick="openNotificationCenter()" aria-label="নোটিফিকেশন" title="নোটিফিকেশন"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3V2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="share-app-btn" type="button" onclick="shareApp()" aria-label="অ্যাপ শেয়ার করুন"><svg class="share-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>শেয়ার</span></button>
-      <button class="avatar" id="av" onclick="openSwitch()" title="একাউন্ট পরিবর্তন"></button>
+      <button class="avatar" id="av" onclick="openSwitch()" title="অ্যাকাউন্ট পরিবর্তন" aria-label="অ্যাকাউন্ট পরিবর্তন"></button>
     </div>
   </header>
   <main id="main"></main>
@@ -283,7 +283,7 @@ const DAY_HR=[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,10.
 let cur=null,selIdx=0,slipYear=null,slipMonth=null,pre=null,vY=new Date().getFullYear(),vM=new Date().getMonth()+1;
 let autoCloudSyncPause=0;const cloudSyncTimers=new Map(),cloudPollTimers=new Map(),cloudSyncBusy=new Set();let nativePushListenersAdded=false,nativePushActionListenerAdded=false,nativePushReceivedListenerAdded=false;
 const $=s=>document.querySelector(s);
-const bn=n=>Number(n).toLocaleString('bn-BD',{maximumFractionDigits:2});
+const bn=n=>{const v=Number(n);return Number.isFinite(v)?v.toLocaleString('bn-BD',{maximumFractionDigits:2}):'—'};
 const bnYear=y=>String(Math.trunc(Number(y)||0)).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);
 const tk=n=>'৳'+bn(n);
 const pad=n=>String(n).padStart(2,'0');
@@ -370,10 +370,10 @@ function buildOfflineSyncPayload(entity,value,previous){const prior=previous?.[e
 function applyOfflineSyncState(k,rows,preserveLocal=false){if(!Array.isArray(rows))return;const snapshot=readCloudSyncSnapshot(k);autoCloudSyncPause++;try{for(const row of rows){const entity=row.storage_key,remote=row.payload;if(entity==='rec'){const local=store('rec_'+k)||[],next=preserveLocal?syncChangedRows(snapshot.rec,local,remote,x=>String(x.y)+'-'+String(x.m)):(Array.isArray(remote)?remote:[]);put('rec_'+k,next)}else if(entity==='day'){const local=store('day_'+k)||[],next=preserveLocal?syncChangedRows(snapshot.day,local,remote,x=>String(x.d)):(Array.isArray(remote)?remote:[]);put('day_'+k,next);dayStore(k)}else if(entity==='leave'){const local=store('leave_'+k)||[],next=preserveLocal?syncChangedRows(snapshot.leave,local,remote,x=>String(x.id)):(Array.isArray(remote)?remote:[]);put('leave_'+k,next)}else if(entity==='namaz'){const local=store('namaz_'+k)||{days:{},qada:[]},b=remote||{};if(!preserveLocal){put('namaz_'+k,b);continue}const old=snapshot.namaz||{},days=syncChangedObject(old.days,local.days,b.days),qada=syncChangedRows(old.qada,local.qada,b.qada,x=>String(x.id)),goalsOld=old.goals||{},goalsLocal=local.goals||{},goalsRemote=b.goals||{},goals={...syncChangedObject(goalsOld,goalsLocal,goalsRemote,['daily']),daily:syncChangedObject(goalsOld.daily,goalsLocal.daily,goalsRemote.daily)},ramOld=old.ramadanPlan||{},ramLocal=local.ramadanPlan||{},ramRemote=b.ramadanPlan||{},ramadanPlan={...syncChangedObject(ramOld,ramLocal,ramRemote,['days']),days:syncChangedObject(ramOld.days,ramLocal.days,ramRemote.days)},top=syncChangedObject(old,local,b,['days','qada','goals','ramadanPlan']);put('namaz_'+k,{...top,days,qada,goals,ramadanPlan})}else if(entity==='fund')put('fund_hist_'+k,preserveLocal?syncChangedObject(snapshot.fund,store('fund_hist_'+k)||{},remote):remote||{});else if(entity==='calendarHolidays')put('calendar_holidays_'+k,preserveLocal?syncChangedObject(snapshot.calendarHolidays,store('calendar_holidays_'+k)||{},remote):remote||{});else if(entity==='profile'){const accounts=custom(),local=accounts[k]||{},merged=preserveLocal?syncChangedObject(snapshot.profile,local,remote):{...local,...(remote||{})};delete merged.pw;delete merged.password;accounts[k]=merged;put('accts',accounts);if(Array.isArray(merged.nightTiffinRules))put('sal_'+k,{...(ovr(k)||{}),nightTiffinRules:merged.nightTiffinRules})}else if(entity==='idCard'){const local=localStorage.getItem('idcard_'+k),hasSnapshot=Object.prototype.hasOwnProperty.call(snapshot,'idCard'),changed=preserveLocal&&(hasSnapshot?local!==snapshot.idCard:local!==null);if(!changed){if(remote==null)localStorage.removeItem('idcard_'+k);else localStorage.setItem('idcard_'+k,String(remote))}}else if(entity==='photo'){const local=localStorage.getItem('photo_'+k),hasSnapshot=Object.prototype.hasOwnProperty.call(snapshot,'photo'),changed=preserveLocal&&(hasSnapshot?local!==snapshot.photo:local!==null);if(!changed){if(remote==null)localStorage.removeItem('photo_'+k);else localStorage.setItem('photo_'+k,String(remote))}}}}finally{autoCloudSyncPause--}}
 function queueCloudSyncForKey(key){if(autoCloudSyncPause||!cur)return;let k=null;if(key==='accts')k=cur;else if(/^(rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_|idcard_|photo_|sal_)/.test(key))k=key.replace(/^(rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_|idcard_|photo_|sal_)/,'');if(k&&localStorage.getItem('api_token_'+k))queueCloudSync(k)}
 function queueLocalBackupForKey(key){if(!cur||!(/^(accts|rec_|day_|leave_|fund_hist_|calendar_holidays_|namaz_|idcard_|photo_|sal_)/.test(key)))return;clearTimeout(window.__ssAutoBackupTimer);window.__ssAutoBackupTimer=setTimeout(()=>saveAutoLocalBackup(cur).catch(e=>console.warn('Automatic phone backup skipped:',e?.message||e)),1800)}
-async function saveAutoLocalBackup(k=cur){if(!k||k!==cur||!window.Capacitor?.isNativePlatform?.())return false;const native=window.Capacitor?.Plugins?.NativeBackup;if(!native?.saveToDownloads)return false;try{const data=btoa(unescape(encodeURIComponent(JSON.stringify(bkData()))));const result=await native.saveToDownloads({fileName:'Smart-Salary-AutoBackup-'+String(k).replace(/[^A-Za-z0-9_-]/g,'_')+'.json',data});if(!result?.uri||!result?.fileName)throw new Error('Android did not confirm the backup file');localStorage.setItem('local_auto_backup_at_'+k,String(Date.now()));return true}catch(error){console.warn('Automatic phone backup failed:',error?.message||error);return false}}
-function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');if(navigator.onLine===false)return;clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k)){queueCloudSync(k);return}cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);localStorage.removeItem('cloud_sync_attempts_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));if(result?.revision)localStorage.setItem('cloud_sync_revision_'+k,String(result.revision));localStorage.setItem('cloud_sync_error_'+k,'')}catch(e){const attempts=Math.min(9,Number(localStorage.getItem('cloud_sync_attempts_'+k)||0)+1);localStorage.setItem('cloud_sync_attempts_'+k,String(attempts));localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');const wait=Math.min(300000,1000*Math.pow(2,attempts));cloudSyncTimers.set(k,setTimeout(()=>queueCloudSync(k),wait))}finally{cloudSyncBusy.delete(k)}},850))}
+async function saveAutoLocalBackup(k=cur){if(!k||k!==cur||!window.Capacitor?.isNativePlatform?.())return false;const native=window.Capacitor?.Plugins?.NativeBackup;if(!native?.saveToDownloads)return false;try{const data=btoa(unescape(encodeURIComponent(JSON.stringify(bkData()))));const result=await native.saveToDownloads({fileName:'Smart-Salary-AutoBackup-'+String(k).replace(/[^A-Za-z0-9_-]/g,'_')+'.json',data});if(!result?.uri||!result?.fileName)throw new Error('Android ব্যাকআপ ফাইলের নিশ্চিত তথ্য ফেরত দেয়নি');localStorage.setItem('local_auto_backup_at_'+k,String(Date.now()));return true}catch(error){console.warn('Automatic phone backup failed:',error?.message||error);return false}}
+function queueCloudSync(k=cur){if(!k||!window.API_BASE||!localStorage.getItem('api_token_'+k))return;localStorage.setItem('cloud_sync_pending_'+k,'1');if(navigator.onLine===false)return;clearTimeout(cloudSyncTimers.get(k));cloudSyncTimers.set(k,setTimeout(async()=>{if(cloudSyncBusy.has(k)){queueCloudSync(k);return}cloudSyncBusy.add(k);try{const result=await cloudSync(k);localStorage.removeItem('cloud_sync_pending_'+k);localStorage.removeItem('cloud_sync_attempts_'+k);if(result?.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()));if(result?.revision)localStorage.setItem('cloud_sync_revision_'+k,String(result.revision));localStorage.setItem('cloud_sync_error_'+k,'')}catch(e){const attempts=Math.min(9,Number(localStorage.getItem('cloud_sync_attempts_'+k)||0)+1);localStorage.setItem('cloud_sync_attempts_'+k,String(attempts));localStorage.setItem('cloud_sync_error_'+k,e.message||'Sync failed');if(attempts===3&&k===cur)note('ক্লাউড সিঙ্ক বারবার ব্যর্থ হচ্ছে: '+(e.message||'আবার চেষ্টা চলছে'));const wait=Math.min(300000,1000*Math.pow(2,attempts));cloudSyncTimers.set(k,setTimeout(()=>queueCloudSync(k),wait))}finally{cloudSyncBusy.delete(k)}},850))}
 window.addEventListener('online',()=>{const k=cur;if(k&&localStorage.getItem('cloud_sync_pending_'+k))queueCloudSync(k)});
-async function cloudSync(k=cur){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const payload=cloudPayload(k),previous=readCloudSyncSnapshot(k),operations=Object.entries(payload).map(([entity,value])=>({operationId:newSyncOperationId(),entity,payload:buildOfflineSyncPayload(entity,value,previous)})).filter(op=>op.payload!==undefined),core=operations.filter(x=>x.entity!=='idCard'&&x.entity!=='photo'),media=operations.filter(x=>x.entity==='idCard'||x.entity==='photo');let result=null;for(let i=0;i<core.length;i+=3)result=await apiCall('/api/sync/operations',{method:'POST',body:JSON.stringify({operations:core.slice(i,i+3)})},token);for(const operation of media)result=await apiCall('/api/sync/operations',{method:'POST',body:JSON.stringify({operations:[operation]})},token);if(!result)return {ok:true,unchanged:true};applyOfflineSyncState(k,result.state,true);saveCloudSyncSnapshot(k,result.state);try{const after=cloudPayload(k),snap=readCloudSyncSnapshot(k);if(Object.entries(after).filter(([entity])=>['rec','day','leave'].includes(entity)).some(([entity,value])=>buildOfflineSyncPayload(entity,value,snap)!==undefined))queueCloudSync(k)}catch(e){}if(result.revision)localStorage.setItem('cloud_sync_revision_'+k,String(result.revision));if(k===cur)saveAutoLocalBackup(k).catch(()=>{});return result}
+async function cloudSync(k=cur){let token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const syncCall=async body=>{try{return await apiCall('/api/sync/operations',{method:'POST',body},token)}catch(e){if(e.status!==401||typeof ensurePushAuthToken!=='function')throw e;token=await ensurePushAuthToken(k);return apiCall('/api/sync/operations',{method:'POST',body},token)}};const payload=cloudPayload(k),previous=readCloudSyncSnapshot(k),operations=Object.entries(payload).map(([entity,value])=>({operationId:newSyncOperationId(),entity,payload:buildOfflineSyncPayload(entity,value,previous)})).filter(op=>op.payload!==undefined),core=operations.filter(x=>x.entity!=='idCard'&&x.entity!=='photo'),media=operations.filter(x=>x.entity==='idCard'||x.entity==='photo');let result=null;for(let i=0;i<core.length;i+=3)result=await syncCall(JSON.stringify({operations:core.slice(i,i+3)}));for(const operation of media)result=await syncCall(JSON.stringify({operations:[operation]}));if(!result)return {ok:true,unchanged:true};applyOfflineSyncState(k,result.state,true);saveCloudSyncSnapshot(k,result.state);try{const after=cloudPayload(k),snap=readCloudSyncSnapshot(k);if(Object.entries(after).filter(([entity])=>['rec','day','leave'].includes(entity)).some(([entity,value])=>buildOfflineSyncPayload(entity,value,snap)!==undefined))queueCloudSync(k)}catch(e){}if(result.revision)localStorage.setItem('cloud_sync_revision_'+k,String(result.revision));if(k===cur)saveAutoLocalBackup(k).catch(()=>{});return result}
 async function cloudRestore(k){const token=localStorage.getItem('api_token_'+k);if(!window.API_BASE||!token)return false;const operationState=await apiCall('/api/sync/operations',{},token);if(Array.isArray(operationState.state)&&operationState.state.length){const preserveLocal=!localStorage.getItem('cloud_sync_snapshot_'+k)||!!localStorage.getItem('cloud_sync_pending_'+k);applyOfflineSyncState(k,operationState.state,preserveLocal);saveCloudSyncSnapshot(k,operationState.state);localStorage.setItem('cloud_sync_revision_'+k,String(operationState.revision||0));localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(operationState.updatedAt)||Date.now()));try{await cloudSync(k)}catch(syncError){console.warn('Local changes remain queued for operation sync:',syncError?.message||syncError)}return true}const j=await apiCall('/api/restore',{},token),b=j.payload||{},firstSync=!localStorage.getItem('cloud_sync_at_'+k);let localOnly=false;autoCloudSyncPause++;try{if(Array.isArray(b.rec)){const rows=firstSync?mergeCloudRows(saved(k),b.rec,x=>String(x.y)+'-'+String(x.m)):b.rec;localOnly=localOnly||rows.length>b.rec.length;put('rec_'+k,rows)}if(Array.isArray(b.day)){const rows=firstSync?mergeCloudRows(store('day_'+k),b.day,x=>String(x.d)):b.day;localOnly=localOnly||rows.length>b.day.length;put('day_'+k,rows);dayStore(k)}if(Array.isArray(b.leave)){const rows=firstSync?mergeCloudRows(store('leave_'+k),b.leave,x=>String(x.id)):b.leave;localOnly=localOnly||rows.length>b.leave.length;put('leave_'+k,rows)}if(b.namaz&&typeof b.namaz==='object'&&!Array.isArray(b.namaz)){const local=store('namaz_'+k)||{days:{},qada:[]},remote=b.namaz;const days=firstSync?{...(remote.days||{}),...(local.days||{})}:(remote.days||{});const qada=firstSync?[...new Map([...(local.qada||[]),...(remote.qada||[])].map(q=>[String(q.id),q])).values()]:(Array.isArray(remote.qada)?remote.qada:[]);if(firstSync&&(Object.keys(days).length>Object.keys(remote.days||{}).length||qada.length>(remote.qada||[]).length))localOnly=true;put('namaz_'+k,{days,qada})}if(b.fund&&typeof b.fund==='object'){const local=store('fund_hist_'+k)||{};put('fund_hist_'+k,firstSync?{...b.fund,...local}:b.fund)}if(b.calendarHolidays&&typeof b.calendarHolidays==='object'){const local=store('calendar_holidays_'+k)||{};put('calendar_holidays_'+k,firstSync?{...b.calendarHolidays,...local}:b.calendarHolidays);}if(b.idCard&&(!firstSync||!localStorage.getItem('idcard_'+k)))localStorage.setItem('idcard_'+k,b.idCard);if(b.photo&&(!firstSync||!localStorage.getItem('photo_'+k)))localStorage.setItem('photo_'+k,b.photo);if(b.profile){const all=custom();all[k]=firstSync?{...b.profile,...(all[k]||{})}:{...(all[k]||{}),...b.profile};delete all[k].pw;delete all[k].password;put('accts',all)}if(j.updatedAt)localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(j.updatedAt)||Date.now()));}finally{autoCloudSyncPause--}if(localOnly)queueCloudSync(k);try{await cloudSync(k)}catch(syncError){console.warn('Operation sync deferred:',syncError?.message||syncError)}return true}
 async function cloudPoll(k){if(cur!==k||document.visibilityState==='hidden'||localStorage.getItem('cloud_sync_pending_'+k))return;try{const token=localStorage.getItem('api_token_'+k);if(!token)return;const result=await apiCall('/api/sync/operations',{},token),remoteRevision=Number(result.revision||0),localRevision=Number(localStorage.getItem('cloud_sync_revision_'+k)||0);if(remoteRevision>localRevision){applyOfflineSyncState(k,result.state,true);saveCloudSyncSnapshot(k,result.state);try{const after=cloudPayload(k),snap=readCloudSyncSnapshot(k);if(Object.entries(after).filter(([entity])=>['rec','day','leave'].includes(entity)).some(([entity,value])=>buildOfflineSyncPayload(entity,value,snap)!==undefined))queueCloudSync(k)}catch(e){}localStorage.setItem('cloud_sync_revision_'+k,String(remoteRevision));localStorage.setItem('cloud_sync_at_'+k,String(Date.parse(result.updatedAt)||Date.now()))}}catch(e){console.warn('Cloud sync check failed:',e.message||e)}}
 function startCloudSync(k){if(!k||!localStorage.getItem('api_token_'+k)||cloudPollTimers.has(k))return;if(localStorage.getItem('cloud_sync_pending_'+k))queueCloudSync(k);cloudPollTimers.set(k,setInterval(()=>{if(document.visibilityState==='visible')cloudPoll(k)},180000));setTimeout(()=>{if(document.visibilityState==='visible'){cloudPoll(k);saveAutoLocalBackup(k).catch(()=>{})}},8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur===k){cloudPoll(k);saveAutoLocalBackup(k).catch(()=>{})}})}
@@ -436,7 +436,7 @@ function goLogin(k){
 }
 function openSwitch(){
   const s=$('#sheet');
-  s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>একাউন্ট পরিবর্তন</h4>${allEntries().map(([k,v])=>`<div class="acc" onclick="goLogin('${k}')"><div class="avatar" style="pointer-events:none">${ssEscapeHtml(String(v.ename||'?')[0])}</div><div><b>${ssEscapeHtml(v.name)}</b><div class="muted">${ssEscapeHtml(v.desig)}</div></div></div>`).join('')}</div>`;
+  s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>অ্যাকাউন্ট পরিবর্তন</h4>${allEntries().map(([k,v])=>`<div class="acc" onclick="goLogin('${k}')"><div class="avatar" style="pointer-events:none">${ssEscapeHtml(String(v.ename||'?')[0])}</div><div><b>${ssEscapeHtml(v.name)}</b><div class="muted">${ssEscapeHtml(v.desig)}</div></div></div>`).join('')}</div>`;
   s.classList.remove('hidden');
 }
 
@@ -713,7 +713,10 @@ async function analyzePayslipTemplate(){
 function ssTemplateValueForLabel(label,ctx){
  const t=String(label||'').toLowerCase();
  const map=[
-  [/name|নাম|employee|কর্মী/,ctx.name],[/designation|পদবি|পদ|design/,ctx.designation],[/id\\b|emp.?\\s*id|কার্ড|আইডি/,ctx.id],
+  [/emp.?\s*id|employee\s*(id|code|no)|id\s*(no|number)|কার্ড\s*(নং|নম্বর|নাম্বার)|আইডি/,ctx.id],
+  [/attendance\s*bonus|হাজিরা\s*বোনাস/,ctx.attendanceBonus!==undefined?ctx.attendanceBonus:ctx.bonus],
+  [/বাস\s*ভা(ড়া|ড়া)\s*কর্তন|transport\s*deduct/,ctx.transportDed!==undefined?ctx.transportDed:ctx.deductions],
+  [/name|নাম|employee|কর্মী/,ctx.name],[/designation|পদবি|পদ|design/,ctx.designation],
   [/month|মাস|period|বেতনকাল/,ctx.period],[/basic|মূল বেতন|মজুরি/,ctx.basic],[/house|বাড়ি|বাড়ি|ভাড়া|ভাড়া/,ctx.house],[/medical|চিকিৎসা/,ctx.medical],
   [/transport|travel|যাতায়াত|যাতায়াত|বাস/,ctx.travel],[/tiffin|টিফিন/,ctx.tiffin],[/food|খাদ্য/,ctx.food],[/attendance|হাজিরা/,ctx.attendance],[/overtime|over time|ওভারটাইম|ওটি/,ctx.ot],
   [/night|নাইট/,ctx.night],[/shift|শিফট/,ctx.shift],[/festival|উৎসব/,ctx.festival],[/bonus|বোনাস/,ctx.bonus],[/fund|provident|ভবিষ্যৎ তহবিল/,ctx.fund],
@@ -898,7 +901,7 @@ function saveDetailedMonth(){
   r={y,m,pay:Math.max(0,Number(typed)||0),fund,manualPay:true};
  }else{
   const u=getU(k),hours=Math.max(0,g('fh')),rate=ratesOf(u).rate,ot=hours*rate;
-  r={y,m,manualFields:true,sal:ratesOf(u).sal,bonus:g('fb'),shift:g('fs'),festival:g('ffest'),oh:hours,otRate:rate,ot,fund,transport:g('ft'),arrears:g('f_arrears'),qs:g('f_qs'),relativeDed:g('f_relativeDed'),loan:g('f_loan'),qsDed:g('f_qsDed'),maternityAdjustment:g('f_maternityAdjustment'),advance:g('f_advance'),adjustment:g('f_adjustment'),absenceDed:g('f_absenceDed'),incomeTax:g('f_incomeTax'),stamp:g('f_stamp'),unpaidDed:g('f_unpaidDed')};
+  const nn=id=>Math.max(0,g(id));r={y,m,manualFields:true,sal:ratesOf(u).sal,bonus:nn('fb'),shift:nn('fs'),festival:nn('ffest'),oh:hours,otRate:rate,ot,fund,transport:nn('ft'),arrears:nn('f_arrears'),qs:nn('f_qs'),relativeDed:nn('f_relativeDed'),loan:nn('f_loan'),qsDed:nn('f_qsDed'),maternityAdjustment:nn('f_maternityAdjustment'),advance:nn('f_advance'),adjustment:g('f_adjustment'),absenceDed:nn('f_absenceDed'),incomeTax:nn('f_incomeTax'),stamp:nn('f_stamp'),unpaidDed:nn('f_unpaidDed')};
  }
  const list=saved(k).filter(x=>!(Number(x.y)===y&&Number(x.m)===m));list.push(r);
  if(put('rec_'+k,list)){pre=null;cloudSync(k).catch(()=>{});const calculated=calcR(k,r);note(`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(calculated.pay??r.pay)}`);show('hist')}
@@ -908,28 +911,26 @@ function resetHistoryForm(){pre=null;show('hist')}
 function editRec(y,m){pre=recs(cur).find(r=>r.y===y&&r.m===m);window.histYear=y;show('hist');window.scrollTo(0,0)}
 function saveMonth(){
  const k=cur,g=id=>Number($(id)?.value||0),y=Number($('#fy').value),m=Number($('#fm').value);let r;
- if($('#fmode').value==='pay')r={y,m,pay:g('#fpay')};
- else r={y,m,bonus:g('#fb'),ot:g('#fo'),otRate:g('#fr')||undefined,oh:g('#fh')||undefined,shift:g('#fs'),festival:g('#ffest'),fund:g('#ff'),transport:g('#ft'),arrears:g('#f_arrears'),qs:g('#f_qs'),relativeDed:g('#f_relativeDed'),loan:g('#f_loan'),qsDed:g('#f_qsDed'),advance:g('#f_advance'),adjustment:g('#f_adjustment'),absenceDed:g('#f_absenceDed'),incomeTax:g('#f_incomeTax'),stamp:g('#f_stamp'),unpaidDed:g('#f_unpaidDed'),maternityPeriod:$('#f_maternityPeriod')?.value||''};
+ if($('#fmode').value==='pay')r={y,m,pay:Math.max(0,g('#fpay'))};
+ else{const nn=id=>Math.max(0,g(id));r={y,m,bonus:nn('#fb'),ot:nn('#fo'),otRate:g('#fr')||undefined,oh:nn('#fh')||undefined,shift:nn('#fs'),festival:nn('#ffest'),fund:nn('#ff'),transport:nn('#ft'),arrears:nn('#f_arrears'),qs:nn('#f_qs'),relativeDed:nn('#f_relativeDed'),loan:nn('#f_loan'),qsDed:nn('#f_qsDed'),advance:nn('#f_advance'),adjustment:g('#f_adjustment'),absenceDed:nn('#f_absenceDed'),incomeTax:nn('#f_incomeTax'),stamp:nn('#f_stamp'),unpaidDed:nn('#f_unpaidDed'),maternityPeriod:$('#f_maternityPeriod')?.value||''}}
  const list=saved(k).filter(x=>!(Number(x.y)===y&&Number(x.m)===m));list.push(r);
  if(put('rec_'+k,list)){pre=null;$('#fMsg').style.color='var(--mint)';$('#fMsg').textContent=`${MONTHS[m-1]} ${bn(y)} সংরক্ষিত — প্রাপ্য ${tk(calcR(k,r).pay??r.pay)}`;setTimeout(()=>show('hist'),900)}
  else{$('#fMsg').style.color='var(--rose)';$('#fMsg').textContent='সংরক্ষণ করা যায়নি'}
 }
 function delRec(y,m){
-  const k=cur;put('rec_'+k,saved(k).filter(x=>!(x.y===y&&x.m===m)));pre=null;show('hist');
+  if(!confirm('এই মাসের বেতন রেকর্ড মুছে ফেলবেন?'))return;
+  const k=cur;if(!put('rec_'+k,saved(k).filter(x=>!(Number(x.y)===Number(y)&&Number(x.m)===Number(m))))){note('রেকর্ড মোছা যায়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');return}pre=null;show('hist');
 }
 
 /* ===== DAILY ===== */
 function dayStore(k){
   const key='day_'+k,raw=store(key),rows=Array.isArray(raw)?raw:[];let changed=false;
   const fixed=rows.filter(e=>e&&typeof e==='object'&&!Array.isArray(e)&&typeof e.d==='string').map(e=>{
-    const general=(e.sh==='General');
-    const hours=Number(e.oh)||0;
-    const bNight=(e.sh==='B' && hours>0);
-    if(!['অনুপস্থিত','অনুপস্থিতি','ছুটি','অন্যান্য ছুটি'].includes(e.st) && ((general && [5,7].includes(hours)) || (e.sh==='A' && [5,7].includes(hours)) || bNight)){
-      const allowance=dailyAllowances(e.sh,e.oh);
-      if(Number(e.ti)!==allowance.ti || Number(e.ni)!==allowance.ni){
-        changed=true;return{...e,...allowance};
-      }
+    // Recompute with this account's own night/tiffin rules (not the signed-in
+    // account's), for every shift, so stored ti/ni matches the totals.
+    const allowance=['অনুপস্থিত','অনুপস্থিতি','ছুটি','অন্যান্য ছুটি'].includes(e.st)?{ti:0,ni:0}:dailyAllowances(e.sh,e.oh,k);
+    if(Number(e.ti)!==allowance.ti || Number(e.ni)!==allowance.ni){
+      changed=true;return{...e,...allowance};
     }
     return e;
   });
@@ -984,14 +985,17 @@ function applyBk(b){
   if(b.leave!==undefined&&!Array.isArray(b.leave))throw new Error('ব্যাকআপের ছুটির তথ্য সঠিক নয়');
   if(b.fund!==undefined&&b.fund!==null&&!Array.isArray(b.fund)&&typeof b.fund!=='object')throw new Error('ব্যাকআপের তহবিল তথ্য সঠিক নয়');
   if(b.profile!==undefined&&b.profile!==null&&typeof b.profile!=='object')throw new Error('ব্যাকআপের প্রোফাইল তথ্য সঠিক নয়');
-  const expected=String(getU(cur)?.email||'').toLowerCase(),source=String(b.profile?.email||'').toLowerCase();
-  if(expected&&source&&expected!==source)throw new Error('এই ব্যাকআপটি অন্য ইমেইল/ব্যবহারকারীর। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।');
+  const expected=String(getU(cur)?.email||'').toLowerCase(),source=String(b.profile?.email||b.googleEmail||'').toLowerCase();
+  if(expected&&source!==expected)throw new Error('এই ব্যাকআপটি এই অ্যাকাউন্টের ইমেইলের সঙ্গে মেলে না। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।');
+  if(!expected&&b.user&&b.user!==cur&&source)throw new Error('এই ব্যাকআপটি অন্য অ্যাকাউন্টের। নিরাপত্তার জন্য Restore বন্ধ করা হয়েছে।');
+  if(b.rec.some(x=>!Number.isInteger(Number(x.y))||Number(x.y)<2000||Number(x.y)>2100||!Number.isInteger(Number(x.m))||Number(x.m)<1||Number(x.m)>12))throw new Error('ব্যাকআপের বেতন-রেকর্ডে ভুল বছর/মাস আছে');
+  for(const img of [b.idCard,b.photo])if(img&&!(typeof ssSafeImageSrc==='function'&&ssSafeImageSrc(img)))throw new Error('ব্যাকআপের ছবির তথ্য সঠিক নয়');
   if(!confirm('এই অ্যাকাউন্টের বর্তমান তথ্য ব্যাকআপের তথ্য দিয়ে আপডেট হবে। নিরাপত্তার জন্য আগে বর্তমান তথ্যের ব্যাকআপ রাখা আছে কি? Restore চালাবেন?'))return;
   const keys=['rec_'+cur,'day_'+cur,'leave_'+cur,'fund_hist_'+cur,'calendar_holidays_'+cur,'namaz_'+cur,'idcard_'+cur,'photo_'+cur,'accts','sal_'+cur];
   const before=new Map(keys.map(k=>[k,localStorage.getItem(k)]));
   try{
     localStorage.setItem('rec_'+cur,JSON.stringify(b.rec));
-    localStorage.setItem('day_'+cur,JSON.stringify(b.day||[]));
+    if(Array.isArray(b.day))localStorage.setItem('day_'+cur,JSON.stringify(b.day));
     if(Array.isArray(b.leave))localStorage.setItem('leave_'+cur,JSON.stringify(b.leave));
     if(b.fund!==undefined)localStorage.setItem('fund_hist_'+cur,JSON.stringify(b.fund));
     if(b.calendarHolidays!==undefined)localStorage.setItem('calendar_holidays_'+cur,JSON.stringify(b.calendarHolidays));
@@ -1085,7 +1089,7 @@ async function gRestore(){
   if(GCID.startsWith('PASTE')){$('#bkFileIn').click();return}
   try{
     const f=await gFind();
-    if(!f){note('Google Drive-এ এই একাউন্টের কোনো ব্যাকআপ পাওয়া যায়নি।');return}
+    if(!f){note('Google Drive-এ এই অ্যাকাউন্টের কোনো ব্যাকআপ পাওয়া যায়নি।');return}
     const r=await gApi(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
     const backup=await r.json();if(String(backup.googleEmail||'').toLowerCase()!==String(getU(cur).email||'').toLowerCase())throw new Error('Drive ব্যাকআপের ইমেইল বর্তমান ব্যবহারকারীর সঙ্গে মেলেনি।');applyBk(backup);
   }catch(e){note(e.message)}
@@ -1143,7 +1147,7 @@ async function loadSignupSalaryConfig(){
 }
 function registrationCalendarInfo(value){const m=String(value||'').match(new RegExp('^(\\d{4})-(\\d{2})$'));if(!m)return{days:0,fridays:0,workingDays:0};const y=+m[1],mo=+m[2],dim=new Date(y,mo,0).getDate();let fridays=0;for(let d=1;d<=dim;d++)if(new Date(y,mo-1,d).getDay()===5)fridays++;return{days:dim,fridays,workingDays:dim-fridays}}
 function updateRegistrationWorkingDays(){const x=registrationCalendarInfo(document.getElementById('rSalaryMonth')?.value),el=document.getElementById('rDays'),hint=document.getElementById('rDaysHint');if(el)el.textContent=x.workingDays||'—';if(hint)hint.textContent=x.days?x.days+' দিন − শুক্রবার '+x.fridays+' দিন = '+x.workingDays+' কার্যদিবস':'মাস নির্বাচন করুন';return x}
-function updateRegisterSalaryTotal(){const total=Number(document.getElementById('rTotalSalary')?.value)||0,basic=total>2450?(total-2450)/1.5:0,vals={rBasic:basic,rHouse:basic*.5,rMed:750,rTr:450,rFood:1250,rOtRate:basic/208*2};for(const [id,value] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.value=value?value.toFixed(2):'0.00'}const hint=document.getElementById('rSalaryFormulaHint');if(hint)hint.textContent=total>2450?'বেতন কাঠামো স্বয়ংক্রিয়ভাবে আপডেট হয়েছে':'সর্বমোট বেতন ২,৪৫০ টাকার বেশি লিখুন';}
+function updateRegisterSalaryTotal(){const total=Number(document.getElementById('rTotalSalary')?.value)||0,cfg=(typeof signupSalaryConfig==='object'&&signupSalaryConfig)?signupSalaryConfig:{},cfgSum=(Number(cfg.medical)||0)+(Number(cfg.transport)||0)+(Number(cfg.food)||0),med=cfgSum>0?Number(cfg.medical)||0:750,tr=cfgSum>0?Number(cfg.transport)||0:450,food=cfgSum>0?Number(cfg.food)||0:1250,allow=med+tr+food,basic=total>allow?(total-allow)/1.5:0,vals={rBasic:basic,rHouse:basic*.5,rMed:med,rTr:tr,rFood:food,rOtRate:basic/208*2};for(const [id,value] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.value=value?value.toFixed(2):'0.00'}const hint=document.getElementById('rSalaryFormulaHint');if(hint)hint.textContent=total>allow?'বেতন কাঠামো স্বয়ংক্রিয়ভাবে আপডেট হয়েছে':'সর্বমোট বেতন '+bn(allow)+' টাকার বেশি লিখুন';}
 let registrationOcrResult=null;
 function normalizeEmployeeId(value){return String(value||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^A-Z0-9]/gi,'').toUpperCase()}
 function loadTesseract(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(window._tesseractLoad)return window._tesseractLoad;window._tesseractLoad=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';x.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR ইঞ্জিন চালু হয়নি'));x.onerror=()=>{window._tesseractLoad=null;reject(new Error('OCR ইঞ্জিন ডাউনলোড হয়নি; ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন'))};document.head.appendChild(x)}).catch(err=>{window._tesseractLoad=null;throw err});return window._tesseractLoad}
@@ -1297,8 +1301,8 @@ async function regNow(){
   const key='srv'+remoteAuth.user.id,all=custom();all[key]=prof;
   if(!put('accts',all))return E('ফোনে অ্যাকাউন্ট তথ্য সংরক্ষণ করা যায়নি।');
   await persistOfflineCredential(key,user,password);localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
-  const answerHash=await sha(v('rA').toLowerCase()),code=genCode(),codeHash=await sha(normCode(code));
-  put('rq_'+key,{q:document.getElementById('rQ').value,h:answerHash,hc:codeHash});
+  const rqSalt=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),answerHash=await ssRecoveryHash(v('rA').toLowerCase(),rqSalt),code=genCode(),codeHash=await sha(normCode(code));
+  put('rq_'+key,{q:document.getElementById('rQ').value,v:2,salt:rqSalt,h:answerHash,hc:codeHash});
   await cloudSync(key).catch(()=>{});
   showCreated(user,code);
  }catch(e){showErr('অ্যাকাউন্ট তৈরি হয়নি: '+(e.message||e))}
@@ -1352,6 +1356,11 @@ function sha256js(bytes){
  }
  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
 }
+async function ssRecoveryHash(answer,salt){
+  // Slow salted hash for the low-entropy recovery answer (audit security M6).
+  if(window.crypto&&crypto.subtle){try{const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(answer),'PBKDF2',false,['deriveBits']);const saltBytes=Uint8Array.from((salt.match(/../g)||[]),x=>parseInt(x,16));const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:saltBytes,iterations:210000,hash:'SHA-256'},material,256);return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}}
+  let h=await sha(salt+':'+answer);for(let i=0;i<5000;i++)h=await sha(h+':'+salt);return h;
+}
 async function sha(t){
   const b=new TextEncoder().encode(t);
   if(window.crypto&&crypto.subtle){try{const h=await crypto.subtle.digest('SHA-256',b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}}
@@ -1381,8 +1390,11 @@ async function recStep2(){
   if(Date.now()<lk.until)return $('#err').textContent='অনেকবার ভুল হয়েছে। '+bn(Math.ceil((lk.until-Date.now())/60000))+' মিনিট পরে আবার চেষ্টা করুন';
   let rq=null;try{rq=JSON.parse(localStorage.getItem('rq_'+recKey))}catch(e){}
   const x=$('#vA').value.trim();
-  const hA=await sha(x.toLowerCase()),hC=await sha(normCode(x));
-  const ok=!!rq&&((rq.h&&(hA===rq.h||hC===rq.hc))||(rq.a&&x.toLowerCase()===rq.a));
+  const hC=await sha(normCode(x));
+  let answerOk=false;
+  if(rq&&rq.h){answerOk=rq.v===2&&rq.salt?(await ssRecoveryHash(x.toLowerCase(),rq.salt))===rq.h:(await sha(x.toLowerCase()))===rq.h}
+  const ok=!!rq&&((rq.h&&(answerOk||hC===rq.hc))||(rq.a&&x.toLowerCase()===rq.a));
+  if(ok&&answerOk&&rq.v!==2){const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');put('rq_'+recKey,{...rq,v:2,salt,h:await ssRecoveryHash(x.toLowerCase(),salt)})}
   if(!ok){
     const n=lk.n+1;
     put('lock_'+recKey,n>=5?{n:0,until:Date.now()+10*60000}:{n,until:0});
@@ -1399,7 +1411,7 @@ async function recStep3(){
   if(p.length<8)return $('#err').textContent='পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে';
   if(p!==p2)return $('#err').textContent='পাসওয়ার্ড দুবার মেলেনি';
   await persistOfflineCredential(recKey,creds(recKey).user,p);
-  note('নতুন পাসওয়ার্ড সংরক্ষিত হয়েছে। এখন লগইন করুন।');authTab('l');
+  note('এই ফোনের লগইন পাসওয়ার্ড বদলেছে। সার্ভারের পাসওয়ার্ড বদলায়নি; অনলাইন লগইনে সমস্যা হলে Admin-এর সাহায্য নিন। এখন লগইন করুন।');authTab('l');
 }
 authTab('l');
 </script>
@@ -1436,7 +1448,7 @@ const GENERAL_NIGHT_AMT=100;
    A Shift + 5h/7h OT => ৳0.
    B Shift + any OT from 1 hour => fixed ৳45 night bill.
 */
-function dailyAllowances(shift,overtimeHours){const hours=Math.max(0,Number(overtimeHours)||0),rules=nightTiffinRulesFor(getU(cur)||{}),out={ti:0,ni:0},used={tiffin:false,night:false};for(const r of rules){if(r.shift!==shift||!['tiffin','night'].includes(r.bill)||used[r.bill])continue;const h=Math.max(0,Number(r.hours)||0),mx=Math.max(h,Number(r.maxHours)||h),ok=r.op==='eq'?hours===h:r.op==='min'?hours>=h:r.op==='gt'?hours>h:r.op==='range'?hours>=h&&hours<=mx:false;if(ok){out[r.bill==='tiffin'?'ti':'ni']+=Math.max(0,Number(r.amount)||0);used[r.bill]=true}}return out}
+function dailyAllowances(shift,overtimeHours,k=cur){const hours=Math.max(0,Number(overtimeHours)||0),rules=nightTiffinRulesFor(getU(k)||{},k),out={ti:0,ni:0},used={tiffin:false,night:false};for(const r of rules){if(r.shift!==shift||!['tiffin','night'].includes(r.bill)||used[r.bill])continue;const h=Math.max(0,Number(r.hours)||0),mx=Math.max(h,Number(r.maxHours)||h),ok=r.op==='eq'?hours===h:r.op==='min'?hours>=h:r.op==='gt'?hours>h:r.op==='range'?hours>=h&&hours<=mx:false;if(ok){out[r.bill==='tiffin'?'ti':'ni']+=Math.max(0,Number(r.amount)||0);used[r.bill]=true}}return out}
 
 function ratesOf(u){
   const sal=Object.values(u.e).reduce((a,b)=>a+b,0)+u.adj;
@@ -1541,7 +1553,7 @@ function openGuideLesson(index){
 function guideView(){
  const q=String(window.guideSearch||'').toLowerCase(),idx=Number(window.guideLesson??-1),items=GUIDE_CONTENT.map((x,i)=>({x,i})).filter(o=>(o.x[0]+' '+o.x[1]).toLowerCase().includes(q));
  const css='<style>.guide-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0;padding:15px;border-radius:17px;background:linear-gradient(140deg,#142b1c,#0d1b12);color:#edf6f1;border:1px solid #315b40;font:inherit}.guide-item:active{transform:scale(.985);border-color:#5de596}.guide-number{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;background:rgba(91,228,148,.14);color:#8df0b4;font-weight:900}.guide-content{line-height:1.9;color:#e5e9e4}.guide-content h5{color:#8df0b4;font-size:1rem;margin:16px 0 6px}.guide-content ol,.guide-content ul{padding-left:22px;margin:8px 0}.guide-tip{padding:12px 14px;border-left:3px solid #5de596;background:rgba(91,228,148,.08);border-radius:10px;margin:14px 0}</style>';
- const search='<input class="f" value="'+String(window.guideSearch||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" placeholder="নির্দেশিকা খুঁজুন" oninput="window.guideSearch=this.value;show(\'guide\',true)">';
+ const search='<input class="f" id="guideSearchInput" aria-label="নির্দেশিকা খুঁজুন" value="'+String(window.guideSearch||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" placeholder="নির্দেশিকা খুঁজুন" oninput="window.guideSearch=this.value;clearTimeout(window._guideSearchTimer);window._guideSearchTimer=setTimeout(function(){show(\'guide\',true);var i=document.getElementById(\'guideSearchInput\');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}},250)">';
  if(idx<0||!GUIDE_CONTENT[idx])return css+'<div class="card hero"><h4>স্মার্ট স্যালারি — ব্যবহার নির্দেশিকা</h4><p class="muted">প্রতিটি অধ্যায় আলাদা পৃষ্ঠায় খুলবে। ধাপে ধাপে নির্দেশনা অনুসরণ করুন।</p>'+search+'</div><div class="card"><h4>নির্দেশিকার অধ্যায়সমূহ</h4>'+items.map(o=>'<button class="guide-item" onclick="openGuideLesson('+o.i+')"><span class="guide-number">'+bn(o.i+1)+'</span><span><b>'+o.x[0]+'</b><small class="muted" style="display:block">বিস্তারিত নির্দেশিকা খুলুন →</small></span></button>').join('')+'</div><button class="btn2" onclick="show(\'dash\')">হোমে ফিরুন</button>';
  const chosen=GUIDE_CONTENT[idx];
  return css+'<div class="card hero"><button class="btn2" onclick="openGuideLesson(-1)">← সব অধ্যায়</button><div class="muted" style="margin-top:12px">অধ্যায় '+bn(idx+1)+' / '+bn(GUIDE_CONTENT.length)+'</div><h4 style="margin-top:8px">'+chosen[0]+'</h4></div><div class="card"><div class="guide-content">'+chosen[1]+'</div><div class="grid2" style="margin-top:18px"><button class="btn2" '+(idx===0?'disabled':'')+' onclick="openGuideLesson('+Math.max(0,idx-1)+')">← আগের অধ্যায়</button><button class="loginbtn" '+(idx===GUIDE_CONTENT.length-1?'disabled':'')+' onclick="openGuideLesson('+Math.min(GUIDE_CONTENT.length-1,idx+1)+')">পরের অধ্যায় →</button></div></div><div class="guide-tip muted">নির্দেশিকার লেখা অ্যাপের বর্তমান ফিচার অনুযায়ী। প্রকৃত অ্যাপ-স্ক্রিনশট বা ভিডিও সংযুক্ত না থাকলে কোনো নমুনাকে আসল স্ক্রিনশট হিসেবে দেখানো হয় না।</div>';
@@ -1835,6 +1847,9 @@ async function shareApp(){
   }catch(e){if(e?.name!=='AbortError')note('শেয়ার করা যায়নি। আবার চেষ্টা করুন।')}
 }
 function logout(){
+  const k=cur,token=k?localStorage.getItem('api_token_'+k):null,nativeToken=k?localStorage.getItem('native_push_token_'+k):null;
+  if(k&&token&&window.API_BASE){if(nativeToken)apiCall('/api/push/native-subscribe',{method:'DELETE',body:JSON.stringify({token:nativeToken})},token).catch(()=>{});else if(navigator.serviceWorker?.ready)navigator.serviceWorker.ready.then(reg=>reg.pushManager?.getSubscription()).then(sub=>{if(sub)return apiCall('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})},token)}).catch(()=>{})}
+  if(k){localStorage.removeItem('api_token_'+k);localStorage.removeItem('native_push_token_'+k)}
   localStorage.removeItem('sess');clearDriveSession();cur=null;
   $('#sheet').classList.add('hidden');$('#app').classList.add('hidden');$('#nav').classList.add('hidden');
   $('#login').classList.remove('hidden','vanish');authTab('l');
@@ -1842,7 +1857,7 @@ function logout(){
 function openSwitch(){
   const s=$('#sheet');
   s.innerHTML=`<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()">
-    <h4>একাউন্ট পরিচালনা</h4><p class="muted">ফোনে যোগ করা হিসাব পরিবর্তন বা শুধু এই ফোন থেকে মুছে ফেলুন। সার্ভারের অ্যাকাউন্ট মুছবে না।</p>
+    <h4>অ্যাকাউন্ট পরিচালনা</h4><p class="muted">ফোনে যোগ করা হিসাব পরিবর্তন বা শুধু এই ফোন থেকে মুছে ফেলুন। সার্ভারের অ্যাকাউন্ট মুছবে না।</p>
     ${allEntries().map(([k,v])=>`<div class="acc" style="justify-content:space-between;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1" onclick="switchTo('${k}')"><div class="avatar" style="pointer-events:none">${ssEscapeHtml(String(v.ename||'?')[0])}</div><div><b>${ssEscapeHtml(v.name)}</b><div class="muted">${ssEscapeHtml(v.desig)}</div></div></div><button class="sb d" type="button" onclick="event.stopPropagation();deletePhoneAccount('${k}')">ফোন থেকে ডিলিট</button></div>`).join('')}
     <button class="btn2" onclick="addAccount()">+ আরেকটি হিসাব যোগ করুন</button>
     <button class="btn2" onclick="logout()">লগআউট করুন</button>
@@ -1879,7 +1894,7 @@ function chime(){
 
 
 /* বেতন কাঠামো এডিট */
-function nightTiffinRulesFor(u){const saved=ovr(cur)||{};if(Array.isArray(saved.nightTiffinRules))return saved.nightTiffinRules;if(Array.isArray(u?.nightTiffinRules))return u.nightTiffinRules;return [{shift:'General',bill:'tiffin',op:'eq',hours:5,maxHours:5,amount:22,extra:'ঠিক ৫ ঘণ্টা ওভারটাইম'},{shift:'General',bill:'night',op:'eq',hours:7,maxHours:7,amount:100,extra:'ঠিক ৭ ঘণ্টা ওভারটাইম'},{shift:'B',bill:'night',op:'min',hours:1,maxHours:1,amount:45,extra:'১ ঘণ্টা বা বেশি ওভারটাইম'}]}
+function nightTiffinRulesFor(u,k=cur){const saved=ovr(k)||{};if(Array.isArray(saved.nightTiffinRules))return saved.nightTiffinRules;if(Array.isArray(u?.nightTiffinRules))return u.nightTiffinRules;return [{shift:'General',bill:'tiffin',op:'eq',hours:5,maxHours:5,amount:22,extra:'ঠিক ৫ ঘণ্টা ওভারটাইম'},{shift:'General',bill:'night',op:'eq',hours:7,maxHours:7,amount:100,extra:'ঠিক ৭ ঘণ্টা ওভারটাইম'},{shift:'B',bill:'night',op:'min',hours:1,maxHours:1,amount:45,extra:'১ ঘণ্টা বা বেশি ওভারটাইম'}]}
 function nightTiffinRuleRow(r={}){const o=(v,a)=>a.map(([k,t])=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+t+'</option>').join('');return '<div class="nt-rule card" style="padding:12px;margin:10px 0"><div class="grid2"><div><span class="lbl">শিফট</span><select class="f nt-shift">'+o(r.shift||'A',[['A','A Shift'],['B','B Shift'],['General','General Shift']])+'</select></div><div><span class="lbl">বিল</span><select class="f nt-bill">'+o(r.bill||'tiffin',[['tiffin','টিফিন বিল'],['night','নাইট বিল']])+'</select></div><div><span class="lbl">শর্ত</span><select class="f nt-op">'+o(r.op||'eq',[['eq','ঠিক সমান'],['min','কমপক্ষে'],['gt','এর বেশি'],['range','ঘণ্টার মধ্যে']])+'</select></div><div><span class="lbl">ওভারটাইম ঘণ্টা</span><input class="f nt-hours" type="number" min="0" step=".5" value="'+(Number(r.hours)||0)+'"></div><div><span class="lbl">সর্বোচ্চ ঘণ্টা (রেঞ্জ)</span><input class="f nt-max" type="number" min="0" step=".5" value="'+(Number(r.maxHours)||0)+'"></div><div><span class="lbl">বিলের টাকা (৳)</span><input class="f nt-amount" type="number" min="0" step=".01" value="'+(Number(r.amount)||0)+'"></div><div style="grid-column:1/-1"><span class="lbl">অতিরিক্ত শর্ত / নোট</span><input class="f nt-extra" maxlength="180" value="'+ssEscapeHtml(r.extra||'')+'"></div></div><button type="button" class="btn2" onclick="this.closest(\'.nt-rule\').remove()">সূত্র বাদ দিন</button></div>'}
 function nightTiffinRulesHtml(u){return nightTiffinRulesFor(u).map(nightTiffinRuleRow).join('')}
 function addNightTiffinRule(){const b=document.getElementById('ntRuleRows');if(b)b.insertAdjacentHTML('beforeend',nightTiffinRuleRow({shift:'A',bill:'tiffin',op:'eq',hours:1,amount:0}))}
@@ -1955,10 +1970,10 @@ function removeOfficeSlipImage(){
 }
 function saveSal(){
  const g=id=>Number(document.getElementById(id)?.value)||0,old=ovr(cur)||{};
- const next={...old,e:{basic:g('sal_basic'),house:g('sal_house'),medical:g('sal_medical'),travel:g('sal_travel'),food:g('sal_food')},adj:g('sal_adj'),
- attB:g('sal_attB'),shiftB:g('sal_shiftB'),festivalBonus:g('sal_festivalBonus'),
- festivalMonths:String(document.getElementById('sal_festivalMonths')?.value||'').trim(),fundDed:g('sal_fundDed'),busDed:g('sal_busDed')};
- if(put('sal_'+cur,next)){try{refreshAutoFinalizedSalaryRecords(cur)}catch(e){console.warn('Auto payslip refresh skipped',e)}cloudSync(cur).catch(()=>{});note('বেতন কাঠামো, বোনাস ও কর্তনের তথ্য সংরক্ষিত হয়েছে; স্বয়ংক্রিয় পে স্লিপও হালনাগাদ হয়েছে');show('salary')}else note('তথ্য সংরক্ষণ করা যায়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');
+ const nn=id=>Math.max(0,g(id));const next={...old,e:{basic:nn('sal_basic'),house:nn('sal_house'),medical:nn('sal_medical'),travel:nn('sal_travel'),food:nn('sal_food')},adj:g('sal_adj'),
+ attB:nn('sal_attB'),shiftB:nn('sal_shiftB'),festivalBonus:nn('sal_festivalBonus'),
+ festivalMonths:String(document.getElementById('sal_festivalMonths')?.value||'').trim(),fundDed:nn('sal_fundDed'),busDed:nn('sal_busDed')};
+ if(put('sal_'+cur,next)){try{refreshAutoFinalizedSalaryRecords(cur)}catch(e){console.warn('Auto payslip refresh skipped',e)}cloudSync(cur).catch(()=>{});note(next.e.basic>0?'বেতন কাঠামো, বোনাস ও কর্তনের তথ্য সংরক্ষিত হয়েছে; স্বয়ংক্রিয় পে স্লিপও হালনাগাদ হয়েছে':'সতর্কতা: মূল বেতন ০ থাকায় ওভারটাইমের টাকা ০ দেখাবে। বেতন কাঠামো সংরক্ষিত হয়েছে।');show('salary')}else note('তথ্য সংরক্ষণ করা যায়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');
 }
 function resetSal(){localStorage.removeItem('sal_'+cur);try{refreshAutoFinalizedSalaryRecords(cur)}catch(e){}cloudSync(cur).catch(()=>{});note('প্রাথমিক বেতন কাঠামো ফিরিয়ে আনা হয়েছে');show('salary')}
 
@@ -2021,7 +2036,7 @@ function inputView(u){
   const rows=ents.map(e=>{const c=dayCalc(e,perDay,rate),d=+e.d.slice(8),wd=weekday(vY,vM,d);return `<tr><td>${bn(d)}</td><td>${wd==='Fri'?'<span class="fridayTag">Fri</span>':wd}</td><td>${e.sh||'—'}</td><td>${bn(e.oh||0)}</td><td>${tk(+c.ot.toFixed(2))}</td><td>${tk(c.ti||0)}</td><td>${tk(c.ni||0)}</td><td><b>${tk(+c.tot.toFixed(2))}</b></td><td><button class="sb d" onclick="delDay('${e.d}')">মুছুন</button></td></tr>`}).join('');
   const dOptions=dOpts.map(d=>{const w=weekday(vY,vM,d),fri=w==='Fri';return `<option value="${d}" ${d===defDay?'selected':''} ${fri?'class="fridayOption" style="background:#2e7c4e;color:white"':''}>${fri?'🔴 ':''}${d} — ${w}${fri?' ★':''}</option>`}).join('');
   return `<div class="card"><h4>প্রতিদিনের ডিউটি ইনপুট</h4><div class="grid2">
-    <div><span class="lbl">বছর</span><select onchange="vY=+this.value;show('input')">${opt([2023,2024,2025,2026,2027,2028],vY)}</select></div>
+    <div><span class="lbl">বছর</span><select onchange="vY=+this.value;show('input')">${opt(Array.from({length:Math.max(6,new Date().getFullYear()-2021)},(_,i)=>2023+i),vY)}</select></div>
     <div><span class="lbl">মাস</span><select onchange="vM=+this.value;show('input')">${opt([1,2,3,4,5,6,7,8,9,10,11,12],vM,x=>MONTHS[x-1])}</select></div>
     <div><span class="lbl">তারিখ (শুক্রবার লাল)</span><select id="iD" onchange="preview()">${dOptions}</select></div>
     <div><span class="lbl">শিফট</span><select id="iS" onchange="preview()">${opt(DAY_SH,'A')}</select></div>
@@ -2043,7 +2058,7 @@ function totalsCard(u){
  const row=(label,value)=>'<div class="row"><span>'+label+'</span><b>'+value+'</b></div>',otRows=[...t.otBuckets.entries()].sort((a,b)=>a[0]-b[0]).map(([h,count])=>row(bn(h)+' ঘণ্টা ওভারটাইম',bn(count)+' দিন')).join('');
  return '<div class="card"><h4>ডিউটি ও ওভারটাইম সারাংশ — '+MONTHS[vM-1]+' '+bn(vY)+'</h4><div class="summaryGrid">'+[['মোট কাজের দিন',t.work],['A শিফট',t.a],['B শিফট',t.b],['General ডিউটি',t.general],['ছুটি',t.leave],['অনুপস্থিতি',t.abs],['সাপ্তাহিক ছুটি',t.weekly],['শুক্রবারের এন্ট্রি',t.friday],['মোট OT ঘণ্টা',t.hours]].map(([label,value])=>'<div class="summaryCell"><span class="muted">'+label+'</span><b>'+bn(value)+'</b></div>').join('')+'</div>'+row('মূল বেতন ও ভাতা',tk(+base.toFixed(2)))+row('ওভারটাইম টাকা',tk(+t.ot.toFixed(2)))+row('টিফিন বিল',tk(t.ti))+row('নাইট বিল',tk(t.ni))+row('হাজিরা বোনাস',tk(attendance))+row('শিফট বোনাস',tk(shift))+row('উৎসব বোনাস',tk(festival))+row('ভবিষ্যৎ তহবিল কর্তন',tk(fund))+row('বাস ভাড়া কর্তন',tk(bus))+row('অন্যান্য আয়',tk(extraIncome))+row('অন্যান্য কর্তন',tk(extraDeduction+negativeAdjustment))+'<h5 style="margin:12px 0 6px">ইনপুট অনুযায়ী ওভারটাইমের ধরন</h5>'+(otRows||'<p class="muted">এ মাসে ওভারটাইম ইনপুট নেই।</p>')+'<div class="row" style="font-weight:800;font-size:1.05rem;margin-top:8px"><span>মোট চূড়ান্ত প্রাপ্য</span><b style="color:var(--gold)">'+tk(+total.toFixed(2))+'</b></div></div>';
 }
-function imageFileData(file,maxDim=1400,quality=.88){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('ছবির ফাইল সঠিক নয়'));const rd=new FileReader();rd.onerror=()=>reject(new Error('ছবি পড়া যায়নি'));rd.onload=()=>{const im=new Image();im.onerror=()=>reject(new Error('ছবি খোলা যায়নি'));im.onload=()=>{const sc=Math.min(1,maxDim/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};im.src=rd.result};rd.readAsDataURL(file)})}
+function imageFileData(file,maxDim=1400,quality=.88){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('ছবির ফাইল সঠিক নয়'));if(file.size>12*1024*1024)return reject(new Error('ছবি ১২ MB-এর বেশি। ছোট ছবি নির্বাচন করুন।'));const rd=new FileReader();rd.onerror=()=>reject(new Error('ছবি পড়া যায়নি'));rd.onload=()=>{const im=new Image();im.onerror=()=>reject(new Error('ছবি খোলা যায়নি'));im.onload=()=>{const sc=Math.min(1,maxDim/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};im.src=rd.result};rd.readAsDataURL(file)})}
 function saveIdCard(ev){const f=ev.target.files?.[0];if(!f)return;imageFileData(f,1400,.9).then(data=>{try{localStorage.setItem('idcard_'+cur,data);note('অফিস আইডি কার্ড সংরক্ষণ হয়েছে');queueCloudSync(cur);queueLocalBackupForKey('idcard_'+cur);show('profile')}catch(e){note('ছবি বেশি বড়। ছোট/কম রেজুলেশনের ছবি দিয়ে আবার চেষ্টা করুন')}}).catch(e=>note(e.message))}
 
 function pushBase64ToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
@@ -2249,7 +2264,7 @@ async function openNotificationSettings(){
  else note('Chrome বা Android-এর Apps → Notifications সেটিংসে গিয়ে অনুমতি দিন।');
 }
 function profileView(u){const fields=[['name','নাম'],['ename','ইংরেজি নাম'],['email','ব্যক্তিগত ইমেইল (Google Drive)'],['id','কর্মী আইডি'],['desig','পদবি'],['company','কোম্পানি'],['dept','বিভাগ'],['grade','গ্রেড'],['doj','যোগদানের তারিখ'],['days','মাসিক কার্যদিবস'],['present','উপস্থিতি'],['div','ডিভিশন'],['sec','সেকশন'],['sub','সাব-সেকশন'],['unit','ইউনিট'],['floor','ফ্লোর'],['line','লাইন']];const idcard=localStorage.getItem('idcard_'+cur);return `<div class="card"><h4>দৈনিক কোরআন ও হাদিস নোটিফিকেশন</h4><p class="muted">সকাল ৯টায় কোরআনের আয়াত এবং রাত ৯টায় সহিহ বুখারি/মুসলিমের হাদিস পেতে অনুমতি দিন।</p><button class="loginbtn" type="button" onclick="enableDailyNotifications()">নোটিফিকেশন চালু করুন</button><button class="btn2" type="button" onclick="disableDailyNotifications()">নোটিফিকেশন বন্ধ করুন</button><p id="pushStatus" class="muted" style="margin-top:8px">নোটিফিকেশন চালু করতে এই বোতামে চাপ দিন।</p></div><div class="card hero"><h4>আমার প্রোফাইল</h4><p class="muted">এখানে ব্যক্তিগত ও চাকরির তথ্য পরিবর্তন করতে পারবেন।</p></div><div class="card"><h4>অফিস আইডি কার্ড</h4>${ssSafeImageSrc(idcard)?`<img src="${ssSafeImageSrc(idcard)}" alt="Office ID Card" style="width:100%;max-width:520px;max-height:360px;object-fit:contain;background:#fff;border-radius:14px">`:'<p class="muted">এখনও আইডি কার্ডের ছবি যোগ করা হয়নি।</p>'}<label class="lbl" style="display:block;margin-top:12px">ছবি যোগ / পরিবর্তন</label><input type="file" accept="image/*" onchange="saveIdCard(event)" style="width:100%"></div><div class="card"><h4>ব্যক্তিগত ও চাকরির তথ্য</h4><div class="grid2">${fields.map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" id="pf_${k}" value="${ssEscapeHtml(u[k]??'')}" ${k==='days'||k==='present'?'type="number"':k==='email'?'type="email"':''}></div>`).join('')}</div><h4 style="margin-top:16px">বেতন কাঠামো</h4><div class="grid2">${[['basic','মূল বেতন'],['house','বাড়ি ভাড়া'],['medical','চিকিৎসা'],['travel','যাতায়াত'],['food','খাদ্য'],['adj','সমন্বয়'],['attB','হাজিরা বোনাস'],['shiftB','শিফট ভাতা'],['busDed','বাস ভাড়া কর্তন'],['fundDed','ভবিষ্যৎ তহবিল কর্তন']].map(([k,l])=>`<div class="profileField"><label>${l}</label><input class="f" type="number" id="pf_${k}" value="${k==='adj'?u.adj:(k in (u.e||{})?((u.e||{})[k]||0):(u[k]||0))}"></div>`).join('')}</div><button class="loginbtn" style="margin-top:14px" onclick="saveProfile()">প্রোফাইল সংরক্ষণ করুন</button></div>`}
-function saveProfile(){const old=getU(cur),obj={...old};['name','ename','email','id','desig','company','dept','grade','doj','days','present','div','sec','sub','unit','floor','line'].forEach(k=>{const el=$('#pf_'+k);if(el)obj[k]=el.value});obj.days=+obj.days||0;obj.present=+obj.present||0;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(obj.email||'')){note('Google Drive Backup-এর জন্য সঠিক ব্যক্তিগত ইমেইল যোগ করুন');return}obj.email=obj.email.toLowerCase();const e={};['basic','house','medical','travel','food'].forEach(k=>e[k]=+$('#pf_'+k).value||0);const adj=+$('#pf_adj').value||0;const extras={attB:+$('#pf_attB').value||0,shiftB:+$('#pf_shiftB').value||0,busDed:+$('#pf_busDed').value||0,fundDed:+$('#pf_fundDed').value||0};const all=custom(),prevOvr=ovr(cur)||{},preserved={};['nightTiffinRules','payslipOcrConsent','payslipTemplate','payslipLayout'].forEach(key=>{if(prevOvr[key]!==undefined)preserved[key]=prevOvr[key]});if(Array.isArray(preserved.nightTiffinRules))obj.nightTiffinRules=preserved.nightTiffinRules;all[cur]={...all[cur],...obj,e,adj,...extras};if(put('accts',all)){if(Object.keys(preserved).length)put('sal_'+cur,preserved);else localStorage.removeItem('sal_'+cur);note('প্রোফাইল ও বেতন আপডেট হয়েছে');if(window.API_BASE&&localStorage.getItem('api_token_'+cur))apiCall('/api/profile',{method:'PATCH',body:JSON.stringify({profile:{email:obj.email,name:obj.name,ename:obj.ename,desig:obj.desig,employeeCode:obj.id}})},localStorage.getItem('api_token_'+cur)).catch(e=>note('সার্ভারে প্রোফাইল আপডেট হয়নি: '+e.message));cloudSync(cur).catch(()=>{});show('dash')}else note('সংরক্ষণ করা যায়নি')}
+function saveProfile(){const old=getU(cur),obj={...old};['name','ename','email','id','desig','company','dept','grade','doj','days','present','div','sec','sub','unit','floor','line'].forEach(k=>{const el=$('#pf_'+k);if(el)obj[k]=el.value});obj.days=Math.max(0,+obj.days||0);obj.present=Math.max(0,+obj.present||0);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(obj.email||'')){note('Google Drive Backup-এর জন্য সঠিক ব্যক্তিগত ইমেইল যোগ করুন');return}obj.email=obj.email.toLowerCase();const e={};['basic','house','medical','travel','food'].forEach(k=>e[k]=Math.max(0,+$('#pf_'+k).value||0));const adj=+$('#pf_adj').value||0;const extras={attB:Math.max(0,+$('#pf_attB').value||0),shiftB:Math.max(0,+$('#pf_shiftB').value||0),busDed:Math.max(0,+$('#pf_busDed').value||0),fundDed:Math.max(0,+$('#pf_fundDed').value||0)};const all=custom(),prevOvr=ovr(cur)||{},preserved={};['nightTiffinRules','payslipOcrConsent','payslipTemplate','payslipLayout'].forEach(key=>{if(prevOvr[key]!==undefined)preserved[key]=prevOvr[key]});if(Array.isArray(preserved.nightTiffinRules))obj.nightTiffinRules=preserved.nightTiffinRules;all[cur]={...all[cur],...obj,e,adj,...extras};if(put('accts',all)){if(Object.keys(preserved).length)put('sal_'+cur,preserved);else localStorage.removeItem('sal_'+cur);note('প্রোফাইল ও বেতন আপডেট হয়েছে');if(window.API_BASE&&localStorage.getItem('api_token_'+cur))apiCall('/api/profile',{method:'PATCH',body:JSON.stringify({profile:{email:obj.email,name:obj.name,ename:obj.ename,desig:obj.desig,employeeCode:obj.id}})},localStorage.getItem('api_token_'+cur)).catch(e=>note('সার্ভারে প্রোফাইল আপডেট হয়নি: '+e.message));cloudSync(cur).catch(()=>{});show('dash')}else note('সংরক্ষণ করা যায়নি')}
 function histAutoTotal(k,y,m,oh,fund,rateOverride){
  const u=getU(k),rt=ratesOf(u),b=monthlyAutoBonuses(k,y,m),base=rt.sal-(b.absentDays||0)*rt.perDay,rate=+rateOverride||rt.rate;
  const tn=monthEntries(k,y,m).reduce((a,e)=>{const c=dayCalc(e,0,rate);return a+c.ti+c.ni},0),ot=(+oh||0)*rate,fd=+fund||0,bus=+(u.busDed||0),festival=b.festivalBonus||0;
@@ -2257,7 +2272,7 @@ function histAutoTotal(k,y,m,oh,fund,rateOverride){
  return{base,rate,ot,tn,gross,fund:fd,bus,att:b.attendanceBonus,shift:b.shiftBonus,festival,leaveDays:b.leaveDays,absentDays:b.absentDays,dutyDays:b.dutyDays,workingDays:b.workingDays,recordedWorkdays:b.recordedWorkdays,isComplete:b.isComplete,total:Math.round(total*100)/100};
 }
 function salaryHistoryView(u,R){
-  const years=[2023,2024,2025,2026,2027,2028],yr=window.histYear||2026;
+  const years=Array.from({length:Math.max(6,new Date().getFullYear()-2021)},(_,i)=>2023+i),yr=window.histYear||new Date().getFullYear();
   const records=R.filter(r=>r.y===yr).sort((a,b)=>a.m-b.m);
   const legacyFund=store('fund_hist_'+cur)||{};
   const fundFor=r=>r&&r.fund!==undefined&&r.fund!==null?Math.max(0,+r.fund||0):Math.max(0,+((legacyFund[r.y]||[])[r.m-1])||0);
@@ -2376,14 +2391,14 @@ function saveLeave(){
  const type=$('#leaveType')?.value,dates=[...new Set(leaveSelectedDates)].sort(),reason=$('#leaveReason')?.value.trim()||'';
  if(!dates.length){note('ক্যালেন্ডার থেকে অন্তত একটি তারিখ নির্বাচন করুন');return}
  if(type==='other'&&!reason){note('অন্যান্য ছুটির কারণ লিখুন');return}
- const rows=leaveRows(),id=leaveEditId||('L'+Date.now());
+ const rows=leaveRows();if(!leaveEditId&&rows.some(x=>x.type===type&&JSON.stringify([...(x.dates||[])].sort())===JSON.stringify(dates)&&(x.reason||'')===reason)){note('একই ছুটির রেকর্ড আগেই সংরক্ষিত আছে');return}const id=leaveEditId||('L'+Date.now());
  const rec={id,serial:leaveEditId?(rows.find(x=>x.id===leaveEditId)?.serial||rows.length+1):rows.reduce((m,x)=>Math.max(m,+x.serial||0),0)+1,type,dates,reason,updatedAt:new Date().toISOString()};
  const next=leaveEditId?rows.map(x=>x.id===leaveEditId?rec:x):[...rows,rec];
  if(!put('leave_'+cur,next)){note('ছুটির তথ্য সংরক্ষণ করা যায়নি');return}
  leaveSelectedDates=[];leaveEditId=null;leaveCalendarOpen=false;leaveDetailType=type;cloudSync(cur).catch(()=>{});note('ছুটির হিসাব সংরক্ষিত হয়েছে');show('leave');
 }
 function editLeave(id){const r=leaveRows().find(x=>x.id===id);if(!r)return;leaveEditId=id;leaveCalendarOpen=true;leaveSelectedDates=[...(r.dates||[])];if(leaveSelectedDates.length){const d=leaveSelectedDates[0].split('-');leaveCalY=+d[0];leaveCalM=+d[1]}show('leave')}
-function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;put('leave_'+cur,leaveRows().filter(x=>x.id!==id));cloudSync(cur).catch(()=>{});show('leave')}
+function deleteLeave(id){if(!confirm('এই ছুটির রেকর্ড মুছে ফেলবেন?'))return;if(!put('leave_'+cur,leaveRows().filter(x=>x.id!==id))){note('ছুটির রেকর্ড মোছা যায়নি। ফোনের স্টোরেজ পরীক্ষা করুন।');return}cloudSync(cur).catch(()=>{});show('leave')}
 function cancelLeaveEdit(){leaveEditId=null;leaveSelectedDates=[];leaveCalendarOpen=false;show('leave')}
 function hist(u,R){return salaryHistoryView(u,R)}
 function monthWorkCalendar(k,y,m){
@@ -2474,7 +2489,7 @@ function loadXlsxLibrary(){
   return window._salaryXlsxPromise;
 }
 function sheetMonth(v){
-  const z=String(v??'').trim().toLowerCase();
+  const z=String(v??'').trim().toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
   const names=['january','february','march','april','may','june','july','august','september','october','november','december'];
   const bnNames=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
   let n=Number(z);if(Number.isInteger(n)&&n>=1&&n<=12)return n;
@@ -2503,6 +2518,7 @@ function parseSalaryNumber(v){
 }
 async function importSalarySheet(ev){
  const file=ev.target.files?.[0];if(!file)return;
+ if(file.size>8*1024*1024){note('ফাইল ৮ MB-এর বেশি। ছোট Excel/CSV ফাইল নির্বাচন করুন।');ev.target.value='';return}
  try{
   let rows=[];
   const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -2528,7 +2544,7 @@ async function importSalarySheet(ev){
       const y=parseSalaryNumber(row[ky]),m=sheetMonth(row[km]),pay=parseSalaryNumber(row[kp]);
       const fund=kf?parseSalaryNumber(row[kf]):0;
       const oh=ko?parseSalaryNumber(row[ko]):0;
-      if(!Number.isInteger(y)||y<2000||y>2100||!m||!Number.isFinite(pay)||pay<0||fund<0||oh<0){errors.push(i+2);return}
+      if(!Number.isInteger(y)||y<2000||y>2100||!m||!Number.isFinite(pay)||pay<0||!Number.isFinite(fund)||fund<0||!Number.isFinite(oh)||oh<0){errors.push(i+2);return}
       parsed.push({y,m,pay,fund,oh:oh||undefined,manualFields:true,manualPay:pay,src:'sheet-import'});
     });
     if(errors.length)throw new Error('শীটের '+errors.slice(0,8).join(', ')+' নম্বর সারিতে ভুল বা অসম্পূর্ণ তথ্য আছে। কোনো তথ্য আমদানি করা হয়নি।');
@@ -2547,10 +2563,12 @@ async function importSalarySheet(ev){
 }
 function importHistoryFile(ev){
   const f=ev.target.files?.[0];if(!f)return;
+  if(f.size>8*1024*1024){note('ফাইল ৮ MB-এর বেশি। ছোট ইতিহাস ফাইল নির্বাচন করুন।');ev.target.value='';return}
   const rd=new FileReader();rd.onload=()=>{try{
     const b=JSON.parse(rd.result);if(b.app!=='salary'||b.kind!=='history-import'||!Array.isArray(b.rec))throw new Error('এটি Smart Salary-এর ব্যক্তিগত ইতিহাস ফাইল নয়');
-    const old=saved(cur),seen=new Set(old.map(x=>`${x.y}-${x.m}`)),add=b.rec.filter(x=>!seen.has(`${x.y}-${x.m}`));
-    put('rec_'+cur,[...old,...add]);
+    if(b.rec.some(x=>!x||typeof x!=='object'||!Number.isInteger(Number(x.y))||Number(x.y)<2000||Number(x.y)>2100||!Number.isInteger(Number(x.m))||Number(x.m)<1||Number(x.m)>12||(x.pay!==undefined&&!Number.isFinite(Number(x.pay)))))throw new Error('ইতিহাস ফাইলের রেকর্ডে ভুল তথ্য আছে');
+    const old=saved(cur),seen=new Set(old.map(x=>`${Number(x.y)}-${Number(x.m)}`)),add=b.rec.filter(x=>!seen.has(`${Number(x.y)}-${Number(x.m)}`));
+    if(!put('rec_'+cur,[...old,...add]))throw new Error('ফোনে জায়গা না থাকায় ইতিহাস সংরক্ষণ হয়নি');
     if(b.fund){const all=store('fund_hist_'+cur)||{};for(const [y,vals] of Object.entries(b.fund)){const dest=all[y]||Array(12).fill(0);(vals||[]).forEach((v,i)=>{if(+v&&!+dest[i])dest[i]=+v});all[y]=dest}put('fund_hist_'+cur,all)}
     cloudSync(cur).catch(()=>{});note(`${add.length} মাসের পুরোনো ইতিহাস যোগ হয়েছে। আগে থেকে থাকা মাস অপরিবর্তিত আছে।`);show('hist');
   }catch(e){note(e.message||'ফাইল পড়া যায়নি')}};rd.readAsText(f);ev.target.value='';
@@ -4370,7 +4388,7 @@ window.ssForecast=ssForecast;
  window.openSwitch=function(){
   const sheet=document.getElementById('sheet');if(!sheet)return;
   const entries=allEntries();
-  sheet.innerHTML='<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>একাউন্ট পরিবর্তন</h4><p class="muted">অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।</p>'+entries.map(([k,v])=>'<button type="button" class="acc" data-switch-account="'+esc(k)+'" style="width:100%;text-align:left;color:var(--tx);font:inherit"><div class="avatar" style="pointer-events:none">'+esc((v.ename||v.name||'?').slice(0,1))+'</div><div><b>'+esc(v.name||k)+'</b><div class="muted">'+esc(v.desig||'')+'</div></div></button>').join('')+'</div>';
+  sheet.innerHTML='<div style="background:var(--card);width:100%;border-radius:28px 28px 0 0;padding:22px" onclick="event.stopPropagation()"><h4>অ্যাকাউন্ট পরিবর্তন</h4><p class="muted">অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।</p>'+entries.map(([k,v])=>'<button type="button" class="acc" data-switch-account="'+esc(k)+'" style="width:100%;text-align:left;color:var(--tx);font:inherit"><div class="avatar" style="pointer-events:none">'+esc((v.ename||v.name||'?').slice(0,1))+'</div><div><b>'+esc(v.name||k)+'</b><div class="muted">'+esc(v.desig||'')+'</div></div></button>').join('')+'</div>';
   sheet.querySelectorAll('[data-switch-account]').forEach(button=>button.addEventListener('click',()=>window.switchTo(button.dataset.switchAccount)));
   sheet.classList.remove('hidden');
  };

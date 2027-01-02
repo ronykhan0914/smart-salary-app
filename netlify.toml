@@ -21,14 +21,17 @@
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"
 
-# Security headers for the public frontend. Inline scripts/styles remain enabled
+# Security headers for the public frontend. SAMEORIGIN framing and
+# geolocation=(self) are required by the app itself: the daily-amal page
+# opens in a same-origin iframe and prayer times use GPS (audit perf M7).
+# Cross-origin framing remains blocked. Inline scripts/styles remain enabled
 # because this legacy single-file app currently depends on them; CSP is deferred
 # until the inline code is safely refactored and Google Drive sign-in is tested.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
+    X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
