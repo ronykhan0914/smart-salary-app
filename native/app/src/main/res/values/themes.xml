@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SmartSalary" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+    <!-- System splash: মূল পটভূমি #030806 + মূল লোগো মাঝখানে -->
+    <style name="Theme.SmartSalary.Splash" parent="@style/Theme.SmartSalary">
+        <item name="android:windowBackground">@drawable/splash_window_background</item>
+    </style>
+</resources>

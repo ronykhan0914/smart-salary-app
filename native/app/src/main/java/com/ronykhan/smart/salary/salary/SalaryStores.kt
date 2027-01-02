@@ -11,6 +11,7 @@ import org.json.JSONObject
  * calendar_holidays_ (সরকারি/অন্যান্য ছুটি), slip_theme_ (পে স্লিপ ডিজাইন)।
  */
 class SalaryStore(context: Context) {
+    private val appContext = context.applicationContext
     companion object {
         /**
          * পুরোনো WebView calendar_holidays_<account> JSON-কে Native-এর
@@ -40,9 +41,44 @@ class SalaryStore(context: Context) {
     }
     private val prefs = context.getSharedPreferences("smart_salary_salary", Context.MODE_PRIVATE)
 
+    /**
+     * Account-scoped চাবি (মূল sal_<account>/rec_<account>… হুবহু ধারণা):
+     * সক্রিয় account থাকলে "<key>@<account>", না থাকলে পুরোনো global চাবি।
+     * নিরাপদ migration: পুরোনো global তথ্য প্রথম যে account দাবি করবে
+     * শুধু তার scoped চাবিতে কপি হবে (legacy_migrated_to চিহ্ন), মূল
+     * global কপি মোছা হয় না — দ্বিতীয় account পুরোনো তথ্য পাবে না,
+     * আর migration ব্যর্থ হলেও পুরোনো তথ্য অক্ষত থাকে।
+     */
+    private fun account(): String = runCatching {
+        appContext.getSharedPreferences("smart_salary_profile", Context.MODE_PRIVATE)
+            .getString("active_account", "")?.trim().orEmpty()
+    }.getOrDefault("")
+
+    fun scopedKey(base: String, account: String = account()): String =
+        if (account.isBlank()) base else "$base@$account"
+
+    private fun key(base: String): String {
+        val acct = account()
+        if (acct.isBlank()) return base
+        val scoped = scopedKey(base, acct)
+        if (!prefs.contains(scoped) && prefs.contains(base)) {
+            val claimedBy = prefs.getString("legacy_migrated_to", null)
+            if (claimedBy == null || claimedBy == acct) {
+                val legacy = prefs.getString(base, null)
+                if (legacy != null) prefs.edit()
+                    .putString(scoped, legacy)
+                    .putString("legacy_migrated_to", acct).apply()
+            }
+        }
+        return scoped
+    }
+
+    /** পরীক্ষা/রিপোর্টের জন্য: এই মুহূর্তে কোন account-এর তথ্য চলছে */
+    fun activeAccountKey(): String = account()
+
     // ----- বেতন কাঠামো -----
     fun loadStructure(): SalaryStructureData? {
-        val raw = prefs.getString("structure", null) ?: return null
+        val raw = prefs.getString(key("structure"), null) ?: return null
         return runCatching {
             val o = JSONObject(raw)
             SalaryStructureData(
@@ -53,6 +89,26 @@ class SalaryStore(context: Context) {
                 festivalBonus = o.optDouble("festivalBonus"),
                 festivalMonths = o.optString("festivalMonths"),
                 fundDed = o.optDouble("fundDed"), busDed = o.optDouble("busDed"),
+                arrears = o.optDouble("arrears"),
+                relativeDed = o.optDouble("relativeDed"), loan = o.optDouble("loan"),
+                qsDed = o.optDouble("qsDed"),
+                maternityAdjustment = o.optDouble("maternityAdjustment"),
+                advance = o.optDouble("advance"),
+                incomeTax = o.optDouble("incomeTax"), stamp = o.optDouble("stamp"),
+                unpaidDed = o.optDouble("unpaidDed"),
+                extraComponents = run {
+                    val extra = o.optJSONObject("extraComponents")
+                    val legacyE = o.optJSONObject("e")
+                    when {
+                        extra != null -> extra.keys().asSequence()
+                            .associateWith { extra.optDouble(it) }
+                        legacyE != null -> legacyE.keys().asSequence()
+                            .filter { it !in setOf("basic", "house",
+                                "medical", "travel", "food") }
+                            .associateWith { legacyE.optDouble(it) }
+                        else -> emptyMap()
+                    }
+                },
                 nightTiffinRules = o.optJSONArray("nightTiffinRules")?.let { arr ->
                     (0 until arr.length()).map { i ->
                         val r = arr.getJSONObject(i)
@@ -78,6 +134,12 @@ class SalaryStore(context: Context) {
             .put("attB", s.attB).put("shiftB", s.shiftB)
             .put("festivalBonus", s.festivalBonus).put("festivalMonths", s.festivalMonths)
             .put("fundDed", s.fundDed).put("busDed", s.busDed)
+            .put("arrears", s.arrears).put("relativeDed", s.relativeDed)
+            .put("loan", s.loan).put("qsDed", s.qsDed)
+            .put("maternityAdjustment", s.maternityAdjustment)
+            .put("advance", s.advance).put("incomeTax", s.incomeTax)
+            .put("stamp", s.stamp).put("unpaidDed", s.unpaidDed)
+            .put("extraComponents", JSONObject(s.extraComponents))
         s.nightTiffinRules?.let { rules ->
             val arr = JSONArray()
             rules.forEach { r ->
@@ -87,19 +149,19 @@ class SalaryStore(context: Context) {
             }
             o.put("nightTiffinRules", arr)
         }
-        prefs.edit().putString("structure", o.toString()).apply()
+        prefs.edit().putString(key("structure"), o.toString()).apply()
     }
 
-    fun resetStructure() = prefs.edit().remove("structure").apply()
+    fun resetStructure() = prefs.edit().remove(key("structure")).apply()
 
     /** স্থানীয় মাসিক বেতন রেকর্ডের JSON snapshot — সার্ভার অফলাইন হলেও ব্যাকআপে যায়। */
     fun exportMonthlyJson(): JSONArray = runCatching {
-        JSONArray(prefs.getString("monthly_records", "[]") ?: "[]")
+        JSONArray(prefs.getString(key("monthly_records"), "[]") ?: "[]")
     }.getOrDefault(JSONArray())
 
     /** স্থানীয় ছুটির রেকর্ডের JSON snapshot। */
     fun exportLeaveJson(): JSONArray = runCatching {
-        JSONArray(prefs.getString("leave_records", "[]") ?: "[]")
+        JSONArray(prefs.getString(key("leave_records"), "[]") ?: "[]")
     }.getOrDefault(JSONArray())
 
     /** যাচাইকৃত ব্যাকআপ থেকে মাসিক রেকর্ড restore; malformed data হলে কিছুই বদলায় না। */
@@ -113,7 +175,7 @@ class SalaryStore(context: Context) {
                 "বেতন রেকর্ডের মাস/বছর সঠিক নয়"
             }
         }
-        prefs.edit().putString("monthly_records", arr.toString()).apply()
+        prefs.edit().putString(key("monthly_records"), arr.toString()).apply()
     }
 
     /** যাচাইকৃত ব্যাকআপ থেকে ছুটির রেকর্ড restore; malformed data হলে কিছুই বদলায় না। */
@@ -127,19 +189,25 @@ class SalaryStore(context: Context) {
                 "ছুটির রেকর্ডের গঠন সঠিক নয়"
             }
         }
-        prefs.edit().putString("leave_records", arr.toString()).apply()
+        prefs.edit().putString(key("leave_records"), arr.toString()).apply()
     }
 
     // ----- সংরক্ষিত মাসিক বেতন রেকর্ড -----
     fun loadMonthly(): List<MonthlyRecord> {
-        val raw = prefs.getString("monthly_records", null) ?: return emptyList()
+        val raw = prefs.getString(key("monthly_records"), null) ?: return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 MonthlyRecord(
                     y = o.optInt("y"), m = o.optInt("m"),
-                    pay = o.optDouble("pay"), fund = o.optDouble("fund"),
+                    pay = o.optDouble("pay"),
+                    fund = when {
+                        o.has("fund") && !o.isNull("fund") -> o.optDouble("fund")
+                        o.has("futureFundDeduction") ->
+                            o.optDouble("futureFundDeduction")
+                        else -> o.optDouble("fundDeposit")
+                    },
                     oh = if (o.has("oh") && !o.isNull("oh")) o.optDouble("oh") else null,
                     otRate = if (o.has("otRate") && !o.isNull("otRate")) o.optDouble("otRate") else null,
                     sal = o.optDouble("sal"), bonus = o.optDouble("bonus"),
@@ -155,8 +223,23 @@ class SalaryStore(context: Context) {
                     advance = o.optDouble("advance"), absenceDed = o.optDouble("absenceDed"),
                     incomeTax = o.optDouble("incomeTax"), stamp = o.optDouble("stamp"),
                     unpaidDed = o.optDouble("unpaidDed"),
-                    manualPay = if (o.has("manualPay") && !o.isNull("manualPay"))
+                    manualPay = if (o.has("manualPay") && !o.isNull("manualPay") &&
+                        o.opt("manualPay") is Number)
                         o.optDouble("manualPay") else null,
+                    manualPayTrue = o.optBoolean("manualPay", false),
+                    compactHistory = o.optBoolean("compactHistory", false),
+                    e = o.optJSONObject("e")?.let { eo ->
+                        eo.keys().asSequence()
+                            .associateWith { eo.optDouble(it) }
+                    } ?: emptyMap(),
+                    finalizedAt = o.optString("finalizedAt").ifEmpty { null },
+                    hasBonus = o.has("bonus") && !o.isNull("bonus"),
+                    hasPay = o.has("pay") && !o.isNull("pay"),
+                    hasAdjustment = o.has("adjustment") && !o.isNull("adjustment"),
+                    hasFund = listOf("fund", "futureFundDeduction", "fundDeposit")
+                        .any { o.has(it) && !o.isNull(it) },
+                    hasTransport = o.has("transport") && !o.isNull("transport"),
+                    hasOt = o.has("ot") && !o.isNull("ot"),
                     autoFinalized = o.optBoolean("autoFinalized", false),
                     ti = o.optDouble("ti"), ni = o.optDouble("ni"),
                     add = o.optDouble("add"), ded = o.optDouble("ded"),
@@ -187,12 +270,22 @@ class SalaryStore(context: Context) {
         val arr = JSONArray()
         stamped.forEach { r ->
             val o = JSONObject()
-                .put("y", r.y).put("m", r.m).put("pay", r.pay).put("fund", r.fund)
-                .put("sal", r.sal).put("bonus", r.bonus).put("shift", r.shift)
-                .put("festival", r.festival).put("tn", r.tn).put("ot", r.ot)
-                .put("transport", r.transport).put("tAuto", r.tAuto)
+                .put("y", r.y).put("m", r.m)
+                .put("sal", r.sal).put("shift", r.shift)
+                .put("festival", r.festival).put("tn", r.tn)
+                .put("tAuto", r.tAuto)
                 .put("manualFields", r.manualFields).put("arrears", r.arrears)
-                .put("adjustment", r.adjustment)
+            // undefined ক্ষেত্র undefined-ই থাকে (calcR/monthMoney শর্তের জন্য)
+            if (r.hasPay) o.put("pay", r.pay)
+            if (r.hasFund) o.put("fund", r.fund)
+            if (r.hasBonus) o.put("bonus", r.bonus)
+            if (r.hasOt) o.put("ot", r.ot)
+            if (r.hasTransport) o.put("transport", r.transport)
+            if (r.hasAdjustment) o.put("adjustment", r.adjustment)
+            if (r.compactHistory) o.put("compactHistory", true)
+            if (r.e.isNotEmpty()) o.put("e", JSONObject(r.e))
+            r.finalizedAt?.let { o.put("finalizedAt", it) }
+            o
                 .put("maternityAdjustment", r.maternityAdjustment)
                 .put("relativeDed", r.relativeDed).put("loan", r.loan)
                 .put("qs", r.qs).put("qsDed", r.qsDed).put("advance", r.advance)
@@ -204,11 +297,12 @@ class SalaryStore(context: Context) {
                 .put("_ssUpdatedAt", r.updatedAt)
             r.oh?.let { o.put("oh", it) }
             r.otRate?.let { o.put("otRate", it) }
-            r.manualPay?.let { o.put("manualPay", it) }
+            if (r.manualPayTrue) o.put("manualPay", true)
+            else r.manualPay?.let { o.put("manualPay", it) }
             r.adj?.let { o.put("adj", it) }
             arr.put(o)
         }
-        prefs.edit().putString("monthly_records", arr.toString()).apply()
+        prefs.edit().putString(key("monthly_records"), arr.toString()).apply()
     }
 
     fun upsertMonthly(r: MonthlyRecord): List<MonthlyRecord> {
@@ -224,7 +318,7 @@ class SalaryStore(context: Context) {
 
     // ----- ছুটির রেকর্ড -----
     fun loadLeave(): List<LeaveRecord> {
-        val raw = prefs.getString("leave_records", null) ?: return emptyList()
+        val raw = prefs.getString(key("leave_records"), null) ?: return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).map { i ->
@@ -260,13 +354,13 @@ class SalaryStore(context: Context) {
                 .put("type", r.type).put("dates", JSONArray(r.dates))
                 .put("reason", r.reason).put("_ssUpdatedAt", r.updatedAt))
         }
-        prefs.edit().putString("leave_records", arr.toString()).apply()
+        prefs.edit().putString(key("leave_records"), arr.toString()).apply()
     }
 
     // ----- সরকারি / অন্যান্য ছুটির ক্যালেন্ডার -----
     fun loadHolidays(): Pair<Set<String>, Set<String>> {
-        fun read(key: String): Set<String> {
-            val raw = prefs.getString(key, null) ?: return emptySet()
+        fun read(k: String): Set<String> {
+            val raw = prefs.getString(key(k), null) ?: return emptySet()
             return runCatching {
                 val arr = JSONArray(raw)
                 (0 until arr.length()).map { arr.optString(it) }.toSet()
@@ -277,13 +371,61 @@ class SalaryStore(context: Context) {
 
     fun saveHolidays(official: Set<String>, other: Set<String>) {
         prefs.edit()
-            .putString("official_holidays", JSONArray(official.sorted()).toString())
-            .putString("other_holidays", JSONArray(other.sorted()).toString())
+            .putString(key("official_holidays"), JSONArray(official.sorted()).toString())
+            .putString(key("other_holidays"), JSONArray(other.sorted()).toString())
             .apply()
+    }
+
+    /** calendarHolidays entity (মূল calendar_holidays_<account> আকার):
+     *  {"2027-01":{"official":[...],"other":[...]}} */
+    fun exportCalendarHolidaysJson(): JSONObject {
+        val (official, other) = loadHolidays()
+        val out = JSONObject()
+        fun add(dates: Set<String>, type: String) {
+            dates.sorted().forEach { d ->
+                if (d.length != 10) return@forEach
+                val month = d.substring(0, 7)
+                val row = out.optJSONObject(month) ?: JSONObject()
+                    .put("official", JSONArray()).put("other", JSONArray())
+                row.optJSONArray(type)?.put(d)
+                out.put(month, row)
+            }
+        }
+        add(official, "official"); add(other, "other")
+        return out
+    }
+
+    /** calendarHolidays restore/merge প্রয়োগ; malformed হলে বদলায় না */
+    fun restoreCalendarHolidaysJson(raw: String) {
+        val obj = JSONObject(raw)
+        val data = mutableMapOf<String, Map<String, List<String>>>()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val month = keys.next()
+            val row = obj.optJSONObject(month) ?: continue
+            fun list(type: String): List<String> {
+                val arr = row.optJSONArray(type) ?: return emptyList()
+                return (0 until arr.length()).map { arr.optString(it) }
+            }
+            data[month] = mapOf("official" to list("official"),
+                "other" to list("other"))
+        }
+        val (official, other) = parseLegacyCalendarHolidays(data)
+        saveHolidays(official, other)
+    }
+
+    // ----- fund entity (মূল fund_hist_<account>) -----
+    fun exportFundJson(): JSONObject = runCatching {
+        JSONObject(prefs.getString(key("fund_hist"), "{}") ?: "{}")
+    }.getOrDefault(JSONObject())
+
+    fun restoreFundJson(raw: String) {
+        val obj = JSONObject(raw) // malformed হলে exception, আগেরটা অক্ষত
+        prefs.edit().putString(key("fund_hist"), obj.toString()).apply()
     }
 
     // ----- পে স্লিপ ডিজাইন -----
     var slipTheme: String
-        get() = prefs.getString("slip_theme", "emerald") ?: "emerald"
-        set(v) = prefs.edit().putString("slip_theme", v).apply()
+        get() = prefs.getString(key("slip_theme"), "emerald") ?: "emerald"
+        set(v) = prefs.edit().putString(key("slip_theme"), v).apply()
 }

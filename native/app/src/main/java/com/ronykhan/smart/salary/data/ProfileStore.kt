@@ -36,10 +36,19 @@ data class Profile(
     val travel: Double = 0.0, val food: Double = 0.0, val adj: Double = 0.0,
     val attB: Double = 0.0, val shiftB: Double = 0.0,
     val busDed: Double = 0.0, val fundDed: Double = 0.0,
-    val festivalBonus: Double = 0.0, val festivalMonths: String = ""
+    val festivalBonus: Double = 0.0, val festivalMonths: String = "",
+    // প্রোফাইলের বকেয়া/কর্তন (মূল u.arrears/u.relativeDed/…): auto-finalize-এ যায়
+    val arrears: Double = 0.0, val relativeDed: Double = 0.0,
+    val loan: Double = 0.0, val qs: Double = 0.0, val qsDed: Double = 0.0,
+    val advance: Double = 0.0, val incomeTax: Double = 0.0,
+    val stamp: Double = 0.0, val unpaidDed: Double = 0.0,
+    val maternityAdjustment: Double = 0.0,
+    // মূল u.e-এর বাড়তি উপাদান (৫টি নির্দিষ্টের বাইরে): নাম → টাকা
+    val extraComponents: Map<String, Double> = emptyMap()
 ) {
     /** বেতন কাঠামোর যোগফল (মূল ratesOf: basic+house+medical+travel+food+adj) */
-    val structureTotal: Double get() = basic + house + medical + travel + food + adj
+    val structureTotal: Double get() = basic + house + medical + travel + food +
+        extraComponents.values.sum() + adj
 
     companion object {
         val GRADE_TOTALS = mapOf(1 to 21500.0, 2 to 20000.0, 3 to 19200.0, 4 to 17000.0, 5 to 9875.0)
@@ -64,7 +73,16 @@ class ProfileStore(context: Context) {
         travel = d("travel"), food = d("food"), adj = d("adj"),
         attB = d("attB"), shiftB = d("shiftB"), busDed = d("busDed"),
         fundDed = d("fundDed"), festivalBonus = d("festivalBonus"),
-        festivalMonths = s("festivalMonths")
+        festivalMonths = s("festivalMonths"),
+        arrears = d("arrears"), relativeDed = d("relativeDed"),
+        loan = d("loan"), qs = d("qs"), qsDed = d("qsDed"),
+        advance = d("advance"), incomeTax = d("incomeTax"),
+        stamp = d("stamp"), unpaidDed = d("unpaidDed"),
+        maternityAdjustment = d("maternityAdjustment"),
+        extraComponents = runCatching {
+            val o = JSONObject(s("extraComponents"))
+            o.keys().asSequence().associateWith { o.optDouble(it) }
+        }.getOrDefault(emptyMap())
     )
 
     private fun s(k: String) = prefs.getString(k, "") ?: ""
@@ -92,7 +110,18 @@ class ProfileStore(context: Context) {
         .putFloat("attB", p.attB.toFloat()).putFloat("shiftB", p.shiftB.toFloat())
         .putFloat("busDed", p.busDed.toFloat()).putFloat("fundDed", p.fundDed.toFloat())
         .putFloat("festivalBonus", p.festivalBonus.toFloat())
-        .putString("festivalMonths", p.festivalMonths).apply()
+        .putString("festivalMonths", p.festivalMonths)
+        .putFloat("arrears", p.arrears.toFloat())
+        .putFloat("relativeDed", p.relativeDed.toFloat())
+        .putFloat("loan", p.loan.toFloat()).putFloat("qs", p.qs.toFloat())
+        .putFloat("qsDed", p.qsDed.toFloat())
+        .putFloat("advance", p.advance.toFloat())
+        .putFloat("incomeTax", p.incomeTax.toFloat())
+        .putFloat("stamp", p.stamp.toFloat())
+        .putFloat("unpaidDed", p.unpaidDed.toFloat())
+        .putFloat("maternityAdjustment", p.maternityAdjustment.toFloat())
+        .putString("extraComponents",
+            JSONObject(p.extraComponents).toString()).apply()
 
     /** সার্ভার profile JSON (মূল accts profile আকার) → স্থানীয় Profile-এ মিশিয়ে সংরক্ষণ */
     fun saveFromServerJson(prof: JSONObject, username: String, employeeCode: String,
@@ -120,7 +149,34 @@ class ProfileStore(context: Context) {
             medical = num(e, "medical", cur.medical), travel = num(e, "travel", cur.travel),
             food = num(e, "food", cur.food), adj = num(prof, "adj", cur.adj),
             attB = num(prof, "attB", cur.attB), shiftB = num(prof, "shiftB", cur.shiftB),
-            busDed = num(prof, "busDed", cur.busDed), fundDed = num(prof, "fundDed", cur.fundDed),
+            busDed = num(prof, "busDed", cur.busDed),
+            // পুরোনো alias: pfDed/futureFundDeduction/fundDeposit একই কর্তন
+            fundDed = when {
+                prof.has("fundDed") && !prof.isNull("fundDed") ->
+                    prof.optDouble("fundDed", cur.fundDed)
+                prof.has("pfDed") -> prof.optDouble("pfDed", cur.fundDed)
+                prof.has("futureFundDeduction") ->
+                    prof.optDouble("futureFundDeduction", cur.fundDed)
+                prof.has("fundDeposit") ->
+                    prof.optDouble("fundDeposit", cur.fundDed)
+                else -> cur.fundDed
+            },
+            arrears = num(prof, "arrears", cur.arrears),
+            relativeDed = num(prof, "relativeDed", cur.relativeDed),
+            loan = num(prof, "loan", cur.loan), qs = num(prof, "qs", cur.qs),
+            qsDed = num(prof, "qsDed", cur.qsDed),
+            advance = num(prof, "advance", cur.advance),
+            incomeTax = num(prof, "incomeTax", cur.incomeTax),
+            stamp = num(prof, "stamp", cur.stamp),
+            unpaidDed = num(prof, "unpaidDed", cur.unpaidDed),
+            maternityAdjustment = num(prof, "maternityAdjustment",
+                cur.maternityAdjustment),
+            // u.e-এর বাড়তি উপাদান অক্ষত (মূল Object.values(u.e) যোগ)
+            extraComponents = e.keys().asSequence()
+                .filter { it !in setOf("basic", "house", "medical",
+                    "travel", "food") }
+                .associateWith { e.optDouble(it) }
+                .ifEmpty { cur.extraComponents },
             festivalBonus = num(prof, "festivalBonus", cur.festivalBonus),
             festivalMonths = prof.optJSONArray("festivalMonths")?.let { arr ->
                 (0 until arr.length()).joinToString(",") { arr.optInt(it).toString() }
@@ -155,12 +211,19 @@ class ProfileStore(context: Context) {
         .put("salaryTotal", p.monthlyTotal).put("pfRate", 7).put("pfDed", p.fundDed)
         .put("otRate", if (p.basic > 0) p.basic / 208 * 2 else 0.0)
         .put("e", JSONObject().put("basic", p.basic).put("house", p.house)
-            .put("medical", p.medical).put("travel", p.travel).put("food", p.food))
+            .put("medical", p.medical).put("travel", p.travel).put("food", p.food)
+            .apply { p.extraComponents.forEach { (k, v) -> put(k, v) } })
         .put("adj", p.adj).put("attB", p.attB).put("shiftB", p.shiftB)
         .put("festivalBonus", p.festivalBonus)
         .put("festivalMonths", JSONArray(p.festivalMonths.split(",")
             .mapNotNull { it.trim().toIntOrNull() }))
-        .put("busDed", p.busDed).put("fundDed", p.fundDed).put("hist", JSONArray())
+        .put("busDed", p.busDed).put("fundDed", p.fundDed)
+        .put("arrears", p.arrears).put("relativeDed", p.relativeDed)
+        .put("loan", p.loan).put("qs", p.qs).put("qsDed", p.qsDed)
+        .put("advance", p.advance).put("incomeTax", p.incomeTax)
+        .put("stamp", p.stamp).put("unpaidDed", p.unpaidDed)
+        .put("maternityAdjustment", p.maternityAdjustment)
+        .put("hist", JSONArray())
         .apply { if (nightTiffinRules != null)
             put("nightTiffinRules", nightTiffinRules) }
 
@@ -174,6 +237,12 @@ class ProfileStore(context: Context) {
     var hadithNotif: Boolean
         get() = prefs.getBoolean("hadithNotif", true)
         set(v) = prefs.edit().putBoolean("hadithNotif", v).apply()
+    /** release notice ack (মূল smart_salary_update_ack_<version>) */
+    fun releaseAck(version: String): String? =
+        prefs.getString("smart_salary_update_ack_$version", null)
+    fun acknowledgeRelease(version: String) = prefs.edit()
+        .putString("smart_salary_update_ack_$version", "yes").apply()
+
     var lastSyncAt: String
         get() = prefs.getString("lastSyncAt", "") ?: ""
         set(v) = prefs.edit().putString("lastSyncAt", v).apply()
@@ -181,8 +250,19 @@ class ProfileStore(context: Context) {
         get() = prefs.getString("bk_at", "") ?: ""
         set(v) = prefs.edit().putString("bk_at", v).apply()
     var backgroundPattern: String
-        get() = prefs.getString("ss_background_pattern", "emerald") ?: "emerald"
-        set(v) = prefs.edit().putString("ss_background_pattern", v).apply()
+        // মূল ss_background_pattern_<account>; পুরোনো global চাবি fallback
+        get() {
+            val acct = activeAccount
+            if (acct.isNotBlank())
+                prefs.getString("ss_background_pattern_$acct", null)?.let { return it }
+            return prefs.getString("ss_background_pattern", "emerald") ?: "emerald"
+        }
+        set(v) {
+            val acct = activeAccount
+            val e = prefs.edit().putString("ss_background_pattern", v)
+            if (acct.isNotBlank()) e.putString("ss_background_pattern_$acct", v)
+            e.apply()
+        }
     var backgroundDesign: String
         get() = prefs.getString("ss-bg-design", "emerald") ?: "emerald"
         set(v) = prefs.edit().putString("ss-bg-design", v).apply()

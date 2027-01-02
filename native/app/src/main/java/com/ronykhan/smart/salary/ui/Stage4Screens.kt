@@ -2,8 +2,10 @@ package com.ronykhan.smart.salary.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.ronykhan.smart.salary.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -58,6 +63,46 @@ fun Field(label: String, value: String, onChange: (String) -> Unit,
         modifier = Modifier.fillMaxWidth())
 }
 
+/** যোগদানের তারিখ: মূল type="date" ক্ষেত্রের Native date-picker রূপ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, value: String, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val initialMillis = remember(value) {
+        runCatching {
+            LocalDate.parse(value.trim())
+                .atStartOfDay(java.time.ZoneOffset.UTC)
+                .toInstant().toEpochMilli()
+        }.getOrNull()
+    }
+    val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    OutlinedTextField(value, onChange, label = { Text(label) },
+        singleLine = true, placeholder = { Text("YYYY-MM-DD") },
+        trailingIcon = {
+            TextButton(onClick = { open = true }) { Text("📅") }
+        },
+        modifier = Modifier.fillMaxWidth())
+    if (open) {
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onChange(java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneOffset.UTC)
+                            .toLocalDate().toString())
+                    }
+                    open = false
+                }) { Text("ঠিক আছে") }
+            },
+            dismissButton = {
+                TextButton(onClick = { open = false }) { Text("বাতিল") }
+            }) {
+            DatePicker(state = state, showModeToggle = false)
+        }
+    }
+}
+
 private val RECOVERY_QUESTIONS = listOf(
     "আপনার প্রথম স্কুলের নাম কী?", "আপনার মায়ের নাম কী?",
     "আপনার জন্মস্থান কোথায়?", "আপনার প্রিয় খাবার কী?",
@@ -95,7 +140,22 @@ fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
     var username by remember {
         mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
     var notice by remember { mutableStateOf("") }
-    AcctShell("SMART SALARY", onBack) {
+    AcctShell("", onBack, showBack = true) {
+        // মূল লোগো + SMART SALARY + tagline (login brand)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painter = painterResource(R.drawable.smart_salary_logo),
+                contentDescription = "Smart Salary লোগো",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(18.dp))
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("SMART SALARY", color = Mint, fontSize = 24.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("আপনার বেতনের হিসাব, সহজে ও নিরাপদে", color = TextMuted,
+                fontSize = 13.sp, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(14.dp))
         if (tab == "login" || tab == "register") {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(Card).padding(4.dp)) {
@@ -221,11 +281,6 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                 Text("ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?")
             }
         }
-        item {
-            OutlinedButton(onDone, Modifier.fillMaxWidth()) {
-                Text("অফলাইনে চালিয়ে যান")
-            }
-        }
     }
 }
 
@@ -262,8 +317,7 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
         item { Field("বিভাগ *", dept, { dept = it }, placeholder = "আপনার বিভাগ") }
         item { Field("আইডি কার্ড নাম্বার *", empId, { empId = it },
             placeholder = "কর্মী আইডি / কার্ড নম্বর") }
-        item { Field("চাকরিতে যোগদানের তারিখ *", doj, { doj = it },
-            placeholder = "YYYY-MM-DD") }
+        item { DateField("চাকরিতে যোগদানের তারিখ *", doj, { doj = it }) }
         item { Field("ইমেইল / জিমেইল *", email, { email = it },
             KeyboardType.Email, placeholder = "ব্যাকআপের জন্য ব্যবহৃত ইমেইল") }
         item { Field("User Name *", user, { user = it },
@@ -514,6 +568,17 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
     var shiftB by remember { mutableStateOf(numText(init.shiftB)) }
     var busDed by remember { mutableStateOf(numText(init.busDed)) }
     var fundDed by remember { mutableStateOf(numText(init.fundDed)) }
+    var arrears by remember { mutableStateOf(numText(init.arrears)) }
+    var relativeDed by remember { mutableStateOf(numText(init.relativeDed)) }
+    var loan by remember { mutableStateOf(numText(init.loan)) }
+    var qs by remember { mutableStateOf(numText(init.qs)) }
+    var qsDed by remember { mutableStateOf(numText(init.qsDed)) }
+    var advance by remember { mutableStateOf(numText(init.advance)) }
+    var incomeTax by remember { mutableStateOf(numText(init.incomeTax)) }
+    var stamp by remember { mutableStateOf(numText(init.stamp)) }
+    var unpaidDed by remember { mutableStateOf(numText(init.unpaidDed)) }
+    var maternityAdjustment by remember {
+        mutableStateOf(numText(init.maternityAdjustment)) }
     var photoUri by remember { mutableStateOf(store.photoUri) }
     var idCardUri by remember { mutableStateOf(store.idCardUri) }
     var msg by remember { mutableStateOf("") }
@@ -585,7 +650,7 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                     Field("কোম্পানি", company, { company = it })
                     Field("বিভাগ", dept, { dept = it })
                     Field("গ্রেড", grade, { grade = it }, KeyboardType.Number)
-                    Field("যোগদানের তারিখ", doj, { doj = it }, placeholder = "YYYY-MM-DD")
+                    DateField("যোগদানের তারিখ", doj, { doj = it })
                     Field("মাসিক কার্যদিবস", days, { days = it }, KeyboardType.Number)
                     Field("উপস্থিতি", present, { present = it }, KeyboardType.Number)
                     Field("ডিভিশন", div, { div = it })
@@ -607,6 +672,29 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                     Field("বাস ভাড়া কর্তন", busDed, { busDed = it }, KeyboardType.Decimal)
                     Field("ভবিষ্যৎ তহবিল কর্তন", fundDed, { fundDed = it },
                         KeyboardType.Decimal)
+                    Spacer(Modifier.height(6.dp))
+                    AcctTitle("বকেয়া ও কর্তন")
+                    AcctMuted("মাস শেষের স্বয়ংক্রিয় হিসাব (auto-finalize) ও " +
+                        "পে স্লিপে এই মানগুলো ব্যবহৃত হয়।")
+                    Field("বকেয়া (৳)", arrears, { arrears = it },
+                        KeyboardType.Decimal)
+                    Field("স্বজন কর্তন (৳)", relativeDed, { relativeDed = it },
+                        KeyboardType.Decimal)
+                    Field("অগ্রিম ঋণ (৳)", loan, { loan = it },
+                        KeyboardType.Decimal)
+                    Field("কিউ এস", qs, { qs = it }, KeyboardType.Decimal)
+                    Field("কিউ এস কর্তন (৳)", qsDed, { qsDed = it },
+                        KeyboardType.Decimal)
+                    Field("অগ্রিম (৳)", advance, { advance = it },
+                        KeyboardType.Decimal)
+                    Field("আয়কর (৳)", incomeTax, { incomeTax = it },
+                        KeyboardType.Decimal)
+                    Field("রেভেনিউ স্ট্যাম্প (৳)", stamp, { stamp = it },
+                        KeyboardType.Decimal)
+                    Field("বিনা বেতনে কর্তন (৳)", unpaidDed,
+                        { unpaidDed = it }, KeyboardType.Decimal)
+                    Field("মাতৃত্বকালীন সমন্বয় (৳)", maternityAdjustment,
+                        { maternityAdjustment = it }, KeyboardType.Decimal)
                     fun n(v: String) = v.trim().replace(",", "")
                         .let { s -> acctBnToEn(s).toDoubleOrNull() ?: 0.0 }
                     val structure = n(basic) + n(house) + n(medical) +
@@ -628,9 +716,34 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                             travel = n(travel), food = n(food), adj = n(adj),
                             attB = n(attB), shiftB = n(shiftB),
                             busDed = n(busDed), fundDed = n(fundDed),
+                            arrears = n(arrears), relativeDed = n(relativeDed),
+                            loan = n(loan), qs = n(qs), qsDed = n(qsDed),
+                            advance = n(advance), incomeTax = n(incomeTax),
+                            stamp = n(stamp), unpaidDed = n(unpaidDed),
+                            maternityAdjustment = n(maternityAdjustment),
                             monthlyTotal = if (structure > 0) structure
                                 else init.monthlyTotal)
                         store.save(p); store.rememberAccount(p); onSaved(p)
+                        // কাঠামোর বকেয়া/কর্তনও হালনাগাদ (auto-finalize
+                        // SalaryStructureData থেকে পড়ে); বাকি কাঠামো অক্ষত
+                        runCatching {
+                            val salaryStore = SalaryStore(context)
+                            val current = salaryStore.loadStructure()
+                            if (current != null) salaryStore.saveStructure(
+                                current.copy(
+                                    arrears = p.arrears,
+                                    relativeDed = p.relativeDed,
+                                    loan = p.loan, qsDed = p.qsDed,
+                                    advance = p.advance,
+                                    incomeTax = p.incomeTax,
+                                    stamp = p.stamp,
+                                    unpaidDed = p.unpaidDed,
+                                    maternityAdjustment =
+                                        p.maternityAdjustment,
+                                    extraComponents =
+                                        p.extraComponents.ifEmpty {
+                                            current.extraComponents }))
+                        }
                         val token = store.token()
                         if (token != null && p.email.contains("@")) {
                             scope.launch {
@@ -675,51 +788,64 @@ fun acctBnToEn(text: String): String {
  * (মূল হেডারের 🔔-এর বদলে এখান থেকে পৌঁছানো যায়)।
  */
 @Composable
-fun SettingsScreen(store: ProfileStore, onBack: () -> Unit) {
-    var page by remember { mutableStateOf("main") }
+fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
+                   onLogout: () -> Unit = {}) {
+    // সেটিংসের ভিতরের nested পেজেও history stack
+    var pageStack by remember { mutableStateOf(listOf("main")) }
+    val page = pageStack.last()
+    fun openPage(p: String) { pageStack = NavHistory.push(pageStack, p) }
+    fun backPage() {
+        if ((page == "login" || page.startsWith("login:")) &&
+            !store.isLoggedIn) onLogout()
+        else if (pageStack.size > 1) pageStack = NavHistory.pop(pageStack)
+        else onBack()
+    }
+    BackHandler(enabled = page != "main") { backPage() }
     when (page) {
-        "themes" -> AcctShell("Theme Studio", { page = "main" }) {
+        "themes" -> AcctShell("Theme Studio", { backPage() }) {
             ThemeStudioContent(store)
         }
-        "notifications" -> NotificationCenterScreen(store) { page = "main" }
+        "notifications" -> NotificationCenterScreen(store) { backPage() }
         // account বদলাতে পাসওয়ার্ড লাগবে (PR #112): অন্য account-এ চাপ
         // দিলে session মুছে ওই username নিয়ে লগইন পেজ; একই account-এ
         // চাপ দিলে শুধু এই পেজ বন্ধ হয়ে সেটিংসে ফেরত।
-        "accounts" -> AcctShell("একাউন্ট পরিবর্তন", { page = "main" }) {
+        "accounts" -> AcctShell("অ্যাকাউন্ট পরিবর্তন", { backPage() }) {
             LazyColumn(Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     AccountManageContent(store,
                         onSwitch = { username ->
-                            if (username == store.activeAccount) page = "main"
+                            if (username == store.activeAccount) backPage()
                             else {
                                 store.snapshotCurrent()
                                 store.clearSession()
-                                page = "login:$username"
+                                openPage("login:$username")
                             }
                         },
-                        onAddAccount = { page = "login" },
-                        onLogout = { store.clearToken(); page = "main" })
+                        onAddAccount = { openPage("login") },
+                        onLogout = { store.clearToken(); onLogout() })
                 }
             }
         }
         else -> if (page.startsWith("login:")) {
-            LoginScreen(store, onDone = { page = "main" },
-                onBack = { page = "accounts" },
+            LoginScreen(store, onDone = { pageStack = listOf("main") },
+                onBack = { backPage() },
                 initialUsername = page.removePrefix("login:"))
         } else if (page == "login") {
-            LoginScreen(store, onDone = { page = "main" },
-                onBack = { page = "accounts" })
-        } else SettingsMain(store, onOpenThemes = { page = "themes" },
-            onOpenNotifications = { page = "notifications" },
-            onOpenAccounts = { page = "accounts" }, onBack = onBack)
+            LoginScreen(store, onDone = { pageStack = listOf("main") },
+                onBack = { backPage() })
+        } else SettingsMain(store, onOpenThemes = { openPage("themes") },
+            onOpenNotifications = { openPage("notifications") },
+            onOpenAccounts = { openPage("accounts") }, onBack = onBack,
+            onLogout = onLogout)
     }
 }
 
 @Composable
 private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                          onOpenNotifications: () -> Unit,
-                         onOpenAccounts: () -> Unit, onBack: () -> Unit) {
+                         onOpenAccounts: () -> Unit, onBack: () -> Unit,
+                         onLogout: () -> Unit = {}) {
     val profile = remember { store.load() }
     var bgPattern by remember { mutableStateOf(store.backgroundPattern) }
     var bgDesign by remember { mutableStateOf(store.backgroundDesign) }
@@ -753,7 +879,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                     AcctMuted("অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।")
                     Button(onClick = onOpenAccounts,
                         modifier = Modifier.fillMaxWidth()) {
-                        Text("একাউন্ট পরিচালনা / পরিবর্তন")
+                        Text("অ্যাকাউন্ট পরিচালনা / পরিবর্তন")
                     }
                 }
             }
@@ -764,14 +890,14 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         bgNames.entries.take(2).forEach { (key, label) ->
                             FilterChip(selected = bgPattern == key, onClick = {
-                                bgPattern = key; store.backgroundPattern = key
+                                bgPattern = key; store.backgroundPattern = key; BackgroundState.pattern = key
                             }, label = { Text(label) })
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         bgNames.entries.drop(2).forEach { (key, label) ->
                             FilterChip(selected = bgPattern == key, onClick = {
-                                bgPattern = key; store.backgroundPattern = key
+                                bgPattern = key; store.backgroundPattern = key; BackgroundState.pattern = key
                             }, label = { Text(label) })
                         }
                     }
@@ -791,7 +917,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
             item {
                 AcctCard {
                     AcctTitle("🎨 Theme Studio")
-                    AcctMuted("১১টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।")
+                    AcctMuted("১২টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।")
                     Button(onClick = onOpenThemes, modifier = Modifier.fillMaxWidth()) {
                         Text("থিম নির্বাচন করুন")
                     }
@@ -877,7 +1003,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(Card)
                                     .clickable {
-                                        bgDesign = key; store.backgroundDesign = key
+                                        bgDesign = key; store.backgroundDesign = key; BackgroundState.design = key
                                     }.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally) {
                                     Box(Modifier.fillMaxWidth().height(30.dp)
@@ -897,7 +1023,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
             }
             item {
                 OutlinedButton(onClick = {
-                    store.clearToken(); pwStatus = "লগআউট হয়েছে"
+                    store.clearToken(); onLogout()
                 }, modifier = Modifier.fillMaxWidth()) { Text("লগআউট করুন") }
             }
         }
@@ -916,6 +1042,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
 fun BackupScreen(store: ProfileStore, recordCount: Int,
                  onSync: (onResult: (String) -> Unit) -> Unit,
                  onLogin: () -> Unit, onBack: () -> Unit,
+                 onLogout: () -> Unit = onLogin,
                  records: List<DailyRecord> = emptyList(),
                  salaryRecordCount: Int = 0, leaveRecordCount: Int = 0,
                  onRestoreDays: ((List<DailyRecord>) -> Unit)? = null) {
@@ -966,7 +1093,11 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     SyncManager.buildBackupJson(profile.username, profile.email,
                         store.profileJson(store.load(),
                             nightTiffinRulesJson(context)), records, payload,
-                        salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson())
+                        salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson(),
+                        localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
+                        localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
+                        localIdCard = store.idCardUri.takeIf { it.startsWith("data:") },
+                        localFund = salaryStore.exportFundJson())
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
@@ -1093,7 +1224,7 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         }
                         AcctMuted("শেষ সিঙ্ক: ${store.lastSyncAt.ifEmpty { "কখনো নয়" }}")
                         OutlinedButton(onClick = {
-                            store.clearToken(); msg = "লগআউট হয়েছে"
+                            store.clearToken(); onLogout()
                         }, Modifier.fillMaxWidth()) { Text("লগআউট") }
                     }
                     if (msg.isNotEmpty()) Text(msg, color = Mint, fontSize = 13.sp)
@@ -1111,9 +1242,6 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         AcctMuted("${acctBn(i + 1)}. $rule")
                     }
                 }
-            }
-            item {
-                OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("হোমে ফিরুন") }
             }
         }
     }
@@ -1139,6 +1267,12 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     val salaryStore = SalaryStore(context)
                     salaryStore.restoreMonthlyJson(data.rawSalaryJson)
                     salaryStore.restoreLeaveJson(data.rawLeaveJson)
+                    // restore-এ সব entity: calendarHolidays/photo/idCard/fund
+                    runCatching {
+                        salaryStore.restoreCalendarHolidaysJson(data.rawCalendarJson) }
+                    runCatching { salaryStore.restoreFundJson(data.rawFundJson) }
+                    data.photo?.let { store.photoUri = it }
+                    data.idCard?.let { store.idCardUri = it }
                     if (onRestoreDays != null) {
                         onRestoreDays(data.days)
                         msg = "তথ্য পুনরুদ্ধার হয়েছে।"

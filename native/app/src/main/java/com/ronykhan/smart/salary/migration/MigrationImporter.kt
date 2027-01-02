@@ -87,7 +87,18 @@ object MigrationImporter {
                 basic = num("basic"), house = num("house"), medical = num("medical"),
                 travel = num("travel"), food = num("food"), adj = num("adj"),
                 attB = num("attB"), shiftB = num("shiftB"), busDed = num("busDed"),
-                fundDed = num("fundDed"), festivalBonus = num("festivalBonus"),
+                fundDed = num("fundDed").takeIf { it != 0.0 }
+                    ?: num("pfDed"),
+                arrears = num("arrears"), relativeDed = num("relativeDed"),
+                loan = num("loan"), qs = num("qs"), qsDed = num("qsDed"),
+                advance = num("advance"), incomeTax = num("incomeTax"),
+                stamp = num("stamp"), unpaidDed = num("unpaidDed"),
+                maternityAdjustment = num("maternityAdjustment"),
+                extraComponents = earnings.keys().asSequence()
+                    .filter { it !in setOf("basic", "house", "medical",
+                        "travel", "food") }
+                    .associateWith { earnings.optDouble(it) },
+                festivalBonus = num("festivalBonus"),
                 festivalMonths = p.optJSONArray("festivalMonths")?.let { a ->
                     (0 until a.length()).joinToString(",") { a.optString(it) }
                 } ?: str("festivalMonths")
@@ -176,8 +187,23 @@ object MigrationImporter {
             .put("shiftB", number("shiftB"))
             .put("festivalBonus", number("festivalBonus"))
             .put("festivalMonths", settings.optString("festivalMonths", profile.optString("festivalMonths", "")))
-            .put("fundDed", number("fundDed"))
+            .put("fundDed", number("fundDed").takeIf { it != 0.0 }
+                ?: number("pfDed"))
             .put("busDed", number("busDed"))
+            .put("arrears", number("arrears"))
+            .put("relativeDed", number("relativeDed"))
+            .put("loan", number("loan")).put("qsDed", number("qsDed"))
+            .put("maternityAdjustment", number("maternityAdjustment"))
+            .put("advance", number("advance"))
+            .put("incomeTax", number("incomeTax"))
+            .put("stamp", number("stamp"))
+            .put("unpaidDed", number("unpaidDed"))
+            .put("extraComponents", JSONObject().apply {
+                earnings.keys().asSequence()
+                    .filter { it !in setOf("basic", "house", "medical",
+                        "travel", "food") }
+                    .forEach { put(it, earnings.optDouble(it)) }
+            })
         (settings.optJSONArray("nightTiffinRules") ?: profile.optJSONArray("nightTiffinRules"))
             ?.let { structure.put("nightTiffinRules", it) }
         editor.putString("legacy_snapshot_$safeName", item.toString())

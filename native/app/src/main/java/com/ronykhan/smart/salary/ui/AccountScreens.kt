@@ -54,16 +54,22 @@ fun acctTk(v: Double): String = BnFormat.tk(v)
 /** নিজস্ব শেল (মূল সাব-পেজের ‹ পেছনে ফিরুন বাটনসহ); LazyColumn-এর জায়গা নির্দিষ্ট */
 @Composable
 fun AcctShell(title: String, onBack: () -> Unit,
+              showBack: Boolean = false,
               content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()
-        .background(Brush.verticalGradient(listOf(Bg, Card))).padding(16.dp)) {
+        .appBackground().padding(16.dp)) {
         Text(title, color = Mint, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize(), content = content)
         }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("‹ পেছনে ফিরুন") }
+        // duplicate নিচের back নয় (উপরে গ্লোবাল ‹ পেছনে ফিরুন);
+        // শুধু login-এ (গ্লোবাল header নেই) showBack=true
+        if (showBack) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onBack, Modifier.fillMaxWidth()) {
+                Text("‹ পেছনে ফিরুন") }
+        }
     }
 }
 
@@ -89,7 +95,14 @@ fun UriImage(uriText: String, modifier: Modifier, circle: Boolean = false) {
     val context = LocalContext.current
     val bitmap = remember(uriText) {
         try {
-            if (uriText.isBlank()) null else {
+            if (uriText.isBlank()) null else if (uriText.startsWith("data:")) {
+                // sync/restore থেকে আসা data:image/...;base64 ছবি
+                val b64 = uriText.substringAfter("base64,", "")
+                if (b64.isBlank()) null else {
+                    val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }
+            } else {
                 val uri = Uri.parse(uriText)
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(uri)?.use {
@@ -181,6 +194,8 @@ fun ThemeStudioScreen(store: ProfileStore, onBack: () -> Unit) {
 @Composable
 fun NotificationCenterScreen(store: ProfileStore, onBack: () -> Unit) {
     var page by remember { mutableStateOf("center") }
+    androidx.activity.compose.BackHandler(enabled = page != "center") {
+        page = "center" }
     when (page) {
         "settings" -> AcctShell("নোটিফিকেশন সেটিংস", { page = "center" }) {
             NotificationSettingsContent(store)
@@ -432,14 +447,14 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
     }
 }
 
-// ===== একাউন্ট পরিচালনা (মূল openSwitch শিটের বিষয়বস্তু) =====
+// ===== অ্যাকাউন্ট পরিচালনা (মূল openSwitch শিটের বিষয়বস্তু) =====
 @Composable
 fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
                          onAddAccount: () -> Unit, onLogout: () -> Unit) {
     var accounts by remember { mutableStateOf(store.knownAccounts()) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     AcctCard {
-        AcctTitle("একাউন্ট পরিচালনা")
+        AcctTitle("অ্যাকাউন্ট পরিচালনা")
         AcctMuted("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।")
         if (accounts.isEmpty())
             AcctMuted("এই ফোনে এখনো কোনো হিসাব যোগ করা হয়নি।")

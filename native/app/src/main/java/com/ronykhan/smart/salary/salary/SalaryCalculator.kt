@@ -30,12 +30,70 @@ object SalaryCalculator {
         val travel: Double, val food: Double, val otRate: Double
     ) { val total get() = basic + house + medical + travel + food }
 
+    /**
+     * সার্ভার কনফিগ পুরোটা (মূল DEFAULT_SALARY_CALC / loadSalaryCalcConfig):
+     * grades, allowances{medical,food,transport}, houseRentRate,
+     * otMultiplier, otDivisor, note, effectiveDate, status।
+     */
+    data class GradeConfig(
+        val grades: Map<Int, Double> = mapOf(
+            1 to 21500.0, 2 to 20000.0, 3 to 19200.0, 4 to 17000.0, 5 to 9875.0),
+        val medical: Double = MEDICAL, val food: Double = FOOD,
+        val transport: Double = TRANSPORT,
+        val houseRentRate: Double = HOUSE_RATE,
+        val otMultiplier: Double = OT_MULTIPLIER,
+        val otDivisor: Double = OT_DIVISOR,
+        val note: String = "প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য",
+        val effectiveDate: String = "2026-12-01",
+        val status: String = "provisional"
+    ) {
+        val fixedAllowances: Double get() = medical + food + transport
+    }
+
+    val DEFAULT_GRADE_CONFIG = GradeConfig()
+
+    /** /api/public/salary-calculator-এর config JSON → GradeConfig (ঘাটতি ক্ষেত্রে ডিফল্ট) */
+    fun parseGradeConfig(cfg: org.json.JSONObject?): GradeConfig {
+        if (cfg == null) return DEFAULT_GRADE_CONFIG
+        val d = DEFAULT_GRADE_CONFIG
+        val g = cfg.optJSONObject("grades")
+        val grades = if (g == null) d.grades else (1..5).associateWith {
+            g.optDouble(it.toString(), d.grades[it] ?: 0.0) }
+        val a = cfg.optJSONObject("allowances")
+        fun num(o: org.json.JSONObject?, k: String, old: Double): Double {
+            val v = o?.optDouble(k, old) ?: old
+            return if (v.isFinite()) v else old
+        }
+        return GradeConfig(
+            grades = grades,
+            medical = num(a, "medical", d.medical),
+            food = num(a, "food", d.food),
+            transport = num(a, "transport", d.transport),
+            houseRentRate = num(cfg, "houseRentRate", d.houseRentRate),
+            otMultiplier = num(cfg, "otMultiplier", d.otMultiplier),
+            otDivisor = num(cfg, "otDivisor", d.otDivisor)
+                .takeIf { it != 0.0 } ?: d.otDivisor,
+            note = cfg.optString("note").ifBlank { d.note },
+            effectiveDate = cfg.optString("effectiveDate")
+                .ifBlank { d.effectiveDate },
+            status = cfg.optString("status").ifBlank { d.status })
+    }
+
     /** সর্বমোট বেতন থেকে কাঠামো: basic=(total-2450)/1.5, house=basic*0.5 */
-    fun structureFromTotal(total: Double): Structure {
-        val fixed = MEDICAL + FOOD + TRANSPORT // 2450
-        if (total <= fixed) return Structure(0.0, 0.0, MEDICAL, TRANSPORT, FOOD, 0.0)
-        val basic = (total - fixed) / (1 + HOUSE_RATE)
-        return Structure(basic, basic * HOUSE_RATE, MEDICAL, TRANSPORT, FOOD, otRate(basic))
+    fun structureFromTotal(total: Double): Structure =
+        structureFromTotal(total, DEFAULT_GRADE_CONFIG)
+
+    /** মূল calculateSalaryEstimate() হুবহু: সার্ভার কনফিগের সব মান দিয়ে */
+    fun structureFromTotal(total: Double, c: GradeConfig): Structure {
+        val fixed = c.fixedAllowances
+        val den = 1 + c.houseRentRate
+        if (!total.isFinite() || total <= fixed || den <= 0)
+            return Structure(0.0, 0.0, c.medical, c.transport, c.food, 0.0)
+        val basic = (total - fixed) / den
+        val ot = if (c.otDivisor != 0.0)
+            basic * c.otMultiplier / c.otDivisor else 0.0
+        return Structure(basic, basic * c.houseRentRate, c.medical,
+            c.transport, c.food, ot)
     }
 
     /** ratesOf(): rate = basic/208*2 */

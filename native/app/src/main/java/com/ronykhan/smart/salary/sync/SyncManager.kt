@@ -247,7 +247,12 @@ object SyncManager {
         val rawDayJson: String, val rawSalaryJson: String, val rawLeaveJson: String,
         val googleEmail: String,
         /** ব্যাকআপের নাইট/টিফিন সূত্র (profile বা sal থেকে); না থাকলে null */
-        val nightTiffinRules: List<SalaryCalculator.NightTiffinRule>? = null
+        val nightTiffinRules: List<SalaryCalculator.NightTiffinRule>? = null,
+        /** restore-এ সব entity: calendarHolidays/photo/idCard/fund raw */
+        val rawCalendarJson: String = "{}",
+        val photo: String? = null,
+        val idCard: String? = null,
+        val rawFundJson: String = "{}"
     )
 
     /** মূল bkData() আকার: {app:'salary',v:9,user,googleEmail,at,rec,day,leave,fund,calendarHolidays,namaz,profile,idCard,photo} */
@@ -255,7 +260,11 @@ object SyncManager {
                         records: List<DailyRecord>,
                         serverPayload: JSONObject? = null,
                         localSalaryRecords: JSONArray? = null,
-                        localLeaveRecords: JSONArray? = null): String {
+                        localLeaveRecords: JSONArray? = null,
+                        localCalendarHolidays: JSONObject? = null,
+                        localPhoto: String? = null,
+                        localIdCard: String? = null,
+                        localFund: JSONObject? = null): String {
         fun arr(key: String): JSONArray =
             serverPayload?.optJSONArray(key) ?: JSONArray()
         val salaryRecords = localSalaryRecords?.takeIf { it.length() > 0 } ?: arr("rec")
@@ -266,8 +275,9 @@ object SyncManager {
             .put("googleEmail", email.ifEmpty { JSONObject.NULL })
             .put("at", java.time.Instant.now().toString())
             .put("rec", salaryRecords).put("day", day).put("leave", leaveRecords)
-            .put("fund", serverPayload?.opt("fund") ?: JSONObject())
-            .put("calendarHolidays", serverPayload?.optJSONObject("calendarHolidays") ?: JSONObject())
+            .put("fund", localFund ?: serverPayload?.opt("fund") ?: JSONObject())
+            .put("calendarHolidays", localCalendarHolidays
+                ?: serverPayload?.optJSONObject("calendarHolidays") ?: JSONObject())
             .put("namaz", serverPayload?.optJSONObject("namaz")
                 ?: JSONObject().put("days", JSONObject()).put("qada", JSONArray()))
             .put("profile", profile)
@@ -276,8 +286,8 @@ object SyncManager {
                 profile.optJSONArray("nightTiffinRules")?.let {
                     put("nightTiffinRules", it) }
             })
-            .put("idCard", serverPayload?.opt("idCard") ?: JSONObject.NULL)
-            .put("photo", serverPayload?.opt("photo") ?: JSONObject.NULL)
+            .put("idCard", localIdCard ?: serverPayload?.opt("idCard") ?: JSONObject.NULL)
+            .put("photo", localPhoto ?: serverPayload?.opt("photo") ?: JSONObject.NULL)
         return obj.toString(2)
     }
 
@@ -327,7 +337,14 @@ object SyncManager {
             googleEmail = b.optString("googleEmail", ""),
             nightTiffinRules = parseNightTiffinRules(
                 profile?.optJSONArray("nightTiffinRules")
-                    ?: b.optJSONObject("sal")?.optJSONArray("nightTiffinRules")))
+                    ?: b.optJSONObject("sal")?.optJSONArray("nightTiffinRules")),
+            rawCalendarJson = (b.optJSONObject("calendarHolidays")
+                ?: JSONObject()).toString(),
+            photo = if (b.has("photo") && !b.isNull("photo"))
+                b.optString("photo").ifEmpty { null } else null,
+            idCard = if (b.has("idCard") && !b.isNull("idCard"))
+                b.optString("idCard").ifEmpty { null } else null,
+            rawFundJson = (b.optJSONObject("fund") ?: JSONObject()).toString())
     }
 
     /** প্রোফাইল entity সিঙ্ক (মূল cloudPayload-এর profile অংশ) */
@@ -342,4 +359,152 @@ object SyncManager {
     fun countsFromPayload(payload: JSONObject?): Pair<Int, Int> =
         (payload?.optJSONArray("rec")?.length() ?: 0) to
             (payload?.optJSONArray("leave")?.length() ?: 0)
+
+    // ===== সব entity sync (Batch 3): rec/leave/calendarHolidays/photo/idCard =====
+    // মূল cloudPayload/applyOfflineSyncState হুবহু entity নাম:
+    // rec, day, leave, fund, calendarHolidays, namaz, profile, idCard, photo।
+    // তাকওয়া (namaz) এই batch-এর বাইরে — এখানে ছোঁয়া হয় না।
+
+    /** state response থেকে entity payload (storage_key অনুযায়ী) */
+    fun entityFromState(stateResponse: JSONObject, entity: String): Any? {
+        val state = stateResponse.optJSONArray("state") ?: return null
+        for (i in 0 until state.length()) {
+            val row = state.optJSONObject(i) ?: continue
+            if (row.optString("storage_key") == entity) {
+                val payload = row.opt("payload")
+                return if (payload == JSONObject.NULL) null else payload
+            }
+        }
+        return null
+    }
+
+    fun operation(entity: String, payload: Any): JSONObject = JSONObject()
+        .put("operationId", UUID.randomUUID().toString())
+        .put("entity", entity).put("payload", payload)
+
+    /**
+     * সারি-ভিত্তিক merge (rec: y-m, leave: id): দুই পক্ষের সব সারি থাকে,
+     * একই চাবিতে নতুন _ssUpdatedAt জেতে; timestamp সমান/না থাকলে
+     * স্থানীয় (local) সারি জেতে যাতে অফলাইন সম্পাদনা হারিয়ে না যায়।
+     * deletedKeys (সার্ভার payload {items,deletedKeys} আকার) সম্মান করা হয়।
+     */
+    fun mergeRows(local: JSONArray, remote: JSONArray,
+                  keyOf: (JSONObject) -> String): JSONArray {
+        val byKey = linkedMapOf<String, JSONObject>()
+        fun putAll(arr: JSONArray, localSide: Boolean) {
+            for (i in 0 until arr.length()) {
+                val row = arr.optJSONObject(i) ?: continue
+                val k = keyOf(row); if (k.isBlank()) continue
+                val old = byKey[k]
+                if (old == null) { byKey[k] = row; continue }
+                val newAt = row.optLong("_ssUpdatedAt")
+                val oldAt = old.optLong("_ssUpdatedAt")
+                if (newAt > oldAt || (localSide && newAt >= oldAt)) byKey[k] = row
+            }
+        }
+        putAll(remote, false); putAll(local, true)
+        val out = JSONArray(); byKey.values.forEach { out.put(it) }; return out
+    }
+
+    /** remote payload array বা {items,deletedKeys} — দুই আকারই পড়ে */
+    fun rowsFromPayload(payload: Any?): Pair<JSONArray, Set<String>> = when (payload) {
+        is JSONArray -> payload to emptySet()
+        is JSONObject -> {
+            val items = payload.optJSONArray("items") ?: JSONArray()
+            val del = payload.optJSONArray("deletedKeys") ?: JSONArray()
+            items to (0 until del.length()).map { del.optString(it) }.toSet()
+        }
+        else -> JSONArray() to emptySet()
+    }
+
+    fun mergeRec(local: JSONArray, remotePayload: Any?): JSONArray {
+        val (remote, deleted) = rowsFromPayload(remotePayload)
+        val merged = mergeRows(local, remote) {
+            "${it.optInt("y")}-${it.optInt("m")}" }
+        if (deleted.isEmpty()) return merged
+        val out = JSONArray()
+        for (i in 0 until merged.length()) {
+            val r = merged.optJSONObject(i) ?: continue
+            if ("${r.optInt("y")}-${r.optInt("m")}" !in deleted) out.put(r)
+        }
+        return out
+    }
+
+    fun mergeLeave(local: JSONArray, remotePayload: Any?): JSONArray {
+        val (remote, deleted) = rowsFromPayload(remotePayload)
+        val merged = mergeRows(local, remote) { it.optString("id") }
+        if (deleted.isEmpty()) return merged
+        val out = JSONArray()
+        for (i in 0 until merged.length()) {
+            val r = merged.optJSONObject(i) ?: continue
+            if (r.optString("id") !in deleted) out.put(r)
+        }
+        return out
+    }
+
+    /** calendarHolidays merge: মাস অনুযায়ী official/other তারিখের union,
+     *  একই তারিখ দুই তালিকায় থাকলে official জেতে (মূল নিয়ম)। */
+    fun mergeCalendarHolidays(local: JSONObject, remote: JSONObject?): JSONObject {
+        val out = JSONObject()
+        fun add(src: JSONObject?) {
+            if (src == null) return
+            val months = src.keys()
+            while (months.hasNext()) {
+                val month = months.next()
+                val row = src.optJSONObject(month) ?: continue
+                val target = out.optJSONObject(month) ?: JSONObject()
+                    .put("official", JSONArray()).put("other", JSONArray())
+                listOf("official", "other").forEach { type ->
+                    val arr = row.optJSONArray(type) ?: return@forEach
+                    val existing = target.optJSONArray(type) ?: JSONArray()
+                    val seen = (0 until existing.length())
+                        .map { existing.optString(it) }.toMutableSet()
+                    for (i in 0 until arr.length()) {
+                        val d = arr.optString(i)
+                        if (d.isNotBlank() && seen.add(d)) existing.put(d)
+                    }
+                    target.put(type, existing)
+                }
+                out.put(month, target)
+            }
+        }
+        add(remote); add(local)
+        // official অগ্রাধিকার: other থেকে official তারিখ বাদ
+        val months = out.keys()
+        while (months.hasNext()) {
+            val row = out.optJSONObject(months.next()) ?: continue
+            val official = row.optJSONArray("official") ?: JSONArray()
+            val officialSet = (0 until official.length())
+                .map { official.optString(it) }.toSet()
+            val other = row.optJSONArray("other") ?: JSONArray()
+            val kept = JSONArray()
+            for (i in 0 until other.length()) {
+                val d = other.optString(i)
+                if (d !in officialSet) kept.put(d)
+            }
+            row.put("other", kept)
+        }
+        return out
+    }
+
+    /**
+     * photo/idCard merge: স্থানীয় ছবি থাকলে তা-ই থাকে (অফলাইন বদল
+     * হারায় না), না থাকলে সার্ভারেরটা আসে। দুটোই না থাকলে null।
+     */
+    fun mergeMedia(local: String?, remote: Any?): String? {
+        if (!local.isNullOrBlank()) return local
+        val r = (remote as? String)?.takeIf { it.isNotBlank() }
+        return r
+    }
+
+    /** fund merge: চাবি অনুযায়ী union, স্থানীয় মান জেতে */
+    fun mergeFund(local: JSONObject, remote: JSONObject?): JSONObject {
+        val out = JSONObject()
+        fun add(src: JSONObject?) {
+            if (src == null) return
+            val keys = src.keys()
+            while (keys.hasNext()) { val k = keys.next(); out.put(k, src.opt(k)) }
+        }
+        add(remote); add(local); return out
+    }
 }

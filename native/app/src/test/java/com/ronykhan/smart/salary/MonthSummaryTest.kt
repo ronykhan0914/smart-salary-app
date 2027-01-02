@@ -51,8 +51,10 @@ class ReconciliationForecastTest {
     @Test fun autoFinalizeIdempotentNoDoubleAdjustment() {
         val st = structure()
         val logic = com.ronykhan.smart.salary.salary.SalaryLogic
+        assertEquals(0, logic.autoFinalize(workingDays(), emptyList(), st,
+            today = java.time.LocalDate.of(2026, 1, 31)).size)
         val once = logic.autoFinalize(workingDays(), emptyList(), st,
-            today = java.time.LocalDate.of(2026, 1, 31))
+            today = java.time.LocalDate.of(2026, 2, 1))
         assertEquals(1, once.size)
         assertEquals(true, once[0].autoFinalized)
         assertEquals(20390.0, once[0].pay, 0.01)
@@ -70,14 +72,19 @@ class ReconciliationForecastTest {
     }
 
     @Test fun autoFinalizePreservesManualArrearsAndDeductions() {
-        val st = structure()
         val logic = com.ronykhan.smart.salary.salary.SalaryLogic
+        // বকেয়া/কর্তন প্রোফাইল থেকে নতুন রেকর্ডে যায়
+        val st = structure().copy(arrears = 100.0, loan = 50.0)
+        val created = logic.autoFinalize(workingDays(), emptyList(), st,
+            today = java.time.LocalDate.of(2026, 2, 1))
+        assertEquals(20440.0, created[0].pay, 0.01) // 20390 + বকেয়া 100 − ঋণ 50
+        // যেকোনো রেকর্ড থাকলে তৈরি/বদল নয়
         val previous = com.ronykhan.smart.salary.salary.MonthlyRecord(
-            2026, 1, autoFinalized = true, calcVersion = 2,
+            2026, 1, autoFinalized = true, calcVersion = 2, pay = 12345.0,
             arrears = 100.0, loan = 50.0, adjustment = 200.0, adj = 0.0)
         val out = logic.autoFinalize(workingDays(), listOf(previous), st,
             today = java.time.LocalDate.of(2026, 2, 1))
-        assertEquals(20440.0, out[0].pay, 0.01) // 20390 + বকেয়া 100 − ঋণ 50
+        assertEquals(12345.0, out[0].pay, 0.01)
         // হাতে তৈরি রেকর্ড কখনো বদলায় না
         val manual = com.ronykhan.smart.salary.salary.MonthlyRecord(
             2026, 1, pay = 18000.0, tAuto = false)
