@@ -1,3 +1,7 @@
+A	1480	ওয়ার্ড ০৯ · ভেলানগর	Ward 09 · Bhelanagar	1f4as	5eyuu
+A	1480	ওয়ার্ড ০৪ · মধ্যপাড়া	Ward 04 · Madhyapara	1f7ed	5ez9a
+A	1480	ওয়ার্ড ০৪ · সাহাপাড়া	Ward 04 · Sahapara	1f7ag	5ezeq
+A	1480	ওয়ার্ড ০৯ · সাহাপাড়া	Ward 09 · Sahapara	1f4ao	5ez5i
 A	1480	ওয়ার্ড ০৪ · হাসপাতালপাড়া	Ward 04 · Haspatal Para Part-2	1f73z	5ez6b
 A	1480	ওয়ার্ড ০২ · হাসপাতালপাড়া	Ward 02 · Haspatalpara	1f6vo	5eynr
 V	1481	চর লাপাং	Char Lapang	1f7js	5ex3n
@@ -17035,18 +17039,18 @@ A	2033	ওয়ার্ড ০৪ · বহেড়াতৈল শানব�
 A	2033	ওয়ার্ড ০৫ · মধ্য গড় গোবিন্দপুর	Ward 05 · Madhya Gar Gobindapur	1g4qo	5d8rd
 A	2033	ওয়ার্ড ০৭ · মধ্য সখিপুর	Ward 07 · Madhya Sakhipur	1g46q	5d9zk
 A	2033	ওয়ার্ড ০৫ · সখিপুর বাজার	Ward 05 · Sakhipur Bazar	1g4oi	5d9cy
+V	2034	বড়চালা	Barachala	1fv4c	5dfbt
+V	2034	বাজাইল	Bajail	1fw5v	5dg9e
+V	2034	হতেয়া	Hateya	1fxbo	5devv
+M	2034		Hataiya
+M	2034	বড়চালা	Barachala
+M	2034	বাজাইল	Bajail
 V	2035	চাকদহ	Chakdaha
 V	2035	তক্তারচালা	Taktarchala
-V	2035	বড়চালা	Barachala	1fv4c	5dfbt
-V	2035	বাজাইল	Bajail	1fw5v	5dg9e
 V	2035	রতনপুর	Ratanpur
-V	2035	হতেয়া	Hateya	1fxbo	5devv
 V	2035	হাতিবান্ধা	Hatibandha
-M	2035		Hataiya
 M	2035	চাকদহ	Chakdaha
 M	2035	তক্তারচালা	Taktarchala (Part)
-M	2035	বড়চালা	Barachala
-M	2035	বাজাইল	Bajail
 M	2035	রতনপুর	Ratanpur
 M	2035	হাতিবান্ধা	Hatibandha
 V	2036		Chun Kutia Bagicha	1esw0	5drab
@@ -40915,8 +40919,3 @@ V	2730	নাওয়াপাড়া	Naoapara	1azzd	5dj25
 V	2730	পশ্চিম হাসনাপাড়া	Pashchim Hasnapara	1b082	5dh64
 V	2730	পসুরবুনিয়া	Pasurbunia	1b2gi	5djbz
 V	2730	পূর্ব হাসনাপাড়া	Purba Hasnapara	1b006	5dhf5
-V	2730	বড় নং	Bara No. 5	1azk4	5dhkq
-V	2730	বানাতিপাড়া	Banatipara	1b20y	5dipq
-V	2730	মঞ্জুপাড়া	Manjupara	1ay9q	5dhyl
-V	2730	মণিরগুটিয়া	Manirgutia	1b2xt	5dica
-V	2730	মহল্লাপাড়া	Mahallahpara	1b292	5dhzi
