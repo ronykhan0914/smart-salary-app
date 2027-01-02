@@ -181,8 +181,20 @@ object MigrationImporter {
         // মূল calendar JSON অক্ষত রাখার পাশাপাশি Native leave/payroll-এর
         // flat date-set-এও রূপান্তর; account switch-এ এই account-এর তালিকা বসে।
         val legacyHolidays = item.optJSONObject("calendarHolidays") ?: JSONObject()
+        val holidayRows = linkedMapOf<String, Map<String, List<String>>>()
+        val monthKeys = legacyHolidays.keys()
+        while (monthKeys.hasNext()) {
+            val month = monthKeys.next()
+            val row = legacyHolidays.optJSONObject(month) ?: continue
+            fun dates(type: String): List<String> {
+                val values = row.optJSONArray(type) ?: return emptyList()
+                return (0 until values.length()).map { values.optString(it) }
+            }
+            holidayRows[month] = mapOf(
+                "official" to dates("official"), "other" to dates("other"))
+        }
         val (officialHolidays, otherHolidays) =
-            SalaryStore.parseLegacyCalendarHolidays(legacyHolidays)
+            SalaryStore.parseLegacyCalendarHolidays(holidayRows)
         editor.putString("legacy_calendar_holidays", legacyHolidays.toString())
             .putString("official_holidays", JSONArray(officialHolidays.sorted()).toString())
             .putString("other_holidays", JSONArray(otherHolidays.sorted()).toString())
