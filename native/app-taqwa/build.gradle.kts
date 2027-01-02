@@ -45,7 +45,7 @@ val decodeTaqwaAssets by tasks.registering {
     inputs.dir(srcDir)
     outputs.dir(outDir)
     doLast {
-        val src = srcDir.asFile
+        val src = srcDir.get().asFile
         val out = outDir.get().asFile
         if (out.exists()) out.deleteRecursively()
         val files = src.listFiles { f -> f.isFile && f.extension == "b64" }?.sortedBy { it.name }
@@ -65,7 +65,7 @@ val decodeTaqwaAssets by tasks.registering {
             // src/main/res-এ আসল binary ফাইল থাকলে (স্থানীয় staging) generated
             // কপি বসানো হয় না, নইলে duplicate resource error হবে। Repo-তে
             // binary থাকে না, সেখানে generated কপিই resource হয়।
-            val existing = layout.projectDirectory.file("src/main/res/$rel").asFile
+            val existing = layout.projectDirectory.file("src/main/res/$rel").get().asFile
             if (!existing.exists()) {
                 val target = out.resolve(rel)
                 target.parentFile.mkdirs()
