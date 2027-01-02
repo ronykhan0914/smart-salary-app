@@ -54,7 +54,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.io.FileOutputStream
+import androidx.core.content.FileProvider
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
@@ -339,7 +341,7 @@ internal fun <T> DropDown(label: String, options: List<Pair<T, String>>, selecte
     }
 }
 
-/** ছাপার জন্য সাধারণ টেক্সট PDF (মূল PDF / প্রিন্ট বাটনের Native রূপ)। */
+/** ছাপার জন্য টেক্সট PDF — লম্বা লাইন কেটে না ফেলে মোড়ানো (wrap) হয়। */
 internal fun printText(context: Context, title: String, body: String) {
     val pm = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
     pm.print(title, object : PrintDocumentAdapter() {
@@ -347,21 +349,108 @@ internal fun printText(context: Context, title: String, body: String) {
         override fun onLayout(old: PrintAttributes?, new: PrintAttributes,
                               signal: CancellationSignal?,
                               callback: LayoutResultCallback, extras: Bundle?) {
-            val lines = body.lines()
-            val perPage = 45
-            val pages = maxOf(1, (lines.size + perPage - 1) / perPage)
-            doc = PdfDocument()
             val paint = Paint().apply { textSize = 11f }
             val titlePaint = Paint().apply { textSize = 16f; isFakeBoldText = true }
+            val maxW = 515f
+            val wrapped = mutableListOf<String>()
+            body.lines().forEach { line ->
+                var rest = line
+                if (rest.isEmpty()) wrapped.add("")
+                while (rest.isNotEmpty()) {
+                    val n = paint.breakText(rest, true, maxW, null)
+                    if (n <= 0) break
+                    wrapped.add(rest.substring(0, n)); rest = rest.substring(n)
+                }
+            }
+            val perPage = 45
+            val pages = maxOf(1, (wrapped.size + perPage - 1) / perPage)
+            doc = PdfDocument()
             for (p in 0 until pages) {
                 val page = doc!!.startPage(
                     PdfDocument.PageInfo.Builder(595, 842, p + 1).create())
                 val canvas = page.canvas
                 var y = 48f
                 if (p == 0) { canvas.drawText(title, 40f, y, titlePaint); y += 28f }
-                lines.drop(p * perPage).take(perPage).forEach { line ->
-                    canvas.drawText(line.take(110), 40f, y, paint); y += 16f
+                wrapped.drop(p * perPage).take(perPage).forEach { line ->
+                    canvas.drawText(line, 40f, y, paint); y += 16f
                 }
+                canvas.drawText("পৃষ্ঠা ${p + 1} / $pages", 40f, 812f, paint)
+                doc!!.finishPage(page)
+            }
+            callback.onLayoutFinished(
+                PrintDocumentInfo.Builder("$title.pdf")
+                    .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                    .setPageCount(pages).build(), true)
+        }
+        override fun onWrite(pages: Array<out PageRange>,
+                             destination: ParcelFileDescriptor,
+                             signal: CancellationSignal?,
+                             callback: WriteResultCallback) {
+            try {
+                FileOutputStream(destination.fileDescriptor).use { doc?.writeTo(it) }
+                callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+            } catch (e: Exception) {
+                callback.onWriteFailed(e.message)
+            } finally { doc?.close() }
+        }
+    }, null)
+}
+
+/** সাজানো টেবিল PDF/প্রিন্ট — মূল printReport-এর HTML টেবিলের Native রূপ:
+ *  শিরোনাম, সারাংশ, রঙিন header সারি, পর্যায়ক্রমিক সারি, পৃষ্ঠা নম্বর। */
+internal fun printReportTable(context: Context, title: String, subtitle: String,
+                              summary: String, headers: List<String>,
+                              rows: List<List<String>>) {
+    val pm = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+    pm.print(title, object : PrintDocumentAdapter() {
+        private var doc: PdfDocument? = null
+        override fun onLayout(old: PrintAttributes?, new: PrintAttributes,
+                              signal: CancellationSignal?,
+                              callback: LayoutResultCallback, extras: Bundle?) {
+            val widths = listOf(96f, 64f, 54f, 54f, 54f, 88f, 113f)
+            val rowH = 20f; val top = 150f; val bottom = 790f
+            val perPage = maxOf(1, ((bottom - top) / rowH).toInt())
+            val pages = maxOf(1, (rows.size + perPage - 1) / perPage)
+            val titlePaint = Paint().apply { textSize = 18f; isFakeBoldText = true
+                color = 0xFF0B3D24.toInt() }
+            val subPaint = Paint().apply { textSize = 12f; color = 0xFF333333.toInt() }
+            val headPaint = Paint().apply { textSize = 10.5f; isFakeBoldText = true
+                color = 0xFFFFFFFF.toInt() }
+            val cellPaint = Paint().apply { textSize = 10.5f; color = 0xFF111111.toInt() }
+            val headBg = Paint().apply { color = 0xFF0E6B3A.toInt() }
+            val altBg = Paint().apply { color = 0xFFEAF5EE.toInt() }
+            val linePaint = Paint().apply { color = 0xFFB9D2C2.toInt(); strokeWidth = 0.7f }
+            doc = PdfDocument()
+            for (p in 0 until pages) {
+                val page = doc!!.startPage(
+                    PdfDocument.PageInfo.Builder(595, 842, p + 1).create())
+                val c = page.canvas
+                c.drawText("Smart Salary — $title", 36f, 52f, titlePaint)
+                c.drawText(subtitle, 36f, 74f, subPaint)
+                c.drawText(summary, 36f, 94f, subPaint)
+                var y = top - rowH
+                c.drawRect(36f, y, 559f, y + rowH, headBg)
+                var x = 36f
+                headers.forEachIndexed { i, h ->
+                    c.drawText(h, x + 4f, y + 14f, headPaint); x += widths[i]
+                }
+                y += rowH
+                rows.drop(p * perPage).take(perPage).forEachIndexed { ri, row ->
+                    if (ri % 2 == 1) c.drawRect(36f, y, 559f, y + rowH, altBg)
+                    x = 36f
+                    row.forEachIndexed { i, v ->
+                        var t = v
+                        while (t.isNotEmpty() &&
+                            cellPaint.measureText(t) > widths[i] - 8f) t = t.dropLast(1)
+                        c.drawText(t, x + 4f, y + 14f, cellPaint); x += widths[i]
+                    }
+                    c.drawLine(36f, y + rowH, 559f, y + rowH, linePaint)
+                    y += rowH
+                }
+                if (rows.isEmpty())
+                    c.drawText("এই সময়সীমায় কোনো হিসাব নেই", 36f, y + 16f, subPaint)
+                c.drawText("© আব্দুর রহিম খান · পৃষ্ঠা ${p + 1} / $pages",
+                    36f, 812f, subPaint)
                 doc!!.finishPage(page)
             }
             callback.onLayoutFinished(
@@ -390,6 +479,27 @@ internal fun shareText(context: Context, title: String, text: String) {
         putExtra(Intent.EXTRA_TEXT, text)
     }
     context.startActivity(Intent.createChooser(intent, title))
+}
+
+/** আসল .csv ফাইল তৈরি করে share — মূল exportCsv Blob download-এর Native
+ *  রূপ (BOMসহ, text/csv, FileProvider)। ব্যর্থ হলে text share fallback। */
+internal fun shareCsvFile(context: Context, fileName: String, csv: String) {
+    try {
+        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val file = File(dir, fileName)
+        file.writeText(csv, Charsets.UTF_8)
+        val uri = FileProvider.getUriForFile(
+            context, context.packageName + ".fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_SUBJECT, fileName)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, fileName))
+    } catch (e: Exception) {
+        shareText(context, fileName, csv)
+    }
 }
 
 /** প্রতিদিনের কুরআন আর্কাইভ আনা (মূল nmLoadQuranArchive: /api/daily/quran/archive/45)। */
@@ -1250,22 +1360,25 @@ private fun ReportScreen(db: AppDatabase, account: String, kind: String, selecte
                     locationFilter) { locationFilter = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoldOutlineButton("CSV ডাউনলোড", Modifier.weight(1f)) {
-                        shareText(context, "namaz-report-$kind-$from.csv", csvText())
+                        shareCsvFile(context, "namaz-report-$kind-$from.csv", csvText())
                     }
                     GoldOutlineButton("PDF / প্রিন্ট", Modifier.weight(1f)) {
-                        val body = buildString {
-                            appendLine(label)
-                            appendLine("ফরজ আদায় ${bn(c.fard)} · সুন্নত ${bn(c.sunnah)} · " +
-                                "নফল ${bn(c.nafl)} · জামাতে ${bn(c.jamaat)}")
-                            c.details.forEach { (date, x) ->
-                                appendLine("${TaqwaCalendar.fmtDate(date)} | " +
-                                    PrayerTimes.PRAYERS.first { it.first == x.prayerId }.second +
-                                    " | ফরজ ${if (x.fard) "✓" else "—"}" +
-                                    " | সুন্নত ${if (x.sunnah) "✓" else "—"}" +
-                                    " | নফল ${if (x.nafl) "✓" else "—"}")
-                            }
+                        val rows = c.details.map { (date, x) ->
+                            listOf(TaqwaCalendar.fmtDate(date),
+                                PrayerTimes.PRAYERS.first { it.first == x.prayerId }.second,
+                                if (x.fard) "✓ আদায়" else "— বাকি",
+                                if (x.sunnah) "✓ আদায়" else "— বাকি",
+                                if (x.nafl) "✓ আদায়" else "— বাকি",
+                                PrayerOptions.LOCATIONS.firstOrNull {
+                                    it.first == x.location }?.second ?: "",
+                                PrayerOptions.METHODS.firstOrNull {
+                                    it.first == x.method }?.second ?: "")
                         }
-                        printText(context, title, body)
+                        printReportTable(context, title, label,
+                            "ফরজ আদায় ${bn(c.fard)} · সুন্নত ${bn(c.sunnah)} · " +
+                                "নফল ${bn(c.nafl)} · জামাতে ${bn(c.jamaat)}",
+                            listOf("তারিখ", "ওয়াক্ত", "ফরজ", "সুন্নত", "নফল",
+                                "স্থান", "পদ্ধতি"), rows)
                     }
                 }
             }
