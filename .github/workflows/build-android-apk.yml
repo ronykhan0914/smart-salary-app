@@ -653,7 +653,7 @@ jobs:
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
-          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
+          EXPECTED_VERSION_CODE="${APP_VERSION##*.}"
           BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | head -n 3
           EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$APP_VERSION'"
