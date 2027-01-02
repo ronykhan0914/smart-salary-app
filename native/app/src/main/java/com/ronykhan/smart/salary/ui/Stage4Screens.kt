@@ -63,19 +63,11 @@ fun Field(label: String, value: String, onChange: (String) -> Unit,
         modifier = Modifier.fillMaxWidth())
 }
 
-/** যোগদানের তারিখ: মূল type="date" ক্ষেত্রের Native date-picker রূপ */
-@OptIn(ExperimentalMaterial3Api::class)
+/** যোগদানের তারিখ: মূল ক্যালেন্ডার পদ্ধতি — ছোট, ডায়নামিক,
+ *  তারিখ নির্বাচন করলেই বন্ধ (CompactDatePickerDialog)। */
 @Composable
 fun DateField(label: String, value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val initialMillis = remember(value) {
-        runCatching {
-            LocalDate.parse(value.trim())
-                .atStartOfDay(java.time.ZoneOffset.UTC)
-                .toInstant().toEpochMilli()
-        }.getOrNull()
-    }
-    val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     OutlinedTextField(value, onChange, label = { Text(label) },
         singleLine = true, placeholder = { Text("YYYY-MM-DD") },
         trailingIcon = {
@@ -83,23 +75,11 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit) {
         },
         modifier = Modifier.fillMaxWidth())
     if (open) {
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { millis ->
-                        onChange(java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneOffset.UTC)
-                            .toLocalDate().toString())
-                    }
-                    open = false
-                }) { Text("ঠিক আছে") }
-            },
-            dismissButton = {
-                TextButton(onClick = { open = false }) { Text("বাতিল") }
-            }) {
-            DatePicker(state = state, showModeToggle = false)
-        }
+        CompactDatePickerDialog(
+            initial = runCatching { LocalDate.parse(value.trim()) }
+                .getOrElse { LocalDate.now() },
+            onDismiss = { open = false },
+            onPick = { onChange(it.toString()) })
     }
 }
 

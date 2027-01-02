@@ -57,11 +57,9 @@ import org.json.JSONObject
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
-import java.time.ZoneOffset
 
 /**
  * তাকওয়া অংশ — মূল namaz-module.js হুবহু (লেখা, ক্রম, রঙ, নিয়ম)।
@@ -273,8 +271,8 @@ internal fun SixGrid(c: ReportCounts) {
     }
 }
 
-/** তারিখ বাছাই (মূল date input-এর Native রূপ)। */
-@OptIn(ExperimentalMaterial3Api::class)
+/** তারিখ বাছাই: মূল ক্যালেন্ডার পদ্ধতি — ছোট, ডায়নামিক,
+ *  তারিখ নির্বাচন করলেই বন্ধ (CompactDatePickerDialog)। */
 @Composable
 internal fun DatePickButton(label: String, date: LocalDate, maxToday: Boolean = false,
                             onPick: (LocalDate) -> Unit) {
@@ -289,23 +287,11 @@ internal fun DatePickButton(label: String, date: LocalDate, maxToday: Boolean = 
         }
     }
     if (open) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC)
-                .toInstant().toEpochMilli())
-        DatePickerDialog(onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { ms ->
-                        val picked = Instant.ofEpochMilli(ms)
-                            .atZone(ZoneOffset.UTC).toLocalDate()
-                        if (!maxToday || !picked.isAfter(TaqwaCalendar.today())) onPick(picked)
-                    }
-                    open = false
-                }) { Text("ঠিক আছে") }
-            },
-            dismissButton = { TextButton({ open = false }) { Text("বাতিল") } }) {
-            DatePicker(state)
-        }
+        CompactDatePickerDialog(
+            initial = date,
+            maxDate = if (maxToday) TaqwaCalendar.today() else null,
+            onDismiss = { open = false },
+            onPick = onPick)
     }
 }
 

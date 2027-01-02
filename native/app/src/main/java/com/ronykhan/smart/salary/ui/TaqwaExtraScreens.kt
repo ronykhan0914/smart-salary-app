@@ -2070,25 +2070,14 @@ internal fun TalimScreen(store: TaqwaStore, selectedDate: LocalDate,
                     }
                 }
                 HorizontalDivider(color = Color(0xFFD5B65F).copy(alpha = 0.4f))
-                Text("যাচাইযোগ্য সূত্র ও রেফারেন্স", color = Color(0xFFE9D69D),
+                // সূত্র: কুরআনে সূরা ও আয়াত নম্বর, হাদিসে উৎস গ্রন্থের
+                // নাম। ওয়েবসাইটের নাম/লিংক দেখানো হবে না
+                // (রনির সংশোধন, 2027-01-02)।
+                Text("সূত্র", color = Color(0xFFE9D69D),
                     fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(if (isQuran) lesson.reference.removePrefix("আল-কুরআন, ")
                      else lesson.reference,
                     color = TText, fontSize = 14.sp, lineHeight = 24.sp)
-                if (!isQuran) {
-                    Text(if (lesson.category.contains("আলেম"))
-                        "জীবনীগ্রন্থে উল্লেখিত তথ্যের ভিত্তিতে সাজানো পাঠ; অনিশ্চিত কাহিনি এড়িয়ে চলা হয়েছে।"
-                        else "বিশ্বস্ত হাদিস/ইতিহাস-সূত্রে উল্লেখিত ঘটনাংশকে ভিত্তি করে সাজানো পাঠ।",
-                        color = Color(0xFFC7D5C7), fontSize = 12.sp)
-                    GoldOutlineButton("মূল উৎস পড়ুন ↗") {
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW,
-                                Uri.parse(lesson.url)))
-                        } catch (e: Exception) {
-                            toast(context, "লিংক খোলা যায়নি")
-                        }
-                    }
-                }
             }
         }
         item {
@@ -2161,15 +2150,14 @@ internal fun QuranScreen(store: TaqwaStore, selectedDate: LocalDate,
                         Text(item.arabic, color = Color(0xFFFFE5A3), fontSize = 26.sp,
                             lineHeight = 48.sp, textAlign = TextAlign.End,
                             modifier = Modifier.fillMaxWidth())
-                        Text("আরবি উচ্চারণ (লাতিন অক্ষরে): " +
-                            item.transliteration.ifBlank {
-                                "উৎসে আলাদা উচ্চারণের তথ্য নেই" },
-                            color = Color(0xFFE4D8B8), lineHeight = 24.sp)
-                        Text(item.translation, color = TText, lineHeight = 28.sp)
-                        if (item.footnotes.isNotBlank()) {
-                            Text("অনুবাদের টীকা: ${item.footnotes}",
-                                color = Color(0xFFE5D8B7), lineHeight = 24.sp)
+                        if (item.transliteration.isNotBlank()) {
+                            Text("আরবি উচ্চারণ (লাতিন অক্ষরে): " +
+                                item.transliteration,
+                                color = Color(0xFFE4D8B8), lineHeight = 24.sp)
                         }
+                        Text(item.translation, color = TText, lineHeight = 28.sp)
+                        // সূত্র শুধু সূরা ও আয়াত নম্বর; ওয়েবসাইটের
+                        // নাম/টীকা নয় (রনির সংশোধন, 2027-01-02)।
                         Text(item.reference, color = Color(0xFFFFE08A),
                             fontWeight = FontWeight.Bold)
                     }
