@@ -443,11 +443,11 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
                         color = Mint, fontWeight = FontWeight.Bold,
                         fontSize = 13.sp)
                 } else {
-                    val book = x.optString("source_name")
-                        .replace(Regex("https?://\\S+"), "")
-                        .replace(Regex("\\b[\\w-]+\\.(com|org|net|io|info)\\b"), "")
-                        .trim().trim('-', '·', '(', ')', ' ')
-                    if (book.isNotEmpty()) Text("উৎস: $book",
+                    // উৎস গ্রন্থের নাম reference-এই আছে (সহিহ বুখারি/
+                    // সহিহ মুসলিম, হাদিস নম্বর); source_name ওয়েবসাইটের
+                    // তথ্য, দেখানো হবে না।
+                    val reference = x.optString("reference")
+                    if (reference.isNotEmpty()) Text("উৎস: $reference",
                         color = Mint, fontWeight = FontWeight.Bold,
                         fontSize = 13.sp)
                 }
