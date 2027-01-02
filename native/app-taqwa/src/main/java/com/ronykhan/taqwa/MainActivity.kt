@@ -18,6 +18,7 @@ import com.ronykhan.taqwa.ui.AppLockGateScreen
 import com.ronykhan.taqwa.ui.StartScreen
 import com.ronykhan.taqwa.ui.TaqwaShell
 import com.ronykhan.taqwa.ui.TaqwaShellTheme
+import com.ronykhan.taqwa.widget.TaqwaWidgetControl
 
 /**
  * তাকওয়া — সম্পূর্ণ আলাদা Native Android অ্যাপের entry point।
@@ -68,6 +69,8 @@ class MainActivity : FragmentActivity() {
         lockedState.value = appLock.enabled
         // নামাজের অ্যালার্ম হালনাগাদ রাখা (feature scheduler)
         runCatching { PrayerAlarmScheduler.scheduleAll(this) }
+        // হোম স্ক্রিন উইজেট সংরক্ষিত অবস্থান/সেটিংসের সঙ্গে মিলিয়ে নেওয়া
+        runCatching { TaqwaWidgetControl.refresh(this) }
 
         setContent {
             var showStart by remember { mutableStateOf(true) }

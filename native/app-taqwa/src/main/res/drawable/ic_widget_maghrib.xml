@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- মাগরিব/সূর্যাস্ত: দিগন্তের নিচে নামা সূর্য -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#F5A623"
+        android:pathData="M5,15 a7,7 0 0,1 14,0 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M2.5,17 h19 v2 h-19 Z" />
+    <path android:strokeColor="#F5A623" android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M12,2.5 v3 M9.8,4.2 L12,6.4 L14.2,4.2" />
+</vector>

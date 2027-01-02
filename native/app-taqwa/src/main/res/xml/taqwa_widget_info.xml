@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ফোনের উইজেট তালিকায় যুক্ত হওয়ার ঘোষণা। updatePeriodMillis-এর
+     সর্বনিম্ন কার্যকর সীমা ৩০ মিনিট, তাই এটি শুধু ব্যাকআপ; প্রতি
+     মিনিটের হালনাগাদ AlarmManager দিয়ে (TaqwaWidgetControl)। -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="270dp"
+    android:minHeight="270dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_taqwa"
+    android:previewImage="@drawable/taqwa_logo"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

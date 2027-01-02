@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ import com.ronykhan.taqwa.data.ThemeMode
 import com.ronykhan.taqwa.feature.TaqwaStore
 import com.ronykhan.taqwa.feature.backup.TaqwaBackup
 import com.ronykhan.taqwa.feature.data.TaqwaDatabase
+import com.ronykhan.taqwa.widget.TaqwaWidgetControl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,6 +98,9 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     var legalDoc by remember { mutableStateOf<String?>(null) }
     var showAppLock by remember { mutableStateOf(false) }
+    var widgetOn by remember {
+        mutableStateOf(TaqwaWidgetControl.isEnabled(context))
+    }
     var nameDraft by remember(state.userName) { mutableStateOf(state.userName) }
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -311,6 +316,38 @@ fun ProfileScreen(
             // ঐচ্ছিক অ্যাপ লক (মালিকের নির্দেশ 2027-01-02): বাধ্যতামূলক
             // নয়, ডিফল্ট বন্ধ — ব্যবহারকারী চাইলে নিজে চালু করবেন।
             QuickRow("🔒 অ্যাপ লক (ঐচ্ছিক)") { showAppLock = true }
+            GoalDivider()
+            // হোম স্ক্রিন উইজেট চালু/বন্ধ (মালিকের নির্দেশ 2027-01-02):
+            // বন্ধ থাকলে উইজেট হালনাগাদ বন্ধ ও উইজেটে বার্তা; হোম
+            // স্ক্রিনে যোগ করা ফোনের উইজেট তালিকা থেকে।
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("🏠 হোম স্ক্রিন উইজেট", color = palette.ink,
+                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "হিজরি, বাংলা ও ইংরেজি তারিখ, সূর্যোদয়-সূর্যাস্ত ও " +
+                            "পাঁচ ওয়াক্তের সময়। যোগ করতে ফোনের উইজেট " +
+                            "তালিকা থেকে ‘তাকওয়া’ বেছে নিন।",
+                        color = palette.mut, fontSize = 12.5.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = widgetOn,
+                    onCheckedChange = { on ->
+                        widgetOn = on
+                        TaqwaWidgetControl.setEnabled(context, on)
+                        showMessage(
+                            if (on) "হোম স্ক্রিন উইজেট চালু হয়েছে"
+                            else "হোম স্ক্রিন উইজেট বন্ধ হয়েছে"
+                        )
+                    }
+                )
+            }
         }
 
         // দ্রুত সুবিধা

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ফোনের উইজেট তালিকায় দেখানো নাম ও বিবরণ। -->
+<resources>
+    <string name="widget_name">তাকওয়া — নামাজের সময়</string>
+    <string name="widget_description">হিজরি, বাংলা ও ইংরেজি তারিখ, ঋতু, সূর্যোদয়-সূর্যাস্ত ও পাঁচ ওয়াক্তের সময়সহ হোম স্ক্রিন উইজেট</string>
+</resources>

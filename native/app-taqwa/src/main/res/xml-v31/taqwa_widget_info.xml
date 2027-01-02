@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: উইজেট তালিকায় আসল layout preview, বিবরণ ও
+     target cell আকার। -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="270dp"
+    android:minHeight="270dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="4"
+    android:minResizeWidth="200dp"
+    android:minResizeHeight="220dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_taqwa"
+    android:previewLayout="@layout/widget_taqwa"
+    android:previewImage="@drawable/taqwa_logo"
+    android:description="@string/widget_description"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />
