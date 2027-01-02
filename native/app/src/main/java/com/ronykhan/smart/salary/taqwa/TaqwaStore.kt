@@ -161,7 +161,7 @@ class TaqwaStore(private val context: Context) {
                     val row = dailyGoals.optJSONObject(date) ?: continue
                     listOf("quranDone", "dhikrDone", "charityDone").forEach { key ->
                         if (row.has(key)) editor.putInt(
-                            "goal_done_\${date}_\${key.removeSuffix("Done")}",
+                            "goal_done_${date}_${key.removeSuffix("Done")}",
                             row.optInt(key, 0).coerceIn(0, 1_000_000))
                     }
                 }
@@ -174,7 +174,7 @@ class TaqwaStore(private val context: Context) {
                     val date = dates.next()
                     val row = ramadanDays.optJSONObject(date) ?: continue
                     listOf("prayer", "quran", "fasting", "charity", "dua", "health").forEach { key ->
-                        if (row.has(key)) editor.putBoolean("ramadan_\${date}_$key", row.optBoolean(key))
+                        if (row.has(key)) editor.putBoolean("ramadan_${date}_$key", row.optBoolean(key))
                     }
                 }
             }
@@ -182,7 +182,7 @@ class TaqwaStore(private val context: Context) {
             if (exportDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
                 listOf("prayer", "quran", "fasting", "charity", "dua", "health").forEach { key ->
                     if (ramadan.has(key))
-                        editor.putBoolean("ramadan_\${exportDate}_$key", ramadan.optBoolean(key))
+                        editor.putBoolean("ramadan_${exportDate}_$key", ramadan.optBoolean(key))
                 }
             }
             editor.putString("legacy_taqwa_snapshot",
