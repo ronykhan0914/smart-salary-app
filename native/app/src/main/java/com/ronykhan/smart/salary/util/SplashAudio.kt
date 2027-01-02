@@ -15,9 +15,12 @@ import com.ronykhan.smart.salary.R
  * অডিও চালু না হলে (কোনো ত্রুটি) null ফেরত আসে — splash থামবে না।
  */
 object SplashAudio {
-    fun play(context: Context): MediaPlayer? = try {
+    fun play(context: Context, onComplete: (() -> Unit)? = null): MediaPlayer? = try {
         MediaPlayer.create(context.applicationContext, R.raw.allahu_akbar)?.apply {
-            setOnCompletionListener { it.release() }
+            setOnCompletionListener {
+                it.release()
+                onComplete?.invoke()
+            }
             start()
         }
     } catch (e: Exception) {
