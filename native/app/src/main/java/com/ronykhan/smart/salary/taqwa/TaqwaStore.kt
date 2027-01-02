@@ -80,6 +80,117 @@ class TaqwaStore(private val context: Context) {
         private val claimedAccounts = mutableSetOf<String>()
 
         /**
+         * পুরোনো WebView-এর account-scoped তাকওয়া সেটিংস Native preference
+         * schema-তে স্থানান্তর করে। মূল snapshot অক্ষত রেখে পরিচিত fields-ও
+         * Native UI-তে ব্যবহারযোগ্য করে।
+         */
+        fun importLegacySnapshot(
+            context: Context,
+            username: String,
+            settings: JSONObject,
+            namaz: JSONObject,
+            exportedAt: String
+        ) {
+            if (username.isBlank()) return
+            val file = "smart_salary_taqwa_" +
+                username.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
+            val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
+            val editor = prefs.edit()
+            val location = settings.optJSONObject("location") ?: JSONObject()
+            if (location.has("lat")) editor.putFloat("lat", location.optDouble("lat").toFloat())
+            if (location.has("lon")) editor.putFloat("lon", location.optDouble("lon").toFloat())
+            editor.putString("place", location.optString("place", "ঢাকা (ডিফল্ট)"))
+                .putString("loc_countryCode", location.optString("countryCode", "BD"))
+                .putString("loc_country", location.optString("country", "বাংলাদেশ"))
+                .putString("loc_division", location.optString("division"))
+                .putString("loc_district", location.optString("district"))
+                .putString("loc_upazila", location.optString("upazila"))
+                .putString("loc_union", location.optString("union"))
+                .putString("loc_village", location.optString("village"))
+                .putBoolean("loc_gpsVerified", location.optBoolean("gpsVerified", false))
+                .putFloat("loc_gpsAccuracy", location.optDouble("gpsAccuracy", 0.0).toFloat())
+                .putLong("loc_gpsTimestamp", location.optLong("gpsTimestamp", 0L))
+
+            val calculation = settings.optJSONObject("calculation") ?: JSONObject()
+            if (calculation.has("method")) editor.putInt("method", calculation.optInt("method", 1))
+            if (calculation.has("school")) editor.putInt("school", calculation.optInt("school", 1))
+            val offsets = calculation.optJSONObject("offsets")
+            listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { prayer ->
+                if (offsets?.has(prayer) == true)
+                    editor.putInt("offset_$prayer", offsets.optInt(prayer).coerceIn(-15, 15))
+            }
+
+            val alarms = settings.optJSONObject("alarms") ?: JSONObject()
+            listOf("fajr", "dhuhr", "asr", "maghrib", "isha").forEach { prayer ->
+                val alarm = alarms.optJSONObject(prayer) ?: return@forEach
+                editor.putBoolean("alarm_$prayer", alarm.optBoolean("waqtEnabled", true))
+                    .putBoolean("jamaat_on_$prayer", alarm.optBoolean("jamaatEnabled", false))
+                    .putInt("alarm_delay_$prayer", alarm.optInt("delayAfter", 5).coerceIn(0, 15))
+                    .putBoolean("alarm_manual_$prayer",
+                        prayer != "dhuhr" && alarm.optBoolean("waqtManual", false))
+                    .putString("alarm_time_$prayer", alarm.optString("waqtAlarmTime"))
+                    .putString("jamaat_time_$prayer", alarm.optString("jamaatTime"))
+            }
+
+            settings.optJSONArray("mosques")?.let { editor.putString("mosques", it.toString()) }
+            settings.optJSONObject("talimHistory")?.let {
+                editor.putString("talim_history", it.toString())
+            }
+            settings.optJSONObject("talimReadState")?.let { readState ->
+                val dates = readState.keys()
+                while (dates.hasNext()) {
+                    val date = dates.next()
+                    editor.putBoolean("talim_read_$date", readState.optBoolean(date, false))
+                }
+            }
+            settings.optJSONObject("quranArchive")?.let {
+                editor.putString("quran_cache", it.toString())
+            }
+
+            val goals = namaz.optJSONObject("goals") ?: JSONObject()
+            if (goals.has("quranMinutes")) editor.putInt("goal_quranMinutes", goals.optInt("quranMinutes", 20))
+            if (goals.has("dhikrMinutes")) editor.putInt("goal_dhikrMinutes", goals.optInt("dhikrMinutes", 10))
+            if (goals.has("charityTarget")) editor.putInt("goal_charityTarget", goals.optInt("charityTarget", 20))
+            if (goals.has("weeklyTarget")) editor.putInt("goal_weeklyTarget", goals.optInt("weeklyTarget", 35))
+            if (goals.has("carryForward")) editor.putInt("goal_carryForward", goals.optInt("carryForward", 0))
+            if (goals.has("activeWeekStart")) editor.putString("goal_activeWeekStart", goals.optString("activeWeekStart"))
+            goals.optJSONObject("daily")?.let { dailyGoals ->
+                val dates = dailyGoals.keys()
+                while (dates.hasNext()) {
+                    val date = dates.next()
+                    val row = dailyGoals.optJSONObject(date) ?: continue
+                    listOf("quranDone", "dhikrDone", "charityDone").forEach { key ->
+                        if (row.has(key)) editor.putInt(
+                            "goal_done_${date}_${key.removeSuffix("Done")}",
+                            row.optInt(key, 0).coerceIn(0, 1_000_000))
+                    }
+                }
+            }
+
+            val ramadan = namaz.optJSONObject("ramadanPlan") ?: JSONObject()
+            ramadan.optJSONObject("days")?.let { ramadanDays ->
+                val dates = ramadanDays.keys()
+                while (dates.hasNext()) {
+                    val date = dates.next()
+                    val row = ramadanDays.optJSONObject(date) ?: continue
+                    listOf("prayer", "quran", "fasting", "charity", "dua", "health").forEach { key ->
+                        if (row.has(key)) editor.putBoolean("ramadan_${date}_$key", row.optBoolean(key))
+                    }
+                }
+            }
+            val exportDate = exportedAt.take(10)
+            if (exportDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
+                listOf("prayer", "quran", "fasting", "charity", "dua", "health").forEach { key ->
+                    if (ramadan.has(key))
+                        editor.putBoolean("ramadan_${exportDate}_$key", ramadan.optBoolean(key))
+                }
+            }
+            editor.putString("legacy_taqwa_snapshot",
+                JSONObject().put("settings", settings).put("namaz", namaz).toString())
+            check(editor.commit()) { "Legacy Taqwa data could not be restored for $username" }
+        }
+
+        /**
          * গ্রামের সাজেশন ছাঁকনি (মূল datalist আচরণ): লেখা অংশ মিললে
          * সাজেশন, হুবহু মিল বাদ, সর্বোচ্চ ৮টি। বিশুদ্ধ function — test হয়।
          */
