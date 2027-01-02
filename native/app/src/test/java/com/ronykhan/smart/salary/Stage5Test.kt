@@ -46,10 +46,10 @@ class Stage5Test {
         // 2027-01-01 শুক্রবার, 2027-01-02 শনিবার (Asia/Dhaka তারিখ)
         val friday = LocalDate.of(2027, 1, 1)
         val saturday = LocalDate.of(2027, 1, 2)
-        assertEquals(12 * 60 + 30, PrayerAlarmRules.fixedDhuhrMinutes(friday))
+        assertEquals(12 * 60 + 25, PrayerAlarmRules.fixedDhuhrMinutes(friday))
         assertEquals(12 * 60 + 45, PrayerAlarmRules.fixedDhuhrMinutes(saturday))
         // যোহরে manual/delay প্রযোজ্য নয় (মূল scheduler হুবহু)
-        assertEquals(12 * 60 + 30, PrayerAlarmRules.waqtMinutes(
+        assertEquals(12 * 60 + 25, PrayerAlarmRules.waqtMinutes(
             "dhuhr", friday, "11:59", true, "13:00", 15))
         assertEquals("জুম্মা নামাজের অ্যালার্ম",
             PrayerAlarmRules.title("dhuhr", "waqt", friday))
