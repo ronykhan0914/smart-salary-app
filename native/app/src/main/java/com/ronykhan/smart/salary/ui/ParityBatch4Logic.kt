@@ -21,10 +21,12 @@ object ParityBatch4Logic {
     /** ack মান "yes" না হলেই notice বাকি (মূল releaseNoticePending) */
     fun releaseNoticePending(ackValue: String?): Boolean = ackValue != "yes"
 
-    /** মূল versionParts()/isNewer(): সংখ্যার অংশ ধরে তুলনা */
+    /** মূল versionParts()/isNewer(): dot-অংশ ধরে তুলনা
+     *  ("v1.0.2654-build2654" → [1,0,2654]; build অংশ আলাদা নয়) */
     fun isNewerVersion(latest: String, installed: String): Boolean {
-        fun parts(v: String): List<Int> =
-            Regex("\\d+").findAll(v).map { it.value.toIntOrNull() ?: 0 }.toList()
+        fun parts(v: String): List<Int> = v.trim().trimStart('v', 'V')
+            .split('.').map { seg ->
+                seg.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
         val a = parts(latest); val b = parts(installed)
         for (i in 0 until maxOf(a.size, b.size)) {
             val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
