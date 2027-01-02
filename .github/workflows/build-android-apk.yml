@@ -190,9 +190,10 @@ jobs:
           LATEST_SERIAL="$(gh api "repos/ronykhan0914/smart-salary-app-download/releases?per_page=50" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$").n | tonumber] | max // 0')"
           VERSION_NUMBER=$((LATEST_SERIAL + 1))
           APP_VERSION="${BASE_MAJOR}.${BASE_MINOR}.${VERSION_NUMBER}"
-          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-          echo "APP_RELEASE_TAG=v${APP_VERSION}-build${VERSION_NUMBER}" >> "$GITHUB_ENV"
+          APP_RELEASE_TAG="v${APP_VERSION}-build${VERSION_NUMBER}"
           if [ "${APP_RELEASE_TAG#*-build}" != "${APP_VERSION##*.}" ]; then echo "::error::Release tag build serial does not match Android versionCode/versionName serial."; exit 1; fi
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APP_RELEASE_TAG=$APP_RELEASE_TAG" >> "$GITHUB_ENV"
           echo "Building Smart Salary version $APP_VERSION (versionCode ${APP_VERSION##*.}; release $APP_RELEASE_TAG; latest published serial $LATEST_SERIAL)"
 
       - name: Stamp visible app version into frontend files
