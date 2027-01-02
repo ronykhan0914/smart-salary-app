@@ -355,6 +355,7 @@ class ProfileStore(context: Context) {
         val list = knownAccounts().filter { it.optString("username") != p.username } +
             JSONObject().put("username", p.username).put("name", p.name)
                 .put("desig", p.desig).put("employeeCode", p.employeeCode)
+                .put("email", p.email)
         prefs.edit().putString("known_accounts", JSONArray(list).toString()).apply()
         if (p.username == activeAccount) snapshotCurrent(p.username)
     }
@@ -414,8 +415,22 @@ class ProfileStore(context: Context) {
      * চালু করা। UI থেকে সরাসরি (পাসওয়ার্ড ছাড়া) ডাকা যাবে না —
      * account বদলাতে আগে লগইন পেজে পাসওয়ার্ড লাগবে (PR #112)।
      */
+    /** ইমেইল বা পুরোনো ইউজারনেম — দুটো থেকেই সংরক্ষিত হিসাবের
+     *  canonical username (নতুন হিসাবে ইমেইলই) বের করা। */
+    fun resolveAccount(identifier: String): String {
+        val id = identifier.trim().lowercase()
+        if (id.isEmpty()) return ""
+        val current = load()
+        if (current.username.lowercase() == id ||
+            current.email.lowercase() == id) return current.username
+        return knownAccounts().firstOrNull {
+            it.optString("username").lowercase() == id ||
+                it.optString("email").lowercase() == id
+        }?.optString("username") ?: identifier.trim()
+    }
+
     fun switchToAccount(username: String): Boolean {
-        val target = username.trim()
+        val target = resolveAccount(username)
         if (target.isBlank()) return false
         val known = knownAccounts().firstOrNull {
             it.optString("username") == target }
@@ -551,7 +566,8 @@ class ProfileStore(context: Context) {
      * পাসওয়ার্ড, PR #112): লক্ষ্য account-এর snapshot থেকে credential
      * পড়ে যাচাই হয়, session বসে না। সফল হলে switchToAccount ডাকতে হয়।
      */
-    fun verifyOfflineLoginFor(username: String, password: String): Boolean {
+    fun verifyOfflineLoginFor(identifier: String, password: String): Boolean {
+        val username = resolveAccount(identifier)
         if (username.lowercase() == activeAccount.lowercase() ||
             prefs.getString("offline_user", "") == username.lowercase())
             return verifyOfflineLogin(username, password)
@@ -586,7 +602,8 @@ class ProfileStore(context: Context) {
     // ===== পাসওয়ার্ড পুনরুদ্ধার (মূল rq_<key> ও lock_<key>) =====
     fun saveRecovery(question: String, answer: String, code: String) {
         prefs.edit().putString("rq_q", question)
-            .putString("rq_h", sha256(answer.trim().lowercase()))
+            .putString("rq_h", sha256(
+                answer.trim().lowercase().replace(Regex("\\s+"), " ")))
             .putString("rq_hc", sha256(normCode(code))).apply()
         if (activeAccount.isNotBlank()) snapshotCurrent(activeAccount)
     }
@@ -595,7 +612,8 @@ class ProfileStore(context: Context) {
 
     fun verifyRecovery(input: String): Boolean {
         val h = prefs.getString("rq_h", null); val hc = prefs.getString("rq_hc", null)
-        return (h != null && sha256(input.trim().lowercase()) == h) ||
+        return (h != null && sha256(
+                input.trim().lowercase().replace(Regex("\\s+"), " ")) == h) ||
             (hc != null && sha256(normCode(input)) == hc)
     }
 

@@ -47,20 +47,27 @@ object TextPdf {
             val titlePaint = Paint().apply {
                 textSize = 18f; isFakeBoldText = true; this.typeface = typeface }
             val paint = Paint().apply { textSize = 13f; this.typeface = typeface }
-            val allLines = listOf(title, "") + body.lines()
-            val pages = paginate(allLines, linesPerPage())
+            // লম্বা লাইন কেটে না ফেলে পৃষ্ঠার প্রস্থে মোড়ানো (wrap)
+            val wrapped = mutableListOf<String>()
+            (listOf(title, "") + body.lines()).forEach { line ->
+                var rest = line
+                if (rest.isEmpty()) wrapped.add("")
+                while (rest.isNotEmpty()) {
+                    val n = paint.breakText(rest, true,
+                        PAGE_W - MARGIN * 2, null)
+                    if (n <= 0) break
+                    wrapped.add(rest.substring(0, n))
+                    rest = rest.substring(n)
+                }
+            }
+            val pages = paginate(wrapped, linesPerPage())
             pages.forEachIndexed { index, pageLines ->
                 val page = doc.startPage(
                     PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, index + 1).create())
                 var y = MARGIN + 18f
                 pageLines.forEachIndexed { i, line ->
                     val p = if (index == 0 && i == 0) titlePaint else paint
-                    // পৃষ্ঠার প্রস্থের বাইরে গেলে কেটে দেওয়া (overflow নয়)
-                    var text = line
-                    while (text.isNotEmpty() &&
-                        p.measureText(text) > PAGE_W - MARGIN * 2)
-                        text = text.dropLast(1)
-                    page.canvas.drawText(text, MARGIN, y, p)
+                    page.canvas.drawText(line, MARGIN, y, p)
                     y += LINE_H
                 }
                 doc.finishPage(page)

@@ -153,7 +153,7 @@ fun SalaryStructureScreen(
         if (bitmap != null) {
             analyzing = true
             notice = "ছবি তোলা হয়েছে; বিশ্লেষণ চলছে…"
-            PayslipOcr.recognize(bitmap) { lines, error ->
+            PayslipOcr.recognize(context, bitmap) { lines, error ->
                 applyOcr(lines, error, fromCamera = true)
             }
         } else notice = "ছবি তোলা হয়নি"

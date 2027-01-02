@@ -399,7 +399,7 @@ function otRate(k,r){return r.otRate||getU(k).e.basic/208*2}
 /* ===== LOGIN / SETUP ===== */
 async function apiCall(path,opts={},token=''){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('API সার্ভার ঠিকানা সেট করা হয়নি');const controller=typeof AbortController!=='undefined'?new AbortController():null;let timedOut=false;const timer=controller?setTimeout(()=>{timedOut=true;controller.abort()},60000):null;if(controller&&opts.signal){if(opts.signal.aborted)controller.abort();else opts.signal.addEventListener('abort',()=>controller.abort(),{once:true})}let r,j;try{r=await fetch(base+path,{...opts,cache:'no-store',signal:controller?controller.signal:opts.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}});j=await r.json().catch(()=>({}))}catch(e){const x=new Error(timedOut?'সার্ভার সাড়া দিতে বেশি সময় নিচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।':'সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');x.network=true;x.timeout=timedOut;throw x}finally{if(timer)clearTimeout(timer)}if(!r.ok){const e=new Error(j.error||('API error '+r.status));e.status=r.status;throw e}return j}
 async function waitForRegistrationApi(){const base=String(window.API_BASE||'').trim().replace(/\/$/,'');if(!base)throw new Error('কেন্দ্রীয় সার্ভার ঠিকানা পাওয়া যায়নি');let last;for(let i=0;i<3;i++){try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);let r;try{r=await fetch(base+'/api/health',{method:'GET',cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}const j=await r.json().catch(()=>({}));if(r.ok&&j.ok&&j.database==='ready')return true;last=new Error(j.database==='schema_not_ready'?'ডাটাবেস এখনো প্রস্তুত নয়। কিছুক্ষণ পর আবার চেষ্টা করুন।':(j.error||'কেন্দ্রীয় সার্ভার প্রস্তুত নয়।'));}catch(e){last=e}if(i<2)await new Promise(resolve=>setTimeout(resolve,1800))}throw new Error(last?.name==='AbortError'?'সার্ভার চালু হতে বেশি সময় নিচ্ছে। এক মিনিট পর আবার চেষ্টা করুন。':(last?.name==='TypeError'||/Failed to fetch|NetworkError/i.test(last?.message||'')?'সার্ভারে সংযোগ হচ্ছে না। ইন্টারনেট বা সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।':(last?.message||'সার্ভারে সংযোগ করা যাচ্ছে না।')))}
-async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.username,password:payload.password})})}catch(loginError){throw e}}}
+async function createCentralAccount(payload){await waitForRegistrationApi();try{return await apiCall('/api/auth/register',{method:'POST',body:JSON.stringify(payload)})}catch(e){if(!e.network)throw e;/* The server may have committed the account before the connection dropped. Reconcile by logging in before asking the user to retry. */try{return await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:payload.email||payload.username,password:payload.password})})}catch(loginError){throw e}}}
 function cloudPayload(k){const u=getU(k),profile=u?{...u}:null;if(profile){delete profile.pw;delete profile.password}return{rec:saved(k),day:dayStore(k),leave:store('leave_'+k),fund:store('fund_hist_'+k),calendarHolidays:store('calendar_holidays_'+k)||{},namaz:(()=>{const n=store('namaz_'+k);return n&&typeof n==='object'&&!Array.isArray(n)?n:{days:{},qada:[]}})(),profile,idCard:localStorage.getItem('idcard_'+k)||null,photo:localStorage.getItem('photo_'+k)||null}}
 function mergeCloudRows(localRows,remoteRows,keyFn){const m=new Map();(Array.isArray(remoteRows)?remoteRows:[]).forEach(x=>m.set(keyFn(x),x));(Array.isArray(localRows)?localRows:[]).forEach(x=>m.set(keyFn(x),x));return [...m.values()]}
 function newSyncOperationId(){if(window.crypto?.randomUUID)return window.crypto.randomUUID();const b=new Uint8Array(16);window.crypto.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
@@ -451,7 +451,7 @@ async function persistOfflineCredential(key,username,password){
  return false;
 }
 async function verifyOfflineLogin(username,password){
- const key=allKeys().find(candidate=>creds(candidate).user===username);if(!key)return false;
+ const key=allKeys().find(candidate=>creds(candidate).user===username||String(getU(candidate).email||'').toLowerCase()===username);if(!key)return false;username=creds(key).user||username;
  const native=window.Capacitor?.Plugins?.NativeBackup;
  if(window.Capacitor?.isNativePlatform?.()){
   if(!native?.verifyOfflineCredential)return false;
@@ -470,17 +470,17 @@ async function verifyOfflineLogin(username,password){
 }
 async function doLogin(){
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;let offlineAuthenticated=false;
-  if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,profile={...(j.user.profile||{}),id:j.user.employeeCode,user:j.user.username,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||j.user.username};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));await persistOfflineCredential(k,u,p);if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)}).catch(syncErr=>{console.warn('Login succeeded; cloud restore deferred:',syncErr);if(cur===k&&currentPage==='dash')note('লগইন সফল হয়েছে। ড্যাশবোর্ড চালু আছে; ক্লাউড সিঙ্ক পরে আবার চেষ্টা হবে।')});return}catch(e){
+  if(window.API_BASE){try{const j=await apiCall('/api/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});const k='srv'+j.user.id,canonical=j.user.username||j.user.email||u,profile={...(j.user.profile||{}),id:(j.user.profile||{}).id||j.user.employeeCode,email:j.user.email||(j.user.profile||{}).email||'',user:canonical,ename:(j.user.profile||{}).ename||(j.user.profile||{}).name||canonical};const all=custom();all[k]=profile;put('accts',all);localStorage.setItem('api_token_'+k,j.token);localStorage.setItem('api_user_id_'+k,String(j.user.id));await persistOfflineCredential(k,canonical,p);if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);cloudRestore(k).then(()=>{if(cur===k&&currentPage==='dash')show('dash',false,true)}).catch(syncErr=>{console.warn('Login succeeded; cloud restore deferred:',syncErr);if(cur===k&&currentPage==='dash')note('লগইন সফল হয়েছে। ড্যাশবোর্ড চালু আছে; ক্লাউড সিঙ্ক পরে আবার চেষ্টা হবে।')});return}catch(e){
       // Only permit local/offline login when the API cannot be reached.
       // Never bypass a server-side 401/403 (wrong password or disabled account).
       if(!e.network){$('#err').textContent=e.message||'অনলাইন লগইন ব্যর্থ';return}
-      const local=allKeys().find(x=>creds(x).user===u);
-      const offlineValid=local&&await verifyOfflineLogin(u,p);
+      const local=allKeys().find(x=>creds(x).user===u||String(getU(x).email||'').toLowerCase()===u||String(getU(x).user||'').toLowerCase()===u);
+      const offlineValid=local&&await verifyOfflineLogin(creds(local).user||u,p);
       if(!offlineValid){$('#err').textContent=e.message||'সার্ভারে সংযোগ নেই; এই ডিভাইসে নিরাপদ অফলাইন লগইন সক্রিয় নেই অথবা পাসওয়ার্ড মেলেনি';return}offlineAuthenticated=true
     }}
-  const k=allKeys().find(x=>creds(x).user===u);
-  if(!k){$('#err').textContent='ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
-  if(!offlineAuthenticated){const valid=await verifyOfflineLogin(u,p);if(!valid){$('#err').textContent='এই ডিভাইসে নিরাপদ অফলাইন লগইন তথ্য নেই অথবা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}}
+  const k=allKeys().find(x=>creds(x).user===u||String(getU(x).email||'').toLowerCase()===u||String(getU(x).user||'').toLowerCase()===u);
+  if(!k){$('#err').textContent='ইমেইল/ইউজারনেম বা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}
+  if(!offlineAuthenticated){const valid=await verifyOfflineLogin(creds(k).user||u,p);if(!valid){$('#err').textContent='এই ডিভাইসে নিরাপদ অফলাইন লগইন তথ্য নেই অথবা পাসওয়ার্ড সঠিক নয়';$('#login').classList.add('shake');setTimeout(()=>$('#login').classList.remove('shake'),400);return}}
   $('#err').textContent='';if($('#remember')&&$('#remember').checked)sessSave(k);enterApp(k,true);return;
 }
 function goLogin(k){
@@ -1239,11 +1239,11 @@ function authTab(t){
 }
 function loginForm(){return `
   <form id="lform" autocomplete="on" onsubmit="event.preventDefault();doLogin()" style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;align-items:center">
-    <div class="lbox" style="width:100%"><label for="lu">User Name</label><input id="lu" name="username" autocomplete="username" placeholder="ইউজারনেম লিখুন"></div>
+    <div class="lbox" style="width:100%"><label for="lu">ইমেইল / ইউজারনেম</label><input id="lu" name="username" autocomplete="username" placeholder="ইমেইল ঠিকানা লিখুন"></div>
     <div class="lbox" style="width:100%"><label for="lp">Password</label><div class="pwrow"><input id="lp" name="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"><button type="button" class="eye" onclick="const p=$('#lp');p.type=p.type==='password'?'text':'password'">👁</button></div></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--mt);font-size:.9rem"><input type="checkbox" id="remember" checked> এই ফোনে মনে রাখুন (৩০ দিন)</label>
     <button class="loginbtn" type="submit">লগইন করুন</button>${errBox()}
-    <button type="button" class="forgot" onclick="showRecover()">ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?</button>
+    <button type="button" class="forgot" onclick="showRecover()">পাসওয়ার্ড ভুলে গেছেন?</button>
   </form>`}
 let signupSalaryConfig={medical:0,transport:0,food:0,houseRate:0.5},signupSalaryConfigPromise=null,signupSalaryConfigLoaded=false;
 async function loadSignupSalaryConfig(){
@@ -1353,8 +1353,7 @@ function regForm(){
   ${fld('বিভাগ *',inp('rDept','আপনার বিভাগ'))}
   ${fld('আইডি কার্ড নাম্বার *',inp('rId','কর্মী আইডি / কার্ড নম্বর'))}
   ${fld('চাকরিতে যোগদানের তারিখ *',inp('rDoj','','date'))}
-  ${fld('ইমেইল / জিমেইল *',inp('rEmail','ব্যাকআপের জন্য ব্যবহৃত ইমেইল','email'))}
-  ${fld('User Name *',inp('rUser','ইংরেজি অক্ষর ও সংখ্যা'))}
+  ${fld('ইমেইল / জিমেইল *',inp('rEmail','এই ইমেইল দিয়েই লগইন হবে','email'))}
   ${fld('পাসওয়ার্ড *',inp('rPw','কমপক্ষে ৮ অক্ষর','password'))}
   ${fld('পাসওয়ার্ড নিশ্চিত করুন *',inp('rPw2','আবার পাসওয়ার্ড লিখুন','password'))}
   ${fld('ভুলে গেলে উদ্ধারের প্রশ্ন *',sel('rQ',QS))}
@@ -1390,17 +1389,14 @@ function showErr(m){
 }
 async function regNow(){
  const v=id=>(document.getElementById(id)?.value||'').trim(),E=showErr;
- const required=[['rName','নাম'],['rCo','অফিসের নাম'],['rDesig','পদবী'],['rDept','বিভাগ'],['rId','আইডি কার্ড নাম্বার'],['rDoj','চাকরিতে যোগদানের তারিখ'],['rEmail','ইমেইল / জিমেইল'],['rUser','User Name'],['rPw','পাসওয়ার্ড'],['rPw2','পাসওয়ার্ড নিশ্চিতকরণ'],['rA','উদ্ধারের প্রশ্নের উত্তর']];
+ const required=[['rName','নাম'],['rCo','অফিসের নাম'],['rDesig','পদবী'],['rDept','বিভাগ'],['rId','আইডি কার্ড নাম্বার'],['rDoj','চাকরিতে যোগদানের তারিখ'],['rEmail','ইমেইল / জিমেইল'],['rPw','পাসওয়ার্ড'],['rPw2','পাসওয়ার্ড নিশ্চিতকরণ'],['rA','উদ্ধারের প্রশ্নের উত্তর']];
  const miss=required.find(([id])=>!v(id));if(miss)return E(miss[1]+' লিখুন');
  if(!document.getElementById('rAgree')?.checked)return E('Terms of Service ও Privacy Policy মেনে নিতে টিক চিহ্ন দিন। সম্মতি ছাড়া অ্যাকাউন্ট খোলা যাবে না।');
- const user=v('rUser').toLowerCase(),employeeCode=v('rId'),email=v('rEmail').toLowerCase(),password=v('rPw');
- if(!/^[a-z0-9._-]{3,80}$/.test(user))return E('User Name ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)');
+ const employeeCode=v('rId'),email=v('rEmail').toLowerCase(),user=email,password=v('rPw');
  if(employeeCode.length>80)return E('আইডি কার্ড নাম্বার সর্বোচ্চ ৮০ অক্ষরের হতে পারবে');
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return E('সঠিক ইমেইল / জিমেইল লিখুন');
  if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))return E('ইমেইল ঠিকানাটি যাচাই করুন');
- if(allKeys().some(k=>creds(k).user===user))return E('এই User Name আগে থেকেই ব্যবহৃত হচ্ছে');
- if(allKeys().some(k=>String(getU(k).id||'').toLowerCase()===employeeCode.toLowerCase()))return E('এই আইডি কার্ড নাম্বারে ইতিমধ্যে হিসাব আছে');
- if(allKeys().some(k=>String(getU(k).email||'').toLowerCase()===email))return E('এই ইমেইল অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে');
+ if(allKeys().some(k=>String(getU(k).email||'').toLowerCase()===email||creds(k).user===email))return E('এই ইমেইল দিয়ে আগেই হিসাব আছে। লগইন করুন, অথবা পাসওয়ার্ড ভুলে গেলে পুনরুদ্ধার করুন।');
  if(password.length<8)return E('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে');
  if(password!==v('rPw2'))return E('পাসওয়ার্ড দুবার মেলেনি');
  if(!QS.includes(document.getElementById('rQ')?.value))return E('উদ্ধারের প্রশ্ন নির্বাচন করুন');
@@ -1408,15 +1404,15 @@ async function regNow(){
  try{
   const prof={name:v('rName'),ename:v('rName'),email,id:employeeCode,desig:v('rDesig'),company:v('rCo'),dept:v('rDept'),doj:v('rDoj'),days:0,present:0,salaryTotal:0,pfRate:7,pfDed:0,otRate:0,e:{basic:0,house:0,medical:0,travel:0,food:0},adj:0,attB:0,shiftB:0,busDed:0,fundDed:0,hist:[],user,pw:password};
   const serverProfile={...prof};delete serverProfile.pw;delete serverProfile.user;
-  const remoteAuth=await createCentralAccount({username:user,employeeCode,password,email,profile:serverProfile,termsAccepted:true});
+  const remoteAuth=await createCentralAccount({employeeCode,password,email,profile:serverProfile,termsAccepted:true,recoveryQuestion:document.getElementById('rQ').value,recoveryAnswer:v('rA')});
   if(!remoteAuth?.user?.id||!remoteAuth?.token)throw new Error('সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।');
   const key='srv'+remoteAuth.user.id,all=custom();all[key]=prof;
   if(!put('accts',all))return E('ফোনে অ্যাকাউন্ট তথ্য সংরক্ষণ করা যায়নি।');
   await persistOfflineCredential(key,user,password);localStorage.setItem('api_token_'+key,remoteAuth.token);localStorage.setItem('api_user_id_'+key,String(remoteAuth.user.id));
-  const answerHash=await sha(v('rA').toLowerCase()),code=genCode(),codeHash=await sha(normCode(code));
+  const answerHash=await sha(v('rA').trim().toLowerCase().replace(/\s+/g,' ')),code=remoteAuth.recoveryCode||genCode(),codeHash=await sha(normCode(code));
   put('rq_'+key,{q:document.getElementById('rQ').value,h:answerHash,hc:codeHash});
   await cloudSync(key).catch(()=>{});
-  showCreated(user,code);
+  showCreated(email,code);
  }catch(e){showErr('অ্যাকাউন্ট তৈরি হয়নি: '+(e.message||e))}
 }
 let pendingUser='';
@@ -1425,7 +1421,8 @@ function showCreated(user,code){
   $('#tL').classList.remove('on');$('#tR').classList.remove('on');
   $('#authBox').innerHTML=`<div class="lbox" style="text-align:center">
       <label>হিসাব খোলা হয়েছে ✓</label>
-      <div style="font-size:1.1rem;font-weight:800;color:#122319;margin:8px 0">ইউজারনেম: ${user}</div>
+      <div style="font-size:1.1rem;font-weight:800;color:#122319;margin:8px 0">ইমেইল: ${user}</div>
+      <div style="font-size:.85rem;color:#444">এই ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</div>
       <label>পুনরুদ্ধার কোড (এখানে একবারই দেখানো হবে)</label>
       <div style="font-family:monospace;font-size:1.25rem;font-weight:800;letter-spacing:.08em;color:#122319;margin:8px 0">${code}</div>
       <div style="font-size:.8rem;color:#444">এটি কাগজে লিখে নিরাপদ জায়গায় রাখুন।</div></div>
@@ -1475,29 +1472,53 @@ async function sha(t){
 }
 function normCode(t){return t.toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const b=crypto.getRandomValues(new Uint8Array(12));let t='';b.forEach(x=>t+=A[x%A.length]);return t.match(/.{4}/g).join('-')}
+let recServerId='',recAnswer='';
 function showRecover(){
   $('#tL').classList.remove('on');$('#tR').classList.remove('on');
-  $('#authBox').innerHTML=`${fld('কোড নং (Employee ID)',inp('vId','কোড নং লিখুন'))}
+  recServerId='';recAnswer='';
+  $('#authBox').innerHTML=`${fld('ইমেইল / ইউজারনেম',inp('vId','ইমেইল ঠিকানা লিখুন'))}
     <button class="loginbtn" onclick="recStep1()">পরবর্তী</button>${errBox()}
     <button class="forgot" onclick="authTab('l')">← লগইনে ফিরুন</button>`;
 }
-function recStep1(){
-  const id=$('#vId').value.trim(),k=allKeys().find(x=>getU(x).id===id);
-  if(!k)return $('#err').textContent='এই কোড নম্বরে কোনো হিসাব পাওয়া যায়নি';
+async function recStep1(){
+  const id=$('#vId').value.trim(),lower=id.toLowerCase();
+  // আগে সার্ভারে ইমেইল/ইউজারনেম দিয়ে প্রশ্ন খোঁজা হয় (নতুন ফোনেও চলবে)।
+  if(window.API_BASE&&(lower.includes('@')||/^[a-z0-9._-]{3,80}$/.test(lower))){
+    try{
+      const j=await apiCall('/api/auth/recovery-question',{method:'POST',body:JSON.stringify({username:lower})});
+      if(j&&j.question){recServerId=lower;recKey=null;return recShowQuestion(j.question)}
+    }catch(e){/* সার্ভারে না মিললে ফোনের স্থানীয় পদ্ধতি */}
+  }
+  // ফোনে থাকা হিসাব: কোড নং / ইমেইল / ইউজারনেম — আগের পদ্ধতি অক্ষত।
+  const k=allKeys().find(x=>getU(x).id===id||String(getU(x).email||'').toLowerCase()===lower||creds(x).user===lower);
+  if(!k)return $('#err').textContent='এই ইমেইল/কোড নম্বরে কোনো হিসাব পাওয়া যায়নি';
   let rq=null;try{rq=JSON.parse(localStorage.getItem('rq_'+k))}catch(e){}
-  if(!rq)return $('#err').textContent='এই হিসাবে পুনরুদ্ধার প্রশ্ন নেই। লগইন করে "ইউজারনেম ও পাসওয়ার্ড বদলান" থেকে সেট করুন।';
-  recKey=k;
-  $('#authBox').innerHTML=`<div class="lbox"><label>আপনার পুনরুদ্ধার প্রশ্ন</label><div style="padding:10px 0;color:#122319;font-weight:600">${rq.q}</div></div>
+  if(!rq)return $('#err').textContent='এই হিসাবে পুনরুদ্ধার প্রশ্ন নেই। লগইন করে পাসওয়ার্ড বদলান, অথবা Admin-এর সঙ্গে যোগাযোগ করুন।';
+  recKey=k;recServerId='';
+  recShowQuestion(rq.q);
+}
+function recShowQuestion(q){
+  $('#authBox').innerHTML=`<div class="lbox"><label>আপনার পুনরুদ্ধার প্রশ্ন</label><div style="padding:10px 0;color:#122319;font-weight:600">${q}</div></div>
     ${fld('উত্তর বা পুনরুদ্ধার কোড',inp('vA','উত্তর বা কোড লিখুন'))}
     <button class="loginbtn" onclick="recStep2()">যাচাই করুন</button>${errBox()}
     <button class="forgot" onclick="showRecover()">← ফিরে যান</button>`;
 }
 async function recStep2(){
+  const x=$('#vA').value.trim();
+  if(!x)return $('#err').textContent='উত্তর বা পুনরুদ্ধার কোড লিখুন';
+  if(recServerId){
+    // সার্ভারে উত্তর যাচাই নতুন পাসওয়ার্ডের সঙ্গেই হয় (ধাপ ৩)।
+    recAnswer=x;
+    $('#authBox').innerHTML=`<div class="lbox"><label>আপনার ইমেইল / ইউজারনেম</label><div style="padding:10px 0;color:#122319;font-weight:700;font-size:1.1rem">${recServerId}</div></div>
+      ${fld('নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',inp('nPw','','password'))}
+      ${fld('নতুন পাসওয়ার্ড আবার',inp('nPw2','','password'))}
+      <button class="loginbtn" onclick="recStep3()">পাসওয়ার্ড বদলান</button>${errBox()}`;
+    return;
+  }
   const lk=JSON.parse(localStorage.getItem('lock_'+recKey)||'{"n":0,"until":0}');
   if(Date.now()<lk.until)return $('#err').textContent='অনেকবার ভুল হয়েছে। '+bn(Math.ceil((lk.until-Date.now())/60000))+' মিনিট পরে আবার চেষ্টা করুন';
   let rq=null;try{rq=JSON.parse(localStorage.getItem('rq_'+recKey))}catch(e){}
-  const x=$('#vA').value.trim();
-  const hA=await sha(x.toLowerCase()),hC=await sha(normCode(x));
+  const hA=await sha(x.trim().toLowerCase().replace(/\s+/g,' ')),hC=await sha(normCode(x));
   const ok=!!rq&&((rq.h&&(hA===rq.h||hC===rq.hc))||(rq.a&&x.toLowerCase()===rq.a));
   if(!ok){
     const n=lk.n+1;
@@ -1505,7 +1526,7 @@ async function recStep2(){
     return $('#err').textContent=n>=5?'৫ বার ভুল হয়েছে। ১০ মিনিট অপেক্ষা করুন':'উত্তর বা পুনরুদ্ধার কোড মিলছে না';
   }
   put('lock_'+recKey,{n:0,until:0});
-  $('#authBox').innerHTML=`<div class="lbox"><label>আপনার ইউজারনেম</label><div style="padding:10px 0;color:#122319;font-weight:700;font-size:1.1rem">${creds(recKey).user}</div></div>
+  $('#authBox').innerHTML=`<div class="lbox"><label>আপনার ইমেইল / ইউজারনেম</label><div style="padding:10px 0;color:#122319;font-weight:700;font-size:1.1rem">${creds(recKey).user}</div></div>
     ${fld('নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',inp('nPw','','password'))}
     ${fld('নতুন পাসওয়ার্ড আবার',inp('nPw2','','password'))}
     <button class="loginbtn" onclick="recStep3()">পাসওয়ার্ড বদলান</button>${errBox()}`;
@@ -1514,6 +1535,26 @@ async function recStep3(){
   const p=$('#nPw').value,p2=$('#nPw2').value;
   if(p.length<8)return $('#err').textContent='পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে';
   if(p!==p2)return $('#err').textContent='পাসওয়ার্ড দুবার মেলেনি';
+  if(recServerId){
+    try{
+      const j=await apiCall('/api/auth/recover',{method:'POST',body:JSON.stringify({username:recServerId,answerOrCode:recAnswer,newPassword:p})});
+      const k='srv'+j.user.id,canonical=j.user.username||j.user.email||recServerId;
+      await persistOfflineCredential(k,canonical,p);
+      if(j.recoveryCode){
+        let rq=null;try{rq=JSON.parse(localStorage.getItem('rq_'+k))}catch(e){}
+        if(rq)put('rq_'+k,{...rq,hc:await sha(normCode(j.recoveryCode))});
+        pendingUser=canonical;
+        $('#authBox').innerHTML=`<div class="lbox" style="text-align:center">
+          <label>পাসওয়ার্ড বদলানো হয়েছে ✓</label>
+          <label>নতুন পুনরুদ্ধার কোড (এখানে একবারই দেখানো হবে)</label>
+          <div style="font-family:monospace;font-size:1.25rem;font-weight:800;letter-spacing:.08em;color:#122319;margin:8px 0">${j.recoveryCode}</div>
+          <div style="font-size:.8rem;color:#444">আগের কোড আর চলবে না। এটি কাগজে লিখে নিরাপদ জায়গায় রাখুন।</div></div>
+        <button class="loginbtn" onclick="goAfterReg()">লগইন পেজে যান</button>`;
+        return;
+      }
+      note('নতুন পাসওয়ার্ড সংরক্ষিত হয়েছে। এখন লগইন করুন।');authTab('l');$('#lu').value=canonical;return;
+    }catch(e){return $('#err').textContent=e.message||'পুনরুদ্ধার হয়নি'}
+  }
   await persistOfflineCredential(recKey,creds(recKey).user,p);
   note('নতুন পাসওয়ার্ড সংরক্ষিত হয়েছে। এখন লগইন করুন।');authTab('l');
 }
