@@ -50,7 +50,40 @@ val decodeTaqwaAssets by tasks.registering {
     val mainResDir = taqwaMainResDir
     val hashes = taqwaAssetHashes
     doLast {
-        println(srcDir.path + " " + outDir.path + " " + mainResDir.path + " " + hashes.size)
+        fun deleteRecursively(file: java.io.File) {
+            val children = file.listFiles()
+            if (children != null) {
+                for (child in children) deleteRecursively(child)
+            }
+            file.delete()
+        }
+        if (outDir.exists()) deleteRecursively(outDir)
+        val allFiles = srcDir.listFiles()
+            ?: throw GradleException("assets-src folder not found: " + srcDir.path)
+        val seen = java.util.HashSet<String>()
+        for (f in allFiles) {
+            if (!f.isFile) continue
+            if (!f.name.endsWith(".b64")) continue
+            var rel = f.name.substring(0, f.name.length - 4)
+            if (rel.startsWith("res__")) rel = rel.substring(5)
+            rel = rel.replace("__", "/")
+            val expected = hashes[rel]
+                ?: throw GradleException("Unknown asset (not in hash list): " + f.name + " -> " + rel)
+            val text = String(
+                java.nio.file.Files.readAllBytes(f.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8
+            )
+            val bytes = java.util.Base64.getMimeDecoder().decode(text)
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            val actual = java.util.HexFormat.of().formatHex(digest)
+            if (actual != expected) {
+                throw GradleException(
+                    "Asset hash mismatch: " + rel + " (expected " + expected + ", got " + actual + ")"
+                )
+            }
+            seen.add(rel)
+            println(rel + " " + mainResDir.path)
+        }
     }
 }
 
