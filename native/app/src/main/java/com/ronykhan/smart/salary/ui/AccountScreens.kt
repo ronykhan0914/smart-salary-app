@@ -56,7 +56,7 @@ fun acctTk(v: Double): String = BnFormat.tk(v)
 fun AcctShell(title: String, onBack: () -> Unit,
               content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()
-        .appBackground().padding(16.dp)) {
+        .background(Brush.verticalGradient(listOf(Bg, Card))).padding(16.dp)) {
         Text(title, color = Mint, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Box(Modifier.weight(1f)) {
@@ -89,14 +89,7 @@ fun UriImage(uriText: String, modifier: Modifier, circle: Boolean = false) {
     val context = LocalContext.current
     val bitmap = remember(uriText) {
         try {
-            if (uriText.isBlank()) null else if (uriText.startsWith("data:")) {
-                // sync/restore থেকে আসা data:image/...;base64 ছবি
-                val b64 = uriText.substringAfter("base64,", "")
-                if (b64.isBlank()) null else {
-                    val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                }
-            } else {
+            if (uriText.isBlank()) null else {
                 val uri = Uri.parse(uriText)
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(uri)?.use {
@@ -439,14 +432,14 @@ fun ColumnScope.DailyReadingContent(store: ProfileStore, kind: String) {
     }
 }
 
-// ===== অ্যাকাউন্ট পরিচালনা (মূল openSwitch শিটের বিষয়বস্তু) =====
+// ===== একাউন্ট পরিচালনা (মূল openSwitch শিটের বিষয়বস্তু) =====
 @Composable
 fun AccountManageContent(store: ProfileStore, onSwitch: (String) -> Unit,
                          onAddAccount: () -> Unit, onLogout: () -> Unit) {
     var accounts by remember { mutableStateOf(store.knownAccounts()) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     AcctCard {
-        AcctTitle("অ্যাকাউন্ট পরিচালনা")
+        AcctTitle("একাউন্ট পরিচালনা")
         AcctMuted("অ্যাকাউন্ট বদলাতে ওই অ্যাকাউন্টের পাসওয়ার্ড দিয়ে লগইন করতে হবে।")
         if (accounts.isEmpty())
             AcctMuted("এই ফোনে এখনো কোনো হিসাব যোগ করা হয়নি।")

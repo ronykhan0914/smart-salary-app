@@ -54,7 +54,7 @@ fun tk(v: Double): String = BnFormat.tk(v)
 @Composable
 fun ScreenShell(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     // নোট: স্ক্রল নয় — অন্য স্ক্রিনগুলো ভিতরে LazyColumn(weight) ব্যবহার করে
-    Column(Modifier.fillMaxSize().appBackground()
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Bg, Card)))
         .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = Mint, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -949,30 +949,21 @@ fun ReportScreen(
             }
         }
 
-        var pdfMsg by remember { mutableStateOf("") }
-        fun reportText(): String =
-            "বছর: ${bnYear(year)} · মাস: " +
+        OutlinedButton(onClick = {
+            val text = "রিপোর্ট সেন্টার · $title\n" +
+                "বছর: ${bnYear(year)} · মাস: " +
                 (if (month == 0) "সারা বছর" else BN_MONTHS[month - 1]) + "\n" +
-                "মোট OT ঘণ্টা: ${bn(hours)} · OT বিল: ${BnFormat.tk(total { it.ot })}\n" +
-                "মোট আয়: ${BnFormat.tk(total { it.total })}\n\n" +
                 rows.joinToString("\n") { (e, c) ->
                     "${e.date} · ${e.shift} · OT ${bn(e.overtimeHours)} · ${e.status} · " +
-                        "মজুরি ${BnFormat.tk(c.wage)} · OT বিল ${BnFormat.tk(c.ot)} · " +
                         "মোট ${BnFormat.tk(c.total)}"
                 }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = {
-                pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.share(
-                    context, "smart-salary-report.pdf",
-                    "রিপোর্ট সেন্টার · $title", reportText())
-            }, modifier = Modifier.weight(1f)) { Text("▤ PDF") }
-            OutlinedButton(onClick = {
-                pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.print(
-                    context, "smart-salary-report.pdf",
-                    "রিপোর্ট সেন্টার · $title", reportText())
-            }, modifier = Modifier.weight(1f)) { Text("▤ প্রিন্ট করুন") }
-        }
-        if (pdfMsg.isNotEmpty()) Text(pdfMsg, color = Mint, fontSize = 13.sp)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Smart Salary Report")
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            context.startActivity(Intent.createChooser(intent, "PDF / প্রিন্ট"))
+        }, modifier = Modifier.fillMaxWidth()) { Text("PDF / প্রিন্ট") }
     }
 }
 
@@ -982,18 +973,16 @@ private data class SlipTheme(val key: String, val label: String,
                              val bg: Color, val fg: Color, val accent: Color)
 
 private val SLIP_THEMES = listOf(
-    // মূল slip-v2 চূড়ান্ত রঙ (index.html polish স্তর): bg/fg/উপরের সীমানা
-    SlipTheme("classic", "ক্লাসিক", Color(0xFFFFFFFF), Color(0xFF17202A), Color(0xFF475569)),
-    SlipTheme("modern", "মডার্ন", Color(0xFFEFF6FF), Color(0xFF102A43), Color(0xFF2563EB)),
-    SlipTheme("minimal", "মিনিমাল", Color(0xFFFFFFFF), Color(0xFF111111), Color(0xFFD4D4D4)),
-    SlipTheme("dark", "ডার্ক", Color(0xFF0B1220), Color(0xFFF8FAFC), Color(0xFF38BDF8)),
-    SlipTheme("emerald", "এমেরাল্ড", Color(0xFFECFDF5), Color(0xFF064E3B), Color(0xFF059669)),
-    SlipTheme("purple", "পার্পল", Color(0xFFFAF5FF), Color(0xFF3B0764), Color(0xFF9333EA)),
-    SlipTheme("orange", "অরেঞ্জ", Color(0xFFFFF7ED), Color(0xFF7C2D12), Color(0xFFEA580C)),
-    SlipTheme("navy", "নেভি", Color(0xFFEFF6FF), Color(0xFF172554), Color(0xFF1E3A8A)),
-    SlipTheme("rose", "রোজ", Color(0xFFFFF1F2), Color(0xFF881337), Color(0xFFE11D48)),
-    SlipTheme("teal", "টিল", Color(0xFFF0FDF9), Color(0xFF134E4A), Color(0xFF0F766E))
-)
+    SlipTheme("classic", "ক্লাসিক", Color(0xFFFFFFFF), Color(0xFF1A1A1A), Color(0xFF444444)),
+    SlipTheme("modern", "মডার্ন", Color(0xFFF4F7FF), Color(0xFF16233F), Color(0xFF2F6BFF)),
+    SlipTheme("minimal", "মিনিমাল", Color(0xFFFAFAFA), Color(0xFF333333), Color(0xFF999999)),
+    SlipTheme("dark", "ডার্ক", Color(0xFF14181D), Color(0xFFF2F5F7), Color(0xFF5DE596)),
+    SlipTheme("emerald", "এমেরাল্ড", Color(0xFF0B1B11), Color(0xFFF7FFF9), Color(0xFF39E98B)),
+    SlipTheme("purple", "পার্পল", Color(0xFF1D1030), Color(0xFFF6EFFF), Color(0xFFB388FF)),
+    SlipTheme("orange", "অরেঞ্জ", Color(0xFFFFF6EC), Color(0xFF3A2408), Color(0xFFF07C1F)),
+    SlipTheme("navy", "নেভি", Color(0xFF0A1830), Color(0xFFEAF1FF), Color(0xFF6EA8FF)),
+    SlipTheme("rose", "রোজ", Color(0xFFFFF0F3), Color(0xFF3D1220), Color(0xFFE0527E)),
+    SlipTheme("teal", "টিল", Color(0xFF062A2A), Color(0xFFE6FFFB), Color(0xFF2DD4BF))
 )
 
 @Composable
@@ -1282,7 +1271,7 @@ fun PayslipScreen(
                 absence = bn(absent),
                 deductions = BnFormat.tk(p.deductions),
                 gross = BnFormat.tk(p.gross), net = BnFormat.tk(p.net)))
-        if (ocrRows.isNotEmpty()) SectionCard("নমুনা পে স্লিপের লেআউট (OCR)") {
+        if (ocrRows.isNotEmpty()) SectionCard("নমুনা পে-স্লিপের লেআউট (OCR)") {
             ocrRows.forEach { (label, value) ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(label, color = TextMain, modifier = Modifier.weight(1f),

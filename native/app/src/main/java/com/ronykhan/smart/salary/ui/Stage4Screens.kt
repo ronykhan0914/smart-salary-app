@@ -711,7 +711,7 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
         // account বদলাতে পাসওয়ার্ড লাগবে (PR #112): অন্য account-এ চাপ
         // দিলে session মুছে ওই username নিয়ে লগইন পেজ; একই account-এ
         // চাপ দিলে শুধু এই পেজ বন্ধ হয়ে সেটিংসে ফেরত।
-        "accounts" -> AcctShell("অ্যাকাউন্ট পরিবর্তন", { backPage() }) {
+        "accounts" -> AcctShell("একাউন্ট পরিবর্তন", { backPage() }) {
             LazyColumn(Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -781,7 +781,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                     AcctMuted("অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।")
                     Button(onClick = onOpenAccounts,
                         modifier = Modifier.fillMaxWidth()) {
-                        Text("অ্যাকাউন্ট পরিচালনা / পরিবর্তন")
+                        Text("একাউন্ট পরিচালনা / পরিবর্তন")
                     }
                 }
             }
@@ -792,14 +792,14 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         bgNames.entries.take(2).forEach { (key, label) ->
                             FilterChip(selected = bgPattern == key, onClick = {
-                                bgPattern = key; store.backgroundPattern = key; BackgroundState.pattern = key
+                                bgPattern = key; store.backgroundPattern = key
                             }, label = { Text(label) })
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         bgNames.entries.drop(2).forEach { (key, label) ->
                             FilterChip(selected = bgPattern == key, onClick = {
-                                bgPattern = key; store.backgroundPattern = key; BackgroundState.pattern = key
+                                bgPattern = key; store.backgroundPattern = key
                             }, label = { Text(label) })
                         }
                     }
@@ -819,7 +819,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
             item {
                 AcctCard {
                     AcctTitle("🎨 Theme Studio")
-                    AcctMuted("১২টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।")
+                    AcctMuted("১১টি প্রিমিয়াম রঙের থিম থেকে পছন্দ করুন। অ্যাপের গঠন ও হিসাব অপরিবর্তিত থাকবে।")
                     Button(onClick = onOpenThemes, modifier = Modifier.fillMaxWidth()) {
                         Text("থিম নির্বাচন করুন")
                     }
@@ -905,7 +905,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(Card)
                                     .clickable {
-                                        bgDesign = key; store.backgroundDesign = key; BackgroundState.design = key
+                                        bgDesign = key; store.backgroundDesign = key
                                     }.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally) {
                                     Box(Modifier.fillMaxWidth().height(30.dp)
@@ -995,11 +995,7 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     SyncManager.buildBackupJson(profile.username, profile.email,
                         store.profileJson(store.load(),
                             nightTiffinRulesJson(context)), records, payload,
-                        salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson(),
-                        localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
-                        localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
-                        localIdCard = store.idCardUri.takeIf { it.startsWith("data:") },
-                        localFund = salaryStore.exportFundJson())
+                        salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson())
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
@@ -1172,12 +1168,6 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     val salaryStore = SalaryStore(context)
                     salaryStore.restoreMonthlyJson(data.rawSalaryJson)
                     salaryStore.restoreLeaveJson(data.rawLeaveJson)
-                    // restore-এ সব entity: calendarHolidays/photo/idCard/fund
-                    runCatching {
-                        salaryStore.restoreCalendarHolidaysJson(data.rawCalendarJson) }
-                    runCatching { salaryStore.restoreFundJson(data.rawFundJson) }
-                    data.photo?.let { store.photoUri = it }
-                    data.idCard?.let { store.idCardUri = it }
                     if (onRestoreDays != null) {
                         onRestoreDays(data.days)
                         msg = "তথ্য পুনরুদ্ধার হয়েছে।"

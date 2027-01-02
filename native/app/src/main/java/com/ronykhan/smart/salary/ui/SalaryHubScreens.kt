@@ -44,7 +44,7 @@ import java.time.YearMonth
 @Composable
 fun SalaryShell(onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().appBackground()
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Bg, Card)))
             .padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -507,26 +507,18 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
                     if (total < (grades[grade] ?: 0.0)) " · রেফারেন্সের চেয়ে কম" else ""
                 else "সর্বমোট বেতন ভাতার যোগফলের চেয়ে বেশি হতে হবে।",
                 color = TextMuted, fontSize = 13.sp)
-            var pdfMsg by remember { mutableStateOf("") }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = {
-                    val text = "গ্রেড ${bn(grade)} · সর্বমোট মাসিক বেতন ৳ ${bn(total)}\n" +
-                        cells.joinToString("\n") { "${it.first}: ৳ ${bn(it.second)}" } +
-                        "\n$note"
-                    pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.share(
-                        context, "salary-calculator.pdf",
-                        "বেতন হিসাব · ২০২৬ প্রাথমিক মডেল", text)
-                }, modifier = Modifier.weight(1f)) { Text("▤ PDF") }
-                OutlinedButton(onClick = {
-                    val text = "গ্রেড ${bn(grade)} · সর্বমোট মাসিক বেতন ৳ ${bn(total)}\n" +
-                        cells.joinToString("\n") { "${it.first}: ৳ ${bn(it.second)}" } +
-                        "\n$note"
-                    pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.print(
-                        context, "salary-calculator.pdf",
-                        "বেতন হিসাব · ২০২৬ প্রাথমিক মডেল", text)
-                }, modifier = Modifier.weight(1f)) { Text("▤ প্রিন্ট করুন") }
-            }
-            if (pdfMsg.isNotEmpty()) Text(pdfMsg, color = Mint, fontSize = 13.sp)
+            Button(onClick = {
+                val text = "বেতন হিসাব · ২০২৬ প্রাথমিক মডেল\n" +
+                    "গ্রেড ${bn(grade)} · সর্বমোট মাসিক বেতন ৳ ${bn(total)}\n" +
+                    cells.joinToString("\n") { "${it.first}: ৳ ${bn(it.second)}" } +
+                    "\n$note"
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Smart Salary Salary Estimate")
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                context.startActivity(Intent.createChooser(intent, "PDF / প্রিন্ট সংরক্ষণ"))
+            }, modifier = Modifier.fillMaxWidth()) { Text("PDF / প্রিন্ট সংরক্ষণ") }
             Text("এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।",
                 color = TextMuted, fontSize = 13.sp)
         }
