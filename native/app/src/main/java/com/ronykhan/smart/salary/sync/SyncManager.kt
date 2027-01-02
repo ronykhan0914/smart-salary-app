@@ -244,7 +244,8 @@ object SyncManager {
     data class BackupData(
         val days: List<DailyRecord>, val profile: JSONObject?,
         val salaryRecordCount: Int, val leaveRecordCount: Int,
-        val rawDayJson: String, val googleEmail: String,
+        val rawDayJson: String, val rawSalaryJson: String, val rawLeaveJson: String,
+        val googleEmail: String,
         /** ব্যাকআপের নাইট/টিফিন সূত্র (profile বা sal থেকে); না থাকলে null */
         val nightTiffinRules: List<SalaryCalculator.NightTiffinRule>? = null
     )
@@ -252,15 +253,19 @@ object SyncManager {
     /** মূল bkData() আকার: {app:'salary',v:9,user,googleEmail,at,rec,day,leave,fund,calendarHolidays,namaz,profile,idCard,photo} */
     fun buildBackupJson(username: String, email: String, profile: JSONObject,
                         records: List<DailyRecord>,
-                        serverPayload: JSONObject? = null): String {
+                        serverPayload: JSONObject? = null,
+                        localSalaryRecords: JSONArray? = null,
+                        localLeaveRecords: JSONArray? = null): String {
         fun arr(key: String): JSONArray =
             serverPayload?.optJSONArray(key) ?: JSONArray()
+        val salaryRecords = localSalaryRecords?.takeIf { it.length() > 0 } ?: arr("rec")
+        val leaveRecords = localLeaveRecords?.takeIf { it.length() > 0 } ?: arr("leave")
         val day = if (records.isNotEmpty()) dayPayload(records) else arr("day")
         val obj = JSONObject()
             .put("app", "salary").put("v", 9).put("user", username)
             .put("googleEmail", email.ifEmpty { JSONObject.NULL })
             .put("at", java.time.Instant.now().toString())
-            .put("rec", arr("rec")).put("day", day).put("leave", arr("leave"))
+            .put("rec", salaryRecords).put("day", day).put("leave", leaveRecords)
             .put("fund", serverPayload?.opt("fund") ?: JSONObject())
             .put("calendarHolidays", serverPayload?.optJSONObject("calendarHolidays") ?: JSONObject())
             .put("namaz", serverPayload?.optJSONObject("namaz")
@@ -302,6 +307,8 @@ object SyncManager {
             salaryRecordCount = rec.length(),
             leaveRecordCount = b.optJSONArray("leave")?.length() ?: 0,
             rawDayJson = dayArr.toString(),
+            rawSalaryJson = rec.toString(),
+            rawLeaveJson = (b.optJSONArray("leave") ?: JSONArray()).toString(),
             googleEmail = b.optString("googleEmail", ""),
             nightTiffinRules = parseNightTiffinRules(
                 profile?.optJSONArray("nightTiffinRules")
