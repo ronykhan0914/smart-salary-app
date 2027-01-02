@@ -149,7 +149,7 @@ object PrayerAlarmRules {
         "maghrib" to "মাগরিব", "isha" to "ইশা")
 
     fun fixedDhuhrMinutes(date: LocalDate): Int =
-        if (date.dayOfWeek == DayOfWeek.FRIDAY) 12 * 60 + 30 else 12 * 60 + 45
+        if (date.dayOfWeek == DayOfWeek.FRIDAY) 12 * 60 + 25 else 12 * 60 + 45
 
     fun isFriday(date: LocalDate): Boolean = date.dayOfWeek == DayOfWeek.FRIDAY
 
