@@ -1,4 +1,4 @@
-name: Temp Publish Native 2656
+name: Temp Publish Native 1.0.2656
 
 on:
   workflow_dispatch:
@@ -11,50 +11,57 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Download signed Native APK artifact
+      - name: Download native APK artifact from run 139
         uses: actions/download-artifact@v4
         with:
           name: smart-salary-native-release-apk
-          path: artifact
-          github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: 53321299097
-
-      - name: Publish v1.0.2656 to source and download repos
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifact
+      - name: Verify and rename APK
+        shell: bash
         run: |
           set -euo pipefail
-          APK="$(find artifact -name '*.apk' -type f | head -n 1)"
+          find artifact -type f -ls
+          APK="$(find artifact -type f -name '*.apk' | head -n 1)"
           test -n "$APK"
           cp "$APK" Smart-Salary.apk
-          ls -lh Smart-Salary.apk; AAPT="$(ls ${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/*/aapt2 | sort -V | tail -n 1)"; "$AAPT" dump badging Smart-Salary.apk | head -n 1; "$AAPT" dump badging Smart-Salary.apk | grep -F "versionCode='2656' versionName='1.0.2656'"
-          cat > notes.md <<'EOF'
-          Smart Salary Native Android app version 1.0.2656.
-
-          Download **Smart-Salary.apk** and install it. If Android asks, allow installation from your browser/file manager.
-          EOF
-          gh release create v1.0.2656 Smart-Salary.apk \
-            --repo ronykhan0914/smart-salary-app \
-            --title "v1.0.2656" \
-            --notes-file notes.md \
-            --latest
-          GH_TOKEN="$RELEASE_TOKEN" gh release create v1.0.2656 Smart-Salary.apk \
-            --repo ronykhan0914/smart-salary-app-download \
-            --title "v1.0.2656" \
-            --notes-file notes.md \
-            --latest
-
+          ls -lh Smart-Salary.apk
+          sha256sum Smart-Salary.apk
+          AAPT="$(ls ${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/*/aapt2 | sort -V | tail -n 1)"
+          BADGING="$("$AAPT" dump badging Smart-Salary.apk | head -n 1)"
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "versionCode='2656'"
+          echo "$BADGING" | grep -q "versionName='1.0.2656'"
+      - name: Publish release to public download repo
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ronykhan0914/smart-salary-app-download
+          token: ${{ secrets.PUBLIC_DOWNLOAD_REPO_TOKEN }}
+          tag_name: v1.0.2656
+          name: Smart Salary App v1.0.2656
+          body: |
+            Smart Salary native Android release 1.0.2656 (versionCode 2656).
+            Download Smart-Salary.apk and install it.
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: Smart-Salary.apk
       - name: Send update notification
+        shell: bash
         env:
-          PUSH_API_URL: ${{ secrets.PUSH_API_URL }}
-          PUSH_API_KEY: ${{ secrets.PUSH_API_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          PUSH_CRON_SECRET: ${{ secrets.PUSH_CRON_SECRET }}
         run: |
           set -euo pipefail
-          if [ -z "${PUSH_API_URL:-}" ] || [ -z "${PUSH_API_KEY:-}" ]; then
-            echo "Push secrets missing; skipping notification."
-            exit 0
+          if [ -z "${API_BASE_URL:-}" ] || [ -z "${PUSH_CRON_SECRET:-}" ]; then
+            echo "Update notification skipped: API_BASE_URL or PUSH_CRON_SECRET is not configured."
+            exit 1
           fi
-          payload=$(jq -n --arg title "Smart Salary update available" --arg body "Version 1.0.2656 is ready. Tap to download the latest Smart Salary app." --arg url "https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.2656/Smart-Salary.apk" '{title:$title, body:$body, url:$url, type:"app_update", version:"1.0.2656"}')
-          curl -fsS -X POST "$PUSH_API_URL" -H "Content-Type: application/json" -H "x-api-key: $PUSH_API_KEY" -d "$payload"
-          echo "Update notification sent."
+          API_BASE_URL="${API_BASE_URL%/}"
+          APK_URL="https://github.com/ronykhan0914/smart-salary-app-download/releases/download/v1.0.2656/Smart-Salary.apk"
+          PAYLOAD="$(printf '{"title":"Smart Salary update available","body":"Version 1.0.2656 is ready. Tap to download the latest Smart Salary APK.","url":"%s","tag":"app-update-v1.0.2656","appVersion":"1.0.2656","version":"1.0.2656","versionCode":2656,"apkUrl":"%s","downloadUrl":"%s","data":{"type":"app_update","version":"1.0.2656","versionCode":"2656","apkUrl":"%s","downloadUrl":"%s"}}' "$APK_URL" "$APK_URL" "$APK_URL" "$APK_URL" "$APK_URL")"
+          echo "Sending update notification to ${API_BASE_URL}/api/push/app-update"
+          curl --fail-with-body --show-error --silent -X POST "${API_BASE_URL}/api/push/app-update" -H "Authorization: Bearer ${PUSH_CRON_SECRET}" -H "Content-Type: application/json" --data "$PAYLOAD"
+          echo ""
+          echo "Update notification request completed."
