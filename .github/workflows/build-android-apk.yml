@@ -170,6 +170,8 @@ jobs:
 
       - name: Read canonical app version
         id: app-version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           BASE_VERSION="$(cat VERSION | tr -d '[:space:]')"
           if ! [[ "$BASE_VERSION" =~ ^([0-9]+)[.]([0-9]+)([.][0-9]+)?$ ]]; then
@@ -178,12 +180,15 @@ jobs:
           fi
           BASE_MAJOR="${BASH_REMATCH[1]}"
           BASE_MINOR="${BASH_REMATCH[2]}"
-          # Keep Android versionName and versionCode identical while remaining upgrade-compatible.
-          VERSION_NUMBER=$((GITHUB_RUN_NUMBER + 2))
+          # The latest published APK release is the single source of truth for the next serial.
+          LATEST_SERIAL="$(gh api "repos/ronykhan0914/smart-salary-app-download/releases?per_page=50" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name | capture("^v1\\.0\\.(?<n>[0-9]+)-build[0-9]+$").n | tonumber] | max // 0')"
+          VERSION_NUMBER=$((LATEST_SERIAL + 1))
           APP_VERSION="${BASE_MAJOR}.${BASE_MINOR}.${VERSION_NUMBER}"
+          APP_RELEASE_TAG="v${APP_VERSION}-build${VERSION_NUMBER}"
+          if [ "${APP_RELEASE_TAG#*-build}" != "${APP_VERSION##*.}" ]; then echo "::error::Release tag build serial does not match Android versionCode/versionName serial."; exit 1; fi
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-          echo "APP_RELEASE_TAG=v${APP_VERSION}-build${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          echo "Building Smart Salary version $APP_VERSION (release $APP_RELEASE_TAG)"
+          echo "APP_RELEASE_TAG=$APP_RELEASE_TAG" >> "$GITHUB_ENV"
+          echo "Building Smart Salary version $APP_VERSION (versionCode ${APP_VERSION##*.}; release $APP_RELEASE_TAG; latest published serial $LATEST_SERIAL)"
 
       - name: Stamp visible app version into frontend files
         run: |
@@ -550,9 +555,9 @@ jobs:
           python - <<'PY'
           import os, re
           from pathlib import Path
-          # Match Android versionCode to versionName; both use the workflow run number plus the upgrade-safe offset.
-          version_code=int(os.environ['BUILD_NUMBER'])+2
+          # Android versionCode and versionName use the same published-release serial.
           version_name=os.environ['APP_VERSION'].strip()
+          version_code=int(version_name.split('.')[-1])
           if not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', version_name): raise SystemExit('APP_VERSION is invalid')
           if int(version_name.split('.')[-1]) != version_code: raise SystemExit(f'Version mismatch: versionName {version_name}, versionCode {version_code}')
           gradle=f"""apply plugin: 'com.android.application'
@@ -648,7 +653,7 @@ jobs:
             exit 1
           fi
           echo "Verified upgrade-compatible signing certificate: $SIGNER_SHA256"
-          EXPECTED_VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
+          EXPECTED_VERSION_CODE="${APP_VERSION##*.}"
           BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | head -n 3
           EXPECTED_PACKAGE_LINE="package: name='com.ronykhan.smart.salary' versionCode='$EXPECTED_VERSION_CODE' versionName='$APP_VERSION'"
