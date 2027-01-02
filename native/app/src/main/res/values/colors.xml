@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- মূল লোগোর পটভূমি (launcher contain) -->
+    <color name="ic_launcher_background">#050507</color>
+    <!-- মূল splash পটভূমি (index.html #splash) -->
+    <color name="splash_background">#030806</color>
+</resources>

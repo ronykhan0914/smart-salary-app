@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.ronykhan.smart.salary.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -95,7 +99,22 @@ fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
     var username by remember {
         mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
     var notice by remember { mutableStateOf("") }
-    AcctShell("SMART SALARY", onBack) {
+    AcctShell("", onBack) {
+        // মূল লোগো + SMART SALARY + tagline (login brand)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painter = painterResource(R.drawable.smart_salary_logo),
+                contentDescription = "Smart Salary লোগো",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(18.dp))
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("SMART SALARY", color = Mint, fontSize = 24.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("আপনার বেতনের হিসাব, সহজে ও নিরাপদে", color = TextMuted,
+                fontSize = 13.sp, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(14.dp))
         if (tab == "login" || tab == "register") {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(Card).padding(4.dp)) {

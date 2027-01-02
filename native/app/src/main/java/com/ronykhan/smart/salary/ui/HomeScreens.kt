@@ -53,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.ronykhan.smart.salary.R
 import com.ronykhan.smart.salary.data.DailyRecord
 import com.ronykhan.smart.salary.data.Profile
 import com.ronykhan.smart.salary.salary.SalaryCalculator
@@ -77,9 +79,8 @@ import kotlin.math.min
 /* ================= Splash / পরিচিতি স্ক্রিন =================
  * মূল ক্রম: সালাম → বিসমিল্লাহ → "আপনার বেতনের হিসাব, সহজে ও নিরাপদে" →
  * সম্পাদক ক্রেডিট → মূল পরিচিতি ছবি → "প্রবেশ করুন" → সংস্করণ।
- * বাকি (asset নেই বলে): মালিকের প্রতিকৃতি ছবি (base64 PNG) ও
- * allahu-akbar.mp3 অডিও — native res-এ যোগ হলে এখানে বসবে;
- * আপাতত প্রতিকৃতির জায়গায় গ্রেডিয়েন্ট গোল অবতার। */
+ * প্রতিকৃতি: মূল index.html base64 ছবি (drawable-nodpi/splash_portrait,
+ * assets-src base64 থেকে build-এ decode, SHA-256 যাচাইসহ)। */
 @Composable
 fun SplashScreen(onEnter: () -> Unit) {
     val context = LocalContext.current
@@ -150,18 +151,16 @@ fun SplashScreen(onEnter: () -> Unit) {
             fontSize = 20.sp
         )
         Spacer(Modifier.height(22.dp))
-        // মূল পরিচিতি ছবির জায়গা (asset এলে Image বসবে)
-        Box(
-            Modifier.size(168.dp).clip(CircleShape)
-                .background(
-                    Brush.linearGradient(listOf(Color(0xFF96EEBB), Color(0xFF2C804F)))
-                )
-                .border(2.dp, Color(0xFF5CD990), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("☾", color = Color(0xFF081E11), fontSize = 72.sp)
-        }
+        // মূল পরিচিতি ছবি (index.html splash-portrait, গোল)
+        Image(
+            painter = painterResource(R.drawable.splash_portrait),
+            contentDescription = "মূল পরিচিতি ছবি",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(168.dp).clip(CircleShape)
+                .border(2.dp, Color(0xFF5CD990), CircleShape)
+        )
         Spacer(Modifier.height(28.dp))
+        GradientButton("প্রবেশ করুন ➜") { enterOnce() }
         if (version.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Text(version, color = TextMuted, fontSize = 12.sp)

@@ -53,7 +53,7 @@ class SmartSalaryMessagingService : FirebaseMessagingService() {
 
         val remaining = PushMessageRules.remainingMs(message.sentTime, message.ttl, now)
         val builder = NotificationCompat.Builder(this, PushMessageRules.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
