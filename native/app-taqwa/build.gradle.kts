@@ -194,33 +194,33 @@ afterEvaluate {
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // নামাজ/কাজা রেকর্ডের নিজস্ব Room ডাটাবেস (feature/data/TaqwaDatabase)
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
     // Google লগইন: Android-এর আসল Credential Manager ব্যবস্থা (হালকা; Play
     // services-এর উপর চলে, নিজস্ব সাইন-ইন স্ক্রিন বানানো হয় না)। Drive ব্যাকআপের
     // জন্য এখন কোনো ভারী Drive SDK নেওয়া হয়নি — Drive প্রবাহ নমুনা, আসল সংযোগ
     // OAuth client সেটআপের পর আলাদা ধাপে আসবে।
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     // বাদ: ML Kit OCR (পে-স্লিপের কাজ, তাকওয়ায় নয়), Firebase/FCM (তাকওয়ার
     // নিজস্ব google-services.json না আসা পর্যন্ত নয়), material-icons-extended
     // (আইকন অনুমোদিত ডেমোর নিজস্ব vector drawable)।
     // নির্ভুল অবস্থান: FusedLocationProvider (feature/PreciseLocation)।
     // Play services না থাকলে একই engine LocationManager-এ fallback করে,
     // তাই সব ফোনেই চলে। সংস্করণ pinned।
-    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.android.gms:play-services-location:21.4.0")
     // ঐচ্ছিক অ্যাপ লক (ডিফল্ট বন্ধ): সিস্টেমের BiometricPrompt।
     // PIN hash/বিলম্ব নিজস্ব কোডে (feature/applock), ভারী SDK নয়।
-    implementation("androidx.biometric:biometric:1.1.0")
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.biometric:biometric:1.4.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     testImplementation("junit:junit:4.13.2")
 }
