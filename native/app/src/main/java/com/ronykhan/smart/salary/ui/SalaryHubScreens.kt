@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -215,12 +218,12 @@ fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = em
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 row.forEach { d ->
                     if (d == null) Spacer(Modifier.weight(1f)
-                        .height(if (dayDetail.isEmpty()) 44.dp else 68.dp))
+                        .height(if (dayDetail.isEmpty()) 38.dp else 60.dp))
                     else {
                         val selected = d in selectedDays
                         val saved = d in savedDays
                         Box(Modifier.weight(1f)
-                            .height(if (dayDetail.isEmpty()) 44.dp else 68.dp)
+                            .height(if (dayDetail.isEmpty()) 38.dp else 60.dp)
                             .background(
                                 if (selected) Brush.linearGradient(
                                     listOf(Color(0xFF236B40), Color(0xFF12351F)))
@@ -232,7 +235,12 @@ fun CalendarGrid(ym: YearMonth, selectedDays: Set<Int>, savedDays: Set<Int> = em
                                 if (selected) Color(0xFFA5F3C5)
                                 else if (saved) Color(0xFF35D076) else Line,
                                 RoundedCornerShape(11.dp))
-                            .clickable { onDay(d) },
+                            .clickable { onDay(d) }
+                            .semantics {
+                                contentDescription =
+                                    "${bn(d)} ${BN_MONTHS[ym.monthValue - 1]} " +
+                                        bnYear(ym.year)
+                            },
                             contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(bn(d), color = TextMain, fontWeight = FontWeight.Bold,
@@ -319,8 +327,9 @@ fun LineChart(values: List<Double>, labels: List<String>) {
 
 @Composable
 fun KpiGrid(items: List<Pair<String, String>>) {
+    AdaptiveGrid(spacing = 0.dp) { columns ->
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        items.chunked(2).forEach { row ->
+        items.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 row.forEach { (label, value) ->
                     Card(colors = CardDefaults.cardColors(containerColor = Card),
@@ -328,15 +337,19 @@ fun KpiGrid(items: List<Pair<String, String>>) {
                         modifier = Modifier.weight(1f)
                             .border(1.dp, Line, RoundedCornerShape(16.dp))) {
                         Column(Modifier.padding(13.dp)) {
-                            Text(label, color = TextMuted, fontSize = 13.sp)
+                            Text(label, color = TextMuted, fontSize = 13.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis)
                             Text(value, color = Mint, fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold)
+                                fontWeight = FontWeight.Bold, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
     }
 }
 
@@ -399,14 +412,16 @@ fun SalaryHubScreen(
                 Triple("nighttiffin", "নাইট বিল ও টিফিন বিল",
                     "শিফট ও ওভারটাইম অনুযায়ী বিলের নিয়ম")
             )
-            actions.chunked(2).forEach { row ->
+            AdaptiveGrid(spacing = 12.dp) { columns ->
+            actions.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { (key, title, sub) ->
                         Card(colors = CardDefaults.cardColors(containerColor = Card),
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 150.dp)
                                 .border(1.dp, Line, RoundedCornerShape(20.dp))
-                                .clickable { page = key }) {
+                                .clickable { page = key }
+                                .semantics { contentDescription = title }) {
                             Column(Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Box(Modifier.size(36.dp)
@@ -416,15 +431,21 @@ fun SalaryHubScreen(
                                         fontWeight = FontWeight.Bold)
                                 }
                                 Text(title, color = TextMain, fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold)
-                                Text(sub, color = TextMuted, fontSize = 13.sp)
+                                    fontWeight = FontWeight.Bold, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis)
+                                Text(sub, color = TextMuted, fontSize = 13.sp,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(12.dp))
                                 Text("খুলুন →", color = Mint, fontSize = 12.sp)
                             }
                         }
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(columns - row.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
+            }
             }
         }
     }
@@ -488,7 +509,8 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
                 "চিকিৎসা ভাতা" to s.medical, "খাদ্য ভাতা" to s.food,
                 "যাতায়াত ভাতা" to s.travel, "ওভারটাইম / ঘণ্টা" to s.otRate
             )
-            cells.chunked(2).forEach { row ->
+            AdaptiveGrid(spacing = 9.dp) { cellColumns ->
+            cells.chunked(cellColumns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     row.forEach { (label, v) ->
                         Card(colors = CardDefaults.cardColors(containerColor = Bg),
@@ -502,7 +524,11 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
                             }
                         }
                     }
+                    repeat(cellColumns - row.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
+            }
             }
             Text(note, color = TextMuted, fontSize = 13.sp)
             Text("কার্যকর: ${config.effectiveDate} · অবস্থা: ${config.status} · " +
@@ -516,23 +542,17 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
                 else "সর্বমোট বেতন ভাতার যোগফলের চেয়ে বেশি হতে হবে।",
                 color = TextMuted, fontSize = 13.sp)
             var pdfMsg by remember { mutableStateOf("") }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = {
-                    val text = "গ্রেড ${bn(grade)} · সর্বমোট মাসিক বেতন ৳ ${bn(total)}\n" +
-                        cells.joinToString("\n") { "${it.first}: ৳ ${bn(it.second)}" } +
-                        "\n$note"
-                    pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.share(
-                        context, "salary-calculator.pdf",
-                        "বেতন হিসাব · ২০২৬ প্রাথমিক মডেল", text)
-                }, modifier = Modifier.weight(1f)) { Text("▤ PDF") }
-                OutlinedButton(onClick = {
-                    val text = "গ্রেড ${bn(grade)} · সর্বমোট মাসিক বেতন ৳ ${bn(total)}\n" +
-                        cells.joinToString("\n") { "${it.first}: ৳ ${bn(it.second)}" } +
-                        "\n$note"
-                    pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.print(
-                        context, "salary-calculator.pdf",
-                        "বেতন হিসাব · ২০২৬ প্রাথমিক মডেল", text)
-                }, modifier = Modifier.weight(1f)) { Text("▤ প্রিন্ট করুন") }
+            // মূল salaryCalculatorView: একটাই বাটন "PDF / প্রিন্ট সংরক্ষণ"
+            // (printSalaryEstimate); বাড়তি আলাদা PDF/প্রিন্ট বাটন নয়
+            Button(onClick = {
+                val text = "গ্রেড ${bn(grade)} · সর্বমোট মাসিক বেতন ৳ ${bn(total)}\n" +
+                    cells.joinToString("\n") { "${it.first}: ৳ ${bn(it.second)}" } +
+                    "\n$note"
+                pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.print(
+                    context, "salary-calculator.pdf",
+                    "বেতন হিসাব · ২০২৬ প্রাথমিক মডেল", text)
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("PDF / প্রিন্ট সংরক্ষণ")
             }
             if (pdfMsg.isNotEmpty()) Text(pdfMsg, color = Mint, fontSize = 13.sp)
             Text("এটি অনুমানভিত্তিক হিসাব; সরকারি গেজেটের আগে চূড়ান্ত আইনগত বেতন হিসাব নয়।",

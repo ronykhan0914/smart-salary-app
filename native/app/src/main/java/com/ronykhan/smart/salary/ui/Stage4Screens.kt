@@ -17,6 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,47 +60,137 @@ fun Field(label: String, value: String, onChange: (String) -> Unit,
             else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         trailingIcon = if (password) ({
-            TextButton(onClick = { visible = !visible }) { Text("👁") }
+            TextButton(onClick = { visible = !visible },
+                modifier = Modifier.semantics {
+                    contentDescription =
+                        if (visible) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
+                }) { Text("👁") }
         }) else null,
         modifier = Modifier.fillMaxWidth())
 }
 
-/** যোগদানের তারিখ: মূল type="date" ক্ষেত্রের Native date-picker রূপ */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * তারিখ ক্ষেত্র — আগের মতো ছোট ডায়নামিক ক্যালেন্ডার:
+ * মাস বদলানো যায় (‹ ›), আকারে ছোট, তারিখে চাপ দিলেই
+ * নির্বাচন হয়ে সঙ্গে সঙ্গে বন্ধ হয়ে যায় (ঠিক আছে বাটন নেই)।
+ * মূল type="date" ক্ষেত্রের আচরণ হুবহু।
+ */
 @Composable
 fun DateField(label: String, value: String, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val initialMillis = remember(value) {
-        runCatching {
-            LocalDate.parse(value.trim())
-                .atStartOfDay(java.time.ZoneOffset.UTC)
-                .toInstant().toEpochMilli()
-        }.getOrNull()
-    }
-    val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     OutlinedTextField(value, onChange, label = { Text(label) },
         singleLine = true, placeholder = { Text("YYYY-MM-DD") },
         trailingIcon = {
-            TextButton(onClick = { open = true }) { Text("📅") }
+            TextButton(onClick = { open = true },
+                modifier = Modifier.semantics {
+                    contentDescription = "$label ক্যালেন্ডার খুলুন"
+                }) { Text("📅") }
         },
         modifier = Modifier.fillMaxWidth())
     if (open) {
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { millis ->
-                        onChange(java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneOffset.UTC)
-                            .toLocalDate().toString())
+        val selected = remember(value) {
+            runCatching { LocalDate.parse(value.trim()) }.getOrNull()
+        }
+        var ym by remember(value) {
+            mutableStateOf(
+                java.time.YearMonth.from(selected ?: LocalDate.now()))
+        }
+        val today = LocalDate.now()
+        androidx.compose.ui.window.Dialog(onDismissRequest = { open = false }) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Card),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .semantics { contentDescription = "$label ক্যালেন্ডার" }
+            ) {
+                Column(
+                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { ym = ym.minusMonths(1) },
+                            modifier = Modifier.semantics {
+                                contentDescription = "আগের মাস"
+                            }) { Text("‹", fontSize = 20.sp) }
+                        Text(
+                            "${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}",
+                            color = TextMain, fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                        TextButton(onClick = { ym = ym.plusMonths(1) },
+                            modifier = Modifier.semantics {
+                                contentDescription = "পরের মাস"
+                            }) { Text("›", fontSize = 20.sp) }
                     }
-                    open = false
-                }) { Text("ঠিক আছে") }
-            },
-            dismissButton = {
-                TextButton(onClick = { open = false }) { Text("বাতিল") }
-            }) {
-            DatePicker(state = state, showModeToggle = false)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি")
+                            .forEach { day ->
+                                Text(day, color = TextMuted, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center)
+                            }
+                    }
+                    val firstDow = ym.atDay(1).dayOfWeek.value % 7
+                    val cells: List<Int?> =
+                        List(firstDow) { null } + (1..ym.lengthOfMonth()).toList()
+                    cells.chunked(7).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            row.forEach { d ->
+                                if (d == null) {
+                                    Spacer(Modifier.weight(1f).height(36.dp))
+                                } else {
+                                    val date = ym.atDay(d)
+                                    val isSelected = date == selected
+                                    val isToday = date == today
+                                    Box(
+                                        Modifier.weight(1f).height(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(
+                                                if (isSelected) Mint
+                                                else Color.Transparent)
+                                            .clickable {
+                                                // নির্বাচন করলেই বন্ধ
+                                                onChange(date.toString())
+                                                open = false
+                                            }
+                                            .semantics {
+                                                contentDescription =
+                                                    "${bn(d)} " +
+                                                        "${BN_MONTHS[ym.monthValue - 1]} " +
+                                                        bnYear(ym.year)
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            bn(d),
+                                            color = if (isSelected)
+                                                Color(0xFF07130B)
+                                            else if (isToday) Mint
+                                            else TextMain,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected || isToday)
+                                                FontWeight.ExtraBold
+                                            else FontWeight.Normal
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(7 - row.size) {
+                                Spacer(Modifier.weight(1f).height(36.dp))
+                            }
+                        }
+                    }
+                    TextButton(onClick = { open = false },
+                        modifier = Modifier.align(Alignment.End)) {
+                        Text("বাতিল")
+                    }
+                }
+            }
         }
     }
 }
@@ -809,7 +901,7 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
         // account বদলাতে পাসওয়ার্ড লাগবে (PR #112): অন্য account-এ চাপ
         // দিলে session মুছে ওই username নিয়ে লগইন পেজ; একই account-এ
         // চাপ দিলে শুধু এই পেজ বন্ধ হয়ে সেটিংসে ফেরত।
-        "accounts" -> AcctShell("অ্যাকাউন্ট পরিবর্তন", { backPage() }) {
+        "accounts" -> AcctShell("একাউন্ট পরিচালনা", { backPage() }) {
             LazyColumn(Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -836,7 +928,7 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
                 onBack = { backPage() })
         } else SettingsMain(store, onOpenThemes = { openPage("themes") },
             onOpenNotifications = { openPage("notifications") },
-            onOpenAccounts = { openPage("accounts") }, onBack = onBack,
+            onBack = onBack,
             onLogout = onLogout)
     }
 }
@@ -844,7 +936,7 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
 @Composable
 private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                          onOpenNotifications: () -> Unit,
-                         onOpenAccounts: () -> Unit, onBack: () -> Unit,
+                         onBack: () -> Unit,
                          onLogout: () -> Unit = {}) {
     val profile = remember { store.load() }
     var bgPattern by remember { mutableStateOf(store.backgroundPattern) }
@@ -877,10 +969,6 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                             color = TextMain, fontWeight = FontWeight.Bold)
                     }
                     AcctMuted("অ্যাপ থেকে বের হওয়ার সময় ‘হ্যাঁ’ চাপলে ১০ মিনিটের মধ্যে ফিরলে লগইন ছাড়াই প্রবেশ করা যাবে। ১০ মিনিট পার হলে আবার লগইন করতে হবে।")
-                    Button(onClick = onOpenAccounts,
-                        modifier = Modifier.fillMaxWidth()) {
-                        Text("অ্যাকাউন্ট পরিচালনা / পরিবর্তন")
-                    }
                 }
             }
             item {

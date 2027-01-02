@@ -19,6 +19,15 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.ronykhan.smart.salary.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 
 /** থিম পছন্দ — Theme Studio-র ১২টি (AccountScreens.APP_THEME_CHOICES) +
  *  পুরোনো dark/light। সেটিংস থেকে বদলালে সব স্ক্রিনে সঙ্গে সঙ্গে কার্যকর।
@@ -235,5 +244,33 @@ fun Modifier.appBackground(): Modifier = drawBehind {
                 radius = size.width * 0.9f),
             radius = size.width * 0.9f,
             center = Offset(size.width * 0.5f, size.height))
+    }
+}
+
+/**
+ * ছোট/বড় স্ক্রিনে গ্রিড কলাম (WindowSizeClass): খুব সরু ফোনে ১,
+ * সাধারণ ফোনে (Compact) মূল ওয়েবের মতো ২, Medium-এ ৩, Expanded-এ ৪।
+ * নির্দিষ্ট chunked(2) সব প্রস্থে চাপা/ফাঁকা হতো (parity audit 7.2)।
+ */
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+fun adaptiveGridColumns(width: Dp, height: Dp = 800.dp): Int {
+    if (width < 300.dp) return 1
+    val safeHeight = if (height.value.isInfinite()) 800.dp else height
+    return when (WindowSizeClass.calculateFromSize(
+        DpSize(width, safeHeight)).widthSizeClass) {
+        WindowWidthSizeClass.Compact -> 2
+        WindowWidthSizeClass.Medium -> 3
+        else -> 4
+    }
+}
+
+/** বর্তমান জায়গার প্রস্থ অনুযায়ী কলাম সংখ্যা দিয়ে content আঁকে। */
+@Composable
+fun AdaptiveGrid(spacing: Dp = 10.dp,
+                 content: @Composable (columns: Int) -> Unit) {
+    BoxWithConstraints {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+            content(adaptiveGridColumns(maxWidth, maxHeight))
+        }
     }
 }
