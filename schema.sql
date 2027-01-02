@@ -145,3 +145,27 @@ CREATE INDEX IF NOT EXISTS app_settings_audit_recent_idx ON app_settings_audit(s
 INSERT INTO app_settings(setting_key,setting_value)
 VALUES('rmg_salary_calculator', '{"version":1,"effectiveDate":"2026-12-01","status":"provisional","grades":{"1":21500,"2":20000,"3":19200,"4":17000,"5":9875},"allowances":{"medical":750,"food":1250,"transport":450},"houseRentRate":0.5,"otMultiplier":2,"otDivisor":208,"note":"প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য"}'::jsonb)
 ON CONFLICT(setting_key) DO NOTHING;
+
+-- তাকওয়া (সম্পূর্ণ আলাদা Native অ্যাপ) মেইল লগইন: হিসাব ও ডেটা Smart
+-- Salary-র app_users/user_data থেকে আলাদা টেবিলে, যাতে দুই অ্যাপের ডেটা
+-- কখনো না মেশে। কর্মী কোড এখানে নেই। Additive migration only; বিদ্যমান
+-- Smart Salary হিসাব/ডেটা অক্ষত থাকে।
+CREATE TABLE IF NOT EXISTS taqwa_users (
+  id BIGSERIAL PRIMARY KEY,
+  email VARCHAR(254) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,
+  recovery_question TEXT,
+  recovery_answer_hash TEXT,
+  recovery_code_hash TEXT,
+  recovery_fail_count INTEGER NOT NULL DEFAULT 0,
+  recovery_locked_until TIMESTAMPTZ,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS taqwa_user_data (
+  user_id BIGINT PRIMARY KEY REFERENCES taqwa_users(id) ON DELETE CASCADE,
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
