@@ -50,7 +50,6 @@ val decodeTaqwaAssets by tasks.registering {
     val mainResDir = taqwaMainResDir
     val hashes = taqwaAssetHashes
     doLast {
-        throw IllegalStateException("PROBE A22: unconditional with wiring")
         val allFiles = srcDir.listFiles()
         if (allFiles != null) {
             for (f in allFiles) {
@@ -62,7 +61,11 @@ val decodeTaqwaAssets by tasks.registering {
                     if (expected == null) {
                         throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
                     }
-                    println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
+                    val text = String(
+                        java.nio.file.Files.readAllBytes(f.toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8
+                    )
+                    println(rel + " " + expected + " " + text.length + " " + outDir.path + " " + mainResDir.path)
                 }
             }
         }
