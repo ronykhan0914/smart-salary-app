@@ -128,6 +128,13 @@ class BatchATest {
         assertEquals(0.0, summary.night, 0.0)
     }
 
+    @Test fun nativeCurrencyFormattingMatchesBanglaLocale() {
+        assertEquals("৳১৯,২০০", com.ronykhan.smart.salary.ui.BnFormat.tk(19200.0))
+        assertEquals("৳১২,৩৪,৫৬৭.৮৯",
+            com.ronykhan.smart.salary.ui.BnFormat.tk(1234567.89))
+        assertEquals("৳০", com.ronykhan.smart.salary.ui.BnFormat.tk(0.0))
+    }
+
     private fun day(date: String, status: String, at: Long) =
         SyncManager.SyncedDay(
             DailyRecord(date, status, "General", 0.0, 0.0, 0.0), at)
