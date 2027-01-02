@@ -142,7 +142,7 @@ android {
         buildConfig = true
     }
 
-    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/taqwaRes"))
+    sourceSets["main"].res.srcDir("build/generated/taqwaRes")
 }
 
 tasks.matching { it.name.startsWith("merge") && it.name.contains("Resources") }
