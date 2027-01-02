@@ -50,9 +50,7 @@ val decodeTaqwaAssets by tasks.registering {
     val mainResDir = taqwaMainResDir
     val hashes = taqwaAssetHashes
     doLast {
-        if (!srcDir.exists()) {
-            throw IllegalStateException("PROBE: srcDir does not exist: " + srcDir.absolutePath)
-        }
+        throw IllegalStateException("PROBE A22: unconditional with wiring")
         val allFiles = srcDir.listFiles()
         if (allFiles != null) {
             for (f in allFiles) {
