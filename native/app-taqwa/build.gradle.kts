@@ -145,10 +145,11 @@ android {
     sourceSets["main"].res.srcDir("build/generated/taqwaRes")
 }
 
-tasks.matching { it.name.startsWith("merge") && it.name.contains("Resources") }
-    .configureEach { dependsOn(decodeTaqwaAssets) }
-tasks.matching { it.name.startsWith("package") && it.name.contains("Resources") }
-    .configureEach { dependsOn(decodeTaqwaAssets) }
+// decode task preBuild-এর আগে চলবে (merge/package Resources তার পরেই হয়);
+// tasks.matching configureEach wiring configuration পর্যায়ে ভাঙছিল বলে বদলানো।
+afterEvaluate {
+    tasks.named("preBuild") { dependsOn(decodeTaqwaAssets) }
+}
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
