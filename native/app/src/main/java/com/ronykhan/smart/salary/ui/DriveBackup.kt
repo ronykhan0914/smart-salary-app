@@ -1,5 +1,6 @@
 package com.ronykhan.smart.salary.ui
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
@@ -37,11 +38,16 @@ object DriveBackup {
     }
 
     fun authorize(context: Context, onOutcome: (AuthOutcome) -> Unit) {
+        val activity = context as? Activity
+        if (activity == null) {
+            onOutcome(AuthOutcome.Failed("Google অনুমতি পেজ খোলা যায়নি।"))
+            return
+        }
         try {
             val request = AuthorizationRequest.builder()
                 .setRequestedScopes(SCOPES)
                 .build()
-            Identity.getAuthorizationClient(context)
+            Identity.getAuthorizationClient(activity)
                 .authorize(request)
                 .addOnSuccessListener { result ->
                     onOutcome(outcomeOf(result))

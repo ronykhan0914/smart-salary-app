@@ -868,7 +868,8 @@ fun SettingsScreen(store: ProfileStore, onBack: () -> Unit,
     val page = pageStack.last()
     fun openPage(p: String) { pageStack = NavHistory.push(pageStack, p) }
     fun backPage() {
-        if ((page == "login" || page.startsWith("login:")) &&
+        if ((page == "login" || page == "register" ||
+                page.startsWith("login:")) &&
             !store.isLoggedIn) onLogout()
         else if (pageStack.size > 1) pageStack = NavHistory.pop(pageStack)
         else onBack()
@@ -1035,7 +1036,19 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
                             scope.launch {
                                 pwStatus = try {
                                     withContext(Dispatchers.IO) {
-                                        ApiClient.changePassword(token, curPw, newPw)
+                                        val res = ApiClient.changePassword(
+                                            token, curPw, newPw)
+                                        // সার্ভার নতুন জোড়া দেয় (অন্য
+                                        // ডিভাইসের refresh বাতিল হয়েছে)
+                                        res.optString("token")
+                                            .takeIf { it.isNotBlank() }
+                                            ?.let { fresh ->
+                                                store.saveToken(fresh,
+                                                    refreshToken = res
+                                                        .optString("refreshToken")
+                                                        .takeIf { r ->
+                                                            r.isNotBlank() })
+                                            }
                                         store.saveOfflineCredential(
                                             store.load().username, newPw)
                                     }
@@ -1281,7 +1294,8 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
             msg = "Google লগইন বাতিল হয়েছে।"
         } else try {
             val authResult = com.google.android.gms.auth.api.identity
-                .Identity.getAuthorizationClient(context)
+                .Identity.getAuthorizationClient(
+                    context as android.app.Activity)
                 .getAuthorizationResultFromIntent(data)
             when (val outcome = DriveBackup.outcomeOf(authResult)) {
                 is DriveBackup.AuthOutcome.Token -> runDrive(outcome.accessToken)

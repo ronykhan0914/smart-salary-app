@@ -204,7 +204,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
 
     suspend fun fullSyncOnce(): String {
         val token = store.token() ?: return "আগে লগইন করুন"
-        val acct = account.ifBlank { store.activeAccount }
+        val acct = store.activeAccount.ifBlank { account }
         if (acct.isBlank()) return "আগে লগইন করুন"
         val salaryStore = com.ronykhan.smart.salary.salary.SalaryStore(appContext)
         val merged = withContext(Dispatchers.IO) {
