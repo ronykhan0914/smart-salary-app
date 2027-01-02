@@ -102,6 +102,7 @@ object MigrationImporter {
             db.dailyRecordDao().upsert(record.copy(accountKey = username))
         }
 
+        val namaz = item.optJSONObject("namaz") ?: JSONObject()
         // পুরোনো account-এর তাকওয়া settings, goals, Ramadan, mosque,
         // Talim ও Quran archive Native account preferences-এ স্থানান্তর।
         TaqwaStore.importLegacySnapshot(
@@ -119,8 +120,7 @@ object MigrationImporter {
         }
         if (!editor.commit()) return@withContext false
 
-        val namaz = item.optJSONObject("namaz")
-        val prayerDays = namaz?.optJSONObject("days")
+        val prayerDays = namaz.optJSONObject("days")
         if (prayerDays != null) {
             val dates = prayerDays.keys()
             while (dates.hasNext()) {
@@ -140,7 +140,7 @@ object MigrationImporter {
                 }
             }
         }
-        val qada = namaz?.optJSONArray("qada") ?: JSONArray()
+        val qada = namaz.optJSONArray("qada") ?: JSONArray()
         for (i in 0 until qada.length()) {
             val q = qada.optJSONObject(i) ?: continue
             db.prayerDao().addQada(QadaRecord(
