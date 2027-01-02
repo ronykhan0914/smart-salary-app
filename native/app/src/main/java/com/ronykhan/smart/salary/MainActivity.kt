@@ -330,25 +330,45 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         prefs.edit().putString("last_auto_sync_sig", signature).apply()
     }
 
-    // Android ব্যাক: history stack ধরে আগের পেজে; হোমে exit
-    // নিশ্চিতকরণ; login থেকে unauthenticated home কখনো নয়।
-    BackHandler(enabled = screen != "splash") {
+    // Android ব্যাক (রনির সংশোধন): প্রতিটি স্ক্রিন থেকে ঠিক একধাপ
+    // পিছনে; হোম/login/splash-এ বের হওয়ার সতর্কবার্তা — হ্যাঁ দিলে
+    // বের, না দিলে (বা সতর্কবার্তায় আবার back দিলে) অ্যাপেই বহাল।
+    // login/back দিয়ে unauthenticated home কখনো নয়।
+    BackHandler {
         if (showExitDialog) showExitDialog = false else goBack()
     }
     if (showExitDialog) {
         val activity = appContext as? android.app.Activity
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
-            text = { Text("আপনি কি অ্যাপ থেকে বের হতে চান?") },
+            text = { Text(NavHistory.EXIT_QUESTION) },
             confirmButton = {
                 TextButton(onClick = {
-                    showExitDialog = false; activity?.finish()
-                }) { Text("হ্যাঁ") }
+                    showExitDialog = false
+                    if (NavHistory.exitDecision(true) ==
+                        NavHistory.ExitDecision.EXIT) {
+                        // মূল confirmAppExit-এর ১০ মিনিট grace session,
+                        // তবে মনে-রাখা লম্বা session ছোট করা হয় না
+                        if (store.activeAccount.isNotBlank()) {
+                            val prefs = appContext.getSharedPreferences(
+                                "smart_salary_profile",
+                                android.content.Context.MODE_PRIVATE)
+                            val grace = System.currentTimeMillis() +
+                                10 * 60 * 1000L
+                            if (prefs.getLong("sess_exp", 0L) < grace)
+                                prefs.edit().putLong("sess_exp", grace)
+                                    .apply()
+                        }
+                        activity?.finishAndRemoveTask()
+                    }
+                }) { Text(NavHistory.EXIT_YES) }
             },
             dismissButton = {
-                TextButton(onClick = { showExitDialog = false }) {
-                    Text("না")
-                }
+                TextButton(onClick = {
+                    if (NavHistory.exitDecision(false) ==
+                        NavHistory.ExitDecision.STAY)
+                        showExitDialog = false
+                }) { Text(NavHistory.EXIT_NO) }
             }
         )
     }

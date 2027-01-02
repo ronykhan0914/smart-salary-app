@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -133,6 +134,8 @@ fun LeaveScreen(
     var reason by remember { mutableStateOf("") }
     var selectedDates by remember { mutableStateOf<List<String>>(emptyList()) }
     var calendarOpen by remember { mutableStateOf(false) }
+    // একধাপ পিছনে: খোলা ক্যালেন্ডার আগে বন্ধ, তারপর স্ক্রিন থেকে ফেরত
+    BackHandler(enabled = calendarOpen) { calendarOpen = false }
     var editId by remember { mutableStateOf<String?>(null) }
     var detailType by remember { mutableStateOf("all") }
     var notice by remember { mutableStateOf("") }

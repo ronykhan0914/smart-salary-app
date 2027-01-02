@@ -128,6 +128,8 @@ private fun applyProfileStructure(context: android.content.Context,
 fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
                 initialUsername: String = "") {
     var tab by remember { mutableStateOf("login") } // login|register|recover|created
+    // একধাপ পিছনে: register/recover/created থেকে back দিলে লগইন ট্যাবে
+    BackHandler(enabled = tab != "login") { tab = "login" }
     // account বদলাতে goLogin(k): লক্ষ্য username আগে থেকে বসানো (PR #112)
     var username by remember {
         mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
@@ -435,6 +437,8 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
 private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Unit,
                         onDone: (String) -> Unit) {
     var step by remember { mutableStateOf(1) }
+    // একধাপ পিছনে: পুনরুদ্ধারের পরের ধাপ থেকে আগের ধাপে
+    BackHandler(enabled = step > 1) { step -= 1 }
     var codeNo by remember { mutableStateOf("") }
     var answerInput by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
@@ -939,6 +943,7 @@ private fun SettingsMain(store: ProfileStore, onOpenThemes: () -> Unit,
     var bgPattern by remember { mutableStateOf(store.backgroundPattern) }
     var bgDesign by remember { mutableStateOf(store.backgroundDesign) }
     var pwPanel by remember { mutableStateOf(false) }
+    BackHandler(enabled = pwPanel) { pwPanel = false }
     var curPw by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
     var confirmPw by remember { mutableStateOf("") }
