@@ -48,8 +48,9 @@ fun SalaryShell(onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit)
             .padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // duplicate নিচের back বাটন নয়: উপরে গ্লোবাল ‹ পেছনে ফিরুন আছে
+        // (মূল index.html-এও একটি top back); nested hub-এ system back
         content()
-        OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("হোমে ফিরুন") }
         Spacer(Modifier.height(4.dp))
     }
 }
@@ -435,8 +436,12 @@ fun SalaryHubScreen(
 @Composable
 fun SalaryCalculatorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var grades by remember { mutableStateOf(Profile.GRADE_TOTALS) }
-    var note by remember { mutableStateOf("প্রাথমিক মডেল—সরকারি গেজেট প্রকাশিত হলে সংশোধনযোগ্য") }
+    // পুরো server config: grades, allowances, houseRentRate,
+    // otMultiplier/otDivisor, note, effectiveDate, status
+    var config by remember {
+        mutableStateOf(SalaryCalculator.DEFAULT_GRADE_CONFIG) }
+    val grades = config.grades
+    val note = config.note
     var grade by remember { mutableStateOf(3) }
     var totalText by remember { mutableStateOf("19200") }
     LaunchedEffect(Unit) {
@@ -448,17 +453,16 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
                 conn.inputStream.bufferedReader().readText()
             }
             val cfg = JSONObject(json).optJSONObject("config")
-            val g = cfg?.optJSONObject("grades")
-            if (g != null) {
-                grades = (1..5).associateWith { g.optDouble(it.toString(), grades[it] ?: 0.0) }
-                if (totalText == "19200") totalText = (grades[grade] ?: 19200.0).toInt().toString()
+            if (cfg != null) {
+                config = SalaryCalculator.parseGradeConfig(cfg)
+                if (totalText == "19200") totalText =
+                    (config.grades[grade] ?: 19200.0).toInt().toString()
             }
-            cfg?.optString("note")?.takeIf { it.isNotBlank() }?.let { note = it }
         }
     }
     val total = totalText.toDoubleOrNull() ?: 0.0
-    val s = SalaryCalculator.structureFromTotal(total)
-    val valid = total > 2450
+    val s = SalaryCalculator.structureFromTotal(total, config)
+    val valid = total > config.fixedAllowances
     SalaryShell(onBack) {
         SectionCard("বেতন হিসাব · ২০২৬ প্রাথমিক মডেল") {
             Text("গ্রেড ও সর্বমোট মাসিক বেতন লিখুন। সরকারি গেজেট প্রকাশিত হলে Admin Panel থেকে সূত্র হালনাগাদ হবে।",
@@ -501,6 +505,10 @@ fun SalaryCalculatorScreen(onBack: () -> Unit) {
                 }
             }
             Text(note, color = TextMuted, fontSize = 13.sp)
+            Text("কার্যকর: ${config.effectiveDate} · অবস্থা: ${config.status} · " +
+                "বাড়ি ভাড়া হার: ${bn(config.houseRentRate * 100)}% · " +
+                "ওভারটাইম: মূল বেতন × ${bn(config.otMultiplier)} / " +
+                bn(config.otDivisor), color = TextMuted, fontSize = 12.sp)
             Text(
                 if (valid) "মোট যাচাই: ৳ ${bn(s.total)} · গ্রেড ${bn(grade)} রেফারেন্স: " +
                     "৳ ${bn(grades[grade] ?: 0.0)}" +

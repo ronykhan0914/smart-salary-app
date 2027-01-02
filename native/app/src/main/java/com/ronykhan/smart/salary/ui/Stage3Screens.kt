@@ -35,6 +35,7 @@ import com.ronykhan.smart.salary.salary.SalaryCalculator
 import com.ronykhan.smart.salary.salary.SalaryLogic
 import com.ronykhan.smart.salary.salary.OcrPayslipLayout
 import com.ronykhan.smart.salary.salary.SalaryStore
+import com.ronykhan.smart.salary.util.XlsParser
 import com.ronykhan.smart.salary.util.XlsxParser
 import org.json.JSONArray
 import java.io.File
@@ -58,8 +59,7 @@ fun ScreenShell(title: String, onBack: () -> Unit, content: @Composable ColumnSc
         .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = Mint, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        content()
-        OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("হোমে ফিরুন") }
+        content() // duplicate নিচের back নয়; উপরে গ্লোবাল back আছে
     }
 }
 
@@ -414,46 +414,32 @@ fun HistoryScreen(
         }
     }
 
+    // আমদানির আগে যাচাই/নিশ্চিতকরণ (মূল importSalarySheet হুবহু):
+    // ফাইল পড়ে সারাংশ দেখানো হয়; নিশ্চিত না করলে কিছুই সংরক্ষিত হয় না।
+    var pendingImport by remember {
+        mutableStateOf<ParityBatch4Logic.ImportCheck.Ready?>(null) }
+    var pendingJson by remember { mutableStateOf<List<MonthlyRecord>?>(null) }
+    fun checkRows(rows: List<List<String>>) {
+        when (val check = ParityBatch4Logic.checkSheetRows(rows,
+            monthly.map { "${it.y}-${it.m}" }.toSet())) {
+            is ParityBatch4Logic.ImportCheck.Error -> notice = check.message
+            is ParityBatch4Logic.ImportCheck.Ready -> pendingImport = check
+        }
+    }
     val csvImport = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)
                 ?.readBytes() ?: ByteArray(0)
-            var added = 0
-            if (XlsxParser.isXlsx(bytes)) {
-                // .xlsx সরাসরি পড়া (আগে থাকা মাস বদলাবে না)
-                XlsxParser.salaryRows(
-                    XlsxParser.parse(bytes.inputStream())).forEach { r ->
-                    if (monthly.none { it.y == r.year && it.m == r.month }) {
-                        monthly = store.upsertMonthly(MonthlyRecord(
-                            r.year, r.month, pay = r.takeHomePay,
-                            fund = r.providentFund, oh = r.otHours,
-                            tAuto = false))
-                        added++
-                    }
-                }
-                notice = "${bn(added)} মাসের বেতন শীট থেকে সফলভাবে যোগ হয়েছে।"
-                return@runCatching
+            when {
+                XlsxParser.isXlsx(bytes) ->
+                    checkRows(XlsxParser.parse(bytes.inputStream()))
+                XlsParser.isXls(bytes) ->
+                    checkRows(XlsParser.parse(bytes))
+                else -> checkRows(ParityBatch4Logic.parseCsvRows(
+                    bytes.toString(Charsets.UTF_8)))
             }
-            val text = bytes.toString(Charsets.UTF_8)
-            text.lines().drop(1).forEach { line ->
-                val c = line.split(",").map { it.trim().trim('"') }
-                if (c.size >= 3) {
-                    val y = c[0].toIntOrNull() ?: 0
-                    val m = c[1].toIntOrNull() ?: (BN_MONTHS.indexOfFirst {
-                        it.startsWith(c[1]) } + 1)
-                    val pay = c[2].toDoubleOrNull() ?: 0.0
-                    if (y > 0 && m in 1..12 &&
-                        monthly.none { it.y == y && it.m == m }) {
-                        monthly = store.upsertMonthly(MonthlyRecord(y, m, pay = pay,
-                            fund = c.getOrNull(3)?.toDoubleOrNull() ?: 0.0,
-                            oh = c.getOrNull(4)?.toDoubleOrNull(), tAuto = false))
-                        added++
-                    }
-                }
-            }
-            notice = "${bn(added)} মাসের বেতন শীট থেকে সফলভাবে যোগ হয়েছে।"
         }.onFailure { notice = "শীট পড়া যায়নি: ${it.message}" }
     }
     val jsonImport = rememberLauncherForActivityResult(
@@ -462,22 +448,46 @@ fun HistoryScreen(
         runCatching {
             val text = context.contentResolver.openInputStream(uri)
                 ?.bufferedReader()?.readText() ?: ""
-            val arr = JSONArray(text)
-            var added = 0
+            val root = org.json.JSONObject(text)
+            if (root.optString("app") != "salary" ||
+                root.optString("kind") != "history-import" ||
+                root.optJSONArray("rec") == null)
+                throw IllegalArgumentException(
+                    "এটি Smart Salary-এর ব্যক্তিগত ইতিহাস ফাইল নয়")
+            val arr = root.getJSONArray("rec")
+            val fresh = mutableListOf<MonthlyRecord>()
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
                 val y = o.optInt("y"); val m = o.optInt("m")
-                if (y > 0 && m in 1..12 && monthly.none { it.y == y && it.m == m }) {
-                    monthly = store.upsertMonthly(MonthlyRecord(y, m,
+                if (y > 0 && m in 1..12 &&
+                    monthly.none { it.y == y && it.m == m } &&
+                    fresh.none { it.y == y && it.m == m }) {
+                    fresh.add(MonthlyRecord(y, m,
                         pay = o.optDouble("pay"), fund = o.optDouble("fund"),
-                        oh = if (o.has("oh")) o.optDouble("oh") else null,
+                        oh = if (o.has("oh") && !o.isNull("oh"))
+                            o.optDouble("oh") else null,
                         tAuto = o.optBoolean("tAuto", false)))
-                    added++
                 }
             }
-            notice = "${bn(added)} মাসের পুরোনো ইতিহাস যোগ হয়েছে। " +
-                "আগে থেকে থাকা মাস অপরিবর্তিত আছে।"
+            if (fresh.isEmpty())
+                notice = "নতুন কোনো মাস পাওয়া যায়নি। সব মাস আগেই সংরক্ষিত আছে।"
+            else pendingJson = fresh
         }.onFailure { notice = "JSON পড়া যায়নি: ${it.message}" }
+    }
+    // নমুনা শীট download: ফাইল হিসেবে সংরক্ষণ (মূল Blob download হুবহু)
+    val sampleDownload = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(),
+                    0xBF.toByte())) // UTF-8 BOM (মূল \uFEFF)
+                out.write(ParityBatch4Logic.TEMPLATE_CSV
+                    .toByteArray(Charsets.UTF_8))
+            } ?: throw IllegalStateException("ফাইল খোলা যায়নি")
+            notice = "নমুনা শীট সংরক্ষিত হয়েছে: " +
+                ParityBatch4Logic.TEMPLATE_NAME
+        }.onFailure { notice = "নমুনা শীট সংরক্ষণ হয়নি: ${it.message}" }
     }
 
     val yearRecords = monthly.filter { it.y == year }
@@ -485,7 +495,64 @@ fun HistoryScreen(
     val allFund = monthly.sumOf { max(0.0, it.fund) }
     val allEarned = allReceived + allFund
 
+    // আমদানি নিশ্চিতকরণ (মূল confirm হুবহু)
+    pendingImport?.let { check ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("শীট যাচাই সম্পন্ন") },
+            text = { Text(check.confirmMessage()) },
+            confirmButton = {
+                TextButton(onClick = {
+                    check.fresh.forEach { r ->
+                        monthly = store.upsertMonthly(
+                            ParityBatch4Logic.toRecord(r))
+                    }
+                    notice = "${bn(check.fresh.size)} মাসের বেতন শীট থেকে " +
+                        "সফলভাবে যোগ হয়েছে।"
+                    pendingImport = null
+                }) { Text("যোগ করুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) {
+                    Text("বাতিল") }
+            })
+    }
+    pendingJson?.let { fresh ->
+        AlertDialog(
+            onDismissRequest = { pendingJson = null },
+            title = { Text("ইতিহাস আমদানি") },
+            text = { Text("${bn(fresh.size)}টি নতুন মাস যোগ হবে। " +
+                "আগে থেকে থাকা মাস অপরিবর্তিত আছে। যোগ করবেন?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    fresh.forEach { monthly = store.upsertMonthly(it) }
+                    notice = "${bn(fresh.size)} মাসের পুরোনো ইতিহাস যোগ " +
+                        "হয়েছে। আগে থেকে থাকা মাস অপরিবর্তিত আছে।"
+                    pendingJson = null
+                }) { Text("যোগ করুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingJson = null }) {
+                    Text("বাতিল") }
+            })
+    }
+
     SalaryShell(onBack) {
+        // উপরে বেতন কাঠামো কার্ড (বর্তমান কাঠামোর সারাংশ)
+        SectionCard("বেতন কাঠামো") {
+            RowKV("মূল বেতন", BnFormat.tk(structure.basic))
+            RowKV("বাড়ি ভাড়া ভাতা", BnFormat.tk(structure.house))
+            RowKV("চিকিৎসা ভাতা", BnFormat.tk(structure.medical))
+            RowKV("যাতায়াত ভাতা", BnFormat.tk(structure.travel))
+            RowKV("খাদ্য ভাতা", BnFormat.tk(structure.food))
+            structure.extraComponents.forEach { (name, amount) ->
+                RowKV(name, BnFormat.tk(amount))
+            }
+            if (structure.adj != 0.0)
+                RowKV("সমন্বয় (+/−)", BnFormat.tk(structure.adj))
+            RowKV("বর্তমান মাসিক মোট বেতন", BnFormat.tk(structure.total),
+                bold = true, mint = true)
+        }
         SectionCard {
             Text("♛ আপনার মোট অর্জিত টাকা", color = Mint,
                 fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -708,21 +775,14 @@ fun HistoryScreen(
                 "প্রথম সারিতে কলামের নাম থাকতে হবে। আমদানির আগে মাসভিত্তিক তথ্য যাচাই করে " +
                 "নিশ্চিত করা হবে; আগে থাকা মাসের তথ্য বদলাবে না।", color = TextMuted)
             OutlinedButton(onClick = {
-                val csv = "year,month,take_home_pay,provident_fund,ot_hours\n" +
-                    "2024,January,25000,1500,12\n2024,February,26000,1500,14\n"
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/csv"
-                    putExtra(Intent.EXTRA_SUBJECT, "Smart-Salary-Import-Template.csv")
-                    putExtra(Intent.EXTRA_TEXT, csv)
-                }
-                context.startActivity(Intent.createChooser(intent, "⬇ নমুনা Excel/CSV শীট"))
+                sampleDownload.launch(ParityBatch4Logic.TEMPLATE_NAME)
             }) { Text("⬇ নমুনা Excel/CSV শীট") }
             FieldLabel("আপনার বেতনের শীট নির্বাচন করুন")
             OutlinedButton(onClick = { csvImport.launch("*/*") },
                 modifier = Modifier.fillMaxWidth()) { Text("CSV শীট নির্বাচন করুন") }
             Text("প্রয়োজনীয় কলাম: বছর, মাস, হাতে প্রাপ্ত বেতন। " +
                 "ঐচ্ছিক: ভবিষ্যৎ তহবিল, ওভারটাইম ঘণ্টা। " +
-                "(.xlsx ও CSV সরাসরি পড়া হয়; পুরোনো .xls হলে .xlsx বা CSV হিসেবে সংরক্ষণ করে আমদানি করুন)",
+                "(.xlsx, পুরোনো .xls ও CSV সরাসরি পড়া হয়)",
                 color = TextMuted, fontSize = 12.sp)
             Text("Smart Salary JSON ব্যাকআপ", color = TextMain,
                 fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -730,6 +790,7 @@ fun HistoryScreen(
                 color = TextMuted)
             OutlinedButton(onClick = { jsonImport.launch("*/*") },
                 modifier = Modifier.fillMaxWidth()) { Text("JSON ফাইল নির্বাচন করুন") }
+            if (notice.isNotEmpty()) Text(notice, color = Mint, fontSize = 13.sp)
         }
     }
 }
@@ -1098,8 +1159,7 @@ fun PayslipScreen(
         else -> structure.adj
     }
     val qs = rec?.qs ?: 0.0
-    val componentSum = structure.basic + structure.house + structure.medical +
-        structure.travel + structure.food
+    val componentSum = structure.componentSum
     val salaryTotal = if (manualOnly) max(0.0, rec!!.pay) + fund
         else rec?.sal?.takeIf { it > 0 } ?: componentSum
     val ti = if (manualOnly) 0.0 else entries.sumOf {
@@ -1144,7 +1204,9 @@ fun PayslipScreen(
     val earningRows = listOf(
         "মূল মজুরী" to comp(structure.basic), "বাড়ি ভাড়া" to comp(structure.house),
         "চিকিৎসা ভাতা" to comp(structure.medical),
-        "যাতায়াত ভাতা" to comp(structure.travel), "খাদ্য ভাতা" to comp(structure.food),
+        "যাতায়াত ভাতা" to comp(structure.travel), "খাদ্য ভাতা" to comp(structure.food)) +
+        structure.extraComponents.map { (name, amount) -> name to comp(amount) } +
+        listOf(
         "মোট বেতন" to BnFormat.tk(salaryTotal), "অর্জিত আয়" to "",
         "টিফিন বিল" to BnFormat.tk(ti), "নাইট বিল" to BnFormat.tk(ni),
         "বকেয়া" to BnFormat.tk(arrears), "উপস্থিতি বোনাস" to BnFormat.tk(bonus),
@@ -1167,6 +1229,40 @@ fun PayslipScreen(
         "মোট কর্তন:" to BnFormat.tk(p.deductions),
         "নেট প্রদেয়" to BnFormat.tk(p.net)
     )
+
+    // নভেম্বর অবস্থা মূলমতো (__ssNovMonthWrapped): নভেম্বরের রেকর্ড না
+    // থাকলে অন্য মাসের বেতনসহ খালি স্লিপ নয় — শুধু বছর/মাস নির্বাচন,
+    // বার্তা ও ইতিহাসে যাওয়ার বাটন।
+    if (missing && slipYm.monthValue == 11) {
+        SalaryShell(onBack) {
+            SectionCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DropdownField("বছর নির্বাচন", years.map { bnYear(it) },
+                        bnYear(slipYm.year), Modifier.weight(1f)) { label ->
+                        slipYm = YearMonth.of(
+                            years.first { bnYear(it) == label }, 11)
+                        onMonth(slipYm)
+                    }
+                    DropdownField("মাস নির্বাচন", BN_MONTHS,
+                        BN_MONTHS[10], Modifier.weight(1f)) { label ->
+                        slipYm = YearMonth.of(slipYm.year,
+                            BN_MONTHS.indexOf(label) + 1)
+                        onMonth(slipYm)
+                    }
+                }
+                Text("নভেম্বর মাসের পে স্লিপ", color = TextMain,
+                    fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("নভেম্বর মাসের বেতন তথ্য এখনো সংরক্ষিত নেই। " +
+                    "বেতন ইতিহাসে নভেম্বরের প্রাপ্ত বেতন ও ভবিষ্যৎ তহবিলের " +
+                    "তথ্য যোগ করে আবার পে স্লিপ খুলুন।", color = TextMuted)
+                Button(onClick = onOpenHistory,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text("বেতন ইতিহাসে তথ্য যোগ করুন")
+                }
+            }
+        }
+        return
+    }
 
     SalaryShell(onBack) {
         if (missing) SectionCard("এই মাসের তথ্য নেই") {
@@ -1230,7 +1326,7 @@ fun PayslipScreen(
                 leaveRows.forEach { (k, v) -> SlipRow(k, v) }
                 Spacer(Modifier.height(6.dp))
                 earningRows.forEachIndexed { i, (k, v) ->
-                    SlipRow(k, v, bold = i == 5 || i == 6 || i == earningRows.lastIndex)
+                    SlipRow(k, v, bold = k == "মোট বেতন" || k == "অর্জিত আয়" || i == earningRows.lastIndex)
                 }
                 Text("- - - - - - - - - - - - - - - - - - - - - - - - -",
                     color = theme.accent, fontSize = 12.sp)

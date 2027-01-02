@@ -63,6 +63,46 @@ fun Field(label: String, value: String, onChange: (String) -> Unit,
         modifier = Modifier.fillMaxWidth())
 }
 
+/** যোগদানের তারিখ: মূল type="date" ক্ষেত্রের Native date-picker রূপ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, value: String, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val initialMillis = remember(value) {
+        runCatching {
+            LocalDate.parse(value.trim())
+                .atStartOfDay(java.time.ZoneOffset.UTC)
+                .toInstant().toEpochMilli()
+        }.getOrNull()
+    }
+    val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    OutlinedTextField(value, onChange, label = { Text(label) },
+        singleLine = true, placeholder = { Text("YYYY-MM-DD") },
+        trailingIcon = {
+            TextButton(onClick = { open = true }) { Text("📅") }
+        },
+        modifier = Modifier.fillMaxWidth())
+    if (open) {
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onChange(java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneOffset.UTC)
+                            .toLocalDate().toString())
+                    }
+                    open = false
+                }) { Text("ঠিক আছে") }
+            },
+            dismissButton = {
+                TextButton(onClick = { open = false }) { Text("বাতিল") }
+            }) {
+            DatePicker(state = state, showModeToggle = false)
+        }
+    }
+}
+
 private val RECOVERY_QUESTIONS = listOf(
     "আপনার প্রথম স্কুলের নাম কী?", "আপনার মায়ের নাম কী?",
     "আপনার জন্মস্থান কোথায়?", "আপনার প্রিয় খাবার কী?",
@@ -100,7 +140,7 @@ fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
     var username by remember {
         mutableStateOf(initialUsername.ifEmpty { store.load().username }) }
     var notice by remember { mutableStateOf("") }
-    AcctShell("", onBack) {
+    AcctShell("", onBack, showBack = true) {
         // মূল লোগো + SMART SALARY + tagline (login brand)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
@@ -277,8 +317,7 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
         item { Field("বিভাগ *", dept, { dept = it }, placeholder = "আপনার বিভাগ") }
         item { Field("আইডি কার্ড নাম্বার *", empId, { empId = it },
             placeholder = "কর্মী আইডি / কার্ড নম্বর") }
-        item { Field("চাকরিতে যোগদানের তারিখ *", doj, { doj = it },
-            placeholder = "YYYY-MM-DD") }
+        item { DateField("চাকরিতে যোগদানের তারিখ *", doj, { doj = it }) }
         item { Field("ইমেইল / জিমেইল *", email, { email = it },
             KeyboardType.Email, placeholder = "ব্যাকআপের জন্য ব্যবহৃত ইমেইল") }
         item { Field("User Name *", user, { user = it },
@@ -529,6 +568,17 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
     var shiftB by remember { mutableStateOf(numText(init.shiftB)) }
     var busDed by remember { mutableStateOf(numText(init.busDed)) }
     var fundDed by remember { mutableStateOf(numText(init.fundDed)) }
+    var arrears by remember { mutableStateOf(numText(init.arrears)) }
+    var relativeDed by remember { mutableStateOf(numText(init.relativeDed)) }
+    var loan by remember { mutableStateOf(numText(init.loan)) }
+    var qs by remember { mutableStateOf(numText(init.qs)) }
+    var qsDed by remember { mutableStateOf(numText(init.qsDed)) }
+    var advance by remember { mutableStateOf(numText(init.advance)) }
+    var incomeTax by remember { mutableStateOf(numText(init.incomeTax)) }
+    var stamp by remember { mutableStateOf(numText(init.stamp)) }
+    var unpaidDed by remember { mutableStateOf(numText(init.unpaidDed)) }
+    var maternityAdjustment by remember {
+        mutableStateOf(numText(init.maternityAdjustment)) }
     var photoUri by remember { mutableStateOf(store.photoUri) }
     var idCardUri by remember { mutableStateOf(store.idCardUri) }
     var msg by remember { mutableStateOf("") }
@@ -600,7 +650,7 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                     Field("কোম্পানি", company, { company = it })
                     Field("বিভাগ", dept, { dept = it })
                     Field("গ্রেড", grade, { grade = it }, KeyboardType.Number)
-                    Field("যোগদানের তারিখ", doj, { doj = it }, placeholder = "YYYY-MM-DD")
+                    DateField("যোগদানের তারিখ", doj, { doj = it })
                     Field("মাসিক কার্যদিবস", days, { days = it }, KeyboardType.Number)
                     Field("উপস্থিতি", present, { present = it }, KeyboardType.Number)
                     Field("ডিভিশন", div, { div = it })
@@ -622,6 +672,29 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                     Field("বাস ভাড়া কর্তন", busDed, { busDed = it }, KeyboardType.Decimal)
                     Field("ভবিষ্যৎ তহবিল কর্তন", fundDed, { fundDed = it },
                         KeyboardType.Decimal)
+                    Spacer(Modifier.height(6.dp))
+                    AcctTitle("বকেয়া ও কর্তন")
+                    AcctMuted("মাস শেষের স্বয়ংক্রিয় হিসাব (auto-finalize) ও " +
+                        "পে স্লিপে এই মানগুলো ব্যবহৃত হয়।")
+                    Field("বকেয়া (৳)", arrears, { arrears = it },
+                        KeyboardType.Decimal)
+                    Field("স্বজন কর্তন (৳)", relativeDed, { relativeDed = it },
+                        KeyboardType.Decimal)
+                    Field("অগ্রিম ঋণ (৳)", loan, { loan = it },
+                        KeyboardType.Decimal)
+                    Field("কিউ এস", qs, { qs = it }, KeyboardType.Decimal)
+                    Field("কিউ এস কর্তন (৳)", qsDed, { qsDed = it },
+                        KeyboardType.Decimal)
+                    Field("অগ্রিম (৳)", advance, { advance = it },
+                        KeyboardType.Decimal)
+                    Field("আয়কর (৳)", incomeTax, { incomeTax = it },
+                        KeyboardType.Decimal)
+                    Field("রেভেনিউ স্ট্যাম্প (৳)", stamp, { stamp = it },
+                        KeyboardType.Decimal)
+                    Field("বিনা বেতনে কর্তন (৳)", unpaidDed,
+                        { unpaidDed = it }, KeyboardType.Decimal)
+                    Field("মাতৃত্বকালীন সমন্বয় (৳)", maternityAdjustment,
+                        { maternityAdjustment = it }, KeyboardType.Decimal)
                     fun n(v: String) = v.trim().replace(",", "")
                         .let { s -> acctBnToEn(s).toDoubleOrNull() ?: 0.0 }
                     val structure = n(basic) + n(house) + n(medical) +
@@ -643,9 +716,34 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                             travel = n(travel), food = n(food), adj = n(adj),
                             attB = n(attB), shiftB = n(shiftB),
                             busDed = n(busDed), fundDed = n(fundDed),
+                            arrears = n(arrears), relativeDed = n(relativeDed),
+                            loan = n(loan), qs = n(qs), qsDed = n(qsDed),
+                            advance = n(advance), incomeTax = n(incomeTax),
+                            stamp = n(stamp), unpaidDed = n(unpaidDed),
+                            maternityAdjustment = n(maternityAdjustment),
                             monthlyTotal = if (structure > 0) structure
                                 else init.monthlyTotal)
                         store.save(p); store.rememberAccount(p); onSaved(p)
+                        // কাঠামোর বকেয়া/কর্তনও হালনাগাদ (auto-finalize
+                        // SalaryStructureData থেকে পড়ে); বাকি কাঠামো অক্ষত
+                        runCatching {
+                            val salaryStore = SalaryStore(context)
+                            val current = salaryStore.loadStructure()
+                            if (current != null) salaryStore.saveStructure(
+                                current.copy(
+                                    arrears = p.arrears,
+                                    relativeDed = p.relativeDed,
+                                    loan = p.loan, qsDed = p.qsDed,
+                                    advance = p.advance,
+                                    incomeTax = p.incomeTax,
+                                    stamp = p.stamp,
+                                    unpaidDed = p.unpaidDed,
+                                    maternityAdjustment =
+                                        p.maternityAdjustment,
+                                    extraComponents =
+                                        p.extraComponents.ifEmpty {
+                                            current.extraComponents }))
+                        }
                         val token = store.token()
                         if (token != null && p.email.contains("@")) {
                             scope.launch {
@@ -1144,9 +1242,6 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                         AcctMuted("${acctBn(i + 1)}. $rule")
                     }
                 }
-            }
-            item {
-                OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("হোমে ফিরুন") }
             }
         }
     }

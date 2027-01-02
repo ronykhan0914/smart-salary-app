@@ -96,6 +96,19 @@ class SalaryStore(context: Context) {
                 advance = o.optDouble("advance"),
                 incomeTax = o.optDouble("incomeTax"), stamp = o.optDouble("stamp"),
                 unpaidDed = o.optDouble("unpaidDed"),
+                extraComponents = run {
+                    val extra = o.optJSONObject("extraComponents")
+                    val legacyE = o.optJSONObject("e")
+                    when {
+                        extra != null -> extra.keys().asSequence()
+                            .associateWith { extra.optDouble(it) }
+                        legacyE != null -> legacyE.keys().asSequence()
+                            .filter { it !in setOf("basic", "house",
+                                "medical", "travel", "food") }
+                            .associateWith { legacyE.optDouble(it) }
+                        else -> emptyMap()
+                    }
+                },
                 nightTiffinRules = o.optJSONArray("nightTiffinRules")?.let { arr ->
                     (0 until arr.length()).map { i ->
                         val r = arr.getJSONObject(i)
@@ -126,6 +139,7 @@ class SalaryStore(context: Context) {
             .put("maternityAdjustment", s.maternityAdjustment)
             .put("advance", s.advance).put("incomeTax", s.incomeTax)
             .put("stamp", s.stamp).put("unpaidDed", s.unpaidDed)
+            .put("extraComponents", JSONObject(s.extraComponents))
         s.nightTiffinRules?.let { rules ->
             val arr = JSONArray()
             rules.forEach { r ->

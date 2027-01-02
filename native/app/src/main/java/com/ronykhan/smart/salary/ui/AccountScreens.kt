@@ -54,6 +54,7 @@ fun acctTk(v: Double): String = BnFormat.tk(v)
 /** নিজস্ব শেল (মূল সাব-পেজের ‹ পেছনে ফিরুন বাটনসহ); LazyColumn-এর জায়গা নির্দিষ্ট */
 @Composable
 fun AcctShell(title: String, onBack: () -> Unit,
+              showBack: Boolean = false,
               content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()
         .appBackground().padding(16.dp)) {
@@ -62,8 +63,13 @@ fun AcctShell(title: String, onBack: () -> Unit,
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize(), content = content)
         }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("‹ পেছনে ফিরুন") }
+        // duplicate নিচের back নয় (উপরে গ্লোবাল ‹ পেছনে ফিরুন);
+        // শুধু login-এ (গ্লোবাল header নেই) showBack=true
+        if (showBack) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onBack, Modifier.fillMaxWidth()) {
+                Text("‹ পেছনে ফিরুন") }
+        }
     }
 }
 
@@ -188,6 +194,8 @@ fun ThemeStudioScreen(store: ProfileStore, onBack: () -> Unit) {
 @Composable
 fun NotificationCenterScreen(store: ProfileStore, onBack: () -> Unit) {
     var page by remember { mutableStateOf("center") }
+    androidx.activity.compose.BackHandler(enabled = page != "center") {
+        page = "center" }
     when (page) {
         "settings" -> AcctShell("নোটিফিকেশন সেটিংস", { page = "center" }) {
             NotificationSettingsContent(store)

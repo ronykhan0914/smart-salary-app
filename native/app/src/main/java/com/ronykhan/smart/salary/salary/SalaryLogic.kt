@@ -27,11 +27,14 @@ data class SalaryStructureData(
     val maternityAdjustment: Double = 0.0, val advance: Double = 0.0,
     val incomeTax: Double = 0.0, val stamp: Double = 0.0,
     val unpaidDed: Double = 0.0,
+    /** মূল u.e-এর বাড়তি উপাদান (৫টি নির্দিষ্টের বাইরে): নাম → টাকা */
+    val extraComponents: Map<String, Double> = emptyMap(),
     /** অ্যাকাউন্টের নাইট/টিফিন নিয়ম; null = ডিফল্ট নিয়ম (nightTiffinRulesFor) */
     val nightTiffinRules: List<SalaryCalculator.NightTiffinRule>? = null
 ) {
     /** adj ছাড়া উপাদানের যোগ (মূল Object.values(u.e) যোগ) */
-    val componentSum: Double get() = basic + house + medical + travel + food
+    val componentSum: Double get() = basic + house + medical + travel + food +
+        extraComponents.values.sum()
     /** ratesOf(): sal = সব উপাদানের যোগ + adj */
     val total: Double get() = componentSum + adj
     val effectiveRules: List<SalaryCalculator.NightTiffinRule>
@@ -511,7 +514,7 @@ object SalaryLogic {
                 e = mapOf(
                     "basic" to st.basic, "house" to st.house,
                     "medical" to st.medical, "travel" to st.travel,
-                    "food" to st.food),
+                    "food" to st.food) + st.extraComponents,
                 sal = st.componentSum, adj = 0.0, adjustment = adjustment,
                 arrears = arrears,
                 relativeDed = max(0.0, st.relativeDed),

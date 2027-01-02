@@ -9,7 +9,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +34,9 @@ import org.json.JSONObject
  */
 @Composable
 fun AdminScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var apiCopied by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showRecovery by remember { mutableStateOf(false) }
@@ -148,7 +156,16 @@ fun AdminScreen(onBack: () -> Unit) {
                             Text("Admin Account Recovery")
                         }
                         if (msg.isNotEmpty()) Text(msg, color = Mint, fontSize = 13.sp)
-                        AcctMuted("API SERVER  https://smart-salary-app.onrender.com")
+                        Row(verticalAlignment =
+                            androidx.compose.ui.Alignment.CenterVertically) {
+                            AcctMuted("API SERVER  " +
+                                "https://smart-salary-app.onrender.com")
+                            TextButton(onClick = {
+                                clipboard.setText(AnnotatedString(
+                                    "https://smart-salary-app.onrender.com"))
+                                apiCopied = true
+                            }) { Text(if (apiCopied) "কপি হয়েছে" else "কপি") }
+                        }
                         AcctMuted("সেশন নিরাপত্তার জন্য লগইন ৩০ মিনিট পর শেষ হবে।")
                     }
                 }
@@ -313,6 +330,29 @@ fun AdminScreen(onBack: () -> Unit) {
             } else if (page == "users") {
                 LazyColumn(Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        AcctCard {
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement =
+                                    Arrangement.SpaceBetween) {
+                                AcctTitle("ব্যবহারকারী ব্যবস্থাপনা — রিভিউ ভিডিও")
+                                Text("১৫ সেকেন্ড", color = Mint,
+                                    fontSize = 12.sp)
+                            }
+                            AcctMuted("সার্চ, ব্যবহারকারীর অবস্থা ও " +
+                                "অ্যাকাউন্ট নিয়ন্ত্রণের সংক্ষিপ্ত ভিজ্যুয়াল গাইড।")
+                            OutlinedButton(onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(
+                                        Intent.ACTION_VIEW, Uri.parse(
+                                            "https://app.heygen.com/videos/" +
+                                                "9f84cb19c528478bb374cbc89ec1d5c5")))
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text("▶ রিভিউ ভিডিও দেখুন")
+                            }
+                        }
+                    }
                     item {
                         AcctCard {
                             AcctTitle("ব্যবহারকারী ব্যবস্থাপনা")
@@ -540,6 +580,7 @@ private fun AdminRecoveryCard(onBackToLogin: () -> Unit) {
 /** অ্যাপ ব্যবহার নির্দেশিকা: মূল guideView — খোঁজ, ২১ অধ্যায়, আগের/পরের অধ্যায় */
 @Composable
 fun GuideScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
     var open by remember { mutableStateOf(-1) }
     var search by remember { mutableStateOf("") }
     AcctShell("অ্যাপ ব্যবহার নির্দেশিকা", onBack) {
@@ -559,8 +600,27 @@ fun GuideScreen(onBack: () -> Unit) {
                                 Text(line, color = Mint, fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold)
                             } else if (line.endsWith("→")) {
+                                // Privacy/Terms লিংক clickable (মূল guide
+                                // অধ্যায়ের <a href="privacy.html"> হুবহু)
+                                val url = when {
+                                    title.contains("Privacy Policy") ->
+                                        "https://smart-salary-app" +
+                                            ".onrender.com/privacy.html"
+                                    title.contains("Terms of Service") ->
+                                        "https://smart-salary-app" +
+                                            ".onrender.com/terms.html"
+                                    else -> null
+                                }
                                 Text(line, color = Mint, fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold)
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = if (url == null) Modifier
+                                        else Modifier.clickable {
+                                            runCatching {
+                                                context.startActivity(Intent(
+                                                    Intent.ACTION_VIEW,
+                                                    Uri.parse(url)))
+                                            }
+                                        })
                             } else {
                                 Text(line, color = TextMuted, fontSize = 14.sp,
                                     lineHeight = 21.sp)

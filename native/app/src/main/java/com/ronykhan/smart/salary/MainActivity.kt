@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -327,6 +329,163 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         )
     }
 
+    // ===== Batch 4: release notice + APK update check + auto-finalize =====
+    val installedVersion = remember {
+        runCatching {
+            appContext.packageManager
+                .getPackageInfo(appContext.packageName, 0).versionName
+        }.getOrNull() ?: "1.0.0"
+    }
+    // নতুন সংস্করণে একবার 'কী বদলেছে' (মূল releaseNoticeView; ack চাবি হুবহু।
+    // মূলের মতো fresh login-এ ack বসে — login onDone-এ নিচে।)
+    var releasePending by remember {
+        mutableStateOf(ParityBatch4Logic.releaseNoticePending(
+            store.releaseAck(installedVersion)))
+    }
+    if (releasePending && screen == "home") {
+        AlertDialog(
+            onDismissRequest = { /* মূলের মতো বাটনেই এগোতে হয় */ },
+            title = { Text("কী বদলেছে") },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    Text("নতুন সংস্করণ · SMART SALARY UPDATE $installedVersion",
+                        fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    listOf(
+                        "বেতন ইতিহাস" to "উপরে বেতন কাঠামো কার্ড; শীট " +
+                            "আমদানির আগে যাচাই ও নিশ্চিতকরণ; .xls সমর্থন; " +
+                            "নমুনা শীট ডাউনলোড।",
+                        "প্রোফাইল ও হিসাব" to "যোগদানের তারিখে date-picker; " +
+                            "বকেয়া/কর্তন ক্ষেত্র; বাড়তি বেতন উপাদান; গ্রেড " +
+                            "ক্যালকুলেটরে পুরো সার্ভার কনফিগ।",
+                        "সাধারণ" to "নতুন সংস্করণের এই বার্তা একবারই; " +
+                            "APK আপডেট পরীক্ষা; গাইডে Privacy/Terms লিংক।"
+                    ).forEachIndexed { i, (t, d) ->
+                        Text("${i + 1}. $t", fontWeight = FontWeight.Bold)
+                        Text(d, fontSize = 13.sp)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.acknowledgeRelease(installedVersion)
+                    releasePending = false
+                }) { Text("ড্যাশবোর্ডে প্রবেশ করুন") }
+            })
+    }
+    // APK update check (মূল checkForApkUpdate: GitHub release, ১৫ মিনিট
+    // throttle, শুরুতে ১.৮ সেকেন্ড পরে, তারপর প্রতি ঘণ্টায়)
+    var updateTag by remember { mutableStateOf<String?>(null) }
+    var updateName by remember { mutableStateOf("") }
+    var updateBody by remember { mutableStateOf("") }
+    var updateDismissedTag by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        delay(1800)
+        var lastCheck = 0L
+        while (true) {
+            if (System.currentTimeMillis() - lastCheck >= 15 * 60 * 1000) {
+                runCatching {
+                    val json = withContext(Dispatchers.IO) {
+                        val conn = java.net.URL(
+                            "https://api.github.com/repos/ronykhan0914/" +
+                                "smart-salary-app-download/releases/latest")
+                            .openConnection() as java.net.HttpURLConnection
+                        conn.connectTimeout = 8000; conn.readTimeout = 8000
+                        conn.setRequestProperty("Accept",
+                            "application/vnd.github+json")
+                        conn.inputStream.bufferedReader().readText()
+                    }
+                    lastCheck = System.currentTimeMillis()
+                    val release = org.json.JSONObject(json)
+                    val tag = release.optString("tag_name")
+                    val assets = release.optJSONArray("assets")
+                    val names = if (assets == null) emptyList() else
+                        (0 until assets.length()).map {
+                            assets.optJSONObject(it)?.optString("name") ?: "" }
+                    if (ParityBatch4Logic.updateAvailable(
+                            tag, names, installedVersion) &&
+                        tag != updateDismissedTag) {
+                        updateTag = tag
+                        updateName = release.optString("name")
+                        updateBody = release.optString("body")
+                    }
+                }
+            }
+            delay(60 * 60 * 1000)
+        }
+    }
+    updateTag?.let { tag ->
+        AlertDialog(
+            onDismissRequest = {
+                updateDismissedTag = tag; updateTag = null },
+            title = { Text("Smart Salary $tag আপডেট") },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState())) {
+                    Text((updateName.ifBlank { "নতুন সংস্করণ" }) +
+                        " — অফিসিয়াল APK ডাউনলোড")
+                    Spacer(Modifier.height(8.dp))
+                    Text(updateBody.ifBlank {
+                        "এই রিলিজের বিস্তারিত পরিবর্তন-তালিকা প্রকাশিত হয়নি।"
+                    }.take(4500), fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        appContext.startActivity(Intent(Intent.ACTION_VIEW,
+                            android.net.Uri.parse(
+                                "https://github.com/ronykhan0914/" +
+                                    "smart-salary-app-download/releases/" +
+                                    "latest/download/Smart-Salary.apk")))
+                    }
+                    updateDismissedTag = tag; updateTag = null
+                }) { Text("অফিসিয়াল APK ডাউনলোড") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    updateDismissedTag = tag; updateTag = null
+                }) { Text("পরে") }
+            })
+    }
+    // auto-finalize app start/home-এও (আগে শুধু hub/payslip-এ ছিল):
+    // সম্পূর্ণ পুরোনো মাসের রেকর্ড হোমে এলেই তৈরি হয়, হাতে তৈরি অক্ষত।
+    LaunchedEffect(screen, allRecords, account) {
+        if ((screen == "home" || screen == "splash") &&
+            allRecords.isNotEmpty() && account.isNotBlank()) {
+            runCatching {
+                val salaryStore =
+                    com.ronykhan.smart.salary.salary.SalaryStore(appContext)
+                val structure = salaryStore.structureOrDefault(monthlyTotal)
+                    .let { st ->
+                        // প্রোফাইলের বকেয়া/কর্তন কাঠামোতে না থাকলে মেশানো
+                        if (st.arrears == 0.0 && profile.arrears != 0.0)
+                            st.copy(arrears = profile.arrears,
+                                relativeDed = profile.relativeDed,
+                                loan = profile.loan, qsDed = profile.qsDed,
+                                advance = profile.advance,
+                                incomeTax = profile.incomeTax,
+                                stamp = profile.stamp,
+                                unpaidDed = profile.unpaidDed,
+                                maternityAdjustment =
+                                    profile.maternityAdjustment,
+                                extraComponents =
+                                    st.extraComponents.ifEmpty {
+                                        profile.extraComponents })
+                        else st
+                    }
+                val holidays = salaryStore.loadHolidays()
+                val before = salaryStore.loadMonthly()
+                val after = com.ronykhan.smart.salary.salary.SalaryLogic
+                    .autoFinalize(allRecords, before, structure,
+                        holidays.first, holidays.second)
+                if (after != before) salaryStore.saveMonthly(after)
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize().appBackground()) {
         // মূল body[data-bg-design]::after — হালকা মসজিদ চিহ্ন নিচে
         Text("🕌", fontSize = 180.sp,
@@ -418,7 +577,11 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
             { goBack() }, allRecords = allRecords)
         "login" -> LoginScreen(store, onDone = {
-            profile = store.load(); resetTo("home")
+            profile = store.load()
+            // মূল freshLogin: লগইনের পর release notice দেখানো হয় না
+            store.acknowledgeRelease(installedVersion)
+            releasePending = false
+            resetTo("home")
             // লগইনের পর এই ফোনের FCM token এই অ্যাকাউন্টে নিবন্ধন
             PushNotifications.register(appContext)
         },

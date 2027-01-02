@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,20 @@ fun SalaryStructureScreen(
     var festivalMonths by remember { mutableStateOf(initial.festivalMonths) }
     var fundDed by remember { mutableStateOf(numText(initial.fundDed)) }
     var busDed by remember { mutableStateOf(numText(initial.busDed)) }
+    var arrears by remember { mutableStateOf(numText(initial.arrears)) }
+    var relativeDed by remember { mutableStateOf(numText(initial.relativeDed)) }
+    var loan by remember { mutableStateOf(numText(initial.loan)) }
+    var qsDed by remember { mutableStateOf(numText(initial.qsDed)) }
+    var advance by remember { mutableStateOf(numText(initial.advance)) }
+    var incomeTax by remember { mutableStateOf(numText(initial.incomeTax)) }
+    var stamp by remember { mutableStateOf(numText(initial.stamp)) }
+    var unpaidDed by remember { mutableStateOf(numText(initial.unpaidDed)) }
+    var maternityAdjustment by remember {
+        mutableStateOf(numText(initial.maternityAdjustment)) }
+    // বাড়তি বেতন উপাদান (মূল u.e-এর অতিরিক্ত চাবি): নাম ও টাকার সারি
+    var extraRows by remember {
+        mutableStateOf(initial.extraComponents.map { it.key to numText(it.value) }) }
+    var newExtraName by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
 
     fun current() = SalaryStructureData(
@@ -63,6 +78,18 @@ fun SalaryStructureScreen(
         festivalBonus = festivalBonus.toDoubleOrNull() ?: 0.0,
         festivalMonths = festivalMonths.trim(),
         fundDed = fundDed.toDoubleOrNull() ?: 0.0, busDed = busDed.toDoubleOrNull() ?: 0.0,
+        arrears = arrears.toDoubleOrNull() ?: 0.0,
+        relativeDed = relativeDed.toDoubleOrNull() ?: 0.0,
+        loan = loan.toDoubleOrNull() ?: 0.0,
+        qsDed = qsDed.toDoubleOrNull() ?: 0.0,
+        advance = advance.toDoubleOrNull() ?: 0.0,
+        incomeTax = incomeTax.toDoubleOrNull() ?: 0.0,
+        stamp = stamp.toDoubleOrNull() ?: 0.0,
+        unpaidDed = unpaidDed.toDoubleOrNull() ?: 0.0,
+        maternityAdjustment = maternityAdjustment.toDoubleOrNull() ?: 0.0,
+        extraComponents = extraRows
+            .filter { it.first.isNotBlank() }
+            .associate { it.first.trim() to (it.second.toDoubleOrNull() ?: 0.0) },
         // নাইট/টিফিন নিয়ম আলাদা মেনুতে; কাঠামো সংরক্ষণে তা অক্ষত থাকবে
         nightTiffinRules = initial.nightTiffinRules
     )
@@ -174,6 +201,71 @@ fun SalaryStructureScreen(
                 NumberField("বাস ভাড়া কর্তন (৳)", busDed, { busDed = it }, Modifier.weight(1f))
                 Spacer(Modifier.weight(1f))
             }
+            Text("বকেয়া ও কর্তন", color = Mint,
+                fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberField("বকেয়া (৳)", arrears, { arrears = it },
+                    Modifier.weight(1f))
+                NumberField("স্বজন কর্তন (৳)", relativeDed,
+                    { relativeDed = it }, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberField("অগ্রিম ঋণ (৳)", loan, { loan = it },
+                    Modifier.weight(1f))
+                NumberField("কিউ এস কর্তন (৳)", qsDed, { qsDed = it },
+                    Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberField("অগ্রিম (৳)", advance, { advance = it },
+                    Modifier.weight(1f))
+                NumberField("আয়কর (৳)", incomeTax, { incomeTax = it },
+                    Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberField("রেভেনিউ স্ট্যাম্প (৳)", stamp, { stamp = it },
+                    Modifier.weight(1f))
+                NumberField("বিনা বেতনে কর্তন (৳)", unpaidDed,
+                    { unpaidDed = it }, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberField("মাতৃত্বকালীন সমন্বয় (৳)", maternityAdjustment,
+                    { maternityAdjustment = it }, Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+            }
+
+            Text("বাড়তি বেতন উপাদান", color = Mint,
+                fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("মূল পাঁচ উপাদানের বাইরে অফিসের অন্য ভাতা থাকলে নাম ও " +
+                "টাকা যোগ করুন; মোট বেতন ও পে স্লিপে যুক্ত হবে।",
+                color = TextMuted, fontSize = 13.sp)
+            extraRows.forEachIndexed { index, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(row.first, { name ->
+                        extraRows = extraRows.mapIndexed { i, r ->
+                            if (i == index) name to r.second else r }
+                    }, label = { Text("উপাদানের নাম") }, singleLine = true,
+                        modifier = Modifier.weight(1.2f))
+                    NumberField("টাকা (৳)", row.second, { amount ->
+                        extraRows = extraRows.mapIndexed { i, r ->
+                            if (i == index) r.first to amount else r }
+                    }, Modifier.weight(1f))
+                    TextButton(onClick = {
+                        extraRows = extraRows.filterIndexed { i, _ -> i != index }
+                    }) { Text("মুছুন", color = Color(0xFFFF9B9B)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(newExtraName, { newExtraName = it },
+                    label = { Text("নতুন উপাদানের নাম") }, singleLine = true,
+                    modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = {
+                    if (newExtraName.isNotBlank()) {
+                        extraRows = extraRows + (newExtraName.trim() to "0")
+                        newExtraName = ""
+                    }
+                }) { Text("＋ যোগ করুন") }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FieldLabel("উৎসব বোনাস প্রযোজ্য মাস (১–১২, কমা দিয়ে)")
                 OutlinedTextField(festivalMonths, { festivalMonths = it }, singleLine = true,
@@ -238,6 +330,9 @@ fun SalaryStructureScreen(
                 medical = numText(d.medical); travel = numText(d.travel)
                 food = numText(d.food); adj = "0"; attB = "0"; shiftB = "0"
                 festivalBonus = "0"; festivalMonths = ""; fundDed = "0"; busDed = "0"
+                arrears = "0"; relativeDed = "0"; loan = "0"; qsDed = "0"
+                advance = "0"; incomeTax = "0"; stamp = "0"; unpaidDed = "0"
+                maternityAdjustment = "0"; extraRows = emptyList()
                 onSaved(d.total)
                 notice = "প্রাথমিক বেতন কাঠামো ফিরিয়ে আনা হয়েছে"
             }, modifier = Modifier.fillMaxWidth()) {

@@ -1,0 +1,200 @@
+package com.ronykhan.smart.salary
+
+import com.ronykhan.smart.salary.salary.SalaryCalculator
+import com.ronykhan.smart.salary.salary.SalaryLogic
+import com.ronykhan.smart.salary.salary.SalaryStructureData
+import com.ronykhan.smart.salary.ui.ParityBatch4Logic
+import com.ronykhan.smart.salary.util.XlsParser
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Base64
+
+/** Batch 4 parity: release/update, import যাচাই, grade config, .xls, extra component */
+class ParityBatch4Test {
+
+    @Test fun releaseNoticeOncePerVersion() {
+        assertEquals("smart_salary_update_ack_1.0.2655",
+            ParityBatch4Logic.releaseAckKey("1.0.2655"))
+        assertTrue(ParityBatch4Logic.releaseNoticePending(null))
+        assertTrue(ParityBatch4Logic.releaseNoticePending(""))
+        assertFalse(ParityBatch4Logic.releaseNoticePending("yes"))
+    }
+
+    @Test fun apkUpdateVersionCompare() {
+        assertTrue(ParityBatch4Logic.isNewerVersion(
+            "v1.0.2655-build2655", "1.0.2654"))
+        assertFalse(ParityBatch4Logic.isNewerVersion(
+            "v1.0.2654-build2654", "1.0.2654"))
+        assertFalse(ParityBatch4Logic.isNewerVersion("v1.0.9", "1.0.10"))
+        assertTrue(ParityBatch4Logic.updateAvailable(
+            "v1.0.2655", listOf("Smart-Salary.apk"), "1.0.2654"))
+        assertFalse(ParityBatch4Logic.updateAvailable(
+            "v1.0.2655", listOf("other.apk"), "1.0.2654"))
+    }
+
+    @Test fun sheetImportValidation() {
+        val rows = ParityBatch4Logic.parseCsvRows(
+            ParityBatch4Logic.TEMPLATE_CSV)
+        val ready = ParityBatch4Logic.checkSheetRows(rows, emptySet())
+            as ParityBatch4Logic.ImportCheck.Ready
+        assertEquals(2, ready.fresh.size)
+        assertEquals(51000.0, ready.totalPay, 0.001)
+        assertTrue(ready.confirmMessage().contains("নতুন মাস যোগ হবে: 2"))
+        // আগে থাকা মাস বাদ
+        val dup = ParityBatch4Logic.checkSheetRows(rows, setOf("2024-1"))
+            as ParityBatch4Logic.ImportCheck.Ready
+        assertEquals(1, dup.fresh.size); assertEquals(1, dup.duplicates)
+        // সব আগে থাকলে error
+        assertTrue(ParityBatch4Logic.checkSheetRows(
+            rows, setOf("2024-1", "2024-2"))
+            is ParityBatch4Logic.ImportCheck.Error)
+        // ভুল সারি: পুরো আমদানি বাতিল
+        val bad = ParityBatch4Logic.checkSheetRows(listOf(
+            listOf("year", "month", "take_home_pay"),
+            listOf("2024", "January", "-5")), emptySet())
+        assertTrue(bad is ParityBatch4Logic.ImportCheck.Error)
+        assertTrue((bad as ParityBatch4Logic.ImportCheck.Error)
+            .message.contains("কোনো তথ্য আমদানি করা হয়নি"))
+        // একই মাস দুইবার
+        val twice = ParityBatch4Logic.checkSheetRows(listOf(
+            listOf("বছর", "মাস", "হাতে প্রাপ্ত বেতন"),
+            listOf("২০২৪", "জানুয়ারি", "২৫,০০০"),
+            listOf("2024", "January", "26000")), emptySet())
+        assertTrue(twice is ParityBatch4Logic.ImportCheck.Error)
+        // আবশ্যক কলাম নেই
+        assertTrue(ParityBatch4Logic.checkSheetRows(listOf(
+            listOf("year", "month"), listOf("2024", "1")), emptySet())
+            is ParityBatch4Logic.ImportCheck.Error)
+    }
+
+    @Test fun gradeConfigFullServerValues() {
+        val cfg = SalaryCalculator.parseGradeConfig(JSONObject(
+            """{"grades":{"1":23000,"2":21000,"3":20000,"4":18000,"5":10000},
+            "allowances":{"medical":800,"food":1300,"transport":500},
+            "houseRentRate":0.6,"otMultiplier":2.5,"otDivisor":200,
+            "note":"গেজেট নোট","effectiveDate":"2027-01-01",
+            "status":"gazette"}"""))
+        assertEquals(20000.0, cfg.grades[3]!!, 0.001)
+        assertEquals("গেজেট নোট", cfg.note)
+        assertEquals("2027-01-01", cfg.effectiveDate)
+        val s = SalaryCalculator.structureFromTotal(20000.0, cfg)
+        // fixed=2600, basic=(20000-2600)/1.6=10875, house=6525
+        assertEquals(10875.0, s.basic, 0.001)
+        assertEquals(6525.0, s.house, 0.001)
+        assertEquals(800.0, s.medical, 0.001)
+        assertEquals(10875.0 * 2.5 / 200, s.otRate, 0.001)
+        assertEquals(20000.0, s.total, 0.001)
+        // ডিফল্ট আগের মতোই
+        val d = SalaryCalculator.structureFromTotal(19200.0)
+        assertEquals(11166.666, d.basic, 0.01)
+    }
+
+    @Test fun extraComponentsInTotal() {
+        val st = SalaryStructureData(basic = 10000.0, house = 5000.0,
+            medical = 750.0, travel = 450.0, food = 1250.0, adj = 100.0,
+            extraComponents = mapOf("বিশেষ ভাতা" to 700.0, "ঝুঁকি ভাতা" to 300.0))
+        assertEquals(18450.0, st.componentSum, 0.001)
+        assertEquals(18550.0, st.total, 0.001)
+    }
+
+    @Test fun xlsBiff8Parse() {
+        // হাতে তৈরি OLE2+BIFF8 fixture: header + জানুয়ারি/ফেব্রুয়ারি সারি
+        val b64 = "0M8R4KGxGuEAAAAAAAAAAAAAAAAAAAAAPgADAP7/CQAGAAAAAAAAAAAAAAABAAAACQAAAAAAAAAAEAAA/v///wAAAAD+////AAAA" +
+            "AAoAAAD/////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "//////////////////////////////////////////////////////////////////////////////////8JCBAAAAYFAAAAAAAA" +
+            "AAAAAAAAAIUADgCQAAAAAAAGAFNoZWV0MfwAYQAIAAAACAAAAAQAAHllYXIFAABtb250aA0AAHRha2VfaG9tZV9wYXkOAABwcm92" +
+            "aWRlbnRfZnVuZAgAAG90X2hvdXJzBwAASmFudWFyeQgAAEZlYnJ1YXJ5AwABrAmbCbAJCgAAAAkIEAAABhAAAAAAAAAAAAAAAAAA" +
+            "/QAKAAAAAAAAAAAAAAD9AAoAAAABAAAAAQAAAP0ACgAAAAIAAAACAAAA/QAKAAAAAwAAAAMAAAD9AAoAAAAEAAAABAAAAAMCDgAB" +
+            "AAAAAAAAAAAAAKCfQP0ACgABAAEAAAAFAAAAfgIKAAEAAgAAAKKGAQADAg4AAQADAAAAAAAAAABwl0ADAg4AAQAEAAAAAAAAAAAA" +
+            "KEADAg4AAgAAAAAAAAAAAACgn0D9AAoAAgABAAAABgAAAAMCDgACAAIAAAAAAAAAIGTZQAMCDgACAAMAAAAAAAAAAHCXQAMCDgAC" +
+            "AAQAAAAAAAAAAAAsQAoAAADsAKAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAABSAG8AbwB0ACAARQBuAHQAcgB5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAFgAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP7///8AAAAAAAAAAFcA" +
+            "bwByAGsAYgBvAG8AawAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAIAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADkRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAEAAAACAAAAAwAAAAQAAAAFAAAABgAAAAcAAAAIAAAA/v////7////9////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////////////" +
+            "////////////////////////////////////////////////////////////////////////////////////////////"
+        val bytes = Base64.getDecoder().decode(b64)
+        assertTrue(XlsParser.isXls(bytes))
+        val rows = XlsParser.parse(bytes)
+        assertEquals(listOf("year", "month", "take_home_pay",
+            "provident_fund", "ot_hours"), rows[0])
+        assertEquals(listOf("2024", "January", "25000", "1500", "12"),
+            rows[1])
+        assertEquals("26000.5", rows[2][2])
+        val check = ParityBatch4Logic.checkSheetRows(rows, emptySet())
+            as ParityBatch4Logic.ImportCheck.Ready
+        assertEquals(2, check.fresh.size)
+        assertEquals(51000.5, check.totalPay, 0.001)
+    }
+}
