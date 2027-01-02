@@ -25714,6 +25714,17 @@ M	876	দুপচর	Dupchar
 M	876	মজলিসপুর	Majlispur
 M	876	আশ্রা	Ashra
 M	876	পাঁচপাড়া	Panchpara
+V	876	উধইর	Udhair
+V	876	কাগঘর	Kagghar
+V	876	খৈয়াখালী	Khaiyakhali
+V	876	দক্ষিণ বিরাহিমপুর	Dakkhin Birahimpur
+V	876	পাড়াকান্দি	Parakandi
+V	876	মালী বাউরতলা	Mali Baurtala
+M	876		Khaiyakhali
+M	876	উধইর	Udhair
+M	876	কাগঘর	Kagghar
+M	876	দক্ষিণ বিরাহিমপুর	Dakkhin Birahimpur
+M	876	মালী বাউরতলা	Mali Baurtala
 V	877		Haldia	1dvc6	5f72t
 V	877		Nagarpara	1dvav	5f5iy
 V	877	আউশপাড়া	Aushpara	1dt88	5f6l7
@@ -25934,21 +25945,15 @@ V	883		Para Bakai	1dxa5	5f9nl
 V	883		Para Bhabakpur	1dybb	5faov
 V	883	উত্তর নূরপুর	Uttar Nurpur	1dxzm	5f9fs
 V	883	উত্তর হাজীপুর	Uttar Hajipur	1dxbf	5f8yi
-V	883	উধইর	Udhair
 V	883	কচরাইস	Kachrais	1dxxo	5fa2k
-V	883	কাগঘর	Kagghar
 V	883	কাপাসতলা	Kapastala	1dzc2	5f96i
 V	883	কোমরপুর	Komorpur	1dy32	5f8xu
-V	883	খৈয়াখালী	Khaiyakhali
 V	883	গুছাকরা	Guchhakara	1dyj8	5f9gc
 V	883	ছোট বিজরা	Chhota Bijra	1dyg2	5f8zg
 V	883	জয়শ্রী	Joysri	1dxsk	5f8mx
-V	883	দক্ষিণ বিরাহিমপুর	Dakkhin Birahimpur
 V	883	পশ্চিম আলোকদিয়া	Pashchim Alokdia	1dxhk	5f9h6
-V	883	পাড়াকান্দি	Parakandi
 V	883	ভাবকপাড়া	Bhabakpara	1dyp4	5fa49
 V	883	মধুরচর	Madhurchar	1dwuh	5fado
-V	883	মালী বাউরতলা	Mali Baurtala
 V	883	মোহনপুর	Mohanpur	1dxcm	5f9z6
 V	883	রছুলপুর	Rasulpur	1dx9p	5fahz
 V	883	শঙ্করপুর	Shankarpur	1dzee	5fa34
@@ -25956,19 +25961,14 @@ V	883	শিকারীপাড়া	Shikaripara	1dxso	5famr
 V	883	হরিশ্চর	Harishchar	1dwjn	5fajd
 V	883	হাতীলোটা	Hatilota	1dz8a	5faop
 M	883		Bhabakpur
-M	883		Khaiyakhali
 M	883	উত্তর নূরপুর	Uttar Nurpur
 M	883	উত্তর হাজীপুর	Uttar Hajipur
-M	883	উধইর	Udhair
 M	883	কচরাইস	Kachrais
-M	883	কাগঘর	Kagghar
 M	883	কাপাসতলা	Kapastala
 M	883	ছোট রাজাপুর	Chhota Rajapur
 M	883	জয়শ্রী	Joysri
-M	883	দক্ষিণ বিরাহিমপুর	Dakkhin Birahimpur
 M	883	পশ্চিম আলোকদিয়া	Pashchim Alokdia
 M	883	মধুরচর	Madhurchar
-M	883	মালী বাউরতলা	Mali Baurtala
 M	883	মোহনপুর	Mohanpur
 M	883	রছুলপুর	Rasulpur
 M	883	শিকারীপাড়া	Shikaripara

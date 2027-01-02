@@ -976,15 +976,15 @@ N	85	আজগরা ইউনিয়ন	Ajgara Union	1dqh0	5fdbv	109	1399823	38
 N	85	উত্তরদা ইউনিয়ন	Uttarda Union	1dpem	5fb60	775	1401809	34
 N	85	কান্দিরপাড় ইউনিয়ন	Kandirpar Union	1dtwj	5f8o3	442	1403549	56
 N	85	গোবিন্দপুর ইউনিয়ন	Gobindapur Union	1dq52	5f909	309	1406414	37
-N	85	বাকই ইউনিয়ন	Bakoi Union	1dryt	5fa19		1408433	28
-N	85	মুদাফফর গঞ্জ উত্তর ইউনিয়ন	Mudafarganj Uttar Union	1duk0	5f633	515	1409424	29
-N	85	মুদাফফরগঞ্জ দক্ষিণ ইউনিয়ন	Mudafarganj Dakkhin Union	1ds5s	5f4z8	509	1410718	20
-N	85	লাকসাম পুর্ব ইউনিয়ন	Purba Laksam Union	1dshz	5fe1j	609	1411767	31
-P	85	লাকসাম পৌরসভা	Laksam Paurashava	1dtc3	5fbbx	83	1413360	55
+N	85	১নং বাকই দক্ষিণ ইউনিয়ন	Bakai Dakshin Union	1dryt	5fa19		1408433	39
+N	85	মুদাফফর গঞ্জ উত্তর ইউনিয়ন	Mudafarganj Uttar Union	1duk0	5f633	515	1409911	29
+N	85	মুদাফফরগঞ্জ দক্ষিণ ইউনিয়ন	Mudafarganj Dakkhin Union	1ds5s	5f4z8	509	1411205	20
+N	85	লাকসাম পুর্ব ইউনিয়ন	Purba Laksam Union	1dshz	5fe1j	609	1412254	31
+P	85	লাকসাম পৌরসভা	Laksam Paurashava	1dtc3	5fbbx	83	1413847	55
 U	11	লালমাই উপজেলা	Lalmai Upazila	1dxjw	5fdyu	73
-N	86	পেরুল (উত্তর) ইউনিয়ন	Perul Uttar Union	1dx91	5fcae	632	1417063	42
-N	86	পেরুল (দক্ষিন) ইউনিয়ন	Perul Dakkhin Union	1dvez	5fd1i	623	1419201	38
-N	86	বাকই (উত্তর)	Bakai Dakkhin Union	1dxwt	5f9ti	143	1421153	45
+N	86	পেরুল (উত্তর) ইউনিয়ন	Perul Uttar Union	1dx91	5fcae	632	1417550	42
+N	86	পেরুল (দক্ষিন) ইউনিয়ন	Perul Dakkhin Union	1dvez	5fd1i	623	1419688	38
+N	86	বাকই উত্তর ইউনিয়ন	Bakai Uttar Union	1dxwt	5f9ti	143	1421640	34
 N	86	বাগমারা (উত্তর) ইউনিয়ন	Bagmara Uttar Union	1e10f	5fdcr	151	1423297	33
 N	86	বাগমারা (দক্ষিন) ইউনিয়ন	Bagmara Dakkhin Union	1dznu	5fcfx	142	1425163	38
 N	86	বেলঘর (উত্তর) ইউনিয়ন	Belghar Uttar Union	1dvmb	5ffqy	178	1427085	40
@@ -2269,7 +2269,7 @@ N	205	বড় চওনা ইউনিয়ন	Barachaona Union	1gava	5dc62	167	33
 N	205	যাদবপুর ইউনিয়ন	Jadabpur Union	1fzsr	5d86m	411	3340429	18
 P	205	সখিপুর পৌরসভা	Sakhipur Paurashava	1g4p9	5d9te	80	3341404	36
 N	205	হতেয়া রাজাবাড়ী ইউনিয়ন	Hatea Rajbari Union	1g70e	5d92a		3344578	6
-N	205	হাতীবান্ধা ইউনিয়ন	Hateya Rajabari Union	1fw7a	5dfhp	334	3344807	8
+N	205	হাতীবান্ধা ইউনিয়ন	Hatibandha Union	1fw7a	5dfhp	334	3344807	8
 Z	2	ঢাকা জেলা	Dhaka District	1ezds	5ddl8	26
 U	25	কেরাণীগঞ্জ উপজেলা	Keraniganj Upazila	1esfx	5dnqy	38
 N	206	আগানগর ইউনিয়ন	Aganagar Union	1et0c	5dreu	109	3345146	19
