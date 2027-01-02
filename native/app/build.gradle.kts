@@ -164,6 +164,9 @@ dependencies {
     // compileSdk 35 / AGP 8.7.3 ধারার সঙ্গে মিলিয়ে বাছাই করা।
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
+    // Google Drive backup: AuthorizationClient (drive.appdata scope,
+    // মূল GIS পথের Native রূপ)। Android OAuth client নিবন্ধন লাগবে।
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     testImplementation("junit:junit:4.13.2")
     // JVM unit tests need the real org.json implementation, not Android SDK stubs.
     testImplementation("org.json:json:20240303")

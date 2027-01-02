@@ -1,6 +1,8 @@
 package com.ronykhan.smart.salary.sync
 
 import com.ronykhan.smart.salary.data.DailyRecord
+import com.ronykhan.smart.salary.data.PrayerRecord
+import com.ronykhan.smart.salary.data.QadaRecord
 import com.ronykhan.smart.salary.net.ApiClient
 import com.ronykhan.smart.salary.salary.SalaryCalculator
 import org.json.JSONArray
@@ -255,7 +257,9 @@ object SyncManager {
         val rawFundJson: String = "{}",
         /** মূল applyBk: leave/fund/calendar থাকলেই প্রতিস্থাপন */
         val hasLeave: Boolean = true, val hasFund: Boolean = true,
-        val hasCalendar: Boolean = true
+        val hasCalendar: Boolean = true,
+        /** ব্যাকআপের namaz entity (days/qada) — restore-এ Room-এ মেশে */
+        val namaz: JSONObject? = null
     )
 
     /** মূল bkData() আকার: {app:'salary',v:9,user,googleEmail,at,rec,day,leave,fund,calendarHolidays,namaz,profile,idCard,photo} */
@@ -267,7 +271,8 @@ object SyncManager {
                         localCalendarHolidays: JSONObject? = null,
                         localPhoto: String? = null,
                         localIdCard: String? = null,
-                        localFund: JSONObject? = null): String {
+                        localFund: JSONObject? = null,
+                        localNamaz: JSONObject? = null): String {
         fun arr(key: String): JSONArray =
             serverPayload?.optJSONArray(key) ?: JSONArray()
         // মূল bkData: সবসময় স্থানীয় ডেটা — খালি হলেও সার্ভারের
@@ -283,7 +288,7 @@ object SyncManager {
             .put("fund", localFund ?: serverPayload?.opt("fund") ?: JSONObject())
             .put("calendarHolidays", localCalendarHolidays
                 ?: serverPayload?.optJSONObject("calendarHolidays") ?: JSONObject())
-            .put("namaz", serverPayload?.optJSONObject("namaz")
+            .put("namaz", localNamaz ?: serverPayload?.optJSONObject("namaz")
                 ?: JSONObject().put("days", JSONObject()).put("qada", JSONArray()))
             .put("profile", profile)
             // sal_ override (PR #112): নাইট/টিফিন সূত্র ব্যাকআপে যায়
@@ -350,7 +355,8 @@ object SyncManager {
             hasLeave = b.has("leave") && b.optJSONArray("leave") != null,
             hasFund = b.has("fund") && !b.isNull("fund"),
             hasCalendar = b.has("calendarHolidays") &&
-                !b.isNull("calendarHolidays"))
+                !b.isNull("calendarHolidays"),
+            namaz = b.optJSONObject("namaz"))
     }
 
     /** প্রোফাইল entity সিঙ্ক (মূল cloudPayload-এর profile অংশ) */
@@ -366,10 +372,9 @@ object SyncManager {
         (payload?.optJSONArray("rec")?.length() ?: 0) to
             (payload?.optJSONArray("leave")?.length() ?: 0)
 
-    // ===== সব entity sync (Batch 3): rec/leave/calendarHolidays/photo/idCard =====
+    // ===== সব entity sync: rec/leave/calendarHolidays/photo/idCard/namaz =====
     // মূল cloudPayload/applyOfflineSyncState হুবহু entity নাম:
     // rec, day, leave, fund, calendarHolidays, namaz, profile, idCard, photo।
-    // তাকওয়া (namaz) এই batch-এর বাইরে — এখানে ছোঁয়া হয় না।
 
     /** state response থেকে entity payload (storage_key অনুযায়ী) */
     fun entityFromState(stateResponse: JSONObject, entity: String): Any? {
@@ -492,6 +497,180 @@ object SyncManager {
         }
         return out
     }
+
+    // ===== namaz entity (মূল store('namaz_'+k): {days, qada, ...}) =====
+
+    /** Room নামাজ/কাজা → মূল namaz আকার {days:{তারিখ:{prayers:{id:{...}}}}, qada:[...]} */
+    fun namazPayload(prayers: List<PrayerRecord>,
+                     qada: List<QadaRecord>): JSONObject {
+        val days = JSONObject()
+        prayers.forEach { r ->
+            val day = days.optJSONObject(r.date) ?: JSONObject()
+                .put("prayers", JSONObject())
+            day.getJSONObject("prayers").put(r.prayerId, JSONObject()
+                .put("sunnah", r.sunnah).put("fard", r.fard)
+                .put("nafl", r.nafl).put("location", r.location)
+                .put("method", r.method))
+            days.put(r.date, day)
+        }
+        val qadaArr = JSONArray()
+        qada.forEach { q ->
+            qadaArr.put(JSONObject()
+                .put("id", "qada-" + q.prayerId + "-" + q.originalDate)
+                .put("prayerId", q.prayerId)
+                .put("prayerName", q.prayerName)
+                .put("originalDate", q.originalDate)
+                .put("status", q.status)
+                .put("completed", q.completed ?: JSONObject.NULL))
+        }
+        return JSONObject().put("days", days).put("qada", qadaArr)
+    }
+
+    private fun prayerScore(o: JSONObject?): Int {
+        if (o == null) return -1
+        var score = 0
+        if (o.optBoolean("sunnah")) score += 2
+        if (o.optBoolean("fard")) score += 4
+        if (o.optBoolean("nafl")) score += 1
+        if (o.optString("location").isNotBlank()) score += 1
+        if (o.optString("method").isNotBlank()) score += 1
+        return score
+    }
+
+    /**
+     * namaz merge: দুই পক্ষের সব দিন/ওয়াক্ত থাকে; একই ওয়াক্তে বেশি
+     * সম্পূর্ণ হিসাব জেতে (timestamp নেই বলে), সমান হলে স্থানীয়।
+     * কাজা prayerId+originalDate অনুযায়ী union, done জেতে।
+     * remote-এর অন্য top-level ক্ষেত্র (goals/ramadanPlan ইত্যাদি)
+     * অক্ষত থাকে — Native সেগুলো মুছে ফেলে না।
+     */
+    fun mergeNamaz(local: JSONObject, remote: JSONObject?): JSONObject {
+        val out = JSONObject()
+        if (remote != null) {
+            val keys = remote.keys()
+            while (keys.hasNext()) { val k = keys.next(); out.put(k, remote.opt(k)) }
+        }
+        val localDays = local.optJSONObject("days") ?: JSONObject()
+        val remoteDays = remote?.optJSONObject("days") ?: JSONObject()
+        val days = JSONObject()
+        val dates = (localDays.keys().asSequence() +
+            remoteDays.keys().asSequence()).toSet()
+        dates.forEach { date ->
+            val lp = localDays.optJSONObject(date)
+                ?.optJSONObject("prayers") ?: JSONObject()
+            val rp = remoteDays.optJSONObject(date)
+                ?.optJSONObject("prayers") ?: JSONObject()
+            val prayers = JSONObject()
+            (lp.keys().asSequence() + rp.keys().asSequence()).toSet()
+                .forEach { id ->
+                    val l = lp.optJSONObject(id); val r = rp.optJSONObject(id)
+                    prayers.put(id,
+                        if (prayerScore(l) >= prayerScore(r)) l ?: r else r)
+                }
+            // দিনের অন্য ক্ষেত্র (remote আগে, local পরে) অক্ষত
+            val day = JSONObject()
+            remoteDays.optJSONObject(date)?.let { src ->
+                val ks = src.keys()
+                while (ks.hasNext()) { val k = ks.next(); day.put(k, src.opt(k)) }
+            }
+            localDays.optJSONObject(date)?.let { src ->
+                val ks = src.keys()
+                while (ks.hasNext()) { val k = ks.next()
+                    if (k != "prayers") day.put(k, src.opt(k)) }
+            }
+            day.put("prayers", prayers)
+            days.put(date, day)
+        }
+        val qadaByKey = linkedMapOf<String, JSONObject>()
+        fun addQada(arr: JSONArray?, localSide: Boolean) {
+            if (arr == null) return
+            for (i in 0 until arr.length()) {
+                val row = arr.optJSONObject(i) ?: continue
+                val key = row.optString("prayerId") + "|" +
+                    row.optString("originalDate")
+                if (key == "|") continue
+                val old = qadaByKey[key]
+                val newDone = row.optString("status") == "done"
+                val oldDone = old?.optString("status") == "done"
+                if (old == null || (newDone && !oldDone) ||
+                    (localSide && newDone == oldDone)) qadaByKey[key] = row
+            }
+        }
+        addQada(remote?.optJSONArray("qada"), false)
+        addQada(local.optJSONArray("qada"), true)
+        val qada = JSONArray(); qadaByKey.values.forEach { qada.put(it) }
+        out.put("days", days).put("qada", qada)
+        return out
+    }
+
+    /** namaz payload → Room সারি (accountKey caller বসায়) */
+    fun parseNamaz(namaz: JSONObject?):
+            Pair<List<PrayerRecord>, List<QadaRecord>> {
+        if (namaz == null) return emptyList<PrayerRecord>() to
+            emptyList<QadaRecord>()
+        val prayers = mutableListOf<PrayerRecord>()
+        val days = namaz.optJSONObject("days") ?: JSONObject()
+        val dates = days.keys()
+        while (dates.hasNext()) {
+            val date = dates.next()
+            if (date.length != 10) continue
+            val ps = days.optJSONObject(date)
+                ?.optJSONObject("prayers") ?: continue
+            val ids = ps.keys()
+            while (ids.hasNext()) {
+                val id = ids.next()
+                val o = ps.optJSONObject(id) ?: continue
+                prayers.add(PrayerRecord(
+                    date = date, prayerId = id,
+                    sunnah = o.optBoolean("sunnah"),
+                    fard = o.optBoolean("fard"),
+                    nafl = o.optBoolean("nafl"),
+                    location = o.optString("location"),
+                    method = o.optString("method")))
+            }
+        }
+        val qada = mutableListOf<QadaRecord>()
+        val arr = namaz.optJSONArray("qada") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val prayerId = o.optString("prayerId")
+            val originalDate = o.optString("originalDate")
+            if (prayerId.isBlank() || originalDate.isBlank()) continue
+            qada.add(QadaRecord(
+                prayerId = prayerId,
+                prayerName = o.optString("prayerName", prayerId),
+                originalDate = originalDate,
+                status = if (o.optString("status") == "done") "done"
+                    else "pending",
+                completed = if (o.has("completed") && !o.isNull("completed"))
+                    o.optString("completed").ifBlank { null } else null))
+        }
+        return prayers to qada
+    }
+
+    /**
+     * photo/idCard download সিদ্ধান্ত (মূল preserveLocal): শেষ sync-এর
+     * snapshot থেকে স্থানীয় ছবি না বদলালে সার্ভারেরটা প্রয়োগ হয়
+     * (অন্য ডিভাইসের বদল/মোছা আসে); স্থানীয় বদল থাকলে তা-ই upload হয়।
+     * ফেরত: প্রয়োগযোগ্য মান (null = ছবি নেই/মুছে গেছে)।
+     */
+    fun mediaDownload(local: String?, remote: Any?,
+                      snapshot: String): String? {
+        val localValue = local?.takeIf { it.isNotBlank() }
+        val remoteValue = (remote as? String)?.takeIf { it.isNotBlank() }
+        val localChanged = (localValue ?: "") != snapshot
+        return if (localChanged) localValue else remoteValue
+    }
+
+    /**
+     * profile download সিদ্ধান্ত: স্থানীয় profile শেষ sync-এর snapshot
+     * থেকে না বদলালে সার্ভারের profile প্রয়োগ হয়; বদল থাকলে
+     * স্থানীয়টাই upload হয়ে জেতে (অফলাইন সম্পাদনা হারায় না)।
+     */
+    fun shouldApplyRemoteProfile(localJson: String, snapshotJson: String,
+                                 remote: JSONObject?): Boolean =
+        remote != null && remote.length() > 0 &&
+            (snapshotJson.isBlank() || localJson == snapshotJson)
 
     /**
      * photo/idCard merge: স্থানীয় ছবি থাকলে তা-ই থাকে (অফলাইন বদল
