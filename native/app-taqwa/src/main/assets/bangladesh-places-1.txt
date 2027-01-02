@@ -1,5 +1,5 @@
 #BDPLACES1	kind V=village M=mouza A=municipality-area Y=city-area; parent=union-level index or p<upazila-level index>; bn, en, lat/lon base36 microdegrees (value/100000), empty=unknown
-#Source: Bangladesh Geo by Sharif Uddin Jumman (Jummania), https://geo.jummania.com/ , data CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); adapted: fields selected, coordinates rounded to 5 decimals, mouzas without union/thana parent attached via referencing village/city-area where evidenced. Repo jummania/Bangladesh-Geo commit bd650197d287dfe697e2e7312003fd60da4b9c5d; ward labels added from municipality_areas/city_areas ward field of same dataset (repo commit 973eb8237e37a86f46030f7d9404e82902ed03b8), BBS Census 2022 based
+#Source: Bangladesh Geo by Sharif Uddin Jumman (Jummania), https://geo.jummania.com/ , data CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); adapted: fields selected, coordinates rounded to 5 decimals, mouzas without union/thana parent attached via referencing village/city-area where evidenced. Repo jummania/Bangladesh-Geo commit bd650197d287dfe697e2e7312003fd60da4b9c5d; ward labels added from municipality_areas/city_areas ward field of same dataset (repo commit 973eb8237e37a86f46030f7d9404e82902ed03b8), BBS Census 2022 based; union reassignment 2027-01-02: villages/mouzas of newly formed unions (Bakai Dakshin, Hateya Rajabari, Bhuria, Indurkani Sadar, Ahammadpur, Gowainghat Sadar, Brahmandura) and two added union nodes (Madhya Jaflong, Bichnakandi) moved from mother unions per official union-parishad portals and gazette/news reports; no village added or removed (total 90049 unchanged); unverified border villages left in place
 M	0		Batikamara (Part)
 M	0		Batikamara (Part)
 M	0		Sherkandi (Part)
@@ -25686,6 +25686,34 @@ M	875	মেঞ্জিয়াপাড়া	Menjiapara
 M	875	মেল্লা	Mella
 M	875	শিবাখলা	Shibakhala
 M	875	শ্রীরামপুর	Srirampur
+V	876	বাকই	Bakai
+V	876	বড় বিজরা	Bara Bijra
+V	876	ফুলুয়া	Fulua
+V	876	কৈত্রা	Kaitra
+V	876	উত্তর অশ্বদিয়া	Uttar Ashwadia
+V	876	তারাপুর	Tarapur
+V	876	উত্তর গাজীপুর	Uttar Gazipur
+V	876	কোঁয়ার	Konar
+V	876	কোটইসা	Kotaisa
+V	876	বরই	Barai
+V	876	দেবীপুর	Debipur
+V	876	দুপচর	Dupchar
+V	876	মজলিসপুর	Majlispur
+V	876	আসরা	Asra
+V	876	পাঁচপাড়া	Panchpara
+M	876	বাকই	Bakai
+M	876		Bijra
+M	876	কৈত্রা	Kaitra
+M	876	অশ্বদিয়া	Ashwadia
+M	876	তারাপুর	Tarapur
+M	876	উত্তর গাজীপুর	Uttar Gazipur
+M	876	কোঁয়ার	Konar
+M	876	কোটইসা	Kotaisa
+M	876		Baraigaon
+M	876	দুপচর	Dupchar
+M	876	মজলিসপুর	Majlispur
+M	876	আশ্রা	Ashra
+M	876	পাঁচপাড়া	Panchpara
 V	877		Haldia	1dvc6	5f72t
 V	877		Nagarpara	1dvav	5f5iy
 V	877	আউশপাড়া	Aushpara	1dt88	5f6l7
@@ -25904,36 +25932,21 @@ M	882	হড় করা	Hadkara
 V	883		Chhota Rajapur (Pachpara)	1dwkt	5f9zn
 V	883		Para Bakai	1dxa5	5f9nl
 V	883		Para Bhabakpur	1dybb	5faov
-V	883	আসরা	Asra
-V	883	উত্তর অশ্বদিয়া	Uttar Ashwadia
-V	883	উত্তর গাজীপুর	Uttar Gazipur
 V	883	উত্তর নূরপুর	Uttar Nurpur	1dxzm	5f9fs
 V	883	উত্তর হাজীপুর	Uttar Hajipur	1dxbf	5f8yi
 V	883	উধইর	Udhair
 V	883	কচরাইস	Kachrais	1dxxo	5fa2k
 V	883	কাগঘর	Kagghar
 V	883	কাপাসতলা	Kapastala	1dzc2	5f96i
-V	883	কৈত্রা	Kaitra
-V	883	কোঁয়ার	Konar
-V	883	কোটইসা	Kotaisa
 V	883	কোমরপুর	Komorpur	1dy32	5f8xu
 V	883	খৈয়াখালী	Khaiyakhali
 V	883	গুছাকরা	Guchhakara	1dyj8	5f9gc
 V	883	ছোট বিজরা	Chhota Bijra	1dyg2	5f8zg
 V	883	জয়শ্রী	Joysri	1dxsk	5f8mx
-V	883	তারাপুর	Tarapur
 V	883	দক্ষিণ বিরাহিমপুর	Dakkhin Birahimpur
-V	883	দুপচর	Dupchar
-V	883	দেবীপুর	Debipur
 V	883	পশ্চিম আলোকদিয়া	Pashchim Alokdia	1dxhk	5f9h6
-V	883	পাঁচপাড়া	Panchpara
 V	883	পাড়াকান্দি	Parakandi
-V	883	ফুলুয়া	Fulua
-V	883	বড় বিজরা	Bara Bijra
-V	883	বরই	Barai
-V	883	বাকই	Bakai
 V	883	ভাবকপাড়া	Bhabakpara	1dyp4	5fa49
-V	883	মজলিসপুর	Majlispur
 V	883	মধুরচর	Madhurchar	1dwuh	5fado
 V	883	মালী বাউরতলা	Mali Baurtala
 V	883	মোহনপুর	Mohanpur	1dxcm	5f9z6
@@ -25942,31 +25955,18 @@ V	883	শঙ্করপুর	Shankarpur	1dzee	5fa34
 V	883	শিকারীপাড়া	Shikaripara	1dxso	5famr
 V	883	হরিশ্চর	Harishchar	1dwjn	5fajd
 V	883	হাতীলোটা	Hatilota	1dz8a	5faop
-M	883		Baraigaon
 M	883		Bhabakpur
-M	883		Bijra
 M	883		Khaiyakhali
-M	883	অশ্বদিয়া	Ashwadia
-M	883	আশ্রা	Ashra
-M	883	উত্তর গাজীপুর	Uttar Gazipur
 M	883	উত্তর নূরপুর	Uttar Nurpur
 M	883	উত্তর হাজীপুর	Uttar Hajipur
 M	883	উধইর	Udhair
 M	883	কচরাইস	Kachrais
 M	883	কাগঘর	Kagghar
 M	883	কাপাসতলা	Kapastala
-M	883	কৈত্রা	Kaitra
-M	883	কোঁয়ার	Konar
-M	883	কোটইসা	Kotaisa
 M	883	ছোট রাজাপুর	Chhota Rajapur
 M	883	জয়শ্রী	Joysri
-M	883	তারাপুর	Tarapur
 M	883	দক্ষিণ বিরাহিমপুর	Dakkhin Birahimpur
-M	883	দুপচর	Dupchar
 M	883	পশ্চিম আলোকদিয়া	Pashchim Alokdia
-M	883	পাঁচপাড়া	Panchpara
-M	883	বাকই	Bakai
-M	883	মজলিসপুর	Majlispur
 M	883	মধুরচর	Madhurchar
 M	883	মালী বাউরতলা	Mali Baurtala
 M	883	মোহনপুর	Mohanpur
@@ -41602,7 +41602,3 @@ A	1480	ওয়ার্ড ০৮ · পালপাড়া	Ward 08 · Palpa
 A	1480	ওয়ার্ড ০৮ · পূর্ব দোলাবাড়ি	Ward 08 · Purba Dolabari	1f3s0	5ezut
 A	1480	ওয়ার্ড ০৪ · পূর্বপাড়া	Ward 04 · Purbapara	1f78i	5ezie
 A	1480	ওয়ার্ড ০২ · ভাটা নদীরপাড়	Ward 02 · Bhata Nadirpar	1f78n	5eydz
-A	1480	ওয়ার্ড ০৯ · ভেলানগর	Ward 09 · Bhelanagar	1f4as	5eyuu
-A	1480	ওয়ার্ড ০৪ · মধ্যপাড়া	Ward 04 · Madhyapara	1f7ed	5ez9a
-A	1480	ওয়ার্ড ০৪ · সাহাপাড়া	Ward 04 · Sahapara	1f7ag	5ezeq
-A	1480	ওয়ার্ড ০৯ · সাহাপাড়া	Ward 09 · Sahapara	1f4ao	5ez5i
