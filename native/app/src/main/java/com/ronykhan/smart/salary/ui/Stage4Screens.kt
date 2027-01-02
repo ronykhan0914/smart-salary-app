@@ -962,9 +962,11 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                             ApiClient.restore(token).optJSONObject("payload")
                         } catch (e: Exception) { null }
                     }
+                    val salaryStore = SalaryStore(context)
                     SyncManager.buildBackupJson(profile.username, profile.email,
                         store.profileJson(store.load(),
-                            nightTiffinRulesJson(context)), records, payload)
+                            nightTiffinRulesJson(context)), records, payload,
+                        salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson())
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
@@ -1133,6 +1135,10 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     }
                     // backup থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
                     applyNightTiffinRules(context, data.nightTiffinRules)
+                    // বেতন/ছুটির local records একই backup থেকে restore হয়; কেবল counts নয়।
+                    val salaryStore = SalaryStore(context)
+                    salaryStore.restoreMonthlyJson(data.rawSalaryJson)
+                    salaryStore.restoreLeaveJson(data.rawLeaveJson)
                     if (onRestoreDays != null) {
                         onRestoreDays(data.days)
                         msg = "তথ্য পুনরুদ্ধার হয়েছে।"
