@@ -44,13 +44,18 @@ class ParityBatch2Test {
         assertEquals(1, cal2.otherHolidayCount)
     }
 
-    @Test fun monthOtHoursSavedOhPriority() {
+    @Test fun monthOtHoursDailyPriorityFinalOverride() {
         val rows = listOf(day("2026-01-01", "কাজ", 5.0))
-        assertEquals(9.0, SalaryLogic.monthOtHours(
+        // চূড়ান্ত override: দৈনিক যোগ >0 হলে rec.oh উপেক্ষা
+        assertEquals(5.0, SalaryLogic.monthOtHours(
             rows, ym, MonthlyRecord(2026, 1, oh = 9.0)), 0.0)
-        assertEquals(0.0, SalaryLogic.monthOtHours(
+        assertEquals(5.0, SalaryLogic.monthOtHours(
             rows, ym, MonthlyRecord(2026, 1, oh = 0.0)), 0.0)
-        assertEquals(5.0, SalaryLogic.monthOtHours(rows, ym), 0.0)
+        // দৈনিক না থাকলে rec.oh fallback
+        assertEquals(9.0, SalaryLogic.monthOtHours(
+            emptyList(), ym, MonthlyRecord(2026, 1, oh = 9.0)), 0.0)
+        assertEquals(0.0, SalaryLogic.monthOtHours(
+            emptyList(), ym, MonthlyRecord(2026, 1, oh = 0.0)), 0.0)
     }
 
     @Test fun calcRAllBranches() {

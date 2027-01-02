@@ -320,11 +320,13 @@ fun SalaryStructureScreen(
                     "স্বয়ংক্রিয় পে স্লিপও হালনাগাদ হয়েছে"
             }, modifier = Modifier.fillMaxWidth()) { Text("বেতন কাঠামো সংরক্ষণ করুন") }
             OutlinedButton(onClick = {
-                val keptRules = store.loadStructure()?.nightTiffinRules
+                // মূল resetSal: পুরো sal_ মোছে — নাইট/টিফিন নিয়ম ও
+                // পে-স্লিপ নমুনা/লেআউটসহ ডিফল্ট ফেরে।
                 store.resetStructure()
-                if (keptRules != null) store.saveStructure(
-                    SalaryStructureData.fromTotal(monthlyTotal)
-                        .copy(nightTiffinRules = keptRules))
+                sampleUri = ""
+                ocrLayoutSaved = false
+                samplePrefs.edit().remove("payslip_sample")
+                    .remove("payslip_ocr_lines").apply()
                 val d = SalaryStructureData.fromTotal(monthlyTotal)
                 basic = numText(d.basic); house = numText(d.house)
                 medical = numText(d.medical); travel = numText(d.travel)

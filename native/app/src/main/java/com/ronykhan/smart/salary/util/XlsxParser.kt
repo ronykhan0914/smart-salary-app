@@ -12,9 +12,10 @@ import javax.xml.parsers.DocumentBuilderFactory
  * Android ও JVM unit test দুই জায়গাতেই চলে (java.util.zip + javax.xml)।
  *
  * সমর্থিত: sharedStrings, inlineStr, str (formula ফল), সংখ্যা, boolean,
- * ফাঁকা cell (r="C2" attribute থেকে কলাম অবস্থান), প্রথম worksheet।
- * অসমর্থিত: .xls (পুরোনো binary ফরম্যাট), তারিখ ফরম্যাট রূপান্তর
- * (Excel serial সংখ্যা হিসেবেই আসবে), একাধিক sheet একসঙ্গে।
+ * ফাঁকা cell (r="C2" attribute থেকে কলাম অবস্থান), প্রথম worksheet,
+ * তারিখ-ফরম্যাট cell (styles.xml numFmt দেখে ISO তারিখ — মূল
+ * SheetJS cellDates:true, raw:false-এর মতো)।
+ * অসমর্থিত: .xls (পুরোনো binary ফরম্যাট), একাধিক sheet একসঙ্গে।
  *
  * Stage3Screens-এর CSV আমদানির সঙ্গে মিলিয়ে [salaryRows] একই কলাম ক্রম
  * দেয়: year, month, take_home_pay, provident_fund, ot_hours।
@@ -53,6 +54,7 @@ object XlsxParser {
             while (entry != null) {
                 val name = entry.name.replace('\\', '/')
                 if (name == "xl/sharedStrings.xml" || name == "xl/workbook.xml" ||
+                    name == "xl/styles.xml" ||
                     name == "xl/_rels/workbook.xml.rels" ||
                     (name.startsWith("xl/worksheets/") && name.endsWith(".xml"))) {
                     entries[name] = readCapped(zip)
@@ -66,7 +68,9 @@ object XlsxParser {
             ?: throw IllegalArgumentException("xlsx ফাইলে worksheet পাওয়া যায়নি")
         val shared = entries["xl/sharedStrings.xml"]?.let { parseSharedStrings(it) }
             ?: emptyList()
-        return parseSheet(entries.getValue(sheetName), shared)
+        val dateStyles = entries["xl/styles.xml"]?.let { parseDateStyles(it) }
+            ?: emptySet()
+        return parseSheet(entries.getValue(sheetName), shared, dateStyles)
     }
 
     /**
@@ -156,7 +160,25 @@ object XlsxParser {
             children(si, "t").joinToString("") { it.textContent ?: "" }
         }
 
-    private fun parseSheet(bytes: ByteArray, shared: List<String>): List<List<String>> {
+    /** styles.xml: কোন cellXfs index তারিখ-ফরম্যাটের */
+    private fun parseDateStyles(bytes: ByteArray): Set<Int> {
+        val root = xml(bytes)
+        val custom = mutableMapOf<Int, String>()
+        children(root, "numFmt").forEach { el ->
+            val id = el.getAttribute("numFmtId").toIntOrNull() ?: return@forEach
+            custom[id] = el.getAttribute("formatCode")
+        }
+        val xfs = children(root, "cellXfs").firstOrNull() ?: return emptySet()
+        val out = mutableSetOf<Int>()
+        children(xfs, "xf").forEachIndexed { i, xf ->
+            val fmtId = xf.getAttribute("numFmtId").toIntOrNull() ?: 0
+            if (ExcelDates.isDateFormat(fmtId, custom[fmtId])) out.add(i)
+        }
+        return out
+    }
+
+    private fun parseSheet(bytes: ByteArray, shared: List<String>,
+                           dateStyles: Set<Int> = emptySet()): List<List<String>> {
         val rows = ArrayList<List<String>>()
         for (row in children(xml(bytes), "row")) {
             if (rows.size >= MAX_ROWS) break
@@ -166,7 +188,7 @@ object XlsxParser {
                 val col = columnIndex(c.getAttribute("r")) ?: nextCol
                 if (col >= MAX_COLS) continue
                 while (cells.size <= col) cells.add("")
-                cells[col] = cellValue(c, shared)
+                cells[col] = cellValue(c, shared, dateStyles)
                 nextCol = col + 1
             }
             while (cells.isNotEmpty() && cells.last().isEmpty())
@@ -176,7 +198,8 @@ object XlsxParser {
         return rows
     }
 
-    private fun cellValue(c: Element, shared: List<String>): String {
+    private fun cellValue(c: Element, shared: List<String>,
+                          dateStyles: Set<Int> = emptySet()): String {
         val type = c.getAttribute("t")
         if (type == "inlineStr") {
             val isEl = children(c, "is").firstOrNull() ?: return ""
@@ -186,7 +209,15 @@ object XlsxParser {
         return when (type) {
             "s" -> v.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
             "b" -> if (v == "1") "true" else "false"
-            else -> v // সংখ্যা ও str (formula-র সংরক্ষিত ফল)
+            else -> {
+                // তারিখ-ফরম্যাট সংখ্যা cell: Excel serial → ISO তারিখ
+                val styleIdx = c.getAttribute("s").toIntOrNull()
+                val serial = v.toDoubleOrNull()
+                if (type.isEmpty() && styleIdx != null &&
+                    styleIdx in dateStyles && serial != null)
+                    ExcelDates.serialToIso(serial) ?: v
+                else v // সংখ্যা ও str (formula-র সংরক্ষিত ফল)
+            }
         }
     }
 
@@ -201,5 +232,34 @@ object XlsxParser {
             } else break
         }
         return if (seen) col - 1 else null
+    }
+}
+
+
+/** Excel তারিখ serial/format চেনা (.xlsx/.xls দুই parser-এর জন্য) */
+object ExcelDates {
+    // ECMA built-in date/time numFmt id
+    private val BUILTIN_DATE_IDS = (14..22).toSet() + (27..36).toSet() +
+        setOf(45, 46, 47, 50, 57)
+
+    fun isDateFormat(fmtId: Int, formatCode: String?): Boolean {
+        if (fmtId in BUILTIN_DATE_IDS) return true
+        val code = formatCode?.lowercase() ?: return false
+        // উদ্ধৃত লেখা ও [রঙ]/[$মুদ্রা] অংশ বাদ দিয়ে তারিখ-চিহ্ন খোঁজা
+        val cleaned = code.replace(Regex("\"[^\"]*\""), "")
+            .replace(Regex("\\[[^\\]]*\\]"), "")
+        return cleaned.contains('y') || cleaned.contains('d') ||
+            (cleaned.contains('m') &&
+                (cleaned.contains('h') || cleaned.contains('s') ||
+                    cleaned.contains('/') || cleaned.contains('-')))
+    }
+
+    /** Excel serial (1900 পদ্ধতি) → ISO তারিখ; অবৈধ হলে null */
+    fun serialToIso(serial: Double): String? {
+        if (!serial.isFinite() || serial < 1 || serial > 2958465) return null
+        val days = serial.toLong()
+        // 1899-12-30 ভিত্তি Excel-এর 1900 leap-year ভুলসহ মেলে
+        val date = java.time.LocalDate.of(1899, 12, 30).plusDays(days)
+        return date.toString()
     }
 }

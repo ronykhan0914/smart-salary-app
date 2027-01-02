@@ -44,7 +44,9 @@ data class Profile(
     val stamp: Double = 0.0, val unpaidDed: Double = 0.0,
     val maternityAdjustment: Double = 0.0,
     // মূল u.e-এর বাড়তি উপাদান (৫টি নির্দিষ্টের বাইরে): নাম → টাকা
-    val extraComponents: Map<String, Double> = emptyMap()
+    val extraComponents: Map<String, Double> = emptyMap(),
+    // মূল u.hist ([y,m,pay] সারি) ও u.detail — কাঁচা JSON, recs()-এ যায়
+    val histJson: String = "", val detailJson: String = ""
 ) {
     /** বেতন কাঠামোর যোগফল (মূল ratesOf: basic+house+medical+travel+food+adj) */
     val structureTotal: Double get() = basic + house + medical + travel + food +
@@ -82,7 +84,8 @@ class ProfileStore(context: Context) {
         extraComponents = runCatching {
             val o = JSONObject(s("extraComponents"))
             o.keys().asSequence().associateWith { o.optDouble(it) }
-        }.getOrDefault(emptyMap())
+        }.getOrDefault(emptyMap()),
+        histJson = s("histJson"), detailJson = s("detailJson")
     )
 
     private fun s(k: String) = prefs.getString(k, "") ?: ""
@@ -121,7 +124,9 @@ class ProfileStore(context: Context) {
         .putFloat("unpaidDed", p.unpaidDed.toFloat())
         .putFloat("maternityAdjustment", p.maternityAdjustment.toFloat())
         .putString("extraComponents",
-            JSONObject(p.extraComponents).toString()).apply()
+            JSONObject(p.extraComponents).toString())
+        .putString("histJson", p.histJson)
+        .putString("detailJson", p.detailJson).apply()
 
     /** সার্ভার profile JSON (মূল accts profile আকার) → স্থানীয় Profile-এ মিশিয়ে সংরক্ষণ */
     fun saveFromServerJson(prof: JSONObject, username: String, employeeCode: String,
@@ -180,7 +185,13 @@ class ProfileStore(context: Context) {
             festivalBonus = num(prof, "festivalBonus", cur.festivalBonus),
             festivalMonths = prof.optJSONArray("festivalMonths")?.let { arr ->
                 (0 until arr.length()).joinToString(",") { arr.optInt(it).toString() }
-            } ?: cur.festivalMonths
+            } ?: if (prof.has("festivalMonths") &&
+                !prof.isNull("festivalMonths"))
+                prof.optString("festivalMonths") else cur.festivalMonths,
+            // u.hist/u.detail অক্ষত (sync-এ হারাবে না)
+            histJson = prof.optJSONArray("hist")?.toString() ?: cur.histJson,
+            detailJson = prof.optJSONObject("detail")?.toString()
+                ?: cur.detailJson
         )
         val total = merged.structureTotal
         val out = if (total > 0) merged.copy(monthlyTotal = total) else merged
@@ -201,31 +212,59 @@ class ProfileStore(context: Context) {
      * সেভ/sync-এ সূত্র মুছে না যায়।
      */
     fun profileJson(p: Profile = load(),
-                    nightTiffinRules: JSONArray? = null): JSONObject = JSONObject()
+                    nightTiffinRules: JSONArray? = null,
+                    structure: com.ronykhan.smart.salary.salary
+                        .SalaryStructureData? = null): JSONObject {
+        // কাঠামো দিলে profile-এর বেতন-ক্ষেত্র কাঠামো থেকেই যাবে
+        // (মূল getU: sal_ override মেশানো profile) — পুরোনো basic/
+        // ভাতা/বোনাস/কর্তন sync/backup-এ যাবে না।
+        val basic = structure?.basic ?: p.basic
+        val house = structure?.house ?: p.house
+        val medical = structure?.medical ?: p.medical
+        val travel = structure?.travel ?: p.travel
+        val food = structure?.food ?: p.food
+        val extra = structure?.extraComponents ?: p.extraComponents
+        val fundDed = structure?.fundDed ?: p.fundDed
+        return JSONObject()
         .put("name", p.name).put("ename", p.ename).put("email", p.email)
         .put("id", p.employeeCode).put("desig", p.desig).put("company", p.company)
         .put("dept", p.dept).put("grade", p.grade).put("doj", p.doj)
         .put("days", p.days.toIntOrNull() ?: 0).put("present", p.present.toIntOrNull() ?: 0)
         .put("div", p.div).put("sec", p.sec).put("sub", p.sub).put("unit", p.unit)
         .put("floor", p.floor).put("line", p.line)
-        .put("salaryTotal", p.monthlyTotal).put("pfRate", 7).put("pfDed", p.fundDed)
-        .put("otRate", if (p.basic > 0) p.basic / 208 * 2 else 0.0)
-        .put("e", JSONObject().put("basic", p.basic).put("house", p.house)
-            .put("medical", p.medical).put("travel", p.travel).put("food", p.food)
-            .apply { p.extraComponents.forEach { (k, v) -> put(k, v) } })
-        .put("adj", p.adj).put("attB", p.attB).put("shiftB", p.shiftB)
-        .put("festivalBonus", p.festivalBonus)
-        .put("festivalMonths", JSONArray(p.festivalMonths.split(",")
-            .mapNotNull { it.trim().toIntOrNull() }))
-        .put("busDed", p.busDed).put("fundDed", p.fundDed)
-        .put("arrears", p.arrears).put("relativeDed", p.relativeDed)
-        .put("loan", p.loan).put("qs", p.qs).put("qsDed", p.qsDed)
-        .put("advance", p.advance).put("incomeTax", p.incomeTax)
-        .put("stamp", p.stamp).put("unpaidDed", p.unpaidDed)
-        .put("maternityAdjustment", p.maternityAdjustment)
-        .put("hist", JSONArray())
-        .apply { if (nightTiffinRules != null)
-            put("nightTiffinRules", nightTiffinRules) }
+        .put("salaryTotal", structure?.total ?: p.monthlyTotal)
+        .put("pfRate", 7).put("pfDed", fundDed)
+        .put("otRate", if (basic > 0) basic / 208 * 2 else 0.0)
+        .put("e", JSONObject().put("basic", basic).put("house", house)
+            .put("medical", medical).put("travel", travel).put("food", food)
+            .apply { extra.forEach { (k, v) -> put(k, v) } })
+        .put("adj", structure?.adj ?: p.adj)
+        .put("attB", structure?.attB ?: p.attB)
+        .put("shiftB", structure?.shiftB ?: p.shiftB)
+        .put("festivalBonus", structure?.festivalBonus ?: p.festivalBonus)
+        .put("festivalMonths", JSONArray(
+            (structure?.festivalMonths ?: p.festivalMonths).split(",")
+                .mapNotNull { it.trim().toIntOrNull() }))
+        .put("busDed", structure?.busDed ?: p.busDed).put("fundDed", fundDed)
+        .put("arrears", structure?.arrears ?: p.arrears)
+        .put("relativeDed", structure?.relativeDed ?: p.relativeDed)
+        .put("loan", structure?.loan ?: p.loan).put("qs", p.qs)
+        .put("qsDed", structure?.qsDed ?: p.qsDed)
+        .put("advance", structure?.advance ?: p.advance)
+        .put("incomeTax", structure?.incomeTax ?: p.incomeTax)
+        .put("stamp", structure?.stamp ?: p.stamp)
+        .put("unpaidDed", structure?.unpaidDed ?: p.unpaidDed)
+        .put("maternityAdjustment",
+            structure?.maternityAdjustment ?: p.maternityAdjustment)
+        .put("hist", runCatching { JSONArray(p.histJson) }
+            .getOrDefault(JSONArray()))
+        .apply {
+            if (nightTiffinRules != null)
+                put("nightTiffinRules", nightTiffinRules)
+            runCatching { JSONObject(p.detailJson) }.getOrNull()
+                ?.let { put("detail", it) }
+        }
+    }
 
     // ===== সেটিংস =====
     var theme: String

@@ -155,7 +155,13 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         val pending = store.pendingRestoreDaysJson
         if (pending.isNotBlank()) {
             runCatching {
+                // মূল applyBk: day প্রতিস্থাপন (merge নয়) — ব্যাকআপে
+                // না থাকা দিন ফিরে আসবে না।
                 val days = SyncManager.parseDayPayload(JSONArray(pending))
+                val keep = days.map { it.date }.toSet()
+                allRecords.filter { it.date !in keep }
+                    .forEach { store.addDeletedDay(it.date) }
+                db.dailyRecordDao().deleteAll(account)
                 days.forEach { r ->
                     store.removeDeletedDay(r.date)
                     store.stampDayUpdated(r.date)
@@ -166,12 +172,29 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         }
     }
 
-    // বেতন কাঠামো সংরক্ষণে মাসিক মোট প্রোফাইলে হালনাগাদ (হোম/হিসাবে সঙ্গে সঙ্গে)
+    // বেতন কাঠামো সংরক্ষণে পুরো কাঠামো প্রোফাইলে হালনাগাদ
+    // (মূল getU মিশ্রণ: sync/backup-এ পুরোনো basic/ভাতা যাবে না)
     fun onStructureSaved(total: Double) {
-        if (total > 0 && total != profile.monthlyTotal) {
-            profile = profile.copy(monthlyTotal = total)
-            store.save(profile)
-        }
+        val structure = com.ronykhan.smart.salary.salary
+            .SalaryStore(appContext).loadStructure()
+        profile = if (structure != null) profile.copy(
+            monthlyTotal = structure.total,
+            basic = structure.basic, house = structure.house,
+            medical = structure.medical, travel = structure.travel,
+            food = structure.food, adj = structure.adj,
+            attB = structure.attB, shiftB = structure.shiftB,
+            festivalBonus = structure.festivalBonus,
+            festivalMonths = structure.festivalMonths,
+            fundDed = structure.fundDed, busDed = structure.busDed,
+            arrears = structure.arrears, relativeDed = structure.relativeDed,
+            loan = structure.loan, qsDed = structure.qsDed,
+            advance = structure.advance, incomeTax = structure.incomeTax,
+            stamp = structure.stamp, unpaidDed = structure.unpaidDed,
+            maternityAdjustment = structure.maternityAdjustment,
+            extraComponents = structure.extraComponents)
+        else if (total > 0) profile.copy(monthlyTotal = total)
+        else profile
+        store.save(profile)
     }
 
 
@@ -219,7 +242,8 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                 // আপলোড: core entity ৩টি করে, media আলাদা (মূল cloudSync ক্রম)
                 val profileJson = store.profileJson(store.load(),
                     SyncManager.nightTiffinRulesJson(
-                        salaryStore.loadStructure()?.nightTiffinRules))
+                        salaryStore.loadStructure()?.nightTiffinRules),
+                    salaryStore.loadStructure())
                 val core = mutableListOf<org.json.JSONObject>()
                 core.add(SyncManager.operation("rec", recMerged))
                 core.add(SyncManager.operation("leave", leaveMerged))
@@ -572,6 +596,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             unitFloor = listOf(profile.unit, profile.floor)
                 .filter { it.isNotBlank() }.joinToString(" / "),
             line = profile.line,
+            presentFallback = profile.present.toIntOrNull() ?: 0,
             onOpenInput = { navigate("input") },
             onOpenHistory = { navigate("history") })
         "report" -> ReportScreen(ymRecords, monthlyTotal, ym, { ym = it },
@@ -603,6 +628,11 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
             records = allRecords,
             onRestoreDays = { days ->
                 scope.launch {
+                    // মূল applyBk: day প্রতিস্থাপন, merge নয়
+                    val keep = days.map { it.date }.toSet()
+                    allRecords.filter { it.date !in keep }
+                        .forEach { store.addDeletedDay(it.date) }
+                    db.dailyRecordDao().deleteAll(account)
                     days.forEach { r ->
                         store.removeDeletedDay(r.date)
                         store.stampDayUpdated(r.date)

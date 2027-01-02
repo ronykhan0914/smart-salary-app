@@ -20,8 +20,8 @@ class Stage3Test {
             rec("2026-12-05", "সরকারি ছুটি")
         ))
         assertEquals(3, s.totalLeave)
-        assertEquals(2, s.rows.first { it.type == "leave" }.days)
-        assertEquals(1, s.rows.first { it.type == "illness" }.days)
+        assertEquals(3, s.rows.first { it.type == "leave" }.days)
+        assertEquals(0, s.rows.first { it.type == "illness" }.days)
         assertEquals(1, s.absentDays)
         assertEquals(1, s.govtHoliday)
     }
@@ -52,7 +52,8 @@ class CategorizedLeaveAndOcrTest {
         ))
         assertEquals(2, s.rows.first { it.type == "government" }.days)
         assertEquals(1, s.rows.first { it.type == "other" }.days)
-        assertEquals(1, s.rows.first { it.type == "illness" }.days)
+        assertEquals(2, s.rows.first { it.type == "leave" }.days)
+        assertEquals(0, s.rows.first { it.type == "illness" }.days)
         assertEquals(2, s.govtHoliday)
         assertEquals(1, s.otherLeave)
         // leaveAllDates-এও সরকারি/অন্যান্য আলাদা ধরন

@@ -101,6 +101,15 @@ data class MonthlyRecord(
     val hasTransport: Boolean = true, val hasOt: Boolean = true,
     /** মূল r.manualPay === true (হাতে প্রাপ্ত মোডের চিহ্ন; সংখ্যা নয়) */
     val manualPayTrue: Boolean = false,
+    /** festival ক্ষেত্র ছিল কি না (slip: r.festival ?? অটো — ০ থাকলেও ০) */
+    val hasFestival: Boolean = true,
+    /** মূল r.src: 'excel' (hist) / 'slip' (detail) / 'saved' / 'sheet-import' */
+    val src: String? = null,
+    /** buildDailyPayslipDraft(): প্রাথমিক পে-স্লিপের খসড়া রেকর্ড */
+    val draft: Boolean = false,
+    val draftReason: String? = null,
+    /** saveMonth(): ছুটি/ডিউটি দিনের snapshot */
+    val leaveDays: Int? = null, val dutyDays: Int? = null,
     /** সিঙ্কের _ssUpdatedAt (epoch ms); 0 = এখনো stamp হয়নি */
     val updatedAt: Long = 0L
 ) {
@@ -134,12 +143,16 @@ object SalaryLogic {
             st.perDay, st.otRate, st.effectiveRules)
 
     /**
-     * মাসের ওভারটাইম ঘণ্টা (monthOtHours): সংরক্ষিত r.oh থাকলে তা-ই
-     * অগ্রাধিকার (০ হলেও); না থাকলে দৈনিক ইনপুটের যোগ
-     * (অনুপস্থিত/ছুটি/অন্যান্য ছুটিতে ০)।
+     * মাসের ওভারটাইম ঘণ্টা — চূড়ান্ত override হুবহু (index.html:3626-3632):
+     * দৈনিক ইনপুটের কাঁচা oh যোগ >0 হলে তা-ই (অবস্থা যাই হোক, মূলের
+     * শেষ সংজ্ঞায় status-শূন্য নেই); নইলে সংরক্ষিত r.oh >0 হলে তা;
+     * নইলে আগের শৃঙ্খলা (কার্যকর যোগ, যা তখন ০-ই হবে)।
      */
     fun monthOtHours(all: List<DailyRecord>, ym: YearMonth, rec: MonthlyRecord? = null): Double {
-        rec?.oh?.let { if (it.isFinite()) return max(0.0, it) }
+        val daily = monthRecords(all, ym).sumOf { max(0.0, it.overtimeHours) }
+        if (daily > 0) return daily
+        val saved = rec?.oh?.takeIf { it.isFinite() }?.let { max(0.0, it) } ?: 0.0
+        if (saved > 0) return saved
         return monthRecords(all, ym).sumOf {
             SalaryCalculator.effectiveOtHours(it.status, it.overtimeHours) }
     }
@@ -234,7 +247,9 @@ object SalaryLogic {
         val base: Double, val rate: Double, val ot: Double, val tn: Double,
         val gross: Double, val fund: Double, val bus: Double,
         val att: Double, val shift: Double, val festival: Double,
-        val bonuses: AutoBonuses, val total: Double
+        val bonuses: AutoBonuses, val total: Double,
+        /** কার্যকর OT ঘণ্টা (override-এর পরের oh) */
+        val oh: Double = 0.0
     )
 
     fun histAutoTotal(
@@ -243,6 +258,10 @@ object SalaryLogic {
         officialHolidays: Set<String> = emptySet(), otherHolidays: Set<String> = emptySet()
     ): HistAuto {
         val rate = if (rateOverride != 0.0) rateOverride else st.otRate
+        // চূড়ান্ত override (index.html:3541-3546): দৈনিক OT যোগ >0 হলে
+        // ফর্মের oh নয়, দৈনিক যোগই কার্যকর ঘণ্টা।
+        val dailyHours = monthOtHours(all, ym)
+        val effectiveOh = if (dailyHours > 0) dailyHours else oh
         val b = autoBonuses(all, ym, st, officialHolidays, otherHolidays)
         // অনুপস্থিত দিনের বেতন নয় (PR #112): প্রতি অনুপস্থিত দিনে sal/30 কাটা
         val base = st.total - b.absentDays * st.perDay
@@ -251,12 +270,13 @@ object SalaryLogic {
         val tn = monthRecords(all, ym).sumOf {
             val c = dayResult(it, st); c.tiffin + c.night
         }
-        val ot = oh * rate
+        val ot = effectiveOh * rate
         val bus = st.busDed
         val gross = base + b.attendanceBonus + b.shiftBonus + b.festivalBonus + tn + ot
         val total = gross - fund - bus
         return HistAuto(base, rate, ot, tn, gross, fund, bus,
-            b.attendanceBonus, b.shiftBonus, b.festivalBonus, b, round(total * 100) / 100)
+            b.attendanceBonus, b.shiftBonus, b.festivalBonus, b,
+            round(total * 100) / 100, effectiveOh)
     }
 
     /**
@@ -599,6 +619,195 @@ object SalaryLogic {
         )
     }
 
+
+    // ---------- buildDailyPayslipDraft() চূড়ান্ত রূপ হুবহু ----------
+    /**
+     * সর্বশেষ দৈনিক-ইনপুট মাসের প্রাথমিক পে-স্লিপ খসড়া
+     * (index.html:702-712 + চূড়ান্ত override 4434-4444):
+     * sal-ভিত্তি = Σদৈনিক মজুরি + (শুক্রবার − ইনপুট-দেওয়া শুক্রবার)×perDay;
+     * উপাদান ও adj ওই অনুপাতে (ratio) round2 করে স্কেল হয়;
+     * বোনাস/fund/transport শুধু মাস সম্পূর্ণ হলে।
+     * দৈনিক ইনপুট না থাকলে null।
+     */
+    fun draftPayslip(
+        all: List<DailyRecord>, st: SalaryStructureData,
+        officialHolidays: Set<String> = emptySet(),
+        otherHolidays: Set<String> = emptySet()
+    ): MonthlyRecord? {
+        val months = all.mapNotNull {
+            runCatching { YearMonth.parse(it.date.substring(0, 7)) }.getOrNull()
+        }.distinct().sorted()
+        val ym = months.lastOrNull() ?: return null
+        val rows = monthRecords(all, ym)
+        if (rows.isEmpty()) return null
+        val bonus = autoBonuses(all, ym, st, officialHolidays, otherHolidays)
+        val cal = bonus.calendar
+        var wage = 0.0; var ot = 0.0; var ti = 0.0; var ni = 0.0; var hours = 0.0
+        rows.forEach { e ->
+            val c = dayResult(e, st)
+            wage += c.wage; ot += c.ot; ti += c.tiffin; ni += c.night
+            hours += SalaryCalculator.effectiveOtHours(e.status, e.overtimeHours)
+        }
+        val recordedFridays = rows.filter { isFriday(it.date) }
+            .map { it.date }.distinct().size
+        wage += max(0, cal.fridays - recordedFridays) * st.perDay
+        val sal = SalaryCalculator.round2(wage)
+        val attendance = if (bonus.isComplete) bonus.attendanceBonus else 0.0
+        val shift = if (bonus.isComplete) bonus.shiftBonus else 0.0
+        val festival = if (bonus.isComplete) bonus.festivalBonus else 0.0
+        val fund = if (bonus.isComplete) max(0.0, st.fundDed) else 0.0
+        val transport = if (bonus.isComplete) max(0.0, st.busDed) else 0.0
+        // চূড়ান্ত override: উপাদান/adj ratio অনুযায়ী স্কেল
+        val ratio = if (st.total != 0.0)
+            (sal / st.total).coerceIn(0.0, 1.0) else 0.0
+        fun scaled(v: Double) = SalaryCalculator.round2(v * ratio)
+        val e = linkedMapOf(
+            "basic" to scaled(st.basic), "house" to scaled(st.house),
+            "medical" to scaled(st.medical), "travel" to scaled(st.travel),
+            "food" to scaled(st.food))
+        st.extraComponents.forEach { (k, v) -> e[k] = scaled(v) }
+        val adj = scaled(st.adj)
+        val base = e.values.sum()
+        val add = attendance + shift + festival + ot + (ti + ni) + max(0.0, adj)
+        val ded = fund + transport + max(0.0, -adj)
+        return MonthlyRecord(
+            y = ym.year, m = ym.monthValue, v = 2, draft = true,
+            draftReason = if (bonus.isComplete) "মাসের ইনপুট সম্পূর্ণ"
+                else "মাসের ইনপুট এখনো অসম্পূর্ণ",
+            sal = base, e = e, adj = adj,
+            bonus = attendance, shift = shift, festival = festival,
+            ot = SalaryCalculator.round2(ot), otRate = st.otRate, oh = hours,
+            ti = ti, ni = ni, tn = ti + ni, fund = fund, transport = transport,
+            add = add, ded = ded,
+            pay = SalaryCalculator.round2(base + add - ded), tAuto = true)
+    }
+
+    // ---------- slip() হিসাব হুবহু (index.html:789-842 + override) ----------
+    /** মূল manualReceivedOnly সংজ্ঞা হুবহু */
+    fun manualOnlyOf(r: MonthlyRecord?): Boolean = r != null &&
+        (r.manualPayTrue || !r.tAuto ||
+            (!r.hasBonus && !r.manualFields && r.v != 2 && r.hasPay))
+
+    /** চূড়ান্ত slip override: উপাদান = {...বর্তমান e, ...r.e} */
+    fun mergedComponents(st: SalaryStructureData, r: MonthlyRecord?): Map<String, Double> {
+        val out = linkedMapOf(
+            "basic" to st.basic, "house" to st.house, "medical" to st.medical,
+            "travel" to st.travel, "food" to st.food)
+        st.extraComponents.forEach { (k, v) -> out[k] = v }
+        r?.e?.forEach { (k, v) -> out[k] = v }
+        return out
+    }
+
+    data class PayslipCalc(
+        val manualOnly: Boolean, val salaryTotal: Double,
+        val components: Map<String, Double>,
+        val tiffin: Double, val night: Double, val arrears: Double,
+        val bonus: Double, val shiftBonus: Double, val festival: Double,
+        val ot: Double, val hours: Double, val otRate: Double,
+        val adjustment: Double, val fund: Double, val bus: Double,
+        val gross: Double, val deductions: Double, val net: Double
+    )
+
+    /**
+     * slip()-এর টাকার হিসাব হুবহু। rec=null হলে মূলের missing-month
+     * খালি স্লিপ (manualPay:true, pay:0, fund:0) — অন্য মাসের বেতন নয়।
+     * draft থাকলে caller rec হিসেবে draft-ই দেবে (মূল slip()-এর মতো)।
+     */
+    fun payslipCalc(
+        all: List<DailyRecord>, ym: YearMonth, st: SalaryStructureData,
+        rec: MonthlyRecord?, bonuses: AutoBonuses
+    ): PayslipCalc {
+        val r = rec ?: MonthlyRecord(
+            y = ym.year, m = ym.monthValue, pay = 0.0, fund = 0.0,
+            manualPayTrue = true, hasBonus = false)
+        val entries = monthRecords(all, ym)
+        val hours = monthOtHours(all, ym, rec)
+        val otRate = st.otRate
+        val manualOnly = manualOnlyOf(r)
+        val fund = max(0.0, if (r.hasFund) r.fund else st.fundDed)
+        val maternity = max(0.0, r.maternityAdjustment)
+        val bus = if (manualOnly) 0.0
+            else if (r.hasTransport) r.transport else st.busDed
+        val arrears = if (manualOnly) 0.0 else r.arrears
+        val bonus = if (manualOnly) 0.0
+            else if (bonuses.isComplete) bonuses.attendanceBonus else 0.0
+        val shiftBonus = if (manualOnly) 0.0
+            else if (bonuses.isComplete) bonuses.shiftBonus else 0.0
+        val festival = if (manualOnly) 0.0
+            else if (bonuses.isComplete)
+                if (r.hasFestival) r.festival else bonuses.festivalBonus
+            else 0.0
+        val ot = if (manualOnly) 0.0 else hours * otRate
+        val adjustment = if (manualOnly || r.autoFinalized)
+            if (r.hasAdjustment) r.adjustment else 0.0
+        else if (r.hasAdjustment) r.adjustment else (r.adj ?: st.adj)
+        val components = mergedComponents(st, rec)
+        val salaryTotal = if (manualOnly) max(0.0, r.pay) + fund
+            else if (r.sal > 0) r.sal else components.values.sum()
+        var ti = 0.0; var ni = 0.0
+        if (!manualOnly) entries.forEach { e ->
+            val a = SalaryCalculator.allowancesForStatus(
+                e.status, e.shift, e.overtimeHours, st.effectiveRules)
+            ti += a.tiffin; ni += a.night
+        }
+        val p = SalaryCalculator.payslip(
+            salaryTotal = salaryTotal, tiffinNightTotal = ti + ni,
+            arrears = arrears, bonus = bonus, shiftBonus = shiftBonus,
+            festival = festival, ot = ot, adjustment = adjustment,
+            fund = fund, bus = bus, relativeDed = r.relativeDed, loan = r.loan,
+            qsDed = r.qsDed, maternityAdjustment = maternity,
+            advance = r.advance, absenceDed = r.absenceDed,
+            tax = r.incomeTax, stamp = r.stamp, unpaidDed = r.unpaidDed)
+        return PayslipCalc(
+            manualOnly, salaryTotal, components, ti, ni, arrears, bonus,
+            shiftBonus, festival, ot, hours, otRate, adjustment, fund, bus,
+            p.gross, p.deductions, p.net)
+    }
+
+    // ---------- recs() হুবহু: hist/detail/saved মিশিয়ে calcR ----------
+    /**
+     * মূল recs() (index.html:386-396): u.hist [y,m,pay] সারি (src excel),
+     * u.detail (src slip), saved রেকর্ড (src saved) — পরের উৎস আগেরটিকে
+     * একই মাসে প্রতিস্থাপন করে; প্রতিটিতে calcR পুনঃহিসাব।
+     */
+    fun recsMerge(
+        saved: List<MonthlyRecord>, st: SalaryStructureData,
+        hist: List<List<Double>> = emptyList(),
+        detail: MonthlyRecord? = null
+    ): List<MonthlyRecord> {
+        val map = linkedMapOf<Int, MonthlyRecord>()
+        hist.forEach { row ->
+            if (row.size < 3) return@forEach
+            val y = row[0].toInt(); val m = row[1].toInt()
+            if (y > 0 && m in 1..12) map[y * 100 + m] = MonthlyRecord(
+                y = y, m = m, pay = row[2], hasBonus = false,
+                hasFund = false, hasTransport = false, src = "excel")
+        }
+        detail?.let { d ->
+            if (d.y > 0 && d.m in 1..12)
+                map[d.y * 100 + d.m] = calcMonthly(d, st).copy(src = "slip")
+        }
+        saved.forEach { r ->
+            if (r.y > 0 && r.m in 1..12)
+                map[r.y * 100 + r.m] = calcMonthly(r, st)
+                    .copy(src = r.src ?: "saved")
+        }
+        return map.values.sortedWith(compareBy({ it.y }, { it.m }))
+    }
+
+    /**
+     * legacy fund_hist: rec.fund না থাকলে fund_hist[year][month-1]
+     * (index.html:2379-2392 fundFor হুবহু)।
+     */
+    fun legacyFundFor(
+        r: MonthlyRecord?, year: Int, month: Int,
+        fundHist: Map<Int, List<Double>>
+    ): Double {
+        if (r != null && r.hasFund) return max(0.0, r.fund)
+        val legacy = fundHist[year]?.getOrNull(month - 1) ?: 0.0
+        return max(0.0, legacy)
+    }
+
     // ---------- leaveAllDates() হুবহু ----------
     fun leaveAllDates(manual: List<LeaveRecord>, daily: List<DailyRecord>): List<LeaveDateEntry> {
         val map = LinkedHashMap<String, LeaveDateEntry>()
@@ -609,8 +818,10 @@ object SalaryLogic {
         }
         daily.forEach { e ->
             // autoDayLeaveEntries(): সরকারি/অন্যান্য ছুটিও আলাদা ধরনে গণনা হয়
+            // মূল autoDayLeaveEntries() হুবহু: দৈনিক "ছুটি" সবসময়
+            // type='leave' (দৈনিক ইনপুটে ধরন বাছাই মূল অ্যাপে নেই)।
             val type = when (e.status) {
-                "ছুটি" -> e.leaveType ?: "leave"
+                "ছুটি" -> "leave"
                 "সরকারি ছুটি" -> "government"
                 "অন্যান্য ছুটি" -> "other"
                 "অনুপস্থিত", "অনুপস্থিতি" -> "absence"

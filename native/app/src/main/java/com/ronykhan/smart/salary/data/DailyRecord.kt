@@ -36,6 +36,10 @@ interface DailyRecordDao {
     @Query("DELETE FROM daily_records WHERE date = :date AND accountKey = :account")
     suspend fun delete(date: String, account: String)
 
+    /** ব্যাকআপ Restore: দৈনিক রেকর্ড প্রতিস্থাপন (মূল applyBk) */
+    @Query("DELETE FROM daily_records WHERE accountKey = :account")
+    suspend fun deleteAll(account: String)
+
     @Query("SELECT * FROM daily_records WHERE accountKey = :account AND date LIKE :monthPrefix || '%' ORDER BY date")
     fun month(monthPrefix: String, account: String): Flow<List<DailyRecord>>
 

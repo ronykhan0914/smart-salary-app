@@ -129,14 +129,16 @@ class BatchATest {
         assertEquals(0.0, with.extraIncome, 0.01)
     }
 
-    @Test fun monthOtHoursExcludesAbsentAndLeave() {
+    @Test fun monthOtHoursRawDailySumFinalOverride() {
         val records = listOf(
             DailyRecord("2026-01-01", "কাজ", "General", 5.0, 22.0, 0.0),
             DailyRecord("2026-01-03", "অনুপস্থিত", "General", 7.0, 0.0, 100.0),
             DailyRecord("2026-01-04", "ছুটি", "General", 7.0, 0.0, 100.0),
             DailyRecord("2026-01-05", "সরকারি ছুটি", "General", 2.0, 0.0, 0.0)
         )
-        assertEquals(7.0, SalaryLogic.monthOtHours(records, ym), 0.0)
+        // চূড়ান্ত override: monthOtHours কাঁচা দৈনিক যোগ (৫+৭+৭+২);
+        // totalsCard dutySummary কার্যকর ঘণ্টাই (৭) দেখায়।
+        assertEquals(21.0, SalaryLogic.monthOtHours(records, ym), 0.0)
         val summary = SalaryLogic.dutySummary(records, structure(), ym,
             allRecords = records)
         assertEquals(7.0, summary.otHours, 0.0)
