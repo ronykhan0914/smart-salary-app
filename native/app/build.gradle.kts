@@ -82,4 +82,6 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging")
     testImplementation("junit:junit:4.13.2")
+    // JVM unit tests need the real org.json implementation, not Android SDK stubs.
+    testImplementation("org.json:json:20240303")
 }
