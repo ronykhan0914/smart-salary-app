@@ -17,18 +17,16 @@ class SalaryStore(context: Context) {
          * official_holidays / other_holidays date-set-এ রূপান্তর করে।
          * একই তারিখ দুই তালিকায় থাকলে সরকারি ছুটি অগ্রাধিকার পায়।
          */
-        fun parseLegacyCalendarHolidays(data: JSONObject): Pair<Set<String>, Set<String>> {
+        fun parseLegacyCalendarHolidays(
+            data: Map<String, Map<String, List<String>>>
+        ): Pair<Set<String>, Set<String>> {
             val official = linkedSetOf<String>()
             val other = linkedSetOf<String>()
-            val months = data.keys()
-            while (months.hasNext()) {
-                val month = months.next()
-                if (!month.matches(Regex("\\d{4}-\\d{2}"))) continue
-                val row = data.optJSONObject(month) ?: continue
+            data.forEach { (month, row) ->
+                if (!month.matches(Regex("\\d{4}-\\d{2}"))) return@forEach
                 fun collect(type: String, target: MutableSet<String>) {
-                    val dates = row.optJSONArray(type) ?: return
-                    for (i in 0 until dates.length()) {
-                        val date = dates.optString(i).trim()
+                    row[type].orEmpty().forEach { raw ->
+                        val date = raw.trim()
                         if (date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) &&
                             date.startsWith("$month-")) target.add(date)
                     }
