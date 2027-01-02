@@ -128,6 +128,18 @@ private fun applyNightTiffinRules(context: android.content.Context,
 }
 
 /**
+ * সার্ভার/backup profile এলে বেতন কাঠামোও হালনাগাদ (মূল getU
+ * মিশ্রণের মতো) — শুধু নাইট/টিফিন সূত্র নয়।
+ */
+private fun applyProfileStructure(context: android.content.Context,
+                                  prof: JSONObject,
+                                  rules: List<com.ronykhan.smart.salary
+                                      .salary.SalaryCalculator
+                                      .NightTiffinRule>?) {
+    SalaryStore(context).applyProfileStructure(prof, rules)
+}
+
+/**
  * লগইন / নতুন হিসাব খুলুন / পাসওয়ার্ড পুনরুদ্ধার — মূল অ্যাপের ট্যাব ও ধাপ হুবহু
  * (loginForm/regForm/showCreated/showRecover)। সার্ভার লগইন + অফলাইন
  * PBKDF2 যাচাই; মনে রাখুন = ৩০ দিনের সেশন।
@@ -252,8 +264,8 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         store.saveFromServerJson(serverProfile,
                             u.optString("username", user), u.optString("employeeCode", ""),
                             rememberSession = rememberMe)
-                        // sync থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
-                        applyNightTiffinRules(context,
+                        // sync থেকে কাঠামো + নাইট/টিফিন সূত্র ফেরত
+                        applyProfileStructure(context, serverProfile,
                             SyncManager.parseNightTiffinRules(
                                 serverProfile.optJSONArray("nightTiffinRules")))
                         withContext(Dispatchers.IO) {
@@ -727,22 +739,31 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                         // কাঠামোর বকেয়া/কর্তনও হালনাগাদ (auto-finalize
                         // SalaryStructureData থেকে পড়ে); বাকি কাঠামো অক্ষত
                         runCatching {
+                            // প্রোফাইলের কাঠামো-ক্ষেত্র SalaryStore-এও
+                            // (দ্বৈত সংরক্ষণে পুরোনো কাঠামো থাকবে না)
                             val salaryStore = SalaryStore(context)
                             val current = salaryStore.loadStructure()
-                            if (current != null) salaryStore.saveStructure(
-                                current.copy(
-                                    arrears = p.arrears,
-                                    relativeDed = p.relativeDed,
-                                    loan = p.loan, qsDed = p.qsDed,
-                                    advance = p.advance,
-                                    incomeTax = p.incomeTax,
-                                    stamp = p.stamp,
-                                    unpaidDed = p.unpaidDed,
-                                    maternityAdjustment =
-                                        p.maternityAdjustment,
-                                    extraComponents =
-                                        p.extraComponents.ifEmpty {
-                                            current.extraComponents }))
+                            val base = current
+                                ?: SalaryStructureData.fromTotal(p.monthlyTotal)
+                            salaryStore.saveStructure(base.copy(
+                                basic = p.basic, house = p.house,
+                                medical = p.medical, travel = p.travel,
+                                food = p.food, adj = p.adj,
+                                attB = p.attB, shiftB = p.shiftB,
+                                festivalBonus = p.festivalBonus,
+                                festivalMonths = p.festivalMonths,
+                                fundDed = p.fundDed, busDed = p.busDed,
+                                arrears = p.arrears,
+                                relativeDed = p.relativeDed,
+                                loan = p.loan, qsDed = p.qsDed,
+                                advance = p.advance,
+                                incomeTax = p.incomeTax,
+                                stamp = p.stamp,
+                                unpaidDed = p.unpaidDed,
+                                maternityAdjustment = p.maternityAdjustment,
+                                extraComponents =
+                                    p.extraComponents.ifEmpty {
+                                        base.extraComponents }))
                         }
                         val token = store.token()
                         if (token != null && p.email.contains("@")) {
@@ -756,7 +777,9 @@ fun ProfileScreen(store: ProfileStore, onSaved: (Profile) -> Unit, onBack: () ->
                                         try {
                                             SyncManager.uploadProfile(token,
                                                 store.profileJson(p,
-                                                    nightTiffinRulesJson(context)))
+                                                    nightTiffinRulesJson(context),
+                                                    SalaryStore(context)
+                                                        .loadStructure()))
                                         } catch (e: Exception) { }
                                     }
                                     "প্রোফাইল সংরক্ষিত ও সার্ভারে হালনাগাদ হয়েছে"
@@ -1092,7 +1115,8 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
                     val salaryStore = SalaryStore(context)
                     SyncManager.buildBackupJson(profile.username, profile.email,
                         store.profileJson(store.load(),
-                            nightTiffinRulesJson(context)), records, payload,
+                            nightTiffinRulesJson(context),
+                            salaryStore.loadStructure()), records, payload,
                         salaryStore.exportMonthlyJson(), salaryStore.exportLeaveJson(),
                         localCalendarHolidays = salaryStore.exportCalendarHolidaysJson(),
                         localPhoto = store.photoUri.takeIf { it.startsWith("data:") },
@@ -1257,31 +1281,66 @@ fun BackupScreen(store: ProfileStore, recordCount: Int,
             },
             confirmButton = {
                 TextButton(onClick = {
-                    data.profile?.let { prof ->
-                        store.saveFromServerJson(prof, profile.username,
-                            prof.optString("id", profile.employeeCode))
-                    }
-                    // backup থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
-                    applyNightTiffinRules(context, data.nightTiffinRules)
-                    // বেতন/ছুটির local records একই backup থেকে restore হয়; কেবল counts নয়।
+                    // মূল applyBk: ব্যর্থতায় আগের তথ্যে rollback;
+                    // leave/fund/calendar থাকলেই প্রতিস্থাপন।
                     val salaryStore = SalaryStore(context)
-                    salaryStore.restoreMonthlyJson(data.rawSalaryJson)
-                    salaryStore.restoreLeaveJson(data.rawLeaveJson)
-                    // restore-এ সব entity: calendarHolidays/photo/idCard/fund
-                    runCatching {
-                        salaryStore.restoreCalendarHolidaysJson(data.rawCalendarJson) }
-                    runCatching { salaryStore.restoreFundJson(data.rawFundJson) }
-                    data.photo?.let { store.photoUri = it }
-                    data.idCard?.let { store.idCardUri = it }
-                    if (onRestoreDays != null) {
-                        onRestoreDays(data.days)
-                        msg = "তথ্য পুনরুদ্ধার হয়েছে।"
-                    } else {
-                        store.pendingRestoreDaysJson = data.rawDayJson
-                        msg = "তথ্য পুনরুদ্ধার হয়েছে। দৈনিক রেকর্ড ${acctBn(data.days.size)}টি " +
-                            "সংরক্ষিত আছে; অ্যাপ আবার খুললে মিশে যাবে।"
+                    val beforeProfile = store.load()
+                    val beforeMonthly = salaryStore.exportMonthlyJson().toString()
+                    val beforeLeave = salaryStore.exportLeaveJson().toString()
+                    val beforeCalendar =
+                        salaryStore.exportCalendarHolidaysJson().toString()
+                    val beforeFund = salaryStore.exportFundJson().toString()
+                    val beforeStructure = salaryStore.loadStructure()
+                    val beforePhoto = store.photoUri
+                    val beforeIdCard = store.idCardUri
+                    try {
+                        data.profile?.let { prof ->
+                            store.saveFromServerJson(prof, profile.username,
+                                prof.optString("id", profile.employeeCode))
+                            applyProfileStructure(context, prof,
+                                data.nightTiffinRules)
+                        } ?: applyNightTiffinRules(context,
+                            data.nightTiffinRules)
+                        salaryStore.restoreMonthlyJson(data.rawSalaryJson)
+                        if (data.hasLeave)
+                            salaryStore.restoreLeaveJson(data.rawLeaveJson)
+                        if (data.hasCalendar)
+                            salaryStore.restoreCalendarHolidaysJson(
+                                data.rawCalendarJson)
+                        if (data.hasFund)
+                            salaryStore.restoreFundJson(data.rawFundJson)
+                        data.photo?.let { store.photoUri = it }
+                        data.idCard?.let { store.idCardUri = it }
+                        if (onRestoreDays != null) {
+                            onRestoreDays(data.days)
+                            msg = "তথ্য পুনরুদ্ধার হয়েছে।"
+                        } else {
+                            store.pendingRestoreDaysJson = data.rawDayJson
+                            msg = "তথ্য পুনরুদ্ধার হয়েছে। দৈনিক রেকর্ড " +
+                                "${acctBn(data.days.size)}টি সংরক্ষিত আছে; " +
+                                "অ্যাপ আবার খুললে প্রতিস্থাপিত হবে।"
+                        }
+                        markBackup()
+                    } catch (e: Exception) {
+                        runCatching { store.save(beforeProfile) }
+                        runCatching {
+                            salaryStore.restoreMonthlyJson(beforeMonthly) }
+                        runCatching {
+                            salaryStore.restoreLeaveJson(beforeLeave) }
+                        runCatching {
+                            salaryStore.restoreCalendarHolidaysJson(
+                                beforeCalendar) }
+                        runCatching {
+                            salaryStore.restoreFundJson(beforeFund) }
+                        runCatching {
+                            if (beforeStructure != null)
+                                salaryStore.saveStructure(beforeStructure)
+                            else salaryStore.resetStructure() }
+                        store.photoUri = beforePhoto
+                        store.idCardUri = beforeIdCard
+                        msg = "পুনরুদ্ধার সম্পন্ন হয়নি। আগের তথ্য " +
+                            "পুনরুদ্ধার করা হয়েছে। ${e.message ?: ""}"
                     }
-                    markBackup()
                     pendingRestore = null
                 }) { Text("Restore চালান") }
             },

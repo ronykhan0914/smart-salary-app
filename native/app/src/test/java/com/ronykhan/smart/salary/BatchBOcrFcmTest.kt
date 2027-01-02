@@ -66,8 +66,8 @@ class BatchBOcrFcmTest {
     @Test(expected = IllegalArgumentException::class)
     fun backupRejectsMalformedSalaryRowsBeforeRestore() {
         val invalid = org.json.JSONObject()
-            .put("app", "salary").put("rec", org.json.JSONArray().put(
-                org.json.JSONObject().put("y", 0).put("m", 13)))
+            // মূল applyBk: y/m অবৈধ সারি বৈধ; object না হলেই বাতিল
+            .put("app", "salary").put("rec", org.json.JSONArray().put(13))
             .put("leave", org.json.JSONArray())
         com.ronykhan.smart.salary.sync.SyncManager.parseBackupJson(
             invalid.toString(), "")

@@ -9,9 +9,9 @@ import java.nio.ByteOrder
  *
  * সমর্থিত: OLE2 compound file (FAT/miniFAT/directory), Workbook/Book
  * stream, প্রথম worksheet, SST (+CONTINUE), LABELSST, LABEL, NUMBER,
- * RK, MULRK, FORMULA-র সংরক্ষিত ফল (+STRING), BOOLERR।
- * অসমর্থিত: BIFF5 ও আগের, এনক্রিপ্ট করা ফাইল, তারিখ ফরম্যাট রূপান্তর
- * (Excel serial সংখ্যা হিসেবেই আসবে — .xlsx parser-এর মতোই)।
+ * RK, MULRK, FORMULA-র সংরক্ষিত ফল (+STRING), BOOLERR,
+ * FORMAT/XF দেখে তারিখ-ফরম্যাট cell ISO তারিখে (SheetJS-এর মতো)।
+ * অসমর্থিত: BIFF5 ও আগের, এনক্রিপ্ট করা ফাইল।
  */
 object XlsParser {
     private const val MAX_ROWS = 5000
@@ -172,6 +172,8 @@ object XlsParser {
             .order(ByteOrder.LITTLE_ENDIAN).int
         var sheetOffset = -1
         var sst: List<String> = emptyList()
+        val customFormats = mutableMapOf<Int, String>()
+        val xfFormatIds = mutableListOf<Int>()
         var pos = 0
         while (pos + 4 <= wb.size) {
             val id = u16(pos); val len = u16(pos + 2)
@@ -179,6 +181,13 @@ object XlsParser {
             if (data + len > wb.size) break
             when (id) {
                 0x0085 -> if (sheetOffset < 0 && len >= 4) sheetOffset = i32(data)
+                0x041E -> if (len >= 5) { // FORMAT: ifmt + XLUnicodeString
+                    val ifmt = u16(data); val cch = u16(data + 2)
+                    customFormats[ifmt] =
+                        readUnicode(wb, data + 4, cch).first
+                }
+                0x00E0 -> if (len >= 4) // XF: ifnt, ifmt, ...
+                    xfFormatIds.add(u16(data + 2))
                 0x00FC -> { // SST + পরের CONTINUE গুলো
                     val segments = mutableListOf(wb.copyOfRange(data, data + len))
                     var next = data + len
@@ -201,6 +210,12 @@ object XlsParser {
             throw IllegalArgumentException(".xls-এ worksheet পাওয়া যায়নি")
 
         val cells = sortedMapOf<Int, MutableMap<Int, String>>()
+        fun numCell(value: Double, ixfe: Int): String {
+            val fmtId = xfFormatIds.getOrElse(ixfe) { 0 }
+            return if (ExcelDates.isDateFormat(fmtId, customFormats[fmtId]))
+                ExcelDates.serialToIso(value) ?: numText(value)
+            else numText(value)
+        }
         fun put(row: Int, col: Int, value: String) {
             if (row in 0 until MAX_ROWS && col in 0 until MAX_COLS)
                 cells.getOrPut(row) { mutableMapOf() }[col] = value
@@ -213,15 +228,16 @@ object XlsParser {
             when (id) {
                 0x000A -> break // EOF
                 0x0203 -> if (len >= 14) put(u16(d), u16(d + 2),
-                    numText(ByteBuffer.wrap(wb, d + 6, 8)
-                        .order(ByteOrder.LITTLE_ENDIAN).double))
+                    numCell(ByteBuffer.wrap(wb, d + 6, 8)
+                        .order(ByteOrder.LITTLE_ENDIAN).double, u16(d + 4)))
                 0x027E -> if (len >= 10) put(u16(d), u16(d + 2),
-                    numText(rkValue(i32(d + 6))))
+                    numCell(rkValue(i32(d + 6)), u16(d + 4)))
                 0x00BD -> if (len >= 6) { // MULRK
                     val row = u16(d); var col = u16(d + 2)
                     var p = d + 4
                     while (p + 6 <= d + len - 2) {
-                        put(row, col++, numText(rkValue(i32(p + 2))))
+                        put(row, col++,
+                            numCell(rkValue(i32(p + 2)), u16(p)))
                         p += 6
                     }
                 }
@@ -243,9 +259,9 @@ object XlsParser {
                                 if (wb[d + 8].toInt() != 0) "true" else "false")
                             else -> put(row, col, "")
                         }
-                    } else put(row, col, numText(
+                    } else put(row, col, numCell(
                         ByteBuffer.wrap(wb, d + 6, 8)
-                            .order(ByteOrder.LITTLE_ENDIAN).double))
+                            .order(ByteOrder.LITTLE_ENDIAN).double, u16(d + 4)))
                 }
                 0x0207 -> { // STRING: আগের FORMULA-র লেখা ফল
                     val cell = pendingFormulaCell

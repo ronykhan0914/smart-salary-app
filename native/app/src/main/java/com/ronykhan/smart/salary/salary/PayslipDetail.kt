@@ -51,4 +51,21 @@ object PayslipDetail {
         return Detail(structure, monthlyTotal, s.tiffinTotal, s.nightTotal,
             s.overtimeHours, structure.otRate, s.otTotal, p.gross, p.deductions, p.net, inputs)
     }
+
+    /**
+     * স্ক্রিনের slip() হিসাব থেকেই PDF বিবরণ (মূল printPayslip একই
+     * slip() HTML ছাপে — স্ক্রিন = PDF)। গ্রেড-সূত্রে নতুন basic নয়;
+     * উপাদান/OT হার/ti/ni/gross/net সব স্ক্রিনের মান।
+     */
+    fun buildFromCalc(calc: SalaryLogic.PayslipCalc, inputs: Inputs): Detail {
+        val c = calc.components
+        val structure = SalaryCalculator.Structure(
+            basic = c["basic"] ?: 0.0, house = c["house"] ?: 0.0,
+            medical = c["medical"] ?: 0.0, travel = c["travel"] ?: 0.0,
+            food = c["food"] ?: 0.0, otRate = calc.otRate)
+        return Detail(
+            structure, calc.salaryTotal, calc.tiffin, calc.night,
+            calc.hours, calc.otRate, calc.ot, calc.gross,
+            calc.deductions, calc.net, inputs)
+    }
 }

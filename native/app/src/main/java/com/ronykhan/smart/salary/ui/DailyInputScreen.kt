@@ -36,15 +36,15 @@ fun DutySummaryCard(
     val s = SalaryLogic.dutySummary(records, structure, ym,
         officialHolidays, otherHolidays, allRecords)
     SectionCard("ডিউটি ও ওভারটাইম সারাংশ — ${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}") {
+        // চূড়ান্ত totalsCard (index.html:4420-4432) হুবহু সারি
         val cells = listOf(
-            "মোট কাজের দিন" to bn(s.workDays), "A শিফট" to bn(s.shiftA),
-            "B শিফট" to bn(s.shiftB), "General ডিউটি" to bn(s.shiftGeneral),
-            "Off / ছুটি" to bn(s.offLeave), "অনুপস্থিত" to bn(s.absent),
-            "সাপ্তাহিক ছুটি" to bn(s.weeklyOff),
-            "শুক্রবারে ডিউটি/এন্ট্রি" to bn(s.fridayEntries),
             "মোট কার্যদিবস" to bn(s.workingDays ?: 0),
             "অবশিষ্ট কার্যদিবস" to bn(s.remainingWorkdays ?: 0),
-            "মোট ওভারটাইম ঘণ্টা" to bn(s.otHours)
+            "A Shift" to bn(s.shiftA), "B Shift" to bn(s.shiftB),
+            "General Shift" to bn(s.shiftGeneral),
+            "অনুপস্থিত" to bn(s.absent), "ছুটি" to bn(s.leave),
+            "সাপ্তাহিক ছুটি" to bn(s.weeklyOff),
+            "মোট ওভারটাইম" to "${bn(s.otHours)} ঘণ্টা"
         )
         cells.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -69,12 +69,9 @@ fun DutySummaryCard(
                 BnFormat.tk(SalaryCalculator.round2(cat.bill)))
         }
         RowKV("মোট মূল মজুরি", BnFormat.tk(SalaryCalculator.round2(s.wage)))
-        RowKV("ওভারটাইম হার", "${BnFormat.tk(SalaryCalculator.round2(s.otRate))} / ঘণ্টা")
         RowKV("মোট ওভারটাইম টাকা", BnFormat.tk(SalaryCalculator.round2(s.otMoney)))
         RowKV("টিফিন বিল", BnFormat.tk(s.tiffin))
         RowKV("নাইট বিল", BnFormat.tk(s.night))
-        RowKV("মোট প্রাপ্য (দৈনিক হিসাব)",
-            BnFormat.tk(SalaryCalculator.round2(s.totalPay)), bold = true, mint = true)
     }
 }
 
@@ -112,13 +109,11 @@ fun DailyInputScreen(
     var status by remember { mutableStateOf("কাজ") }
     var shift by remember { mutableStateOf("A") }
     var otHours by remember { mutableStateOf(0.0) }
-    var leaveType by remember { mutableStateOf("leave") }
     LaunchedEffect(selectedDate.toString()) {
         val e = all.firstOrNull { it.date == selectedDate.toString() }
         status = e?.status ?: "কাজ"
         shift = e?.shift?.takeIf { it in listOf("A", "B", "General") } ?: "A"
         otHours = e?.overtimeHours ?: 0.0
-        leaveType = e?.leaveType ?: "leave"
     }
 
     val holidays = remember { SalaryStore(context).loadHolidays() }
@@ -214,15 +209,9 @@ fun DailyInputScreen(
                         RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
             }
             FieldLabel("ডিউটির অবস্থা")
+            // মূল দৈনিক ইনপুটে ছুটির ধরন বাছাই নেই; auto ছুটি
+            // সবসময় নৈমিত্তিক (leave) — ধরন ছুটির হিসাব পেজে।
             ChoiceGrid(DayOptions.STATUSES, status, columns = 2) { status = it }
-            if (status == "ছুটি") {
-                FieldLabel("ছুটির ধরন")
-                ChoiceGrid(DayOptions.LEAVE_TYPES.map { it.second },
-                    DayOptions.LEAVE_TYPES.firstOrNull { it.first == leaveType }?.second
-                        ?: "নৈমিত্তিক ছুটি", columns = 2) { label ->
-                    leaveType = DayOptions.LEAVE_TYPES.first { it.second == label }.first
-                }
-            }
             FieldLabel("শিফট নির্বাচন")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(Triple("A", "A Shift", "এ শিফট"), Triple("B", "B Shift", "বি শিফট"),
@@ -256,8 +245,7 @@ fun DailyInputScreen(
             Button(onClick = {
                 // অনুপস্থিত/ছুটিতে টিফিন/নাইট শূন্য (preview dayCalc হুবহু)
                 val rec = DailyRecord(selectedDate.toString(), status, shift, otHours,
-                    preview.tiffin, preview.night,
-                    if (status == "ছুটি") leaveType else null)
+                    preview.tiffin, preview.night, null)
                 localSaved = localSaved.filter { it.date != rec.date } + rec
                 localDeleted = localDeleted - rec.date
                 onSave(rec)

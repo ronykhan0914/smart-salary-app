@@ -168,12 +168,11 @@ class SalaryStore(context: Context) {
     fun restoreMonthlyJson(raw: String) {
         val arr = JSONArray(raw)
         require(arr.length() <= 20000) { "বেতন রেকর্ডের সংখ্যা সীমা অতিক্রম করেছে" }
+        // মূল applyBk যাচাই: শুধু rec array ও প্রতিটি সারি object;
+        // y/m অবৈধ সারি সংরক্ষিত থাকে, recs()/loadMonthly তা বাদ দেয়।
         for (i in 0 until arr.length()) {
-            val row = arr.optJSONObject(i)
-                ?: throw IllegalArgumentException("বেতন রেকর্ডের গঠন সঠিক নয়")
-            require(row.optInt("y") > 0 && row.optInt("m") in 1..12) {
-                "বেতন রেকর্ডের মাস/বছর সঠিক নয়"
-            }
+            arr.optJSONObject(i)
+                ?: throw IllegalArgumentException("বেতন-তথ্যের গঠন সঠিক নয়")
         }
         prefs.edit().putString(key("monthly_records"), arr.toString()).apply()
     }
@@ -183,11 +182,8 @@ class SalaryStore(context: Context) {
         val arr = JSONArray(raw)
         require(arr.length() <= 20000) { "ছুটির রেকর্ডের সংখ্যা সীমা অতিক্রম করেছে" }
         for (i in 0 until arr.length()) {
-            val row = arr.optJSONObject(i)
+            arr.optJSONObject(i)
                 ?: throw IllegalArgumentException("ছুটির রেকর্ডের গঠন সঠিক নয়")
-            require(row.optJSONArray("dates") != null) {
-                "ছুটির রেকর্ডের গঠন সঠিক নয়"
-            }
         }
         prefs.edit().putString(key("leave_records"), arr.toString()).apply()
     }
@@ -198,7 +194,14 @@ class SalaryStore(context: Context) {
         return runCatching {
             val arr = JSONArray(raw)
             (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
+                parseMonthlyRecord(arr.getJSONObject(i))
+            }.filter { it.y > 0 && it.m in 1..12 }
+                .sortedWith(compareBy({ it.y }, { it.m }))
+        }.getOrDefault(emptyList())
+    }
+
+    /** একটি মাসিক রেকর্ড JSON → MonthlyRecord (সব ক্ষেত্র, undefined-সহ) */
+    fun parseMonthlyRecord(o: JSONObject): MonthlyRecord =
                 MonthlyRecord(
                     y = o.optInt("y"), m = o.optInt("m"),
                     pay = o.optDouble("pay"),
@@ -246,12 +249,14 @@ class SalaryStore(context: Context) {
                     adj = if (o.has("adj") && !o.isNull("adj")) o.optDouble("adj") else null,
                     v = o.optInt("v"),
                     calcVersion = o.optInt("calcVersion"),
+                    hasFestival = o.has("festival") && !o.isNull("festival"),
+                    src = o.optString("src").ifEmpty { null },
+                    leaveDays = if (o.has("leaveDays") && !o.isNull("leaveDays"))
+                        o.optInt("leaveDays") else null,
+                    dutyDays = if (o.has("dutyDays") && !o.isNull("dutyDays"))
+                        o.optInt("dutyDays") else null,
                     updatedAt = o.optLong("_ssUpdatedAt")
                 )
-            }.filter { it.y > 0 && it.m in 1..12 }
-                .sortedWith(compareBy({ it.y }, { it.m }))
-        }.getOrDefault(emptyList())
-    }
 
     fun saveMonthly(list: List<MonthlyRecord>) {
         // সিঙ্ক timestamp (PR #112): বদলে যাওয়া সারিতে _ssUpdatedAt=এখন,
@@ -272,7 +277,7 @@ class SalaryStore(context: Context) {
             val o = JSONObject()
                 .put("y", r.y).put("m", r.m)
                 .put("sal", r.sal).put("shift", r.shift)
-                .put("festival", r.festival).put("tn", r.tn)
+                .put("tn", r.tn)
                 .put("tAuto", r.tAuto)
                 .put("manualFields", r.manualFields).put("arrears", r.arrears)
             // undefined ক্ষেত্র undefined-ই থাকে (calcR/monthMoney শর্তের জন্য)
@@ -282,6 +287,10 @@ class SalaryStore(context: Context) {
             if (r.hasOt) o.put("ot", r.ot)
             if (r.hasTransport) o.put("transport", r.transport)
             if (r.hasAdjustment) o.put("adjustment", r.adjustment)
+            if (r.hasFestival) o.put("festival", r.festival)
+            r.src?.let { o.put("src", it) }
+            r.leaveDays?.let { o.put("leaveDays", it) }
+            r.dutyDays?.let { o.put("dutyDays", it) }
             if (r.compactHistory) o.put("compactHistory", true)
             if (r.e.isNotEmpty()) o.put("e", JSONObject(r.e))
             r.finalizedAt?.let { o.put("finalizedAt", it) }
@@ -420,8 +429,120 @@ class SalaryStore(context: Context) {
     }.getOrDefault(JSONObject())
 
     fun restoreFundJson(raw: String) {
-        val obj = JSONObject(raw) // malformed হলে exception, আগেরটা অক্ষত
-        prefs.edit().putString(key("fund_hist"), obj.toString()).apply()
+        // মূল applyBk: fund object বা array দুটোই বৈধ
+        val parsed: Any = try { JSONObject(raw) } catch (e: Exception) {
+            JSONArray(raw) }
+        prefs.edit().putString(key("fund_hist"), parsed.toString()).apply()
+    }
+
+    /** legacy fund_hist: {বছর: [১২ মাসের তহবিল]} আকারে পড়া */
+    fun fundHistMap(): Map<Int, List<Double>> {
+        val obj = exportFundJson()
+        val out = mutableMapOf<Int, List<Double>>()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val year = k.toIntOrNull() ?: continue
+            val arr = obj.optJSONArray(k) ?: continue
+            out[year] = (0 until arr.length()).map { arr.optDouble(it) }
+        }
+        return out
+    }
+
+    /**
+     * JSON ইতিহাস আমদানির fund মেশানো (মূল importHistoryFile হুবহু):
+     * আগের মান ০/না থাকলে ও নতুন মান থাকলেই বসে।
+     */
+    fun mergeFundHistJson(incoming: JSONObject) {
+        val all = exportFundJson()
+        val years = incoming.keys()
+        while (years.hasNext()) {
+            val y = years.next()
+            val vals = incoming.optJSONArray(y) ?: continue
+            val dest = all.optJSONArray(y) ?: JSONArray()
+            while (dest.length() < 12) dest.put(0)
+            for (i in 0 until vals.length()) {
+                val v = vals.optDouble(i)
+                if (v != 0.0 && dest.optDouble(i) == 0.0) dest.put(i, v)
+            }
+            all.put(y, dest)
+        }
+        prefs.edit().putString(key("fund_hist"), all.toString()).apply()
+    }
+
+    /**
+     * সার্ভার/backup profile JSON থেকে বেতন কাঠামো (মূল getU মিশ্রণ):
+     * profile-এর e/adj/বোনাস/কর্তনই কাঠামো; nightTiffinRules দিলে তা,
+     * না দিলে বর্তমান নিয়ম অক্ষত। profile-এ কাঠামোর কোনো চিহ্ন না
+     * থাকলে null (বর্তমান কাঠামো বদলাবে না)।
+     */
+    fun structureFromProfileJson(
+        prof: JSONObject,
+        rules: List<SalaryCalculator.NightTiffinRule>? = null
+    ): SalaryStructureData? {
+        val e = prof.optJSONObject("e")
+        val hasStructure = e != null || prof.has("adj") || prof.has("attB") ||
+            prof.has("fundDed") || prof.has("busDed")
+        if (!hasStructure) return null
+        val cur = loadStructure()
+        fun num(o: JSONObject?, k: String, old: Double) =
+            if (o != null && o.has(k) && !o.isNull(k)) o.optDouble(k, old) else old
+        val extra = e?.keys()?.asSequence()
+            ?.filter { it !in setOf("basic", "house", "medical", "travel", "food") }
+            ?.associateWith { e.optDouble(it) }
+            ?: cur?.extraComponents ?: emptyMap()
+        val months = when {
+            prof.optJSONArray("festivalMonths") != null ->
+                prof.optJSONArray("festivalMonths")!!.let { arr ->
+                    (0 until arr.length()).joinToString(",") {
+                        arr.optInt(it).toString() } }
+            prof.has("festivalMonths") && !prof.isNull("festivalMonths") ->
+                prof.optString("festivalMonths")
+            else -> cur?.festivalMonths ?: ""
+        }
+        return SalaryStructureData(
+            basic = num(e, "basic", cur?.basic ?: 0.0),
+            house = num(e, "house", cur?.house ?: 0.0),
+            medical = num(e, "medical", cur?.medical ?: 0.0),
+            travel = num(e, "travel", cur?.travel ?: 0.0),
+            food = num(e, "food", cur?.food ?: 0.0),
+            adj = num(prof, "adj", cur?.adj ?: 0.0),
+            attB = num(prof, "attB", cur?.attB ?: 0.0),
+            shiftB = num(prof, "shiftB", cur?.shiftB ?: 0.0),
+            festivalBonus = num(prof, "festivalBonus", cur?.festivalBonus ?: 0.0),
+            festivalMonths = months,
+            fundDed = when {
+                prof.has("fundDed") && !prof.isNull("fundDed") ->
+                    prof.optDouble("fundDed")
+                prof.has("pfDed") -> prof.optDouble("pfDed")
+                else -> cur?.fundDed ?: 0.0
+            },
+            busDed = num(prof, "busDed", cur?.busDed ?: 0.0),
+            arrears = num(prof, "arrears", cur?.arrears ?: 0.0),
+            relativeDed = num(prof, "relativeDed", cur?.relativeDed ?: 0.0),
+            loan = num(prof, "loan", cur?.loan ?: 0.0),
+            qsDed = num(prof, "qsDed", cur?.qsDed ?: 0.0),
+            maternityAdjustment = num(prof, "maternityAdjustment",
+                cur?.maternityAdjustment ?: 0.0),
+            advance = num(prof, "advance", cur?.advance ?: 0.0),
+            incomeTax = num(prof, "incomeTax", cur?.incomeTax ?: 0.0),
+            stamp = num(prof, "stamp", cur?.stamp ?: 0.0),
+            unpaidDed = num(prof, "unpaidDed", cur?.unpaidDed ?: 0.0),
+            extraComponents = extra,
+            nightTiffinRules = rules ?: cur?.nightTiffinRules)
+    }
+
+    /** profile এলে কাঠামোও হালনাগাদ (restore/লগইন — মূল getU-এর মতো) */
+    fun applyProfileStructure(
+        prof: JSONObject,
+        rules: List<SalaryCalculator.NightTiffinRule>? = null
+    ) {
+        structureFromProfileJson(prof, rules)?.let { saveStructure(it) }
+            ?: rules?.let { r ->
+                val current = loadStructure()
+                    ?: SalaryStructureData.fromTotal(0.0)
+                saveStructure(current.copy(nightTiffinRules = r))
+            }
     }
 
     // ----- পে স্লিপ ডিজাইন -----

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.ronykhan.smart.salary.data.DailyRecord
+import com.ronykhan.smart.salary.data.ProfileStore
 import com.ronykhan.smart.salary.data.DayOptions
 import com.ronykhan.smart.salary.payslip.PayslipPdf
 import com.ronykhan.smart.salary.salary.LeaveRecord
@@ -48,6 +49,29 @@ val BN_MONTHS = listOf("জানুয়ারি", "ফেব্রুয়�
     "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")
 
 fun monthLabel(ym: YearMonth) = "${BN_MONTHS[ym.monthValue - 1]} ${bnYear(ym.year)}"
+
+/**
+ * মূল recs(): saved + profile hist/detail মিশিয়ে calcR পুনঃহিসাব।
+ * ইতিহাস/রিপোর্ট/পে-স্লিপ সব জায়গায় এই তালিকাই (কাঁচা pay নয়)।
+ */
+fun loadRecs(
+    context: android.content.Context, store: SalaryStore,
+    structure: com.ronykhan.smart.salary.salary.SalaryStructureData,
+    saved: List<MonthlyRecord> = store.loadMonthly()
+): List<MonthlyRecord> {
+    val profile = ProfileStore(context).load()
+    val hist = runCatching {
+        val arr = JSONArray(profile.histJson)
+        (0 until arr.length()).mapNotNull { i ->
+            val row = arr.optJSONArray(i) ?: return@mapNotNull null
+            (0 until row.length()).map { row.optDouble(it) }
+        }
+    }.getOrDefault(emptyList())
+    val detail = runCatching {
+        store.parseMonthlyRecord(org.json.JSONObject(profile.detailJson))
+    }.getOrNull()
+    return SalaryLogic.recsMerge(saved, structure, hist, detail)
+}
 
 /** মূল tk(): '৳' + bn(n) — বাংলা সংখ্যায় */
 fun tk(v: Double): String = BnFormat.tk(v)
@@ -418,7 +442,8 @@ fun HistoryScreen(
     // ফাইল পড়ে সারাংশ দেখানো হয়; নিশ্চিত না করলে কিছুই সংরক্ষিত হয় না।
     var pendingImport by remember {
         mutableStateOf<ParityBatch4Logic.ImportCheck.Ready?>(null) }
-    var pendingJson by remember { mutableStateOf<List<MonthlyRecord>?>(null) }
+    var pendingJson by remember {
+        mutableStateOf<Pair<List<MonthlyRecord>, org.json.JSONObject?>?>(null) }
     fun checkRows(rows: List<List<String>>) {
         when (val check = ParityBatch4Logic.checkSheetRows(rows,
             monthly.map { "${it.y}-${it.m}" }.toSet())) {
@@ -458,20 +483,17 @@ fun HistoryScreen(
             val fresh = mutableListOf<MonthlyRecord>()
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
-                val y = o.optInt("y"); val m = o.optInt("m")
-                if (y > 0 && m in 1..12 &&
-                    monthly.none { it.y == y && it.m == m } &&
-                    fresh.none { it.y == y && it.m == m }) {
-                    fresh.add(MonthlyRecord(y, m,
-                        pay = o.optDouble("pay"), fund = o.optDouble("fund"),
-                        oh = if (o.has("oh") && !o.isNull("oh"))
-                            o.optDouble("oh") else null,
-                        tAuto = o.optBoolean("tAuto", false)))
+                // মূল importHistoryFile: rec-এর সব ক্ষেত্র হুবহু
+                val r = store.parseMonthlyRecord(o)
+                if (r.y > 0 && r.m in 1..12 &&
+                    monthly.none { it.y == r.y && it.m == r.m } &&
+                    fresh.none { it.y == r.y && it.m == r.m }) {
+                    fresh.add(r)
                 }
             }
             if (fresh.isEmpty())
                 notice = "নতুন কোনো মাস পাওয়া যায়নি। সব মাস আগেই সংরক্ষিত আছে।"
-            else pendingJson = fresh
+            else pendingJson = fresh to root.optJSONObject("fund")
         }.onFailure { notice = "JSON পড়া যায়নি: ${it.message}" }
     }
     // নমুনা শীট download: ফাইল হিসেবে সংরক্ষণ (মূল Blob download হুবহু)
@@ -490,9 +512,15 @@ fun HistoryScreen(
         }.onFailure { notice = "নমুনা শীট সংরক্ষণ হয়নি: ${it.message}" }
     }
 
-    val yearRecords = monthly.filter { it.y == year }
-    val allReceived = monthly.sumOf { it.pay }
-    val allFund = monthly.sumOf { max(0.0, it.fund) }
+    // মূল salaryHistoryView: R = recs() (calcR পুনঃহিসাবসহ),
+    // fund = rec.fund ?? legacy fund_hist
+    val recs = loadRecs(context, store, structure, monthly)
+    val fundHist = remember(monthly) { store.fundHistMap() }
+    fun fundFor(r: MonthlyRecord?) =
+        SalaryLogic.legacyFundFor(r, r?.y ?: year, r?.m ?: 1, fundHist)
+    val yearRecords = recs.filter { it.y == year }
+    val allReceived = recs.sumOf { it.pay }
+    val allFund = recs.sumOf { fundFor(it) }
     val allEarned = allReceived + allFund
 
     // আমদানি নিশ্চিতকরণ (মূল confirm হুবহু)
@@ -517,7 +545,7 @@ fun HistoryScreen(
                     Text("বাতিল") }
             })
     }
-    pendingJson?.let { fresh ->
+    pendingJson?.let { (fresh, fundObj) ->
         AlertDialog(
             onDismissRequest = { pendingJson = null },
             title = { Text("ইতিহাস আমদানি") },
@@ -526,6 +554,8 @@ fun HistoryScreen(
             confirmButton = {
                 TextButton(onClick = {
                     fresh.forEach { monthly = store.upsertMonthly(it) }
+                    // মূল: fund_hist মেশানো (আগের মান থাকলে অক্ষত)
+                    fundObj?.let { store.mergeFundHistJson(it) }
                     notice = "${bn(fresh.size)} মাসের পুরোনো ইতিহাস যোগ " +
                         "হয়েছে। আগে থেকে থাকা মাস অপরিবর্তিত আছে।"
                     pendingJson = null
@@ -664,19 +694,31 @@ fun HistoryScreen(
                     !autoMode && payText.isBlank() && !detailed ->
                         notice = "প্রাপ্ত মোট বেতন লিখুন, অথবা স্বয়ংক্রিয় হিসাবে ফিরুন।"
                     else -> {
+                        // মূল saveMonth/saveDetailedMonth হুবহু:
+                        // সাধারণ v:2 + add/ded + leave/duty snapshot;
+                        // বিস্তারিত রেকর্ডে pay/tn সংরক্ষিত হয় না
+                        // (calcR পুনঃহিসাবে pay আসে)।
                         val rec = if (detailed) detailedCalc.copy(
-                            otRate = structure.otRate, tn = auto.tn)
+                            otRate = structure.otRate, tn = 0.0,
+                            pay = 0.0, hasPay = false)
                         else MonthlyRecord(
-                            y = formYear, m = formMonth, sal = auto.base,
+                            y = formYear, m = formMonth, v = 2, sal = auto.base,
                             bonus = auto.att, shift = auto.shift, festival = auto.festival,
                             tn = auto.tn, otRate = auto.rate, oh = num(ohText), ot = auto.ot,
                             fund = num(fundText), transport = auto.bus,
-                            pay = if (autoMode) auto.total
-                                  else max(0.0, num(payText)),
+                            add = auto.att + auto.shift + auto.festival +
+                                auto.ot + auto.tn,
+                            ded = num(fundText) + auto.bus,
+                            leaveDays = auto.bonuses.leaveDays,
+                            dutyDays = auto.bonuses.dutyDays,
+                            pay = SalaryCalculator.round2(
+                                if (autoMode) auto.total
+                                else max(0.0, num(payText))),
                             tAuto = autoMode)
                         monthly = store.upsertMonthly(rec)
                         notice = "${BN_MONTHS[formMonth - 1]} ${bnYear(formYear)} সংরক্ষিত — " +
-                            "প্রাপ্য ${BnFormat.tk(rec.pay)}"
+                            "প্রাপ্য ${BnFormat.tk(
+                                if (detailed) detailedCalc.pay else rec.pay)}"
                         editing = rec
                     }
                 }
@@ -713,13 +755,13 @@ fun HistoryScreen(
             var totalPay = 0.0; var totalFund = 0.0; var totalOtH = 0.0; var totalOtBill = 0.0
             (1..12).forEach { m ->
                 val r = yearRecords.firstOrNull { it.m == m }
-                val f = r?.let { max(0.0, it.fund) } ?: 0.0
-                val hours = r?.oh ?: all.filter {
-                    it.date.startsWith(YearMonth.of(year, m).toString())
-                }.sumOf { it.overtimeHours }
+                val f = SalaryLogic.legacyFundFor(r, year, m, fundHist)
+                val hours = SalaryLogic.monthOtHours(
+                    all, YearMonth.of(year, m), r)
                 val otBill = if (r != null && r.ot > 0) r.ot
                     else hours * (r?.otRate ?: structure.otRate)
-                if (r != null) { totalPay += r.pay; totalFund += f }
+                if (r != null) totalPay += r.pay
+                totalFund += f // legacy fund মাসের রেকর্ড না থাকলেও মোটে
                 totalOtH += hours; totalOtBill += otBill
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(BN_MONTHS[m - 1], color = TextMain, fontSize = 12.sp,
@@ -809,7 +851,8 @@ fun ReportScreen(
     val context = LocalContext.current
     val store = remember { SalaryStore(context) }
     val structure = remember(monthlyTotal) { store.structureOrDefault(monthlyTotal) }
-    val monthly = remember { store.loadMonthly() }
+    // মূল reportsView(u, R): R = recs() calcR পুনঃহিসাবসহ
+    val monthly = remember { loadRecs(context, store, structure) }
     var year by remember { mutableStateOf(ym.year) }
     var month by remember { mutableStateOf(ym.monthValue) } // 0 = সারা বছর
     var kind by remember { mutableStateOf("ot") }
@@ -1011,16 +1054,59 @@ fun ReportScreen(
         }
 
         var pdfMsg by remember { mutableStateOf("") }
-        fun reportText(): String =
-            "বছর: ${bnYear(year)} · মাস: " +
-                (if (month == 0) "সারা বছর" else BN_MONTHS[month - 1]) + "\n" +
-                "মোট OT ঘণ্টা: ${bn(hours)} · OT বিল: ${BnFormat.tk(total { it.ot })}\n" +
-                "মোট আয়: ${BnFormat.tk(total { it.total })}\n\n" +
-                rows.joinToString("\n") { (e, c) ->
-                    "${e.date} · ${e.shift} · OT ${bn(e.overtimeHours)} · ${e.status} · " +
-                        "মজুরি ${BnFormat.tk(c.wage)} · OT বিল ${BnFormat.tk(c.ot)} · " +
-                        "মোট ${BnFormat.tk(c.total)}"
+        fun reportText(): String {
+            // মূল printCurrentPage পুরো রিপোর্ট পেজ ছাপে: KPI, শাখা
+            // বিশ্লেষণ, সংরক্ষিত বেতন ও দিনভিত্তিক বিস্তারিত সবই PDF-এ।
+            val saved = monthly.filter {
+                it.y == year && (kind == "annual" || month == 0 || it.m == month) }
+            val sb = StringBuilder()
+            sb.append("বছর: ${bnYear(year)} · মাস: ")
+                .append(if (month == 0) "সারা বছর" else BN_MONTHS[month - 1])
+                .append(" · শিফট: ")
+                .append(if (shiftFilter == "all") "সব শিফট" else shiftFilter)
+                .append("\n\n")
+            sb.append("মোট OT ঘণ্টা: ${bn(hours)} · OT বিল: ")
+                .append("${BnFormat.tk(total { it.ot })} · OT দিন: ")
+                .append("${bn(otRows.size)}\n")
+            sb.append("মোট দৈনিক আয়: ${BnFormat.tk(total { it.total })} · ")
+                .append("মূল মজুরি: ${BnFormat.tk(total { it.wage })} · ")
+                .append("টিফিন ও নাইট: ")
+                .append("${BnFormat.tk(total { it.tiffin + it.night })}\n")
+            sb.append("উপস্থিতি: ${bn(count("কাজ") + count("উপস্থিত"))} · ")
+                .append("ছুটি: ${bn(count("ছুটি"))} · ")
+                .append("অনুপস্থিতি: ${bn(count("অনুপস্থিত"))}\n\n")
+            sb.append("শিফটভিত্তিক বিশ্লেষণ\n")
+            shifts.forEach { (key, name) ->
+                val a = rows.filter { it.first.shift == key }
+                sb.append("$name · ${bn(a.size)} দিন / ")
+                    .append("${bn(a.sumOf { it.first.overtimeHours })} ঘণ্টা · ")
+                    .append("${BnFormat.tk(a.sumOf { it.second.ot })}\n")
+            }
+            sb.append("\nOT ঘণ্টার ধরন\n")
+            otRows.map { it.first.overtimeHours }.distinct().sorted()
+                .forEach { h ->
+                    val a = otRows.filter { it.first.overtimeHours == h }
+                    sb.append("${bn(h)} ঘণ্টা · ${bn(a.size)} দিন · ")
+                        .append("${BnFormat.tk(a.sumOf { it.second.ot })}\n")
                 }
+            sb.append("\nসংরক্ষিত বেতন ইতিহাস\n")
+            if (saved.isEmpty()) sb.append("কোনো রেকর্ড নেই।\n")
+            saved.forEach {
+                sb.append("${BN_MONTHS[it.m - 1]} ${bnYear(it.y)} · ")
+                    .append("${BnFormat.tk(it.pay)}\n")
+            }
+            sb.append("সংরক্ষিত বেতন মোট: ")
+                .append("${BnFormat.tk(saved.sumOf { it.pay })}\n\n")
+            sb.append("দিনভিত্তিক বিস্তারিত\n")
+            sb.append(rows.joinToString("\n") { (e, c) ->
+                "${e.date} · ${e.shift} · OT ${bn(e.overtimeHours)} · " +
+                    "${e.status} · মজুরি ${BnFormat.tk(c.wage)} · " +
+                    "OT বিল ${BnFormat.tk(c.ot)} · " +
+                    "টিফিন/নাইট ${BnFormat.tk(c.tiffin + c.night)} · " +
+                    "মোট ${BnFormat.tk(c.total)}"
+            })
+            return sb.toString()
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = {
                 pdfMsg = com.ronykhan.smart.salary.payslip.TextPdf.share(
@@ -1065,6 +1151,7 @@ fun PayslipScreen(
     designation: String = "", employeeId: String = "", company: String = "",
     grade: Int = 3, doj: String = "", division: String = "", department: String = "",
     section: String = "", unitFloor: String = "", line: String = "",
+    presentFallback: Int = 0,
     onOpenInput: () -> Unit = {}, onOpenHistory: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -1107,9 +1194,17 @@ fun PayslipScreen(
     val years = (monthly.map { it.y } + daily.mapNotNull {
         it.date.substring(0, 4).toIntOrNull()
     } + slipYm.year).distinct().sorted()
-    val rec = monthly.firstOrNull { it.y == slipYm.year && it.m == slipYm.monthValue }
     val entries = SalaryLogic.monthRecords(daily, slipYm)
     val holidays = remember { store.loadHolidays() }
+    // মূল slip(): রেকর্ড না থাকলে সর্বশেষ দৈনিক মাসের draft বসে;
+    // অন্য মাসে খালি স্লিপ (অন্য মাসের বেতন নয়)।
+    val draft = SalaryLogic.draftPayslip(
+        daily, structure, holidays.first, holidays.second)
+    val savedRec = loadRecs(context, store, structure, monthly)
+        .firstOrNull { it.y == slipYm.year && it.m == slipYm.monthValue }
+    val isDraft = savedRec == null && draft != null &&
+        draft.y == slipYm.year && draft.m == slipYm.monthValue
+    val rec = savedRec ?: if (isDraft) draft else null
     val cal = SalaryLogic.workCalendar(daily, slipYm, holidays.first, holidays.second)
     val bonuses = SalaryLogic.autoBonuses(daily, slipYm, structure,
         holidays.first, holidays.second)
@@ -1121,64 +1216,27 @@ fun PayslipScreen(
         it.date in cal.workingDates &&
             it.status !in listOf("অনুপস্থিত", "অনুপস্থিতি", "ছুটি", "সরকারি ছুটি")
     }.map { it.date }.distinct().size
-    val presentShown = minOf(cal.workingDays, presentCount)
-    val hours = SalaryLogic.monthOtHours(daily, slipYm, rec)
-    val otRate = structure.otRate
-    val manualOnly = rec != null && !rec.tAuto && !rec.manualFields
-    val fund = max(0.0, rec?.fund ?: structure.fundDed)
+    // মূল presentShown: present || u.present fallback
+    val presentShown = minOf(cal.workingDays,
+        if (presentCount > 0) presentCount else presentFallback)
+    val calc = SalaryLogic.payslipCalc(daily, slipYm, structure, rec, bonuses)
+    val hours = calc.hours
+    val otRate = calc.otRate
+    val fund = calc.fund
     val maternity = max(0.0, rec?.maternityAdjustment ?: 0.0)
-    val bus = if (manualOnly) 0.0 else rec?.transport ?: structure.busDed
-    val arrears = if (manualOnly) 0.0 else rec?.arrears ?: 0.0
-    val bonus = when {
-        manualOnly -> 0.0
-        rec?.manualFields == true -> rec.bonus
-        bonuses.isComplete -> bonuses.attendanceBonus
-        else -> 0.0
-    }
-    val shiftBonus = when {
-        manualOnly -> 0.0
-        rec?.manualFields == true -> rec.shift
-        bonuses.isComplete -> bonuses.shiftBonus
-        else -> 0.0
-    }
-    val festival = when {
-        manualOnly -> 0.0
-        rec?.manualFields == true -> rec.festival
-        bonuses.isComplete -> rec?.festival?.takeIf { it > 0 } ?: bonuses.festivalBonus
-        else -> 0.0
-    }
-    val ot = if (manualOnly) 0.0 else hours * otRate
-    // সমন্বয় দ্বিগুণ নয়: auto-finalized রেকর্ডে adjustment-এ প্রোফাইল adj
-    // আগেই আছে; sal সংরক্ষিত থাকলে প্রোফাইল adj আবার যোগ হয় না (slip হুবহু)
-    val adjustment = when {
-        manualOnly -> 0.0
-        rec?.autoFinalized == true -> rec.adjustment
-        rec != null && rec.adjustment != 0.0 -> rec.adjustment
-        rec?.adj != null -> rec.adj!!
-        rec != null && rec.sal > 0 -> 0.0
-        else -> structure.adj
-    }
+    val bus = calc.bus
+    val arrears = calc.arrears
+    val bonus = calc.bonus
+    val shiftBonus = calc.shiftBonus
+    val festival = calc.festival
+    val ot = calc.ot
+    val adjustment = calc.adjustment
     val qs = rec?.qs ?: 0.0
-    val componentSum = structure.componentSum
-    val salaryTotal = if (manualOnly) max(0.0, rec!!.pay) + fund
-        else rec?.sal?.takeIf { it > 0 } ?: componentSum
-    val ti = if (manualOnly) 0.0 else entries.sumOf {
-        SalaryCalculator.dailyAllowances(
-            it.shift, it.overtimeHours, structure.effectiveRules).tiffin }
-    val ni = if (manualOnly) 0.0 else entries.sumOf {
-        SalaryCalculator.dailyAllowances(
-            it.shift, it.overtimeHours, structure.effectiveRules).night }
-    val p = SalaryCalculator.payslip(
-        salaryTotal = salaryTotal, tiffinNightTotal = ti + ni, arrears = arrears,
-        bonus = bonus, shiftBonus = shiftBonus, festival = festival, ot = ot,
-        adjustment = adjustment, fund = fund, bus = bus,
-        relativeDed = rec?.relativeDed ?: 0.0, loan = rec?.loan ?: 0.0,
-        qsDed = rec?.qsDed ?: 0.0, maternityAdjustment = maternity,
-        advance = rec?.advance ?: 0.0, absenceDed = rec?.absenceDed ?: 0.0,
-        tax = rec?.incomeTax ?: 0.0, stamp = rec?.stamp ?: 0.0,
-        unpaidDed = rec?.unpaidDed ?: 0.0
-    )
-    val missing = rec == null && entries.isEmpty()
+    val salaryTotal = calc.salaryTotal
+    val ti = calc.tiffin
+    val ni = calc.night
+    val p = SalaryCalculator.Payslip(calc.gross, calc.deductions, calc.net)
+    val missing = rec == null // মূল _missingMonth: draft/saved না থাকলেই
 
     val profileRows = listOf(
         "Name" to employeeName, "Designation" to designation, "Emp. ID" to employeeId,
@@ -1200,12 +1258,14 @@ fun PayslipScreen(
         "কিউ এস" to bn(qs), "ওভারটাইম ঘন্টা" to bn(hours),
         "ওভারটাইম/ঘন্টা:" to BnFormat.tk(otRate)
     )
-    fun comp(v: Double) = BnFormat.tk(if (manualOnly) 0.0 else v)
+    fun comp(v: Double) = BnFormat.tk(v)
+    // মূল slip(): উপাদান r.e snapshot (বর্তমানের সঙ্গে মেশানো), শুধু ৫টি সারি
     val earningRows = listOf(
-        "মূল মজুরী" to comp(structure.basic), "বাড়ি ভাড়া" to comp(structure.house),
-        "চিকিৎসা ভাতা" to comp(structure.medical),
-        "যাতায়াত ভাতা" to comp(structure.travel), "খাদ্য ভাতা" to comp(structure.food)) +
-        structure.extraComponents.map { (name, amount) -> name to comp(amount) } +
+        "মূল মজুরী" to comp(calc.components["basic"] ?: 0.0),
+        "বাড়ি ভাড়া" to comp(calc.components["house"] ?: 0.0),
+        "চিকিৎসা ভাতা" to comp(calc.components["medical"] ?: 0.0),
+        "যাতায়াত ভাতা" to comp(calc.components["travel"] ?: 0.0),
+        "খাদ্য ভাতা" to comp(calc.components["food"] ?: 0.0)) +
         listOf(
         "মোট বেতন" to BnFormat.tk(salaryTotal), "অর্জিত আয়" to "",
         "টিফিন বিল" to BnFormat.tk(ti), "নাইট বিল" to BnFormat.tk(ni),
@@ -1271,9 +1331,10 @@ fun PayslipScreen(
                 "বেতন ইতিহাসে তথ্য যোগ করলে এখানে সঠিক হিসাব দেখা যাবে।", color = TextMuted)
             OutlinedButton(onClick = onOpenHistory) { Text("বেতন ইতিহাসে যান") }
         }
-        if (rec == null && entries.isNotEmpty() && !bonuses.isComplete) SectionCard {
+        if (isDraft) SectionCard {
             Text("প্রাথমিক পে স্লিপ", color = Mint, fontWeight = FontWeight.Bold)
-            Text("মাসের সব তথ্য সম্পূর্ণ হলে চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।",
+            Text("${draft?.draftReason ?: ""}; মাসের সব তথ্য সম্পূর্ণ হলে " +
+                "চূড়ান্ত বেতন ও বোনাস পুনরায় হিসাব হবে।",
                 color = TextMuted)
         }
         SectionCard {
@@ -1357,9 +1418,11 @@ fun PayslipScreen(
                 name = employeeName, designation = designation,
                 id = employeeId, company = company,
                 period = "${BN_MONTHS[slipYm.monthValue - 1]} ${bnYear(slipYm.year)}",
-                basic = comp(structure.basic), house = comp(structure.house),
-                medical = comp(structure.medical),
-                travel = comp(structure.travel), food = comp(structure.food),
+                basic = comp(calc.components["basic"] ?: 0.0),
+                house = comp(calc.components["house"] ?: 0.0),
+                medical = comp(calc.components["medical"] ?: 0.0),
+                travel = comp(calc.components["travel"] ?: 0.0),
+                food = comp(calc.components["food"] ?: 0.0),
                 tiffin = BnFormat.tk(ti), night = BnFormat.tk(ni),
                 attendance = bn(presentShown), ot = BnFormat.tk(ot),
                 shift = BnFormat.tk(shiftBonus),
@@ -1394,29 +1457,27 @@ fun PayslipScreen(
                     profileRows + leaveRows + earningRows + deductionRows)
             }, modifier = Modifier.weight(1f)) { Text("↓ সেভ করুন") }
             OutlinedButton(onClick = {
-                val detail = PayslipDetail.build(entries, salaryTotal, PayslipDetail.Inputs(
+                val detail = PayslipDetail.buildFromCalc(calc, PayslipDetail.Inputs(
                     arrears = arrears, bonus = bonus, shiftBonus = shiftBonus,
                     festival = festival, adjustment = adjustment, fund = fund, bus = bus,
                     relativeDed = rec?.relativeDed ?: 0.0, loan = rec?.loan ?: 0.0,
                     qsDed = rec?.qsDed ?: 0.0, maternityAdjustment = maternity,
                     advance = rec?.advance ?: 0.0, absenceDed = rec?.absenceDed ?: 0.0,
                     tax = rec?.incomeTax ?: 0.0, stamp = rec?.stamp ?: 0.0,
-                    unpaidDed = rec?.unpaidDed ?: 0.0),
-                    rules = structure.effectiveRules)
+                    unpaidDed = rec?.unpaidDed ?: 0.0))
                 status = PayslipPdf.share(context, employeeName,
                     "${BN_MONTHS[slipYm.monthValue - 1]} ${bnYear(slipYm.year)}", detail)
             }, modifier = Modifier.weight(1f)) { Text("▤ PDF") }
         }
         OutlinedButton(onClick = {
-            val detail = PayslipDetail.build(entries, salaryTotal, PayslipDetail.Inputs(
+            val detail = PayslipDetail.buildFromCalc(calc, PayslipDetail.Inputs(
                 arrears = arrears, bonus = bonus, shiftBonus = shiftBonus,
                 festival = festival, adjustment = adjustment, fund = fund, bus = bus,
                 relativeDed = rec?.relativeDed ?: 0.0, loan = rec?.loan ?: 0.0,
                 qsDed = rec?.qsDed ?: 0.0, maternityAdjustment = maternity,
                 advance = rec?.advance ?: 0.0, absenceDed = rec?.absenceDed ?: 0.0,
                 tax = rec?.incomeTax ?: 0.0, stamp = rec?.stamp ?: 0.0,
-                unpaidDed = rec?.unpaidDed ?: 0.0),
-                rules = structure.effectiveRules)
+                unpaidDed = rec?.unpaidDed ?: 0.0))
             status = PayslipPdf.print(context, employeeName,
                 "${BN_MONTHS[slipYm.monthValue - 1]} ${bnYear(slipYm.year)}", detail)
         }, modifier = Modifier.fillMaxWidth()) { Text("▤ প্রিন্ট করুন") }

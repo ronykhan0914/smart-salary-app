@@ -252,7 +252,10 @@ object SyncManager {
         val rawCalendarJson: String = "{}",
         val photo: String? = null,
         val idCard: String? = null,
-        val rawFundJson: String = "{}"
+        val rawFundJson: String = "{}",
+        /** মূল applyBk: leave/fund/calendar থাকলেই প্রতিস্থাপন */
+        val hasLeave: Boolean = true, val hasFund: Boolean = true,
+        val hasCalendar: Boolean = true
     )
 
     /** মূল bkData() আকার: {app:'salary',v:9,user,googleEmail,at,rec,day,leave,fund,calendarHolidays,namaz,profile,idCard,photo} */
@@ -267,9 +270,11 @@ object SyncManager {
                         localFund: JSONObject? = null): String {
         fun arr(key: String): JSONArray =
             serverPayload?.optJSONArray(key) ?: JSONArray()
-        val salaryRecords = localSalaryRecords?.takeIf { it.length() > 0 } ?: arr("rec")
-        val leaveRecords = localLeaveRecords?.takeIf { it.length() > 0 } ?: arr("leave")
-        val day = if (records.isNotEmpty()) dayPayload(records) else arr("day")
+        // মূল bkData: সবসময় স্থানীয় ডেটা — খালি হলেও সার্ভারের
+        // পুরোনো/মুছে-ফেলা রেকর্ড ব্যাকআপে ফিরে আসবে না।
+        val salaryRecords = localSalaryRecords ?: arr("rec")
+        val leaveRecords = localLeaveRecords ?: arr("leave")
+        val day = dayPayload(records)
         val obj = JSONObject()
             .put("app", "salary").put("v", 9).put("user", username)
             .put("googleEmail", email.ifEmpty { JSONObject.NULL })
@@ -299,27 +304,23 @@ object SyncManager {
         if (b.optString("app") != "salary" || b.optJSONArray("rec") == null)
             throw IllegalArgumentException("ফাইলটি সঠিক Smart Salary ব্যাকআপ নয়")
         val rec = b.optJSONArray("rec")!!
-        if (rec.length() > 20000)
+        // মূল applyBk যাচাই হুবহু: rec সারি object হলেই চলবে
+        // (y/m অবৈধ সারি পরে recs()-এ বাদ যায়)।
+        if (rec.length() > 20000 ||
+            (0 until rec.length()).any { rec.optJSONObject(it) == null })
             throw IllegalArgumentException("ব্যাকআপের বেতন-তথ্যের গঠন সঠিক নয়")
-        for (i in 0 until rec.length()) {
-            val row = rec.optJSONObject(i)
-                ?: throw IllegalArgumentException("ব্যাকআপের বেতন রেকর্ড সঠিক নয়")
-            if (row.optInt("y") <= 0 || row.optInt("m") !in 1..12)
-                throw IllegalArgumentException("ব্যাকআপের বেতন রেকর্ডের মাস/বছর সঠিক নয়")
-        }
-        val leaveRows = b.optJSONArray("leave") ?: JSONArray()
-        if (leaveRows.length() > 20000)
-            throw IllegalArgumentException("ব্যাকআপের ছুটির রেকর্ডের সংখ্যা সীমা অতিক্রম করেছে")
-        for (i in 0 until leaveRows.length()) {
-            val row = leaveRows.optJSONObject(i)
-                ?: throw IllegalArgumentException("ব্যাকআপের ছুটির রেকর্ড সঠিক নয়")
-            if (row.optJSONArray("dates") == null)
-                throw IllegalArgumentException("ব্যাকআপের ছুটির তারিখের তালিকা সঠিক নয়")
-        }
-        if (b.has("day") && !b.isNull("day") && b.optJSONArray("day") == null)
+        if (b.has("day") && b.optJSONArray("day") == null)
             throw IllegalArgumentException("ব্যাকআপের দৈনিক তথ্য সঠিক নয়")
-        if (b.has("leave") && !b.isNull("leave") && b.optJSONArray("leave") == null)
+        if (b.has("namaz") && b.optJSONObject("namaz") == null)
+            throw IllegalArgumentException("ব্যাকআপের নামাজের তথ্য সঠিক নয়")
+        if (b.has("leave") && b.optJSONArray("leave") == null)
             throw IllegalArgumentException("ব্যাকআপের ছুটির তথ্য সঠিক নয়")
+        if (b.has("fund") && !b.isNull("fund") &&
+            b.optJSONArray("fund") == null && b.optJSONObject("fund") == null)
+            throw IllegalArgumentException("ব্যাকআপের তহবিল তথ্য সঠিক নয়")
+        if (b.has("profile") && !b.isNull("profile") &&
+            b.optJSONObject("profile") == null)
+            throw IllegalArgumentException("ব্যাকআপের প্রোফাইল তথ্য সঠিক নয়")
         val profile = b.optJSONObject("profile")
         val source = profile?.optString("email", "")?.lowercase() ?: ""
         val expected = expectedEmail.lowercase()
@@ -344,7 +345,12 @@ object SyncManager {
                 b.optString("photo").ifEmpty { null } else null,
             idCard = if (b.has("idCard") && !b.isNull("idCard"))
                 b.optString("idCard").ifEmpty { null } else null,
-            rawFundJson = (b.optJSONObject("fund") ?: JSONObject()).toString())
+            rawFundJson = (b.opt("fund")?.takeIf { it != JSONObject.NULL }
+                ?: JSONObject()).toString(),
+            hasLeave = b.has("leave") && b.optJSONArray("leave") != null,
+            hasFund = b.has("fund") && !b.isNull("fund"),
+            hasCalendar = b.has("calendarHolidays") &&
+                !b.isNull("calendarHolidays"))
     }
 
     /** প্রোফাইল entity সিঙ্ক (মূল cloudPayload-এর profile অংশ) */

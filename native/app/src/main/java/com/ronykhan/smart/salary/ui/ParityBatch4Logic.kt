@@ -80,6 +80,12 @@ object ParityBatch4Logic {
         val n = z.toDoubleOrNull()
         if (n != null && n == n.toInt().toDouble() && n.toInt() in 1..12)
             return n.toInt()
+        // তারিখ-ফরম্যাট ছাড়া Excel serial মাস-কলামে এলে মাস বের করা
+        if (n != null && n == n.toLong().toDouble() && n in 20000.0..100000.0) {
+            val iso = com.ronykhan.smart.salary.util.ExcelDates
+                .serialToIso(n)
+            if (iso != null) return iso.substring(5, 7).toInt()
+        }
         var i = MONTHS_EN.indexOfFirst { z == it || z.startsWith(it.take(3)) }
         if (i < 0) i = MONTHS_BN.indexOfFirst { z == it || z.startsWith(it.take(3)) }
         if (i >= 0) return i + 1
@@ -216,8 +222,9 @@ object ParityBatch4Logic {
     /** যাচাই পাস করা সারি → MonthlyRecord (মূল src:'sheet-import', manualPay) */
     fun toRecord(r: ImportRow): MonthlyRecord = MonthlyRecord(
         y = r.year, m = r.month, pay = r.pay, fund = r.fund,
-        oh = r.otHours, tAuto = false, manualFields = true,
-        manualPay = r.pay)
+        oh = r.otHours, manualFields = true,
+        manualPay = r.pay, src = "sheet-import",
+        hasBonus = false, hasFestival = false)
 
     /** মূল downloadSalaryImportTemplate() হুবহু */
     const val TEMPLATE_CSV =

@@ -20,16 +20,15 @@ object LeaveSummary {
         val rows = SalaryLogic.LEAVE_TYPES.map { (type, label) ->
             val days = when (type) {
                 "government" -> govt
-                "other" -> other + leave.count { it.leaveType == "other" }
-                else -> leave.count { it.leaveType == type }
+                "other" -> other
+                // মূল leaveAllDates: দৈনিক "ছুটি" সবসময় leave ধরন;
+                // পুরোনো leaveType ক্ষেত্র ধরন বদলায় না।
+                "leave" -> leave.size
+                else -> 0
             }
             Row(type, label, days)
         }
-        // ধরন ছাড়া পুরোনো রেকর্ড (leaveLabel: 'পূর্বের রেকর্ড')
-        val legacy = leave.count { r ->
-            SalaryLogic.LEAVE_TYPES.none { it.first == r.leaveType }
-        }
-        val all = if (legacy > 0) rows + Row("legacy", "পূর্বের রেকর্ড", legacy) else rows
+        val all = rows
         return Summary(
             rows = all, totalLeave = leave.size,
             absentDays = records.count { it.status == "অনুপস্থিত" || it.status == "অনুপস্থিতি" },
