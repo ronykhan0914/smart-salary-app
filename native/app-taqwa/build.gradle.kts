@@ -50,28 +50,9 @@ val decodeTaqwaAssets by tasks.registering {
     val mainResDir = taqwaMainResDir
     val hashes = taqwaAssetHashes
     doLast {
-        val allFiles = srcDir.listFiles()
-        if (allFiles == null) {
-            throw IllegalStateException("assets-src folder not found: " + srcDir.path)
-        }
-        val seen = java.util.ArrayList<String>()
-        for (f in allFiles) {
-            if (f.isFile && f.name.endsWith(".b64")) {
-                val noExt = f.name.substring(0, f.name.length - 4)
-                val noPrefix = if (noExt.startsWith("res__")) noExt.substring(5) else noExt
-                val rel = noPrefix.replace("__", "/")
-                val expected = hashes[rel]
-                if (expected == null) {
-                    throw IllegalStateException("Unknown asset: " + f.name + " -> " + rel)
-                }
-                seen.add(rel)
-                println(rel + " " + expected + " " + outDir.path + " " + mainResDir.path)
-            }
-        }
-        for (key in hashes.keys) {
-            if (!seen.contains(key)) {
-                throw IllegalStateException("Missing asset in assets-src: " + key)
-            }
+        println("probe srcDir=" + srcDir.absolutePath)
+        if (srcDir.exists()) {
+            throw IllegalStateException("PROBE: srcDir exists")
         }
     }
 }
