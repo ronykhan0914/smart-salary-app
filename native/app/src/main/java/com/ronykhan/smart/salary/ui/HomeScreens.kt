@@ -247,7 +247,7 @@ fun HomeScreen(
     val wageSum = calcs.sumOf { it.second.wage }
     val otSum = calcs.sumOf { it.second.ot }
     val tnSum = calcs.sumOf { it.second.tiffin + it.second.night }
-    val worked = records.count { it.status != "অনুপস্থিত" }
+    val worked = SalaryLogic.dutySummary(records, salaryStructure).workDays
     val left = dim - td
     val byDay = calcs.toMap()
     val dailyVals = (1..dim).map { byDay[it]?.total ?: 0.0 }

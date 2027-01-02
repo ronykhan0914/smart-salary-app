@@ -34,6 +34,18 @@ class BatchATest {
                     "General", 0.0, 0.0, 0.0)
             }
 
+    @Test fun homeWorkdayCountExcludesLeaveHolidaysAndWeeklyOff() {
+        val rows = listOf(
+            DailyRecord("2026-01-01", "কাজ", "General", 0.0, 0.0, 0.0),
+            DailyRecord("2026-01-02", "ছুটি", "Off", 0.0, 0.0, 0.0),
+            DailyRecord("2026-01-03", "সরকারি ছুটি", "Off", 0.0, 0.0, 0.0),
+            DailyRecord("2026-01-04", "অনুপস্থিত", "Off", 0.0, 0.0, 0.0),
+            DailyRecord("2026-01-05", "সাপ্তাহিক ছুটি", "Off", 0.0, 0.0, 0.0),
+            DailyRecord("2026-01-06", "কাজ", "A", 0.0, 0.0, 0.0)
+        )
+        assertEquals(2, SalaryLogic.dutySummary(rows, structure()).workDays)
+    }
+
     @Test fun absentFridayWageZeroAndNoOtBills() {
         // শুক্রবারে অনুপস্থিত: মজুরি 0, ৭ঘ OT থাকলেও OT/টিফিন/নাইট 0
         val d = SalaryCalculator.dayCalc("অনুপস্থিত", true, 7.0, "General",
