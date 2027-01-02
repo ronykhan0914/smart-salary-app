@@ -192,9 +192,13 @@ fun LoginScreen(store: ProfileStore, onDone: () -> Unit, onBack: () -> Unit,
                 AcctCard {
                     Text("হিসাব খোলা হয়েছে ✓", color = TextMuted,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                    Text("ইউজারনেম: $username", color = TextMain, fontSize = 18.sp,
+                    Text("ইমেইল: $username", color = TextMain, fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    Text("এই ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।",
+                        color = TextMuted, fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center)
                     Text("পুনরুদ্ধার কোড (এখানে একবারই দেখানো হবে)", color = TextMuted,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     Text(code, color = Mint, fontSize = 20.sp, fontWeight = FontWeight.Bold,
@@ -224,7 +228,8 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Field("User Name", username, onUsername, placeholder = "ইউজারনেম লিখুন") }
+        item { Field("ইমেইল / ইউজারনেম", username, onUsername,
+            KeyboardType.Email, placeholder = "ইমেইল ঠিকানা লিখুন") }
         item { Field("Password", password, { password = it },
             password = true, placeholder = "পাসওয়ার্ড") }
         item {
@@ -249,15 +254,21 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
                         val u = res.optJSONObject("user") ?: JSONObject()
                         val serverProfile =
                             u.optJSONObject("profile") ?: JSONObject()
+                        // নতুন হিসাবে username-এর জায়গায় ইমেইল আসে;
+                        // পুরোনো হিসাবে username অক্ষত থাকে।
+                        val canonical = u.optString("username")
+                            .ifEmpty { u.optString("email", user) }
                         store.saveFromServerJson(serverProfile,
-                            u.optString("username", user), u.optString("employeeCode", ""),
+                            canonical,
+                            u.optString("employeeCode")
+                                .ifEmpty { serverProfile.optString("id") },
                             rememberSession = rememberMe)
                         // sync থেকে নাইট/টিফিন সূত্র ফেরত (PR #112)
                         applyNightTiffinRules(context,
                             SyncManager.parseNightTiffinRules(
                                 serverProfile.optJSONArray("nightTiffinRules")))
                         withContext(Dispatchers.IO) {
-                            store.saveOfflineCredential(user, password) }
+                            store.saveOfflineCredential(canonical, password) }
                         onDone()
                     } catch (e: ApiException) {
                         // সার্ভার উত্তর দিয়েছে (ভুল পাসওয়ার্ড/বন্ধ অ্যাকাউন্ট) — অফলাইন bypass নয়
@@ -278,7 +289,7 @@ private fun ColumnScope.LoginForm(store: ProfileStore, username: String,
         }
         item {
             TextButton(onForgot, Modifier.fillMaxWidth()) {
-                Text("ইউজারনেম বা পাসওয়ার্ড ভুলে গেছেন?")
+                Text("পাসওয়ার্ড ভুলে গেছেন?")
             }
         }
     }
@@ -294,7 +305,6 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
     var empId by remember { mutableStateOf("") }
     var doj by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
-    var user by remember { mutableStateOf("") }
     var pw by remember { mutableStateOf("") }
     var pw2 by remember { mutableStateOf("") }
     var question by remember { mutableStateOf(RECOVERY_QUESTIONS[0]) }
@@ -319,9 +329,7 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
             placeholder = "কর্মী আইডি / কার্ড নম্বর") }
         item { DateField("চাকরিতে যোগদানের তারিখ *", doj, { doj = it }) }
         item { Field("ইমেইল / জিমেইল *", email, { email = it },
-            KeyboardType.Email, placeholder = "ব্যাকআপের জন্য ব্যবহৃত ইমেইল") }
-        item { Field("User Name *", user, { user = it },
-            placeholder = "ইংরেজি অক্ষর ও সংখ্যা") }
+            KeyboardType.Email, placeholder = "এই ইমেইল দিয়েই লগইন হবে") }
         item { Field("পাসওয়ার্ড *", pw, { pw = it },
             password = true, placeholder = "কমপক্ষে ৮ অক্ষর") }
         item { Field("পাসওয়ার্ড নিশ্চিত করুন *", pw2, { pw2 = it },
@@ -370,14 +378,12 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                     name to "নাম", company to "অফিসের নাম", desig to "পদবী",
                     dept to "বিভাগ", empId to "আইডি কার্ড নাম্বার",
                     doj to "চাকরিতে যোগদানের তারিখ", email to "ইমেইল / জিমেইল",
-                    user to "User Name", pw to "পাসওয়ার্ড",
+                    pw to "পাসওয়ার্ড",
                     pw2 to "পাসওয়ার্ড নিশ্চিতকরণ", answer to "উদ্ধারের প্রশ্নের উত্তর")
                 val miss = required.firstOrNull { it.first.isBlank() }
                 err = when {
                     miss != null -> miss.second + " লিখুন"
                     !agree -> "Terms of Service ও Privacy Policy মেনে নিতে টিক চিহ্ন দিন। সম্মতি ছাড়া অ্যাকাউন্ট খোলা যাবে না।"
-                    !Regex("^[a-z0-9._-]{3,80}$").matches(user.trim().lowercase()) ->
-                        "User Name ৩–৮০ অক্ষরের হতে হবে (ইংরেজি অক্ষর, সংখ্যা, . _ -)"
                     empId.trim().length > 80 ->
                         "আইডি কার্ড নাম্বার সর্বোচ্চ ৮০ অক্ষরের হতে পারবে"
                     !Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim()) ->
@@ -388,8 +394,8 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                 }
                 if (err.isNotEmpty()) return@Button
                 busy = true; err = "নিরাপদ অ্যাকাউন্ট তৈরি হচ্ছে…"
-                val username = user.trim().lowercase()
                 val mail = email.trim().lowercase()
+                val username = mail
                 scope.launch {
                     try {
                         val profile = JSONObject()
@@ -405,14 +411,15 @@ private fun ColumnScope.RegisterForm(store: ProfileStore, onCreated: (String, St
                             .put("busDed", 0).put("fundDed", 0).put("hist", JSONArray())
                         val res = withContext(Dispatchers.IO) {
                             try { ApiClient.health() } catch (e: Exception) { }
-                            ApiClient.register(username, empId.trim(), pw, mail, profile)
+                            ApiClient.register(empId.trim(), pw, mail, profile, question, answer)
                         }
                         val token = res.optString("token")
                         if (token.isEmpty())
                             throw IllegalStateException("সার্ভার অ্যাকাউন্ট তৈরি নিশ্চিত করতে পারেনি।")
                         store.saveToken(token)
                         store.saveFromServerJson(profile, username, empId.trim())
-                        val code = ProfileStore.genRecoveryCode()
+                        val code = res.optString("recoveryCode")
+                            .ifEmpty { ProfileStore.genRecoveryCode() }
                         withContext(Dispatchers.IO) {
                             store.saveOfflineCredential(username, pw) }
                         store.saveRecovery(question, answer, code)
@@ -441,26 +448,51 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
     var newPw by remember { mutableStateOf("") }
     var newPw2 by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    // সার্ভার-পুনরুদ্ধার: ইমেইল/ইউজারনেম + প্রশ্ন (নতুন ফোনেও চলবে);
+    // না মিললে ফোনে থাকা হিসাবের স্থানীয় পদ্ধতি আগের মতোই।
+    var serverId by remember { mutableStateOf("") }
+    var serverQuestion by remember { mutableStateOf("") }
+    var newCode by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (step) {
             1 -> {
-                item { Field("কোড নং (Employee ID)", codeNo, { codeNo = it },
-                    placeholder = "কোড নং লিখুন") }
+                item { Field("ইমেইল / ইউজারনেম", codeNo, { codeNo = it },
+                    KeyboardType.Email, placeholder = "ইমেইল ঠিকানা লিখুন") }
                 if (err.isNotEmpty()) item { Text(err, color = Color(0xFFFF8A8A)) }
                 item {
                     Button(onClick = {
-                        val profile = store.load()
-                        err = when {
-                            profile.employeeCode.isEmpty() ||
-                                profile.employeeCode != codeNo.trim() ->
-                                "এই কোড নম্বরে কোনো হিসাব পাওয়া যায়নি"
-                            store.recoveryQuestion == null ->
-                                "এই হিসাবে পুনরুদ্ধার প্রশ্ন নেই। লগইন করে \"ইউজারনেম ও পাসওয়ার্ড বদলান\" থেকে সেট করুন।"
-                            else -> ""
+                        val id = codeNo.trim().lowercase()
+                        busy = true; err = ""
+                        scope.launch {
+                            var question = ""
+                            try {
+                                val res = withContext(Dispatchers.IO) {
+                                    ApiClient.recoveryQuestion(id) }
+                                question = res.optString("question")
+                                    .takeIf { it.isNotEmpty() && it != "null" } ?: ""
+                            } catch (e: Exception) { question = "" }
+                            busy = false
+                            if (question.isNotEmpty()) {
+                                serverId = id; serverQuestion = question; step = 2
+                            } else {
+                                val profile = store.load()
+                                val local = profile.employeeCode == codeNo.trim() ||
+                                    profile.email.lowercase() == id ||
+                                    profile.username.lowercase() == id
+                                err = when {
+                                    !local ->
+                                        "এই ইমেইল/কোড নম্বরে কোনো হিসাব পাওয়া যায়নি"
+                                    store.recoveryQuestion == null ->
+                                        "এই হিসাবে পুনরুদ্ধার প্রশ্ন নেই। লগইন করে পাসওয়ার্ড বদলান, অথবা Admin-এর সঙ্গে যোগাযোগ করুন।"
+                                    else -> ""
+                                }
+                                if (err.isEmpty()) { serverId = ""; step = 2 }
+                            }
                         }
-                        if (err.isEmpty()) step = 2
-                    }, modifier = Modifier.fillMaxWidth()) { Text("পরবর্তী") }
+                    }, enabled = !busy && codeNo.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()) { Text("পরবর্তী") }
                 }
                 item {
                     TextButton(onBackToLogin, Modifier.fillMaxWidth()) {
@@ -472,8 +504,8 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                 item {
                     AcctCard {
                         Text("আপনার পুনরুদ্ধার প্রশ্ন", color = TextMuted, fontSize = 13.sp)
-                        Text(store.recoveryQuestion ?: "", color = TextMain,
-                            fontWeight = FontWeight.Bold)
+                        Text(serverQuestion.ifEmpty { store.recoveryQuestion ?: "" },
+                            color = TextMain, fontWeight = FontWeight.Bold)
                     }
                 }
                 item { Field("উত্তর বা পুনরুদ্ধার কোড", answerInput,
@@ -481,6 +513,13 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                 if (err.isNotEmpty()) item { Text(err, color = Color(0xFFFF8A8A)) }
                 item {
                     Button(onClick = {
+                        if (answerInput.isBlank()) {
+                            err = "উত্তর বা পুনরুদ্ধার কোড লিখুন"; return@Button
+                        }
+                        if (serverId.isNotEmpty()) {
+                            // সার্ভারে উত্তর যাচাই নতুন পাসওয়ার্ডের সঙ্গেই হয়।
+                            err = ""; step = 3; return@Button
+                        }
                         val left = store.recoveryLockMinutesLeft()
                         if (left > 0) {
                             err = "অনেকবার ভুল হয়েছে। ${acctBn(left)} মিনিট পরে আবার চেষ্টা করুন"
@@ -500,11 +539,38 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                         Modifier.fillMaxWidth()) { Text("← ফিরে যান") }
                 }
             }
+            4 -> {
+                item {
+                    AcctCard {
+                        Text("পাসওয়ার্ড বদলানো হয়েছে ✓", color = TextMuted,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                        Text("নতুন পুনরুদ্ধার কোড (এখানে একবারই দেখানো হবে)",
+                            color = TextMuted, modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                        Text(newCode, color = Mint, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                        Text("আগের কোড আর চলবে না। এটি কাগজে লিখে নিরাপদ জায়গায় রাখুন।",
+                            color = TextMuted, fontSize = 12.sp,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center)
+                    }
+                }
+                item {
+                    Button(onClick = { onDone(serverId) },
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text("লগইন পেজে যান")
+                    }
+                }
+            }
             else -> {
                 item {
                     AcctCard {
-                        Text("আপনার ইউজারনেম", color = TextMuted, fontSize = 13.sp)
-                        Text(store.load().username, color = TextMain, fontSize = 18.sp,
+                        Text("আপনার ইমেইল / ইউজারনেম", color = TextMuted, fontSize = 13.sp)
+                        Text(serverId.ifEmpty { store.load().username },
+                            color = TextMain, fontSize = 18.sp,
                             fontWeight = FontWeight.Bold)
                     }
                 }
@@ -521,13 +587,33 @@ private fun ColumnScope.RecoverForm(store: ProfileStore, onBackToLogin: () -> Un
                             else -> ""
                         }
                         if (err.isNotEmpty()) return@Button
-                        val username = store.load().username
+                        busy = true
                         scope.launch {
-                            withContext(Dispatchers.IO) {
-                                store.saveOfflineCredential(username, newPw) }
-                            onDone(username)
+                            try {
+                                if (serverId.isNotEmpty()) {
+                                    val res = withContext(Dispatchers.IO) {
+                                        ApiClient.recover(serverId, answerInput, newPw) }
+                                    val u = res.optJSONObject("user") ?: JSONObject()
+                                    val canonical = u.optString("username")
+                                        .ifEmpty { u.optString("email", serverId) }
+                                    withContext(Dispatchers.IO) {
+                                        store.saveOfflineCredential(canonical, newPw) }
+                                    newCode = res.optString("recoveryCode")
+                                    serverId = canonical
+                                    if (newCode.isNotEmpty()) step = 4
+                                    else onDone(canonical)
+                                } else {
+                                    val username = store.load().username
+                                    withContext(Dispatchers.IO) {
+                                        store.saveOfflineCredential(username, newPw) }
+                                    onDone(username)
+                                }
+                            } catch (e: Exception) {
+                                err = e.message ?: "পুনরুদ্ধার হয়নি"
+                            } finally { busy = false }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("পাসওয়ার্ড বদলান") }
+                    }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()) { Text("পাসওয়ার্ড বদলান") }
                 }
             }
         }
