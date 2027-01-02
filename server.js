@@ -1008,7 +1008,7 @@ async function makeQuranItem(date){
       }catch(error){console.warn('Quran transliteration provider unavailable:',error.message||String(error));}
     }
     if(!transliteration)continue;
-    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,footnotes:String(v.footnotes||''),reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'https://quranenc.com/bn/browse/bengali_zakaria',sourceName:'QuranEnc.com · '+(tr.title||tr.key)+' · সংস্করণ '+tr.version+(transliteration?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'')};
+    return {kind:'quran',date,contentKey:key,title:'আজকের কোরআনের আয়াত',arabic:v.arabic_text,transliteration,translation:v.translation,footnotes:String(v.footnotes||''),reference:'সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya,sourceUrl:'',sourceName:(tr.title||'বাংলা অনুবাদ')+' · সংস্করণ '+tr.version};
   }
   throw new Error('No unused Quran verse remains');
 }
@@ -1028,7 +1028,7 @@ async function hydrateQuranRecord(row){
   try{const noteData=await fetchDailyJson('https://quranenc.com/api/v1/translation/aya/bengali_zakaria/'+sura+'/'+aya);footnotes=String((noteData.result||noteData).footnotes||'')}catch(error){console.warn('QuranEnc footnote backfill skipped:',error.message||String(error))}
  }
  const reference='সূরা '+(QURAN_SURAH_BN[sura-1]||sura)+' ('+sura+'), আয়াত '+aya;
- const sourceName=String(row.source_name||'QuranEnc.com')+(transliteration&&!String(row.source_name||'').includes('Quran.com API')?' · উচ্চারণ: AlQuran Cloud, en.transliteration':'');
+ const sourceName=String(row.source_name||'বাংলা অনুবাদ').replace(/^QuranEnc\.com\s*·\s*/,'').replace(/\s*·\s*উচ্চারণ:.*$/,'');
  if(transliteration!==String(row.transliteration||'')||footnotes!==String(row.footnotes||'')||reference!==row.reference||sourceName!==row.source_name){
   await pool.query('UPDATE daily_notifications SET transliteration=$1,footnotes=$2,reference=$3,source_name=$4 WHERE kind=$5 AND content_date=$6',[transliteration,footnotes,reference,sourceName,row.kind,row.content_date]);
  }
@@ -1080,7 +1080,7 @@ async function makeHadithItem(date){
         const old=await pool.query("SELECT 1 FROM daily_notifications WHERE kind='hadith' AND content_key=$1 LIMIT 1",[key]);
         if(old.rowCount) continue;
         const name=book==='bukhari'?'সহিহ বুখারি':'সহিহ মুসলিম';
-        return {kind:'hadith',date,contentKey:key,title:'আজকের সহিহ হাদিস',arabic,translation,reference:name+', হাদিস '+h.hadithnumber,sourceUrl:'https://github.com/fawazahmed0/hadith-api/tree/1/editions/'+('ben-'+book),sourceName:'Hadith API · Bengali ben-'+book+' ও Arabic ara-'+book+' edition; collection '+name};
+        return {kind:'hadith',date,contentKey:key,title:'আজকের সহিহ হাদিস',arabic,translation,reference:name+', হাদিস '+h.hadithnumber,sourceUrl:'',sourceName:name};
       }
     }
   }
@@ -1134,7 +1134,7 @@ app.post('/api/push/dispatch/:kind', asyncRoute(async(req,res)=>{
         const cached=await pool.query("SELECT content_key,title,arabic,translation,reference,source_url,source_name FROM daily_notifications WHERE kind='hadith' AND arabic IS NOT NULL AND translation IS NOT NULL ORDER BY content_date DESC LIMIT 1");
         if(!cached.rowCount) throw providerError;
         const c=cached.rows[0];
-        item={kind:'hadith',date,contentKey:c.content_key,title:c.title,arabic:c.arabic,translation:c.translation,reference:c.reference,sourceUrl:c.source_url,sourceName:c.source_name+' · পূর্বে যাচাইকৃত সংরক্ষিত কপি'};
+        item={kind:'hadith',date,contentKey:c.content_key,title:c.title,arabic:c.arabic,translation:c.translation,reference:c.reference,sourceUrl:'',sourceName:String(c.content_key||'').startsWith('muslim:')?'সহিহ মুসলিম':'সহিহ বুখারি'};
         console.warn('Hadith provider unavailable; using previously stored verified item:',providerError.message);
       }
     }

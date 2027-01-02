@@ -73,7 +73,7 @@ import kotlin.math.min
  * লেখা, ক্রম, রঙ, টাইল, হিসাব (earned/otH/wageSum/otSum/tnSum/worked/left)
  * এবং bn()/tk() বাংলা সংখ্যা। Route নাম বিদ্যমানগুলোর সঙ্গে সামঞ্জস্যপূর্ণ:
  * input, hub (বেতন ব্যবস্থাপনা), leave, report, backup, settings, admin,
- * guide, taqwa, profile, calculator (বেতন হিসাব), payslip।
+ * guide, profile, calculator (বেতন হিসাব), payslip।
  */
 
 /* ================= Splash / পরিচিতি স্ক্রিন =================
@@ -604,34 +604,7 @@ fun HomeScreen(
             }
         }
 
-        /* ৪. তাকওয়া লঞ্চ কার্ড */
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF155D40), Color(0xFF0B3829), Color(0xFF071F18))
-                    )
-                )
-                .border(1.dp, Color(0xFFD9C477).copy(alpha = 0.65f), RoundedCornerShape(19.dp))
-                .clickable { onNavigate("taqwa") }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("☾", color = Color(0xFFFFE47A), fontSize = 34.sp)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    "তাকওয়া", color = Color(0xFFFFE47A),
-                    fontFamily = SerifBn, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    "নামাজ, আমল, তালিম ও দৈনিক ইবাদতের হিসাব",
-                    color = TextMuted, fontSize = 13.sp
-                )
-            }
-        }
-
-        /* ৫. Admin Support (WhatsApp) */
+        /* ৪. Admin Support (WhatsApp) */
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(

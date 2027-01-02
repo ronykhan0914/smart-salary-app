@@ -33,7 +33,6 @@ import com.ronykhan.smart.salary.migration.MigrationImporter
 import com.ronykhan.smart.salary.push.PushNotifications
 import com.ronykhan.smart.salary.push.SmartSalaryMessagingService
 import com.ronykhan.smart.salary.sync.SyncManager
-import com.ronykhan.smart.salary.taqwa.TaqwaStore
 import com.ronykhan.smart.salary.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,7 +67,6 @@ class MainActivity : ComponentActivity() {
         val db = Room.databaseBuilder(applicationContext, AppDatabase::class.java, "smart-salary.db")
             .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
         val store = ProfileStore(applicationContext)
-        val taqwaStore = TaqwaStore(applicationContext)
         lifecycleScope.launch {
             // একই applicationId-তে পুরোনো Capacitor APK-এর private snapshot
             // থাকলে UI খোলার আগে একবার Native Room/Profile-এ import হয়।
@@ -79,7 +77,7 @@ class MainActivity : ComponentActivity() {
             ThemeState.name = store.theme
             BackgroundState.pattern = validBgPattern(store.backgroundPattern)
             BackgroundState.design = validBgDesign(store.backgroundDesign)
-            setContent { SmartSalaryTheme { App(db, store, taqwaStore, openRoute) } }
+            setContent { SmartSalaryTheme { App(db, store, openRoute) } }
         }
     }
 }
@@ -94,13 +92,13 @@ class MainActivity : ComponentActivity() {
  *   leave     — ছুটির হিসাব         report    — রিপোর্ট
  *   backup    — ব্যাকআপ             settings  — সেটিংস
  *   admin     — অ্যাডমিন প্যানেল     guide     — অ্যাপ ব্যবহার নির্দেশিকা
- *   taqwa     — তাকওয়া              profile   — প্রোফাইল
+ *   profile   — প্রোফাইল
  *   payslip   — পে স্লিপ            history   — বেতন ইতিহাস
  *   month     — মাসের সারাংশ        login     — লগইন
  *   notifications — নোটিফিকেশন কেন্দ্র (সেটিংস থেকেও পৌঁছানো যায়)
  */
 @Composable
-fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
+fun App(db: AppDatabase, store: ProfileStore,
         openRoute: String? = null) {
     // Back navigation history stack: nested পেজ থেকে আগের পেজে ফেরত
     var stack by remember {
@@ -509,7 +507,7 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
                         store.snapshotCurrent(); store.clearToken()
                         resetTo("login")
                     })
-                if (screen != "home" && screen != "taqwa") {
+                if (screen != "home") {
                     OutlinedButton(onClick = { goBack() },
                         modifier = Modifier.padding(start = 16.dp, top = 4.dp)) {
                         Text("‹ পেছনে ফিরুন")
@@ -591,7 +589,6 @@ fun App(db: AppDatabase, store: ProfileStore, taqwaStore: TaqwaStore,
         "settings" -> SettingsScreen(store, onBack = { goBack() },
             onLogout = { resetTo("login") })
         "notifications" -> NotificationCenterScreen(store) { goBack() }
-        "taqwa" -> TaqwaScreen(db, taqwaStore) { goBack() }
         "admin" -> AdminScreen { goBack() }
         "guide" -> GuideScreen { goBack() }
         "backup" -> BackupScreen(store, allRecords.size,
