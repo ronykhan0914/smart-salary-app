@@ -45,8 +45,12 @@ val taqwaAssetHashes = mapOf(
 val decodeTaqwaAssets by tasks.registering {
     inputs.dir(taqwaAssetsSrcDir)
     outputs.dir(taqwaGeneratedResDir)
+    val srcDir = taqwaAssetsSrcDir
+    val outDir = taqwaGeneratedResDir
+    val mainResDir = taqwaMainResDir
+    val hashes = taqwaAssetHashes
     doLast {
-        println("decodeTaqwaAssets placeholder")
+        println(srcDir.path + " " + outDir.path + " " + mainResDir.path + " " + hashes.size)
     }
 }
 
