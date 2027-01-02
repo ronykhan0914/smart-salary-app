@@ -311,6 +311,7 @@ async function getTimings(date){
   return prayerTimeCache[key];
  }catch(error){
   if(cached?.timings){prayerTimeCache[key]=cachedNeedsOffsets?applyPrayer05Offsets(cached.timings):cached.timings;prayerTimeCacheMeta[key]='offline-cache';return prayerTimeCache[key]}
+  // No cached or online prayer timings: fall back to the local solar calculation.
   const raw=nmOfflinePrayerTimings(date,prayerLocation.lat,prayerLocation.lon,calc.method,calc.school),adjusted=applyPrayer05Offsets(raw);
   prayerTimeCache[key]=adjusted;prayerTimeCacheMeta[key]='offline-calculated';
   saved[key]={timings:adjusted,savedAt:Date.now(),source:'Offline solar calculation (approximate)',method:calc.method,school:calc.school,offsets:calc.offsets,latitude:Number(prayerLocation.lat),longitude:Number(prayerLocation.lon)};
