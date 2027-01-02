@@ -51,7 +51,7 @@ object BdVillages {
     )
 
     /** প্রতিটি খণ্ডের byte আকার (offset থেকে খণ্ড বের করতে)। */
-    val ASSET_PART_SIZES = longArrayOf(2381349L, 2381322L, 2381337L, 2381306L)
+    val ASSET_PART_SIZES = longArrayOf(2381364L, 2381415L, 2381395L, 2381549L)
     const val VILLAGE_COUNT = 90049
     const val MOUZA_COUNT = 63238
     const val MUNICIPALITY_AREA_COUNT = 10636
